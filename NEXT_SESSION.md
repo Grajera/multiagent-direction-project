@@ -1,7 +1,96 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-09 (latest) — check.py exists: the five gates score a trace
-from its OWN dumps — and it caught a real determinism bug on day one
+## 2026-11-09 (latest) — s2 lands: the WRECK works end-to-end, and the
+test suite caught a buried-camera fiction BEFORE it could ever ship
+
+what happened: the user said "yea go ahead with s2 wreckage" (after
+pasting the green s1-era output). scenario + laws + a search tool +
+tests, ONE commit. `scenarios/s2_confirm40.yaml` is REAL: crash_w at
+(75,275) under real boxes (House_6 + roof + chimney + pad); c2's
+ORDER names `target_site` (tier-1 work authorisation), the UAV relays
+`work_ok` on the TASK inventing neither, rover_b (rung 2, site
+BELIEVED FROM THE ORDER) drives to a marker NO eye resolves and
+shoves 4 boxes for 40 s — the edit is ledgered (world_edits.jsonl,
+the SIXTH ledger) BEFORE the world changes.
+
+the loader is the law (`run_mission._wreck_check` + shovel rules):
+wreck_footprint must contain the marker AND a real AABB must overlap
+its xy; `rover_only_lock: true` is re-VERIFIED from the cache twice —
+aerial_blind STRICT (20 m grid over the footprint, every hover
+altitude) and on the EXACT plane z=93.4 this UAV spawns at; unknown
+site keys -> NotImplementedError; target_site naming no site ->
+ValueError. work arms only with `lane_r_m`; the yaml states 80 Wh /
+40 s, the loader DERIVES 7200 W, the ledger bills 400 rows = EXACTLY
+80.0 Wh.
+
+the catch of the day: s2's first rover_b spawn (-76.24,256.96) put
+its SENSOR PLANE (ground+z_m = 19.57) 12.8 m UNDER the marker
+(32.36) — a rover drives ON its sensor plane (agent.py: the mast
+never sinks to marker center), so the only eye that EVER reopened
+was the UAV's: the shove would have happened with a BURIED camera and
+"the eye reopens" would be fiction. the both-eyes test caught it
+before any commit. the law now ships three ways: the loader REFUSES
+any armed spawn whose plane doesn't clear marker+SHOVE_MAST_M=1 (and
+names s2's old spawn as a gate regression), `tools/find_wreck_site.
+py` SEARCHES the real cache for layouts legal under every law incl.
+the shovel plane and a drive path that never rises over it (the tool
+is the search, the loader is the law — separate folder per the user's
+anti-monolith rule), and the tool's final line re-verifies the
+SHIPPED yaml ("ALL LAWS PASS"; its printed RECOMMEND is shortest-
+lawful-drive, a SEARCH heuristic, NOT a law). shipped spawn
+(130,105): plane 39.96, drive 178.7 m ~72 s, inside the 250 m HELLO
+ring, LOS clear.
+
+measured s2 chain (400 s sim, CPU): order t10 -> work_start t85.0 ->
+ONE edit t125.0 (boxes 537/538/539/569) -> rover_b saw t125.0 (1 s
+tempo: polls at the push instant) / uav saw t126.0 (the edit landed
+BETWEEN its 2 s polls — the honest tempo grid, not a shared clock) ->
+rover confirmed t165.0, uav t166.0 — each holds its OWN 40 s lock
+from its OWN saw -> c2 accepts the FIRST confirm to land (goal_met).
+an earlier doc draft claimed "same instant, both hit 40 s at
+t_edit+40" — that was written against the INVALID buried layout; the
+honest law is per-eye saw+40. check.py's CONFIRM_LAW gate now PAIRS
+every world_edits row with its same-t work_done decision ("shoves are
+decided actions, not spontaneous physics") and REPLAYS the edits so
+post-push windows are re-detected on the OPENED world.
+
+digest religion note: digest() hashes SIX ledgers now (world_edits +
+shutdowns joined the hash), so s1's canonical digest MOVED BY SCHEMA,
+not behavior: f9c1cde0… (s2: 056dce25…), each captured twice in
+fresh processes. the a75cc32a cited below was the 4-ledger-era truth
+— superseded exactly the way 77c0a327 was; don't chase it.
+
+gate counts re-MEASURED from the printed ok lines (RUN.md's
+annotations had drifted as the s2 laws grew the brain gates — 21/17/
+11 were stale): world 17, comms 11, rollout 12, agent 30, uav 27,
+c2 14, and check 7 (clean s1 + clean s2 + 5 tamper catches — new: a
+deleted world_edits row, and a work_done decision stripped from its
+edit). pytest 65 -> 78 (test_s2.py: loader laws refuse a lying yaml,
+push once/paired/ledgered, EXACT 80 Wh billing, per-eye
+eyes-open-within-one-poll + own saw+40, delete-the-work-block
+counterfactual -> nothing moves, double digest; + test_check s2
+scoring/tampers; + the shovel-spawn refusal in the run_mission gate).
+
+next session, in order:
+1. s4 adhoc_tasking (next in the agreed order s1→s2→s4→s3→s5): the
+   UAV tasks a rover on a STALE/absent fix — time_to_first_command
+   across hello rates and R. needs the stale-fix decision law in
+   uav.py; enter_gap (s4's lock) still has no code — give it its own
+   module when it lands.
+2. authority.py + the s3 variants (vote/explore, need:two_agents) —
+   the loader still refuses them; check.py's AUTHORITY gate already
+   scores WHATEVER map the trace carried.
+3. first chart (who_decides) — load the dataviz skill first; PIL only.
+
+constraints to keep: CPU-only always (Strata squats ~15.2/16.3 GB
+VRAM — never launch GPU work through chat, never touch the strata
+tmux session); one module per concern (the user's anti-monolith rule);
+RUN.md edited in the same commit as any how-to-run change; commits end
+with the Co-Authored-By line. no zones — the user killed that system.
+
+## 2026-11-09 (earlier — the check.py day) — check.py exists: the five
+gates score a trace from its OWN dumps — and it caught a real
+determinism bug on day one
 
 what happened: the user asked "ok so what is next?", I pitched
 check.py, the answer came back "ok give me the commands then to do

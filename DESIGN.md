@@ -147,9 +147,12 @@ Q2's shape: C2 orders "confirm the crash site — camera on it 40
 seconds." the ORDER is common and identical; each robot's
 distinctions (which blob is the crash, whether its own dwell counts,
 when a better-looking candidate pulls it away) are its own by law.
-the 40 s confirm law replaces the baseline's 6 s dwell — long enough
-that a UAV cannot hold lock through the wreck's occlusion, so
-confirming crash_a REQUIRES a rover that pushed wreckage or drove in.
+the 40 s confirm law replaces the baseline's 6 s dwell. (measured s1
+corrected this paragraph's kickoff claim: dwell LENGTH alone does not
+break the UAV — an OPEN site gets air-confirmed from 80 m up. what
+makes aerial lock fail is the §7 wreck, and s2 shipped exactly that:
+crash_w under real AABBs, where NO hover altitude resolves the
+marker.)
 
 open design choices the sim will expose as knobs (user to weigh in —
 defaults marked):
@@ -203,23 +206,43 @@ knowledge, which may pull but never confirms. confirmation always
 requires 40 s of pixels. (this keeps §0's law from leaking through
 the radio.)
 
-## 7. wreckage work (the rover's reason to exist)
+## 7. wreckage work (the rover's reason to exist) — SHIPPED for
+push_debris
 
 the crash sits under a wreck footprint made of real AABBs from the
-geom cache. consequences fall out of geometry, not scripts:
+geom cache. consequences fall out of geometry, not scripts — and the
+loader makes the yaml PROVE them at load time:
 
-  - the UAV's camera is too high/too occluded to hold 40 s lock on the
-    site's marker from outside — aerial looks give contact, not
-    confirm. (this must EMERGE from the LOS/pixel math; a test asserts
-    the no-look angles that make it true, exactly like the baseline's
-    contact-is-real audit.)
-  - rover work actions, each with a time + Wh cost and once-per-spot
-    semantics: `push_debris` (clears a lane of AABBs, slow, expensive)
-    and `enter_gap` (drives into a small-space the UAV can't follow;
-    cheap but only works where a gap already exists).
-  - tasking these is an ORDER class in the authority map — under some
-    scenarios a rover may take work action on its own judgment
-    (rung 2), under others it must ask. the ledger shows which.
+  - `rover_only_lock: true` is re-VERIFIED from the cache, not
+    asserted: aerial_blind STRICT (20 m grid over the footprint,
+    every hover altitude) AND on the EXACT plane this UAV spawns at;
+    a real AABB must overlap the marker xy (wreck_footprint contains
+    it); lying yaml refuses with ValueError, unimplemented knobs with
+    NotImplementedError. (measured s1 also corrected §4's kickoff
+    claim — occlusion, not dwell LENGTH, is what breaks aerial lock.)
+  - work is AUTHORIZED at tier 1: c2's ORDER names `target_site`, the
+    UAV relays `work_ok` on the TASK inventing neither site nor
+    permission. `lane_r_m` is what ARMS a rover, and the yaml states
+    time + Wh so the loader DERIVES the watts (80 Wh/40 s -> 7200 W)
+    and the energy ledger bills exactly — no free energy. tasking is
+    an ORDER class in the authority map: rung 2 follows the tasking
+    over its own ladder, rung 1 must ask; the decision ledger's basis
+    shows which.
+  - the edit is LEDGERED (world_edits.jsonl) BEFORE the world changes
+    and PAIRED with the same-t `work_done` decision — shoves are
+    decided actions, not spontaneous physics. check.py REPLAYS the
+    edits so post-push confirm windows are judged on the OPENED world.
+  - THE SHOVELED-PLANE law: a rover drives ON its sensor plane
+    (ground+z_m — the mast never sinks to marker center), so an armed
+    shovel must spawn with its plane clearing the marker by > 1 m,
+    and its drive path may never rise over that plane. (s2's first
+    spawn sat 12.8 m UNDER the marker — a blind shovel whose shove
+    would reopen nothing; the loader refuses that exact layout by
+    name as a regression, and tools/find_wreck_site.py SEARCHES
+    lawful ground — the tool is the search, the loader is the law.)
+  - `enter_gap` stays PLANNED as a law: its yaml key parses and
+    derives cost, but nothing in the sim performs a gap-entry yet; it
+    gets its own module the day it lands.
 
 ## 8. determinism + gates (inherited religion)
 
@@ -236,6 +259,10 @@ rollout must be bit-identical across every ledger file. gates print
                      real camera lock (re-run detect at dwell start/end)
     ENERGY_HONEST    battery never negative without a SHUTDOWN record;
                      tx/drive/work draws balance the ledger
+    (and since s2: CONFIRM_LAW first PAIRS every world_edits row with
+                     its same-t work_done decision, then REPLAYS the
+                     edits so a later window is judged on the OPENED
+                     world)
 
 ## 9. folder map (no monolith, the user's rule)
 
@@ -247,18 +274,30 @@ rollout must be bit-identical across every ledger file. gates print
                     queues, latency, bandwidth, faults, partitions
       c2.py         tier-1 brain: slow planner; knowledge = radio only
       uav.py        tier-2: relay law, dispatcher, its own eye
-      agent.py      tier-3: local loop, energy, belief, work hooks
-      hider.py      the state machine of §6
-      work.py       push/enter actions, wreckage footprint bookkeeping
-      authority.py  the map, the ROE ladder, the decision ledger
-      rollout.py    the sim loop + trace writers (determinism here)
-      run_mission.py  entry: --scenario s3_uplink_cut [--variant X]
+      agent.py      tier-3: local loop, energy, belief, work hooks,
+                    the SENSOR-PLANE law (§7's shovel law starts here)
+      hider.py      (planned) the state machine of §6
+      authority.py  (planned) the map, the ROE ladder, the decision
+                    ledger
+      rollout.py    the sim loop + trace writers (determinism here) +
+                    the WORK HOOK: push_debris lane steps, the world
+                    edit LEDGERED BEFORE the physics changes
+                    (no work.py — the push law is small and lives
+                    where the world mutates; enter_gap gets its own
+                    module the day it lands)
+      run_mission.py  entry: --scenario s1_hier_control|s2_confirm40
+                    [--variant X]; the yaml loader AND the wreck +
+                    shovel LAWS of §7
       check.py      the gates of §8
     viz/            one file per chart, §10
-    tools/          sweep.py (all variants × seeds → scoreboard rows)
-    tests/          test_comms, test_authority, test_confirm_law,
-                    test_hider, test_energy, test_determinism, ...
-    scenarios/      s1..s5 yaml
+    tools/          find_wreck_site.py (the wreck-layout SEARCH —
+                    search is not law; the loader enforces),
+                    sweep.py (planned; all variants × seeds →
+                    scoreboard rows)
+    tests/          test_world, test_comms, test_rollout,
+                    test_agents, test_run_mission, test_s2,
+                    test_check, test_determinism
+    scenarios/      s1..s5 yaml (s1 + s2 shipped)
 
 ## 10. visualization — "what charts to show what is happening"
 

@@ -46,18 +46,19 @@ def test_digest_survives_different_python_hash_seeds(tmp_path):
     import sys
 
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    digs = []
-    for seed in ("3", "998244353"):
-        env = dict(os.environ, PYTHONHASHSEED=seed)
-        p = subprocess.run(
-            [sys.executable, os.path.join(root, "src", "run_mission.py"),
-             "--scenario", "s1_hier_control",
-             "--out", str(tmp_path / f"o{seed}")],
-            capture_output=True, text=True, env=env)
-        assert p.returncode == 0, p.stderr
-        digs.append(next(l for l in p.stdout.splitlines()
-                         if l.startswith("digest")))
-    assert digs[0] == digs[1]
+    for scen in ("s1_hier_control", "s2_confirm40"):   # the wreck replays
+        digs = []                                      # too — world_edits
+        for seed in ("3", "998244353"):                # hash order included
+            env = dict(os.environ, PYTHONHASHSEED=seed)
+            p = subprocess.run(
+                [sys.executable, os.path.join(root, "src", "run_mission.py"),
+                 "--scenario", scen,
+                 "--out", str(tmp_path / f"{scen}_o{seed}")],
+                capture_output=True, text=True, env=env)
+            assert p.returncode == 0, p.stderr
+            digs.append(next(l for l in p.stdout.splitlines()
+                             if l.startswith("digest")))
+        assert digs[0] == digs[1], scen
 
 
 def test_world_answers_are_stateless_and_repeatable():

@@ -165,14 +165,18 @@ def test_site_pos_lands_on_the_ground(s1):
     assert s1["sites"][0]["pos"] == [-150.0, 250.0]
 
 
-def test_cli_run_dumps_four_ledgers(tmp_path):
+def test_cli_run_dumps_six_ledgers(tmp_path):
     """the exact RUN.md command path: scenario name -> out dir with the
-    four .jsonl ledgers, exit 0, goal_met printed."""
+    SIX .jsonl ledgers, exit 0, goal_met printed. s1's world_edits.jsonl
+    is written EMPTY (the world was never touched) — the file's presence
+    is the contract, not its rows."""
     out = str(tmp_path / "run1")
     assert run("s1_hier_control", None, out) == 0
     for what in ("positions", "energy", "decisions", "comms"):
         rows = [json.loads(l) for l in open(os.path.join(out, what + ".jsonl"))]
         assert rows, f"{what}.jsonl empty"
+    for what in ("shutdowns", "world_edits"):
+        assert os.path.exists(os.path.join(out, what + ".jsonl"))
 
 
 def test_cli_run_decision_ledger_rematches(tmp_path):
@@ -182,3 +186,15 @@ def test_cli_run_decision_ledger_rematches(tmp_path):
     assert [d for d in rows if d["chosen"] == "goal_met"]
     assert [d for d in rows if d["klass"] == "confirm_accept"]
     assert all(d["comms"] for d in rows)     # every row snapshots its links
+
+
+def test_cli_run_s2_ledgers_a_real_world_edit(tmp_path):
+    """s2 through the same CLI path: the wreck push shows up in
+    world_edits.jsonl (non-empty this time) and the mission ends goal_met."""
+    out = str(tmp_path / "run3")
+    assert run("s2_confirm40", None, out) == 0
+    edits = [json.loads(l)
+             for l in open(os.path.join(out, "world_edits.jsonl"))]
+    assert len(edits) == 1 and edits[0]["kind"] == "push_debris"
+    rows = [json.loads(l) for l in open(os.path.join(out, "decisions.jsonl"))]
+    assert [d for d in rows if d["chosen"] == "goal_met"]

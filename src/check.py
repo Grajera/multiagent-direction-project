@@ -1,13 +1,14 @@
 """check.py — the five named gates, scored from a run's OWN TRACE.
 
-Not a re-run of the in-process objects: the point is that the five
+Not a re-run of the in-process objects: the point is that the six
 .jsonl ledgers + scenario.json in an out/ dir are SELF-CONTAINED
 evidence. If the dumps lie, check.py catches it.
 
   DETERMINISM       re-run the saved scenario -> digest == the digest
                     recomputed from the dump rows (sha256 over the same
                     blob rollout.digest() hashes — that is why dump()
-                    writes all five ledgers, shutdowns included).
+                    writes all six ledgers, shutdowns and world_edits
+                    included).
   COMMS_AUDIT_OK    every decision's enabled_by cites a comms-ledger
                     deliver row TO that agent that LANDED <= decision t.
   AUTHORITY_OK      klass owners match the authority map saved with the
@@ -15,23 +16,35 @@ evidence. If the dumps lie, check.py catches it.
                     their named owner); every basis in {order,standing,
                     own,vote}; basis=order cites >= 1 msg; a
                     local_distinction only by an agent that HAS a camera
-                    (discrimination: agent — c2 must never "see").
+                    (discrimination: agent — c2 must never "see");
+                    a work_start (s2) has basis=order — work permission
+                    (authority work_action: uav) travels down the
+                    ORDER->TASK chain, never from the robot's own wish.
   CONFIRM_LAW_OK    every "confirmed:" decision: re-detect the marker
                     (site_visible: resolve algebra + LOS, fresh World
                     from scenario.json) at every tempo-grid position
                     sample of its credited window [tc - lock_secs, tc] —
-                    no window can be credited on geometry that fails;
-                    and the confirm cannot precede first sight + lock
-                    (continuous law; cumulative: total visible sample
-                    time is the weaker necessary bound, labelled so).
+                    no window can be credited on geometry that fails.
+                    THE WORLD IS NOT STATIC: world_edits rows are
+                    REPLAYED (boxes removed for samples at or after the
+                    edit's t), so s2's post-push confirms are credited
+                    on the OPENED world — and a confirm whose window
+                    straddles the push without the ledgered edit FAILS.
+                    Every edit row must also PAIR with a work decision
+                    by the same agent at the same t (shoves are decided
+                    actions, not spontaneous physics). And the confirm
+                    cannot precede first sight + lock (continuous law;
+                    cumulative: total visible sample time is the weaker
+                    necessary bound, labelled so).
   ENERGY_HONEST     per-row balance capacity - sum(draws) == left,
                     left never < 0, wh_move == draw[mode]*dt/3600
                     (or row.capped), wh_tx == tx_n * tx_wh_per_msg,
                     and summed tx_n == real send rows per radio.
 
 run `python3 -I src/check.py` (no args) for CHECK_CHECK_OK — it runs
-s1, scores its own dumps, and proves each gate CATCHES tampering.
-With an out dir: `python3 -I src/check.py out/<stamp>`.
+s1 AND s2, scores their dumps, and proves each gate CATCHES tampering
+(including STEALING s2's world edit and ORPHANING it from its work
+decision). With an out dir: `python3 -I src/check.py out/<stamp>`.
 """
 from __future__ import annotations
 
@@ -58,6 +71,14 @@ def load_run(outdir: str) -> dict:
     for what in ("positions", "energy", "decisions", "shutdowns", "comms"):
         with open(os.path.join(outdir, what + ".jsonl")) as f:
             d[what] = [json.loads(l) for l in f if l.strip()]
+    # s2-era sixth ledger; pre-s2 traces (5 ledgers) read as if the
+    # world was never touched — which is exactly what they are.
+    p = os.path.join(outdir, "world_edits.jsonl")
+    if os.path.exists(p):
+        with open(p) as f:
+            d["world_edits"] = [json.loads(l) for l in f if l.strip()]
+    else:
+        d["world_edits"] = []
     return d
 
 
@@ -65,7 +86,8 @@ def digest_from_rows(d: dict) -> str:
     """exactly rollout.digest()'s blob, rebuilt from the dump rows."""
     blob = json.dumps({"positions": d["positions"], "energy": d["energy"],
                        "decisions": d["decisions"],
-                       "shutdowns": d["shutdowns"], "comms": d["comms"]},
+                       "shutdowns": d["shutdowns"], "comms": d["comms"],
+                       "world_edits": d["world_edits"]},
                       sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(blob.encode()).hexdigest()
 
@@ -116,6 +138,15 @@ def check_authority(d: dict):
             bad.append(f"{ag} acted on orders citing NOTHING")
         if dec["klass"] == "local_distinction" and not fleet[ag].get("camera"):
             bad.append(f"{ag} ('{dec['chosen']}') discriminates with no camera")
+        if (dec["klass"] == "work" and dec["chosen"].startswith("work_start:")
+                and dec["basis"] != "order"):
+            # s2 / authority work_action: uav — the permission to MOVE the
+            # world rides the ORDER->TASK chain. A robot deciding to shovel
+            # on its own basis is exactly the authority violation s3 will
+            # have to argue for; today it is a gate failure.
+            bad.append(f"{ag} started work on basis {dec['basis']!r} — "
+                       f"work requires an order chain (map: "
+                       f"work_action: {auth.get('work_action')})")
     if bad:
         return False, "; ".join(bad[:3])
     n = len(d["decisions"])
@@ -135,18 +166,40 @@ def _grid_samples(d: dict, name: str, tempo: float):
     return out
 
 
+def _world_from(scen: dict) -> World:
+    return (World.empty() if scen["world"].get("empty") else
+            World(terrain_npy=scen["world"].get("terrain_heights_npy"),
+                  geom_npz=scen["world"].get("geom_npz")))
+
+
 def check_confirm_law(d: dict):
     scen = d["scen"]
-    world = World(terrain_npy=scen["world"].get("terrain_heights_npy"),
-                  geom_npz=scen["world"].get("geom_npz")) \
-        if not scen["world"].get("empty") else World.empty()
+    world = _world_from(scen)               # only for site ground heights
     sites = {}
     for s in scen["sites"]:
         p = [float(v) for v in s["pos"]]
         if len(p) == 2:
             p.append(world.ground_at(p[0], p[1]) + 0.6)
         sites[s["name"]] = tuple(p)
+    edits = sorted(d.get("world_edits", []), key=lambda e: e["t"])
     bad = []
+
+    # PAIRING: every world edit is a DECIDED action. Boxes do not move by
+    # wishful physics — each edit needs a work_done decision by the pushing
+    # agent at the SAME t (rollout ledgers the row exactly as the push
+    # completes). An unpaired edit row is a dump that lied about the world.
+    for e in edits:
+        want = f"work_done:{e['kind']}:{e['site']}"
+        if not [x for x in d["decisions"]
+                if x["agent"] == e["agent"] and x["klass"] == "work"
+                and x["chosen"] == want and abs(x["t"] - e["t"]) <= EPS]:
+            bad.append(f"world edit {e['kind']}@{e['site']} t={e['t']} by "
+                       f"{e['agent']} has NO paired {want!r} decision at "
+                       f"that t — shoves are decided actions, not "
+                       f"spontaneous physics")
+    if bad:
+        return False, "; ".join(bad[:3])
+
     for dec in d["decisions"]:
         if not dec["chosen"].startswith("confirmed:"):
             continue
@@ -159,9 +212,8 @@ def check_confirm_law(d: dict):
             bad.append(f"{ag} confirmed {site} with no site/camera")
             continue
         sp = sites[site]
-        samples = [(t, pos) for t, pos in _grid_samples(d, ag, tempo)
-                   if tc - lock - EPS <= t <= tc + EPS]
-        seen = [(t, site_visible(world, cam, pos, sp)) for t, pos in samples]
+        samples = sorted((t, pos) for t, pos in _grid_samples(d, ag, tempo)
+                         if tc - lock - EPS <= t <= tc + EPS)
         if not samples or samples[-1][0] < tc - EPS or \
                 samples[0][0] > tc - lock + tempo + EPS:
             # a confirmed: row at a t where NO grid samples cover the
@@ -170,6 +222,20 @@ def check_confirm_law(d: dict):
             bad.append(f"{ag} confirm t={tc}: grid samples do not cover "
                        f"the credited window [{tc - lock:g}, {tc:g}]")
             continue
+        # THE WORLD IS NOT STATIC: fresh World per confirm, world_edits
+        # rows replayed (removals, monotone) as the samples advance. s2's
+        # confirms are judged on the OPENED world — steal the edit row and
+        # the same samples see the pile again and the gate FAILS. Replaying
+        # is not a courtesy: geometry must be re-judged at the t it was
+        # actually judged at.
+        w = _world_from(scen)
+        ei = 0
+        seen = []
+        for t, pos in samples:
+            while ei < len(edits) and edits[ei]["t"] <= t + EPS:
+                w.remove_boxes([int(i) for i in edits[ei]["boxes"]])
+                ei += 1
+            seen.append((t, site_visible(w, cam, pos, sp)))
         if law == "continuous":
             missed = [t for t, ok in seen if not ok]
             if missed:
@@ -193,7 +259,8 @@ def check_confirm_law(d: dict):
         return False, "; ".join(bad[:3])
     n = sum(1 for dec in d["decisions"] if dec["chosen"].startswith("confirmed:"))
     return True, (f"{n} confirm(s) re-detected by geometry at every grid "
-                  f"sample of the credited window")
+                  f"sample of the credited window "
+                  f"({len(edits)} world edit(s) replayed + paired)")
 
 
 def check_energy(d: dict):
@@ -264,36 +331,47 @@ def score(outdir: str, quiet: bool = False) -> tuple[bool, list[str]]:
 
 # ------------------------------------------------------------------- gate
 
+def _run_to(scen: dict, outdir: str) -> None:
+    ro = Rollout(scen).run()
+    ro.dump(outdir)
+    json.dump({"source_path": "gate", "scen": scen},
+              open(os.path.join(outdir, "scenario.json"), "w"),
+              sort_keys=True, indent=1)
+
+
 def _check() -> int:
     import tempfile
     ok_n, bad = 0, []
     scen = run_mission.load_scenario(run_mission.scenario_path("s1_hier_control"))
-    with tempfile.TemporaryDirectory() as td:
-        ro = Rollout(scen).run()
-        ro.dump(td)
-        json.dump({"source_path": "gate", "scen": scen},
-                  open(os.path.join(td, "scenario.json"), "w"),
-                  sort_keys=True, indent=1)
-        ok, lines = score(td, quiet=True)
-        if ok:
-            ok_n += 1
-        else:
-            bad.append(f"clean s1 trace scored: {lines}")
+    scen2 = run_mission.load_scenario(run_mission.scenario_path("s2_confirm40"))
+    with tempfile.TemporaryDirectory() as td, \
+            tempfile.TemporaryDirectory() as td2:
+        _run_to(scen, td)
+        # s2 through the SAME loader the user runs (`python3 -I
+        # src/run_mission.py scenarios/s2_confirm40.yaml`): the loader
+        # IS the wreck law — footprint, double aerial_blind, work draws.
+        _run_to(scen2, td2)
+        for label, d_ in (("clean s1", td), ("clean s2", td2)):
+            ok, lines = score(d_, quiet=True)
+            if ok:
+                ok_n += 1
+            else:
+                bad.append(f"{label} trace scored: {lines}")
 
         # each gate must CATCH tampering — a gate that never fails is decor
-        def tamper(fn_rows, mutate):
-            d = load_run(td)
-            mutate(d[fn_rows])
+        def tamper(src, what, mutate):
+            d = load_run(src)
+            mutate(d[what])
             return d
 
-        t = tamper("decisions", lambda ds: ds[-1].__setitem__(
+        t = tamper(td, "decisions", lambda ds: ds[-1].__setitem__(
             "enabled_by", ["mid_that_never_landed"]))
         ok, _ = check_comms_audit(t)
         ok_n += 1 if not ok else 0
         if ok:
             bad.append("COMMS_AUDIT did not catch a cite to a phantom msg")
 
-        t = tamper("energy", lambda rs: rs[0].__setitem__("wh_tx", 999.0))
+        t = tamper(td, "energy", lambda rs: rs[0].__setitem__("wh_tx", 999.0))
         ok, _ = check_energy(t)
         ok_n += 1 if not ok else 0
         if ok:
@@ -304,18 +382,46 @@ def _check() -> int:
                 if d["klass"] == "mission_goal":
                     d["agent"] = "rover_a"
                     return
-        t = tamper("decisions", steal_owner)
+        t = tamper(td, "decisions", steal_owner)
         ok, _ = check_authority(t)
         ok_n += 1 if not ok else 0
         if ok:
             bad.append("AUTHORITY did not catch the wrong klass owner")
+
+        # STEAL s2's world edit: the confirms stay in the trace, the
+        # shove vanishes — CONFIRM_LAW replays the samples against the
+        # UN-pushed pile and must fail. The dump cannot keep its story
+        # while deleting the world change that story rode on.
+        t = tamper(td2, "world_edits", lambda es: es.clear())
+        ok, _ = check_confirm_law(t)
+        ok_n += 1 if not ok else 0
+        if ok:
+            bad.append("CONFIRM_LAW did not catch s2's confirms losing "
+                       "their world edit")
+
+        # ORPHAN the edit from its decision: the world changed, nobody
+        # decided it. Same fail must come back the other direction.
+        def drop_work_done(ds):
+            for i, x in enumerate(ds):
+                if x["klass"] == "work" and x["chosen"] == \
+                        "work_done:push_debris:crash_w":
+                    del ds[i]
+                    return
+            raise AssertionError("no work_done row to orphan — s2 changed?")
+        t = tamper(td2, "decisions", drop_work_done)
+        ok, _ = check_confirm_law(t)
+        ok_n += 1 if not ok else 0
+        if ok:
+            bad.append("CONFIRM_LAW did not catch an edit orphaned from "
+                       "its work decision")
 
     if bad:
         print("CHECK_CHECK_FAILED")
         for m in bad:
             print("  FAIL", m)
         return 1
-    print(f"CHECK_CHECK_OK ({ok_n} checks: clean s1 + {ok_n - 1} tamper catches)")
+    print(f"CHECK_CHECK_OK ({ok_n} checks: clean s1 + clean s2 + "
+          f"{ok_n - 2} tamper catches)")
     return 0
 
 

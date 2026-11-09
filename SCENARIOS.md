@@ -1,9 +1,11 @@
 # SCENARIOS.md — the few different test cases we can run
 
-five scenarios, one yaml each in `scenarios/`. these stubs are PLANNED
-config — the loader does not exist yet, but the knob names below are
-the contract the sim will be built against. each scenario states its
-hypothesis honestly: the run is allowed to disprove it.
+five scenarios, one yaml each in `scenarios/`. **s1 and s2 are REAL
+and shipped** — their sections carry the MEASURED truth, and the runs
+corrected some kickoff hypotheses (noted inline). s3–s5 are PLANNED
+config — the knob names are still the contract the sim is being built
+against. every scenario states its hypothesis honestly: the run is
+allowed to disprove it.
 
 build order agreed at kickoff: **s1 → s2 → s4 → s3 → s5** (control
 first — you need the baseline hierarchy working before any of the
@@ -26,18 +28,52 @@ with the UAV finding it from the air and a rover finishing the lock
 after a push. if plain hierarchy can't confirm at all, §7's geometry
 story is wrong and everything downstream changes.
 
-## s2 — `confirm40` — the instruction + local distinctions drill (Q2)
+measured (shipped): hypothesis BEATEN early — goal_met at t=60, won
+by the UAV's own AERIAL confirm. the correction: crash_a sits in the
+OPEN, so no push was needed (it is s2's crash_w that is buried); and
+rover_a was radio-isolated from tick 0.1 — never heard, never tasked:
+the discovery law refusing to task a robot it never met.
 
-C2 issues ONE order: "camera on the crash site, 40 s." both rovers and
-the UAV hold that same order and make their OWN distinctions under it:
-which blob is the crash, whether their own dwell counts, whether to
-keep pushing or reposition. the wreck occludes the aerial look —
-confirming REQUIRES a rover under/through the debris. knobs under test:
-lock law continuous vs cumulative, one confirm vs two.
+## s2 — `confirm40` — the WRECK: the confirm law needs a shovel (Q2) — SHIPPED
 
-readout: `msg_flow` chart + the decision ledger's `basis: judgment`
-rows under an identical `basis: order` head. the ORDER is one line;
-the OUTCOMES are three robots' separate opinions.
+C2 issues ONE order that NAMES `target_site: crash_w` — tier-1 work
+authorisation: the eyeless tier decides where shovels touch the
+world. the UAV relays `work_ok` on the TASK, inventing neither site
+nor permission. rover_b (rung 2 — its site BELIEVED FROM THE ORDER,
+never from its own lens: while the pile stands NOTHING resolves the
+marker, verified twice at load from the real cache) drives to the
+marker, parks on it and pushes debris 40 s. the edit is ledgered
+(world_edits.jsonl) BEFORE the world changes and PAIRED with its
+work_done decision row. then the distinctions: both eyes reopen at
+their OWN tempos — the shovel (1 s) resolves AT the edit instant, the
+hovering UAV (2 s) at its very NEXT poll (the edit lands between its
+polls) — and each holds its OWN 40 s lock from its OWN saw. c2
+accepts the FIRST confirm to land. knobs: continuous-vs-cumulative
+and one-vs-two are REAL loader knobs now; s2 ships continuous + one.
+
+measured on the REAL map (400 s sim, CPU): order t10 -> rover_b
+drives 178.7 m (~72 s) -> work_start t85.0 -> 40 s push -> ONE world
+edit t125.0 (4 real boxes: House_6 + roof + chimney + pad) ->
+rover_b saw t125.0 / confirmed t165.0; uav saw t126.0 / confirmed
+t166.0 -> goal_met by c2. energy: yaml states 80 Wh over 40 s, the
+loader derives 7200 W, the ledger bills 400 rows summing to EXACTLY
+80.0 Wh — no free shovelling. counterfactual: delete rover_b's work
+block, keep every spawn/radio/order identical — NOTHING in the world
+ever moves (zero edits, zero confirms, goal NO).
+
+the law that corrected the first layout: a rover drives ON its sensor
+plane (ground+z_m — the mast never sinks to marker center), so an
+armed shovel may only spawn where its plane clears the marker by
+> 1 m, and its drive path may never rise over that plane. s2's first
+spawn sat 12.8 m UNDER the marker: the shove would have happened with
+a BURIED camera and "the eye reopens" would have been fiction. the
+test caught it, the loader refuses it by name, and
+`tools/find_wreck_site.py` searches lawful ground (the tool is the
+search, the loader is the law).
+
+readout: the decision ledger's per-eye saw/confirmed pairs under one
+identical `basis: order` head — the ORDER is one line, the OUTCOMES
+are two eyes' separate clocks. (`msg_flow` chart still PLANNED.)
 
 ## s3 — `uplink_cut` — no C2, mesh alive, two candidate sites (Q3)
 

@@ -7,88 +7,146 @@ honest.
 
 ## honest status right now
 
-**the brains run: c2, the UAV and the rovers all think, and the whole
-mini-hierarchy replays byte-identical.** `src/world.py` (real terrain
-+ 778 radio-cutting AABBs + the baseline camera law), `src/comms.py`
+**the brains run, the whole mini-hierarchy replays byte-identical, and
+s2's WRECK proves a robot can MOVE the world and the confirm law
+survives it honestly.** `src/world.py` (real terrain + 778
+radio-cutting AABBs + the baseline camera law), `src/comms.py`
 (links/latency/bitrate/store-and-forward/faults/partitions/fix-age +
 ledger), `src/rollout.py` (fixed tick order, tempo clocks, capped
-honest energy, decision ledger + audit, .jsonl trace writers,
-double-run digest), and the brains: `src/agent.py` (tier-3 rover:
-ROE ladder 0/1/2, own-pixels law, the 40 s Dwell), `src/uav.py`
-(relay law, fresh-HELLO-fix dispatch law, fleet eye + aerial dwell)
-and `src/c2.py` (one order ever; beliefs stamped at SEND time; the
-confirm accept), and `src/run_mission.py` — the REAL yaml loader:
+honest energy, decision ledger + audit, the push_debris WORK HOOK —
+the edit lands in world_edits.jsonl BEFORE the world changes —
+.jsonl writers, double-run digest), and the brains: `src/agent.py`
+(tier-3 rover: ROE ladder 0/1/2, own-pixels law, the 40 s Dwell, and
+the SENSOR-PLANE law — a rover drives ON its camera plane, the mast
+never sinks to marker center), `src/uav.py` (relay law, fresh-HELLO-
+fix dispatch law, fleet eye + aerial dwell, and work_ok RIDES the
+TASK: the UAV relays tier-1 permission, inventing neither site nor
+authority) and `src/c2.py` (one order ever; beliefs stamped at SEND
+time; the confirm accept; tier-1 work authorisation: the ORDER names
+target_site), and `src/run_mission.py` — the REAL yaml loader:
 `scenarios/*.yaml` now drive missions end-to-end (radio/confirm/
-authority mapping, NotImplementedError for unimplemented knobs,
-out-dir dumps + printed summary). an out dir is now SELF-CONTAINED
-evidence: 5 .jsonl ledgers + scenario.json, and `src/check.py` scores
-the five gates (DETERMINISM / COMMS_AUDIT / AUTHORITY / CONFIRM_LAW /
-ENERGY) from that dir ALONE — and it already caught its first bug:
-comms iterated a frozenset link diff, so ledger ORDER (hence digest)
-depended on PYTHONHASHSEED; two runs in one process could never see
-that, two processes could (test_digest_survives_different_python_hash_
-seeds now pins it; s1's canonical digest is a75cc32a… — the earlier
-77c0a327 was a one-process artifact). all seven layers pass their
-self-checks, check.py passes its own (clean s1 + 3 tamper catches),
-and the 65-test pytest battery is green, all CPU-only. s1 on the REAL
-map: 720 s mission, ~2 s wall, goal_met at t=60, audit clean. what
-is STILL planned: the authority-map divergence work (`--variant vote`
-etc. + `authority.py`) and the sweep and charts — each gets
-un-marked as-stated, in the commit that makes it work.
+authority mapping; the WRECK LAWS — footprint must contain the
+marker, a REAL AABB must overlap its xy, rover_only_lock re-VERIFIED
+twice (strict every-altitude blind + the exact spawn plane), and the
+SHOVELED-PLANE law — an armed shovel's spawn plane must clear the
+marker or the loader refuses a blind-shovel fiction;
+NotImplementedError for unimplemented knobs; out-dir dumps + printed
+summary). an out dir is now SELF-CONTAINED evidence: 6 .jsonl ledgers
+(+ world_edits.jsonl) + scenario.json, and `src/check.py` scores the
+five gates (DETERMINISM / COMMS_AUDIT / AUTHORITY / CONFIRM_LAW /
+ENERGY) from that dir ALONE — CONFIRM_LAW first PAIRS every
+world_edits row with the same-t work_done decision that caused it
+("shoves are decided actions, not spontaneous physics"), then
+REPLAYS the edits so post-push confirm windows are re-detected on the
+OPENED world. it has caught real bugs, not toys: comms iterated a
+frozenset link diff (ledger ORDER hence digest depended on
+PYTHONHASHSEED — test_digest_survives_different_python_hash_seeds
+pins it), and s2's FIRST rover_b spawn sat 12.8 m UNDER its marker —
+a buried camera whose shove would have reopened NOTHING; the
+both-eyes test caught the fiction, the loader refuses it by name now.
+digest() hashes SIX ledgers (positions, energy, decisions, shutdowns,
+comms, world_edits) — so the canonical digests MOVED when the schema
+grew, not the behavior: s1_hier_control is f9c1cde0… and s2_confirm40
+056dce25… (captured twice in fresh processes; the old a75cc32a was
+the 4-ledger-era truth — superseded exactly as 77c0a327 was, don't
+chase it). all seven layers pass their self-checks (items counted
+from the printed ok lines: world 17, comms 11, rollout 12, agent 30,
+uav 27, c2 14, run_mission 36), check.py passes its own
+(CHECK_CHECK_OK, 7 checks: clean s1 + clean s2 + 5 tamper catches),
+and the 78-test pytest battery is green, all CPU-only. s1 on the REAL
+map: 720 s mission, ~2 s wall, goal_met at t=60, audit clean. s2:
+400 s — NO eye resolves crash_w while the pile stands (verified twice
+at load); rover_b drives 178.7 m and shoves 4 boxes for 40 s (ONE
+world edit, paired); the shovel re-detects AT the edit instant
+t125.0 and the UAV at its very NEXT 2 s poll t126.0 (the honest
+tempo grid, no shared clock), each holds its OWN 40 s lock (confirms
+t165.0 / t166.0), c2 accepts the FIRST to land. what is STILL
+planned: the authority-map divergence work (`--variant vote` etc. +
+`authority.py`), s4/s3/s5, the enter_gap law (only push_debris is
+shipped) and the sweep and charts — each gets un-marked as-stated,
+in the commit that makes it work.
 
 ## the layer self-checks (REAL — run after ANY change)
 
 ```bash
-python3 -I src/world.py      # WORLD_CHECK_OK: grid 201x201, 778 AABBs, slab LOS
+python3 -I src/world.py      # WORLD_CHECK_OK (17 items): grid 201x201, 778 AABBs, slab LOS
                              # (incl. axis-aligned regression), terrain occlusion,
                              # resolve algebra ~440 m at res_x 1920
-python3 -I src/comms.py      # COMMS_CHECK_OK: latency never bypassed, delivered
+python3 -I src/comms.py      # COMMS_CHECK_OK (11 items): latency never bypassed, delivered
                              # exactly once, range/hold caps, uplink_cut,
                              # store-and-forward, one-shot beacons, fix_age truth,
                              # double run byte-identical
 python3 -I src/rollout.py    # ROLLOUT_CHECK_OK (12 items): double-run digest identical over
-                             # positions+energy+decisions+comms (DETERMINISM, even through the
+                             # SIX ledgers — positions, energy, decisions, shutdowns,
+                             # comms, world_edits (DETERMINISM, even through the
                              # real map), fixed tick order, capped death draw (battery never
                              # negative), SHUTDOWN = frozen + silent, relay chain c2->uav->rover,
                              # tempo clocks, decision audit clean (no citing undelivered msgs)
-python3 -I src/agent.py      # AGENT_CHECK_OK (21 items): tier-3 rover — sees only what its
+python3 -I src/agent.py      # AGENT_CHECK_OK (30 items): tier-3 rover — sees only what its
                              # geometry resolves (own pixels law), REPORT in the SAME act as the
                              # sight (stamped at SEND); ROE rungs 0/1/2 proven with the exact
                              # decision bases (rung 0 reports, never acts; rung 1 asks, grants
                              # cite the ANSWER; silence -> grace then own); the 40 s confirm in
                              # BOTH flavors on one interruption (continuous 92 s vs cumulative
                              # 72 s) and re-detecting cam_sees at EVERY tick of the credited
-                             # window; rung0 frozen; double-run digest
-python3 -I src/uav.py        # UAV_CHECK_OK (17 items): mini-hierarchy alive — order->task->
+                             # window; rung0 frozen; the SENSOR-PLANE law (a rover drives ON its
+                             # sensor plane — the mast never sinks to marker center, so parking
+                             # "at" a site keeps the camera at z_m, never inside the ground);
+                             # double-run digest
+python3 -I src/uav.py        # UAV_CHECK_OK (27 items): mini-hierarchy alive — order->task->
                              # comply cites land end-to-end (audit clean); no TASK before the
                              # rover's first HELLO reached the UAV, never to a robot with no fix
                              # (range-R discovery law); multihop is agent work (relays cite);
                              # C2's belief stamped at the rover's SEND time through 2 hops; the
                              # aerial 40 s dwell re-checked by geometry tick by tick; exactly
-                             # one confirm accepted; double-run digest
-python3 -I src/c2.py         # C2_CHECK_OK (11 items): exactly ONE order ever leaves tier 1;
-                             # beliefs keyed by the payload's stamped_s (25.0), never arrival
+                             # one confirm accepted; work_ok RIDES the TASK — tier-1
+                             # authorisation relayed, the UAV invents neither site nor
+                             # permission; the over-site hover point keeps keeps_eye_on legal;
+                             # double-run digest
+python3 -I src/c2.py         # C2_CHECK_OK (14 items): exactly ONE order ever leaves tier 1;
+                             # the ORDER carries target_site (tier-1 work authorisation — the
+                             # eyeless tier decides where shovels touch the world); beliefs
+                             # keyed by the payload's stamped_s (25.0), never arrival
                              # (~30.7); one confirm_accept (basis own) cites the delivered mid;
                              # goal_met latches — no sends, no re-litigating after; audit clean;
                              # double-run digest
-python3 -I src/run_mission.py # RUN_MISSION_CHECK_OK (19 items): loads the REAL s1 yaml —
-                             # uplink->radio merge, confirm block injected on uav+rovers,
-                             # unimplemented knobs (authority variants, seed, need:two_agents,
-                             # site beacons, unregistered kind) refuse with NotImplementedError;
-                             # whole 720 s mission on the REAL map replays identical, audit
-                             # clean, chain markers order->accept_order->task->confirmed->accept,
+python3 -I src/run_mission.py # RUN_MISSION_CHECK_OK (36 items): loads the REAL s1 AND s2
+                             # yamls — uplink->radio merge, confirm block injected on
+                             # uav+rovers, work ARMS only with lane_r_m (80 Wh/40 s DERIVES
+                             # 7200 W; a lane-less block stays inert-but-derived); the WRECK
+                             # laws refuse a lying yaml (footprint not covering the marker,
+                             # rover_only_lock on an aerial-clearable spot, target_site naming
+                             # no site, unknown site keys, and a shovel spawn whose SENSOR
+                             # PLANE buries it under the marker — s2's first layout, named in
+                             # the gate as a regression); unimplemented knobs (authority
+                             # variants, seed, need:two_agents, beacons, unregistered kind)
+                             # refuse; s1 (720 s) AND s2 (400 s) on the REAL map replay
+                             # identical, audit clean; s1 chain order->accept_order->task->
+                             # confirmed->accept; s2 chain order->work_start(basis order)->
+                             # ONE paired world edit->both eyes' own saw+40 confirms->accept;
+                             # delete c2's target_site (s1 shape) and s2's goal_met is NO;
                              # rover_a out of radio range all mission -> never tasked
 ```
 
-## the missions (planned — headless, CPU, seconds; never any GPU)
+## the missions (headless, CPU, seconds; never any GPU)
 
 ```bash
 python3 src/run_mission.py --scenario s1_hier_control  # REAL: ~2 s wall for 720 s sim,
-                             # writes out/<name>_<variant>_<stamp>/ FIVE .jsonl ledgers
-                             # + scenario.json (self-contained), prints
+                             # writes out/<name>_<variant>_<stamp>/ SIX .jsonl ledgers
+                             # (+ world_edits.jsonl) + scenario.json
+                             # (self-contained), prints
                              # digest/goal_met/audit/decisions/energy/partitions
+python3 src/run_mission.py --scenario s2_confirm40   # REAL: the WRECK, 400 s: goal
+                             # latches after rover_b's confirm (its 40 s lock started at
+                             # the edit t125.0) reaches c2 first; ONE paired world edit
+                             # (4 real boxes); both eyes re-detect within one poll of
+                             # the shove and hold their OWN saw+40 locks; digest + the
+                             # same printed summary
 python3 -I src/check.py $(ls -td out/*/ | head -1)   # REAL: score the newest run's
-                             # five gates from its own trace; exit 1 if any fails
+                             # five gates from its own trace (six ledgers; CONFIRM_LAW
+                             # pairs each edit with its work_done decision and REPLAYS
+                             # edits before re-detecting confirm windows); exit 1 if any
+                             # gate fails
 # PLANNED, not implemented:
 python3 src/run_mission.py --scenario s3_uplink_cut --variant vote   # authority.py must land first
 python3 tools/sweep.py --scenario s3_uplink_cut        # all variants, one seed -> scoreboard rows
@@ -97,35 +155,63 @@ python3 tools/sweep.py --scenario s3_uplink_cut        # all variants, one seed 
 scenarios live in `scenarios/*.yaml` (s1..s5, see SCENARIOS.md for
 what each tests and the agreed build order s1 → s2 → s4 → s3 → s5).
 
+## the tools (the SEARCH; the loader is the LAW — separate folder on purpose)
+
+```bash
+python3 -I tools/find_wreck_site.py  # REAL: searches the REAL cache for
+                             # wreck layouts legal under EVERY law the loader enforces —
+                             # marker blind from every hover altitude AND the exact spawn
+                             # plane, a real box over the marker, c2/HELLO-ring comms
+                             # reach, and the SHOVE laws (the shovel's sensor plane clears
+                             # the marker; the drive path never rises over it — no buried
+                             # mast en route). prints verified finalists, a RECOMMEND
+                             # (shortest lawful drive — a SEARCH heuristic, NOT a law),
+                             # and re-verifies the SHIPPED s2_confirm40.yaml layout:
+                             # "ALL LAWS PASS" (exit 0) or the failing law (exit 1).
+```
+
 ## the gates (all CPU, deterministic, re-run after ANY change)
 
 ```bash
-python3 -I -m pytest tests/ -q      # REAL (65 tests): world LOS/camera law,
+python3 -I -m pytest tests/ -q      # REAL (78 tests): world LOS/camera law,
                                     # comms laws, rollout laws (capped energy,
                                     # death = frozen+silent, relay chain,
                                     # decision audit), the BRAINS battery
                                     # (test_agents.py: authority chain cites,
                                     # no-fix-no-task, relay multihop, C2 send-
                                     # time stamps, ROE rungs, continuous-vs-
-                                    # cumulative confirm law), determinism
-                                    # everywhere incl. brains on the real
-                                    # 778-box map and TWO FRESH PROCESSES
-                                    # under different PYTHONHASHSEEDs (the
-                                    # digest must not care how python was
+                                    # cumulative confirm law, the sensor-plane
+                                    # law), determinism everywhere incl. brains
+                                    # on the real 778-box map and TWO FRESH
+                                    # PROCESSES under different PYTHONHASHSEEDs
+                                    # (the digest must not care how python was
                                     # launched), the LOADER (test_run_mission.
-                                    # py: mapping laws, six refusal kinds,
+                                    # py: mapping laws, every refusal kind,
                                     # mini-hierarchy in yaml end-to-end, CLI
-                                    # dumps), and the FIVE GATES
-                                    # (test_check.py: clean s1 passes all
-                                    # five; every gate catches its tampering).
-python3 -I src/check.py             # REAL: no args = CHECK_CHECK_OK (clean s1
-                                    # scored from its dumps + 3 tamper catches).
+                                    # dumps), the WRECK battery (test_s2.py:
+                                    # wreck+shovel laws refuse a lying yaml;
+                                    # the push is once, PAIRED and ledgered;
+                                    # 400 work rows bill EXACTLY 80 Wh; both
+                                    # eyes open within one poll each and hold
+                                    # their own saw+40 locks; delete the work
+                                    # block -> NOTHING in the world moves;
+                                    # double digest), and the FIVE GATES
+                                    # (test_check.py: clean s1 AND clean s2
+                                    # pass all five; every gate catches its
+                                    # tampering — incl. a world_edit with no
+                                    # paired work_done decision).
+python3 -I src/check.py             # REAL: no args = CHECK_CHECK_OK (7 checks:
+                                    # clean s1 + clean s2 scored from their own
+                                    # dumps + 5 tamper catches — incl. a
+                                    # deleted world_edits row and a work_done
+                                    # decision stripped from its edit).
                                     # With an out dir: prints DETERMINISM /
                                     # COMMS_AUDIT / AUTHORITY / CONFIRM_LAW /
                                     # ENERGY _OK or _FAILED with the run's own
                                     # numbers; exit 1 if any fails. Re-runs the
-                                    # saved scenario, re-detects the confirms
-                                    # by geometry, re-derives every Wh.
+                                    # saved scenario, REPLAYS its world_edits,
+                                    # re-detects the confirms by geometry on
+                                    # the OPENED world, re-derives every Wh.
 ```
 
 ## the charts (planned — offline, PIL only; no matplotlib on this box)

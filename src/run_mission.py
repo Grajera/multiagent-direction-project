@@ -1,5 +1,5 @@
 """run_mission.py — THE yaml loader: scenarios/*.yaml -> the scenario
-dict Rollout eats, run it, dump the five ledgers + scenario.json,
+dict Rollout eats, run it, dump the six ledgers + scenario.json,
 print the summary.
 The yaml knob names (SCENARIOS.md) are the contract; this module is
 the ONLY place that translates them.
@@ -28,8 +28,27 @@ mapping rules (each is a law, tested by the gate + pytest):
   sites       pos 2-D -> Rollout stands the marker at ground+0.6;
               beacon: true is NOT implemented (discovery is HELLO +
               own pixels — a site beacon would skip that law).
-  work        passed through, inert in v1 (nothing pushes yet; s2
-              makes it matter).
+              Unknown site keys raise (a knob with no law is a typo).
+              WRECK DECLARATIONS are law, not comments: a site may
+              declare wreck_footprint [x0,y0,x1,y1] (the pile footprint
+              — the loader verifies a real world box overlaps the
+              marker xy) and rover_only_lock: true (pre-push the ONLY
+              camera that can hold a 40 s lock is a ground rover — the
+              loader itself runs world.aerial_blind STRICT (every hover
+              altitude) AND on the exact plane this scenario's UAV
+              spawn hovers at; any resolving angle = ValueError, the
+              yaml lied about the world).
+  work        the s2 work law in yaml form: work: {action:
+              {secs, wh[, lane_r_m]}}. The loader DERIVES the power
+              draw — draw_w[action] = wh*3600/secs, so 80 Wh over
+              40 s lands as exactly 7200 W and the energy ledger can
+              never disagree with the yaml — and when exactly ONE
+              action states lane_r_m > 0 it injects
+              spec["work_action"] = {kind, secs, lane_r_m} (the lane
+              the push sweeps). A work block with no lane_r_m (s1's)
+              stays inert BY LAW: work only fires when a TASK carries
+              work_ok, which only exists when c2's ORDER named
+              target_site.
 
 determinism: seedless, dict-ordered, no clocks inside the sim. two
 runs of the same yaml digest identical — the gate PROVES it on the
@@ -54,6 +73,7 @@ import agent as _agent_mod      # import = AGENT_KINDS registration
 import uav as _uav_mod
 import c2 as _c2_mod
 from rollout import AGENT_KINDS, Rollout
+from world import World
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REAL_BOUNDS = [-500, -500, 500, 500]      # world_v1 grid: X0 -500, 201x5 m
@@ -65,6 +85,10 @@ CONTROL_AUTHORITY = {                     # the map the brains implement today
     "confirm_accept": "c2",
     "work_action": "uav",
 }
+SITE_KEYS = {"name", "kind", "pos", "beacon",            # s1 contract, plus
+             "wreck_footprint", "rover_only_lock"}       # the s2 declarations
+WRECK_GRID_M = 20.0        # vantage sampling for the loader's aerial_blind
+SHOVE_MAST_M = 1.0         # an armed shovel's plane must clear the marker
 
 
 def scenario_path(name: str) -> str:
@@ -73,6 +97,96 @@ def scenario_path(name: str) -> str:
         raise FileNotFoundError(
             f"no scenario {name!r}: expected {p} (see SCENARIOS.md)")
     return p
+
+
+def _wreck_check(fleet: dict, sites: list, wcfg: dict) -> None:
+    """the s2 declarations are LAW, not decoration: a site that declares
+    rover_only_lock must actually be aerial-blind on the REAL map — the
+    loader runs the very world.aerial_blind the search tool used to find
+    the site (STRICT: every hover altitude; plus the EXACT plane this
+    scenario's UAV spawn hovers at — move_mode hover keeps z fixed, and
+    over lower ground that fixed z sits ABOVE the strict grid's
+    ground+80 vantages, so the strict sweep alone is not enough).
+    And an armed shovel's spawn must sit on ground whose SENSOR PLANE
+    clears the marker: agent.py law says a rover drives ON its sensor
+    plane (the mast never sinks to marker center — parking AT center
+    would make every occlusion law vacuous), so a spawn whose plane
+    sinks below the marker buries the camera inside the hill and the
+    "the shove reopens the eye" story is fiction. (Found the hard way:
+    s2's first layout put rover_b's plane 12.8 m UNDER the crash_w
+    marker — only the UAV ever opened its eye, and the test caught it.)
+    Raises ValueError: the yaml lied about the world."""
+    wrecked = [s for s in sites
+               if s.get("wreck_footprint") or s.get("rover_only_lock")]
+    tgt = (fleet.get("c2") or {}).get("target_site")
+    armed = [(n, s) for n, s in sorted(fleet.items())
+             if s.get("kind") == "rover" and s.get("work_action")]
+    if not wrecked and not (tgt and armed):
+        return
+    kw = {}
+    if wcfg.get("terrain_heights_npy"):
+        kw["terrain_npy"] = wcfg["terrain_heights_npy"]
+    if wcfg.get("geom_npz"):
+        kw["geom_npz"] = wcfg["geom_npz"]
+    w = World(**kw)
+
+    if tgt and armed:                       # the SHOVELED-PLANE law
+        site = next((s for s in sites if s["name"] == tgt), None)
+        sx, sy = (float(v) for v in site["pos"])
+        mz = w.ground_at(sx, sy) + 0.6      # Rollout's marker-center law
+        for n, s in armed:
+            plane = (w.ground_at(float(s["start"][0]), float(s["start"][1]))
+                     + float(s.get("z_m", 2.0)))
+            if plane < mz + SHOVE_MAST_M:
+                raise ValueError(
+                    f"fleet.{n} cannot shovel {tgt!r}: its sensor plane is "
+                    f"z={plane:.2f} but the marker stands at z={mz:.2f} — a "
+                    f"rover drives ON its sensor plane (agent.py: the mast "
+                    f"never sinks to marker center), so this spawn buries "
+                    f"the camera {mz + SHOVE_MAST_M - plane:.1f} m inside "
+                    f"the ground on arrival: the push would happen with a "
+                    f"BLIND shovel and 'the eye reopens' would be fiction. "
+                    f"Move the spawn to ground that clears the marker by "
+                    f">{SHOVE_MAST_M} m.")
+
+    for s in wrecked:
+        mx, my = (float(v) for v in s["pos"])
+        m = (mx, my, w.ground_at(mx, my) + 0.6)      # Rollout's site law
+        fp = s.get("wreck_footprint")
+        if fp:
+            x0, y0, x1, y1 = (float(v) for v in fp)
+            if not (x0 <= mx <= x1 and y0 <= my <= y1):
+                raise ValueError(
+                    f"sites[{s['name']}].wreck_footprint {fp} does not "
+                    f"contain the marker ({mx}, {my})")
+            if not any(w.lo[i][0] <= mx <= w.hi[i][0]
+                       and w.lo[i][1] <= my <= w.hi[i][1]
+                       for i in range(len(w.lo))):
+                raise ValueError(
+                    f"sites[{s['name']}]: no world box overlaps the marker "
+                    f"xy — 'buried' over open ground is a fiction")
+        if s.get("rover_only_lock"):
+            uav = fleet.get("uav")
+            if not uav or "camera" not in uav:
+                raise ValueError(
+                    f"sites[{s['name']}].rover_only_lock: blindness is "
+                    f"defined per camera — fleet.uav needs a camera block")
+            cam = uav["camera"]
+            zu = w.ground_at(float(uav["start"][0]),
+                             float(uav["start"][1])) + 80.0
+            blind, v = w.aerial_blind(m, cam, z=None, grid_m=WRECK_GRID_M)
+            if not blind:
+                raise ValueError(
+                    f"sites[{s['name']}].rover_only_lock lies: a STRICT "
+                    f"aerial sweep resolves the marker from "
+                    f"{tuple(round(c, 1) for c in v)} — the air alone "
+                    f"confirms, no push needed")
+            blind, v = w.aerial_blind(m, cam, z=zu, grid_m=WRECK_GRID_M)
+            if not blind:
+                raise ValueError(
+                    f"sites[{s['name']}].rover_only_lock lies on THIS "
+                    f"scenario's hover plane z={zu:.1f}: resolved from "
+                    f"{tuple(round(c, 1) for c in v)}")
 
 
 def load_scenario(path: str) -> dict:
@@ -114,6 +228,12 @@ def load_scenario(path: str) -> dict:
 
     sites = [dict(s) for s in raw.get("sites", ())]
     for s in sites:
+        unknown = set(s) - SITE_KEYS
+        if unknown:
+            raise NotImplementedError(
+                f"sites[{s.get('name')}]: unknown key(s) {sorted(unknown)} "
+                f"(allowed: {sorted(SITE_KEYS)}) — a knob the loader does "
+                f"not translate is a typo pretending to be a law")
         if s.get("beacon"):
             raise NotImplementedError(
                 f"sites[{s.get('name')}].beacon=true: site beacons are not "
@@ -147,7 +267,49 @@ def load_scenario(path: str) -> dict:
             if "lock_law" not in spec and "law" in conf:
                 spec["lock_law"] = conf["law"]
 
+        if kind == "rover" and "work" in spec:
+            # energy derivation: wh over secs -> the watts the ledger bills.
+            # 80 Wh over 40 s is EXACTLY 7200 W; the yaml states work in the
+            # unit a human reasons in (a battery), physics gets the wattage.
+            wblock = spec["work"]
+            if not isinstance(wblock, dict):
+                raise ValueError(
+                    f"fleet.{name}.work must map action -> "
+                    f"{{secs, wh[, lane_r_m]}}, got {wblock!r}")
+            draw = dict(spec.get("draw_w", {}))
+            granted = None
+            for aname, act in wblock.items():
+                secs, wh = float(act["secs"]), float(act["wh"])
+                if secs <= 0 or wh <= 0:
+                    raise ValueError(
+                        f"fleet.{name}.work.{aname}: secs and wh must be > 0")
+                draw[aname] = wh * 3600.0 / secs
+                if "lane_r_m" in act:
+                    lr = float(act["lane_r_m"])
+                    if lr <= 0:
+                        raise ValueError(
+                            f"fleet.{name}.work.{aname}.lane_r_m must be > 0")
+                    if granted is not None:
+                        raise ValueError(
+                            f"fleet.{name}.work: at most ONE action may state "
+                            f"lane_r_m (the rover has one work lane)")
+                    granted = {"kind": aname, "secs": secs, "lane_r_m": lr}
+            spec["draw_w"] = draw
+            if granted:                       # the lane knob ARMS the work
+                spec["work_action"] = granted
+
         fleet[name] = spec
+
+    c2spec = fleet.get("c2")
+    if c2spec is not None and c2spec.get("target_site") is not None:
+        known = {s["name"] for s in sites}
+        if c2spec["target_site"] not in known:
+            raise ValueError(
+                f"fleet.c2.target_site={c2spec['target_site']!r} names no "
+                f"site ({sorted(known)}) — an ORDER authorising work on a "
+                f"site that does not exist is a lie, not a scenario")
+
+    _wreck_check(fleet, sites, world)
 
     scen = {
         "scenario": raw.get("scenario"),
@@ -202,8 +364,12 @@ def print_summary(ro: Rollout, outdir: str | None = None):
              and (e.get("kind") or "").startswith("node_down")]
     print(f"comms       {len(ro.net.ledger)} ledger rows, "
           f"{len(parts)} partition events, {len(downs)} node_down faults")
+    print(f"world       {len(ro.world_edits)} world edits ledgered"
+          + ("".join(f"  [{e['agent']} {e['kind']} {e['site']} "
+                      f"t={e['t']:g}, {len(e['boxes'])} boxes]"
+                      for e in ro.world_edits)))
     if outdir:
-        print(f"out         {outdir}/  (5 .jsonl ledgers + scenario.json — "
+        print(f"out         {outdir}/  (6 .jsonl ledgers + scenario.json — "
               f"self-contained: `python3 -I src/check.py {outdir}` scores it)")
 
 
@@ -231,9 +397,10 @@ def run(scenario: str, variant: str | None, outdir: str | None) -> int:
 # ------------------------------------------------------------------- gate
 
 def _check() -> int:
-    """the loader gate loads the REAL s1 yaml — not a dict copy of it —
-    runs the whole hierarchy on the REAL map, and demands the replay
-    digest match, a clean audit, the accept, and every mapping rule."""
+    """the loader gate loads the REAL s1 AND s2 yamls — not dict copies of
+    them — runs the whole hierarchy on the REAL map (s2's buried wreck
+    included), and demands the replay digests match, clean audits, the
+    accepts, every mapping rule, and the s2 work law ONCE REMOVED."""
     ok: list[str] = []
     fail: list[str] = []
 
@@ -260,11 +427,12 @@ def _check() -> int:
          "work" in scen["fleet"]["rover_a"] and "work" in scen["fleet"]["rover_b"])
     cond("c2 carries the goal text", c2spec.get("goal") == "locate_and_confirm_crash")
 
-    # honest refusals for knobs with no law yet: mutate the RAW yaml,
-    # reload, demand NotImplementedError.
-    def refuses2(label, yaml_mutate):
+    # honest refusals for knobs with no law yet (NotImplementedError) or
+    # lies about the world (ValueError): mutate the RAW yaml, reload,
+    # demand the loud error — never a silent half-run.
+    def refuses2(label, yaml_mutate, base="s1_hier_control"):
         import tempfile
-        with open(scenario_path("s1_hier_control")) as f:
+        with open(scenario_path(base)) as f:
             raw = yaml.safe_load(f)
         yaml_mutate(raw)
         with tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False) as g:
@@ -273,7 +441,7 @@ def _check() -> int:
         try:
             load_scenario(p)
             cond(label, False)
-        except NotImplementedError:
+        except (NotImplementedError, ValueError):
             cond(label, True)
         finally:
             os.unlink(p)
@@ -319,6 +487,90 @@ def _check() -> int:
          not [e for e in tasks if e["to"] == "rover_a"])
     cond("rover_b heard (194 m) and tasked",
          bool([e for e in tasks if e["to"] == "rover_b"]))
+
+    # ---- s2: the WORK law in yaml-land, on the real buried wreck ----
+    s2 = load_scenario(scenario_path("s2_confirm40"))
+    rb = s2["fleet"]["rover_b"]
+    cond("s2 loads: the wreck asserts passed at load time (buried pile + "
+         "STRICT and exact-plane aerial blindness on the real map)",
+         bool([s for s in s2["sites"] if s.get("rover_only_lock")]))
+    cond("work draw DERIVED from the yaml units: 80 Wh / 40 s -> 7200 W "
+         "exactly (energy ledger can never contradict the yaml)",
+         rb["draw_w"].get("push_debris") == 7200.0)
+    cond("the lane_r_m knob ARMS spec work_action",
+         rb.get("work_action") == {"kind": "push_debris", "secs": 40.0,
+                                   "lane_r_m": 12.0})
+    cond("rover_a's lane-less work block stays inert BY LAW (draw derived, "
+         "no work_action — s1's work block proves the knob is what arms it)",
+         "work_action" not in s2["fleet"]["rover_a"]
+         and s2["fleet"]["rover_a"]["draw_w"].get("push_debris") == 7200.0)
+    cond("c2 names target_site and the loader accepted the named site",
+         s2["fleet"]["c2"].get("target_site") == "crash_w")
+
+    y1 = Rollout(s2).run()
+    y2 = Rollout(load_scenario(scenario_path("s2_confirm40"))).run()
+    cond("double-run digest identical (DETERMINISM over the real wreck)",
+         y1.digest() == y2.digest())
+    cond("s2 decision audit clean", y1.audit_decisions() == [])
+    gm2_ag, gm2_t = goal_met(y1)
+    cond("s2 goal_met YES — accepted by c2 on radio evidence",
+         gm2_t is not None and gm2_ag == "c2")
+    cond("the work_start decision CITES the radio msg that authorised it",
+         any(d for d in y1.decisions if d["chosen"].startswith("work_start:")
+             and d.get("enabled_by")))
+    cond("world edits ledgered: rover_b pushed crash_w (kind push_debris)",
+         any(e["agent"] == "rover_b" and e["site"] == "crash_w"
+             and e["kind"] == "push_debris" for e in y1.world_edits))
+    t_ed = y1.world_edits[0]["t"]
+    saw_t = {r["agent"]: r["t"] for r in y1.decisions
+             if r["chosen"].startswith("saw:")}
+    con_t = {r["agent"]: r["t"] for r in y1.decisions
+             if r["chosen"].startswith("confirmed:")}
+    cond("the shove opened BOTH eyes on the real map (no buried-shovel "
+         "fiction): rover_b polls at the push instant, the uav at its "
+         "next 2 s poll — the edit lands between its polls, honestly",
+         set(saw_t) == {"rover_b", "uav"} and saw_t["rover_b"] == t_ed
+         and t_ed < saw_t["uav"] <= t_ed + s2["fleet"]["uav"]["tempo_s"])
+    cond("both eyes hold their OWN 40 s lock: each confirms exactly 40 s "
+         "after its own saw (the confirm law credited twice, per tempo)",
+         set(con_t) == {"rover_b", "uav"}
+         and all(con_t[a] == saw_t[a] + 40.0 for a in con_t))
+
+    # counterfactual on the REAL file: delete rover_b's work block. No
+    # work_action, no push, the wreck never opens, NOTHING confirms,
+    # the mission honestly ends unmet — s2's goal_met is not a given.
+    import tempfile
+    with open(scenario_path("s2_confirm40")) as f:
+        raw2 = yaml.safe_load(f)
+    del raw2["fleet"]["rover_b"]["work"]
+    with tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False) as g:
+        yaml.safe_dump(raw2, g)
+        p2 = g.name
+    try:
+        n2 = Rollout(load_scenario(p2)).run()
+        cond("NO work block -> no world edits -> goal_met NO: the confirm "
+             "rides the shovel, and the loader proves it on the real map",
+             n2.world_edits == [] and goal_met(n2)[1] is None
+             and not [d for d in n2.decisions
+                      if d["chosen"].startswith("confirmed:")])
+    finally:
+        os.unlink(p2)
+
+    refuses2("unknown site key -> loud refusal",
+             lambda r: r["sites"][0].__setitem__("buried", True))
+    refuses2("c2 target_site naming a nonexistent site -> loud refusal",
+             lambda r: r["fleet"]["c2"].__setitem__("target_site", "crash_q"),
+             base="s2_confirm40")
+    refuses2("wreck_footprint that does not hold the marker -> loud refusal",
+             lambda r: r["sites"][0].__setitem__(
+                 "wreck_footprint", [400.0, 400.0, 460.0, 460.0]),
+             base="s2_confirm40")
+    refuses2("a shovel spawn whose sensor plane buries it under the marker "
+             "-> loud refusal (s2's FIRST layout, -76.24/256.96: plane 19.6 "
+             "vs marker 32.4 — the test caught the buried-camera fiction)",
+             lambda r: r["fleet"]["rover_b"].__setitem__(
+                 "start", [-76.24, 256.96]),
+             base="s2_confirm40")
 
     if fail:
         print("RUN_MISSION_CHECK_FAILED")

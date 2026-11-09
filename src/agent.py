@@ -36,6 +36,20 @@ windfall). the gate re-runs world.cam_sees over the whole credited
 window: every CONFIRMED must be backed by 40 s of geometrically real
 lock, or the gate fails (CONFIRM_LAW_OK).
 
+the s2 WORK law (§7): a rover may CLEAR an occlusion, but only when
+the order that tasked it also authorised work — `work_ok` RIDES the
+TASK payload (no separate work-QUERY to deadlock on). the rover must
+be parked ON the site marker (dist <= 1e-6, not "somewhere in the
+lane"), and spec["work_action"] = {kind, secs, lane_r_m} states what
+the work costs and moves. act order is load-bearing: completion runs
+BEFORE the pixel loop, so the world edit and the first "saw" land on
+the SAME act instant t_edit — a confirm credited through a push must
+have its sight dated at the edit, not before. while working the
+rover sets self.work_mode, and rollout bills it under draw_w[kind]
+(energy-honest: the gate counts exactly secs/dt rows of it). every
+removal is ledgered by ctx.push_lane BEFORE it is applied — the third
+side effect, next to send/decide.
+
 registers AGENT_KINDS["rover"] (and the gate partner "director",
 imported by c2.py/uav.py gates too) at import.
 
@@ -142,11 +156,16 @@ class Rover(Clocked):
         self.up = spec.get("up", "uav")          # the relay by presence
         self.alive = True
         self.action: dict = {"tgt": None}
-        self.task: dict | None = None            # {site, pos, mid}
+        self.task: dict | None = None            # {site, pos, mid, work_ok}
         self.beliefs: dict = {}                  # site -> {pos, seen_s}
         self.confirmed: set = set()
         self.pursue: str | None = None
         self.query: dict | None = None           # {site, mid, asked_t}
+        wa = spec.get("work_action")
+        self.work_action = dict(wa) if wa else None   # {kind,secs,lane_r_m}
+        self.work: dict | None = None            # {site,kind,ends_t,mid}
+        self.work_done: set = set()              # sites already cleared
+        self.work_mode: str | None = None        # rollout bills this W
         self.dwell = Dwell(self.tempo_s, self.lock_law)
         self._hold_logged = False
 
@@ -164,7 +183,8 @@ class Rover(Clocked):
                     and "site" in m.payload:
                 self.task = {"site": m.payload["site"],
                              "pos": tuple(m.payload.get("pos", ())),
-                             "mid": m.mid}
+                             "mid": m.mid,
+                             "work_ok": bool(m.payload.get("work_ok"))}
                 self.pursue = None
                 self.query = None
                 ctx.decide(klass="assignment",
@@ -182,6 +202,20 @@ class Rover(Clocked):
                     ctx.decide(klass="assignment",
                                chosen=f"stand_down:{site}",
                                basis="order", enabled_by=[m.mid])
+
+        # ---- work COMPLETION first (act order is the law): the world
+        #      edit lands here, so the pixel loop below can SEE the
+        #      result at this same t — "saw" at t_edit exactly
+        if self.work and t >= self.work["ends_t"] - 1e-9:
+            kind, wsite = self.work["kind"], self.work["site"]
+            mid, self.work, self.work_mode = self.work["mid"], None, None
+            sp = next((s for s in ctx.sites if s["name"] == wsite), None)
+            if sp is not None:
+                ctx.push_lane(wsite, kind, sp["pos"][0], sp["pos"][1],
+                              float(self.work_action["lane_r_m"]))
+            self.work_done.add(wsite)
+            ctx.decide(klass="work", chosen=f"work_done:{kind}:{wsite}",
+                       basis="order", enabled_by=[mid])
 
         # ---- own pixels: the only thing that seeds a belief
         for s in ctx.sites:
@@ -231,10 +265,30 @@ class Rover(Clocked):
                 ctx.decide(klass="assignment", chosen="hold:orders_only",
                            basis="standing", enabled_by=None)
 
-        # ---- the commanded target PERSISTS between acts (rollout law)
+        # ---- the commanded target PERSISTS between acts (rollout law).
+        #      a rover drives ON ITS SENSOR PLANE (z_m): the camera mast
+        #      never sinks to marker center — parking AT the marker would
+        #      make every occlusion law vacuous (dist-0 rays resolve by
+        #      the pinhole clamp, no occluder can block a 0-length ray).
         site = next((s for s in ctx.sites if s["name"] == chase), None) \
             if chase else None
-        self.action = {"tgt": site["pos"] if site else None}
+        self.action = {"tgt": (site["pos"][0], site["pos"][1], self.pos[2])
+                       if site else None}
+
+        # ---- work TRIGGER: parked ON the marker + the TASK authorised
+        #      it (work_ok rode the TASK — no separate work-QUERY)
+        if (self.work is None and self.work_action and self.task
+                and self.task.get("work_ok") and chase == self.task["site"]
+                and site is not None and chase not in self.work_done
+                and abs(self.pos[0] - site["pos"][0]) <= 1e-6
+                and abs(self.pos[1] - site["pos"][1]) <= 1e-6):
+            kind = self.work_action["kind"]
+            self.work = {"site": chase, "kind": kind,
+                         "ends_t": t + float(self.work_action["secs"]),
+                         "mid": self.task["mid"]}
+            self.work_mode = kind
+            ctx.decide(klass="work", chosen=f"work_start:{kind}:{chase}",
+                       basis="order", enabled_by=[self.task["mid"]])
 
         # ---- the 40 s law: every CONFIRMED is a camera dwell
         for s in ctx.sites:
@@ -302,7 +356,10 @@ AGENT_KINDS["director"] = Director
 
 CAM_ROVER = {"focal_mm": 8.0, "res_x": 960, "apw_mm": 20.955,
              "min_px": 2.0, "marker_size_m": 1.2}
-DRAW_ROVER = {"idle": 15, "drive": 120, "tx_wh_per_msg": 0.02}
+# push_debris is the s2 work kind's W — the loader derives this entry
+# from the scenario's work block, so work Wh lands on exactly work.wh
+DRAW_ROVER = {"idle": 15, "drive": 120, "push_debris": 7200,
+              "tx_wh_per_msg": 0.02}
 
 
 def _one_rover(mission_s=120.0, sites=None, **over) -> dict:
@@ -462,6 +519,81 @@ def _check() -> bool:
     # byte-identical
     say(Rollout(_one_rover(rover={"roe": 2})).run().digest() == a.digest(),
         "brains double-run byte-identical (DETERMINISM)")
+
+    # 6) the s2 WORK law (DESIGN §7), MEASURED on PLANTED occluders in
+    #    an empty world (the scenario states them, so check.py could
+    #    rebuild the identical world from scenario.json alone): a lid
+    #    box over the marker + a wall between rover and marker blind
+    #    the marker from the rover's SENSOR PLANE (z_m stays 2 m — the
+    #    mast never sinks to marker center, else the pinhole clamp made
+    #    every occlusion law vacuous). one ledgered 12 m push lane
+    #    clears BOTH (boxes [0,1]).
+    cap = [[-0.5, -0.5, 1.0], [0.5, 0.5, 1.6]]      # planted box 0
+    wall = [[1.1, -0.5, 0.0], [1.3, 0.5, 5.0]]      # planted box 1
+
+    def oscene(work_ok):
+        payload = {"site": "crash_o", "pos": [0.0, 0.0]}
+        if work_ok:
+            payload["work_ok"] = True
+        return _one_rover(
+            mission_s=100.0,
+            sites=[{"name": "crash_o", "kind": "crash", "pos": [0.0, 0.0]}],
+            world={"empty": True, "boxes": [cap, wall]},
+            rover={"roe": 0,
+                   "work_action": {"kind": "push_debris", "secs": 40.0,
+                                   "lane_r_m": 12.0}},
+            director={"script": [{"at_s": 1.0, "to": "rover",
+                                  "kind": "TASK", "payload": payload}]})
+
+    o = Rollout(oscene(True)).run()
+    od = _decisions(o)
+    task_mid = [e["mid"] for e in o.net.ledger if e["ev"] == "deliver"
+                and e["kind"] == "TASK" and e["to"] == "rover"][0]
+    w_start = [d for d in od if d["klass"] == "work"
+               and d["chosen"].startswith("work_start:")]
+    w_done = [d for d in od if d["klass"] == "work"
+              and d["chosen"].startswith("work_done:")]
+    say(w_start and w_start[0]["t"] == 10.0 and w_start[0]["basis"] == "order"
+        and w_start[0]["enabled_by"] == [task_mid],
+        "work_start at t=10: roe 0 obeyed at 2, then 20 m / 2.5 m/s = 8 s "
+        "of drive — the act right after the rover PARKS ON the marker "
+        "cites the delivered TASK that authorised the work (there is no "
+        "separate work-QUERY to deadlock on)")
+    say(w_done and w_done[0]["t"] == 50.0,
+        "work_done at t=50 = start + secs: the push is a timed act")
+    saw = [d for d in od if d["chosen"].startswith("saw:")]
+    say(len(saw) == 1 and saw[0]["t"] == 50.0,
+        "the ONLY sight row lands at t_edit exactly — completion runs "
+        "before the pixel loop, so belief cannot precede the shove")
+    say(len(o.world_edits) == 1 and o.world_edits[0]["t"] == 50.0
+        and o.world_edits[0]["site"] == "crash_o"
+        and o.world_edits[0]["kind"] == "push_debris"
+        and o.world_edits[0]["boxes"] == [0, 1] and len(o.world.lo) == 0,
+        "exactly ONE ledgered edit removed BOTH planted occluders from "
+        "the live world (indices 0,1 = the scenario's own order)")
+    push = [r for r in o.energy if r["name"] == "rover"
+            and r["mode"] == "push_debris"]
+    say(len(push) == 400 and abs(sum(r["wh_move"] for r in push) - 80.0) < 1e-9,
+        "energy-honest: exactly secs/dt = 400 rows under push_debris, "
+        "summing to 80.0 Wh at 7200 W — no phantom work for free")
+    say(len(_confirms(o)) == 1 and abs(_confirms(o)[0]["t_sent"] - 90.0) < 1e-6,
+        "CONFIRMED at t=90: 40 s of dwell measured entirely AFTER the edit")
+    say(site_visible(o.world, CAM_ROVER, (0.0, 0.0, 2.0), (0.0, 0.0, 0.6)),
+        "post-edit the parked rover (sensor plane, 1.4 m over the marker) "
+        "geometrically resolves it — the opening is REAL")
+
+    n = Rollout(oscene(False)).run()      # same park, NO work_ok
+    say(n.world_edits == []
+        and not [d for d in _decisions(n) if d["klass"] == "work"]
+        and not [d for d in _decisions(n) if d["chosen"].startswith("saw:")]
+        and not [r for r in n.energy if r["mode"] == "push_debris"]
+        and not _confirms(n),
+        "no work_ok, no work: parked ON the lid the rover stays blind to "
+        "t=100 and confirms NOTHING — the order's authorisation, not the "
+        "geometry, is what moves debris")
+    say(Rollout(oscene(True)).run().digest() == o.digest(),
+        "planted-world double-run byte-identical (scenario.json alone "
+        "rebuilds the same occlusion — the replayed gate can re-detect)")
 
     print("AGENT_CHECK_OK" if ok else "AGENT_CHECK_FAILED")
     return ok

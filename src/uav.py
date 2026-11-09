@@ -19,6 +19,14 @@ the only node that hears BOTH sides. three jobs, one class:
    question ("how does it find that rover in real life?") made law.
    max_fix_age_s sizes the freshness window.
 
+   s2 gives the ORDER two knobs, and the UAV relays NEITHER as its own:
+   an ORDER naming `target_site` SEEDS the belief (c2's mission-level
+   knowledge — the middle man can be sent to work a site its own lens
+   can NEVER resolve under wreckage: §7's law in the flesh), and the
+   TASK for that site carries `work_ok` so the tier-1 work
+   authorisation reaches the shovel. the site and the permission are
+   the ORDER's; the UAV only cites them (goal_mid on every task row).
+
 3. ITS OWN EYE: the best camera in the fleet (~440 m at res_x 1920).
    It believes what it sees (local_distinction, basis own), reports
    upward, and once the mission goal is in hand it HOVERS over the
@@ -68,6 +76,7 @@ class UAV(Clocked):
         self.action: dict = {"tgt": None}
         self.goal: str | None = None
         self.goal_mid: str | None = None
+        self.target_site: str | None = None    # s2: ORDER-named work site
         self.beliefs: dict = {}          # site -> {pos, seen_s, own}
         self.confirmed: set = set()
         self._seen: set = set()          # sites seen by MY lens (saw rows)
@@ -109,6 +118,16 @@ class UAV(Clocked):
                                    "stamped_s": m.payload["stamped_s"]}
             elif m.kind == "ORDER" and m.to == self.name:
                 self.goal, self.goal_mid = m.payload.get("goal"), m.mid
+                self.target_site = m.payload.get("target_site")
+                # s2: the ORDER's site is KNOWLEDGE (tier-1 mission intent),
+                # not a sighting — the UAV can be lawfully sent to work a
+                # site its own camera can never resolve under the wreck.
+                ts = self._site_of(ctx, self.target_site) \
+                    if self.target_site else None
+                if ts is not None:
+                    self.beliefs.setdefault(ts["name"], {
+                        "pos": ts["pos"], "seen_s": round(t, 4),
+                        "own": False})
                 ctx.decide(klass="assignment",
                            chosen=f"accept_order:{self.goal}",
                            basis="order", enabled_by=[m.mid])
@@ -168,6 +187,7 @@ class UAV(Clocked):
                 ctx.send(r, "TASK",
                          {"site": name, "goal": self.goal,
                           "pos": [round(v, 2) for v in s["pos"]],
+                          "work_ok": name == self.target_site,
                           "stamped_s": round(t, 4)}, t)
                 ctx.decide(klass="assignment", chosen=f"task:{r}:{name}",
                            basis="order", enabled_by=[self.goal_mid])
@@ -256,6 +276,47 @@ def _mini_s1(mission_s=120.0) -> dict:
                             "draw_w": {"idle": 15, "drive": 120,
                                        "tx_wh_per_msg": 0.02},
                             "radio": {"r_m": 250, "hello_s": 0}},
+            }}
+
+
+def _wreck(mission_s=220.0) -> dict:
+    """mini-s2 for the middle man: a PLANTED wreck slab BURIES the
+    marker (10 m footprint, z 0..3, marker center inside the solid) —
+    every ray leaving the marker starts inside the slab, so no ground
+    oblique slips under a floating lid and no aerial angle clears it.
+    Neither the UAV nor rover_b ever has a pixel, yet the ORDER names
+    crash_w (target_site) and the whole chain must ride the radio
+    anyway. rover_b starts in the uav's HELLO ring, drives 152 m
+    BLIND, parks ON the marker, pushes the slab out (lane 12 m),
+    then sees, dwells, confirms; c2 accepts over the air."""
+    slab = [[-10.0, -10.0, 0.0], [10.0, 10.0, 3.0]]
+    return {"mission_s": mission_s, "dt_s": 0.1,
+            "world": {"empty": True, "boxes": [slab]},
+            "sites": [{"name": "crash_w", "kind": "crash", "pos": [0.0, 0.0]}],
+            "faults": [],
+            "fleet": {
+                "c2": {"kind": "c2", "start": [-400.0, 150.0], "z_m": 5.0,
+                       "tempo_s": 10, "goal": "locate_and_confirm_crash",
+                       "target_site": "crash_w", "uplink": {"to": "uav"},
+                       "radio": {"r_m": 1500, "bitrate_bps": 4800,
+                                 "latency_s": 0.5, "hello_s": 0}},
+                "uav": {"kind": "uav", "start": [-200.0, 150.0], "z_m": 80.0,
+                        "tempo_s": 2, "speed_m_s": 15.0, "move_mode": "hover",
+                        "camera": dict(CAM_UAV), "up_to": "c2",
+                        "battery_wh": 500,
+                        "draw_w": {"idle": 20, "hover": 140,
+                                   "tx_wh_per_msg": 0.05},
+                        "radio": {"r_m": 450, "hello_s": 10}},
+                "rover_b": {"kind": "rover", "start": [-60.0, 140.0],
+                            "z_m": 2.0, "tempo_s": 1, "speed_m_s": 2.5,
+                            "roe": 2, "camera": dict(CAM_ROVER), "up": "uav",
+                            "battery_wh": 600,
+                            "draw_w": {"idle": 15, "drive": 120,
+                                       "push_debris": 7200,
+                                       "tx_wh_per_msg": 0.02},
+                            "radio": {"r_m": 250, "hello_s": 5},
+                            "work_action": {"kind": "push_debris",
+                                            "secs": 40.0, "lane_r_m": 12.0}},
             }}
 
 
@@ -357,6 +418,73 @@ def _check() -> bool:
     # 6) and the religion holds with the whole hierarchy alive
     say(Rollout(_mini_s1()).run().digest() == ro.digest(),
         "mini-s1 double-run byte-identical (DETERMINISM)")
+
+    # 7) the s2 middle man: the ORDER names a site NO camera in this
+    #    fleet can ever resolve (planted wreck slab over the marker).
+    #    dispatch, work authority and the confirm must all ride the
+    #    radio — the hierarchy works on knowledge it cannot see.
+    r7 = Rollout(_wreck())
+    bpre, vpre = r7.world.aerial_blind((0.0, 0.0, 0.6), CAM_UAV, grid_m=20.0)
+    say(bpre,
+        "the planted PRE-edit world is aerial-blind by the very law the "
+        "loader uses to pick real s2 sites (world.aerial_blind; clear "
+        f"angle if any: {vpre})")
+    w2 = r7.run()
+    wl = w2.net.ledger
+    d7 = lambda a: [d for d in w2.decisions if d["agent"] == a]
+    t_ed = w2.world_edits[0]["t"] if w2.world_edits else None
+    say(t_ed is not None
+        and not [d for d in w2.decisions
+                 if d["chosen"].startswith(("saw:", "confirmed:"))
+                 and d["t"] < t_ed - 1e-9],
+        "the wreck law is ABSOLUTE pre-push: neither the fleet eye nor the "
+        "shovel has a single pixel (saw or confirm) before the world edit")
+    o7 = [e for e in wl if e["ev"] == "deliver" and e["kind"] == "ORDER"
+          and e["to"] == "uav"]
+    tas7 = [d for d in d7("uav") if d["chosen"].startswith("task:")]
+    say(o7 and tas7 and tas7[0]["enabled_by"] == [o7[0]["mid"]],
+        "dispatch happened with ZERO sights: the belief was SEEDED by the "
+        "ORDER (tier-1 knowledge), and the task row cites the ORDER's mid")
+    tw = [e for e in wl if e["ev"] == "deliver" and e["kind"] == "TASK"
+          and e["to"] == "rover_b"]
+    say(tw and (tw[0].get("payload") or {}).get("work_ok") is True,
+        "the delivered TASK carries work_ok True ONLY because the ORDER "
+        "named target_site=crash_w — the middle man relays tier-1 work "
+        "permission, it never invents it")
+    say([d for d in d7("rover_b") if d["chosen"].startswith("work_start:")]
+        and len(w2.world_edits) == 1
+        and w2.world_edits[0]["kind"] == "push_debris"
+        and len(w2.world.lo) == 0,
+        "rover_b drove blind, parked, and pushed the slab out: ONE "
+        "ledgered world edit, live world now clear of the planted box")
+    saws = [d for d in w2.decisions if d["chosen"].startswith("saw:")]
+    say(saws and all(d["t"] == t_ed for d in saws)
+        and {d["agent"] for d in saws} == {"rover_b", "uav"},
+        "the shove opened BOTH eyes at exactly t_edit: rover AND hovering "
+        "UAV resolve crash_w at the same instant — belief lands when the "
+        "GEOMETRY changes, not when somebody announces it")
+    cons = [d for d in w2.decisions if d["chosen"].startswith("confirmed:")]
+    say(len(cons) == 2 and all(d["t"] == t_ed + 40.0 for d in cons)
+        and {d["agent"] for d in cons} == {"rover_b", "uav"},
+        "exactly 40 s after the edit BOTH tiers confirm — the dwell law is "
+        "tier-agnostic in both directions: the wreck killed the aerial eye, "
+        "the cleared wreck hands it back")
+    acc7 = [d for d in d7("c2") if d["klass"] == "confirm_accept"]
+    conf_c2 = [e for e in wl if e["ev"] == "deliver" and e["to"] == "c2"
+               and (e.get("payload") or {}).get("note") == "confirm"]
+    say(len(conf_c2) == 2 and len(acc7) == 1 and acc7[0]["enabled_by"]
+        and acc7[0]["enabled_by"][0] == conf_c2[0]["mid"]
+        and conf_c2[0]["t_delivered"]
+        <= min(e["t_delivered"] for e in conf_c2) + 1e-9,
+        "TWO confirms race to c2 over the air (the relayed rover report "
+        "loses its extra hop); c2 accepts the FIRST to land and latches — "
+        "the later one never re-opens the decision")
+    say(w2.agents["c2"].goal_met and w2.audit_decisions() == [],
+        "mini-s2: goal_met on radio evidence alone — two 40 s locks opened "
+        "by ONE ledgered push — audit clean end to end")
+    say(Rollout(_wreck()).run().digest() == w2.digest(),
+        "mini-s2 double-run byte-identical (planted world rebuilt from the "
+        "scenario JSON alone)")
 
     print("UAV_CHECK_OK" if ok else "UAV_CHECK_FAILED")
     return ok

@@ -12,7 +12,11 @@ brain is three rules:
    ORDER to its uplink node (the UAV). basis standing — the goal is
    C2's own standing intent, nobody ordered it. no nagging, no
    re-sending: authority that repeats itself is authority that
-   contradicts itself.
+   contradicts itself. the ORDER may also name `target_site` (s2):
+   the ONE site the order authorises WORK on (push debris to open a
+   line of sight). the UAV relays work_ok only for that site — the
+   tier with no eyes is the one that decides where shovels touch the
+   world.
 
 2. BELIEF IS A STAMP: a REPORT's knowledge is stored at the
    payload's `stamped_s` — the time the ROVER pressed send — not at
@@ -54,6 +58,7 @@ class C2(Clocked):
         self.next_due = self.tempo_s
         self.up_to = spec.get("uplink", {}).get("to", "uav")
         self.goal = spec.get("goal")
+        self.target_site = spec.get("target_site")  # s2: ORDER work authorisation
         self.accept_confirms = bool(spec.get("accept_confirms", True))
         self.alive = True
         self.action: dict = {"tgt": None}   # immobile: c2 never moves
@@ -87,9 +92,10 @@ class C2(Clocked):
 
         # ---- rule 1: one order, once, before the mission is over
         if self.goal and self.order_mid is None and not self.goal_met:
-            self.order_mid = ctx.send(self.up_to, "ORDER",
-                                      {"goal": self.goal,
-                                       "stamped_s": round(t, 4)}, t)
+            pay = {"goal": self.goal, "stamped_s": round(t, 4)}
+            if self.target_site is not None:
+                pay["target_site"] = self.target_site
+            self.order_mid = ctx.send(self.up_to, "ORDER", pay, t)
             ctx.decide(klass="mission_goal", chosen=f"order:{self.goal}",
                        basis="standing", enabled_by=None)
         if self.goal_met and not self.goal_met_row:
@@ -129,6 +135,15 @@ def _echo_scenario(mission_s=120.0) -> dict:
                                                  "stamped_s": 25.0,
                                                  "lock_secs": 40.0}}]},
             }}
+
+
+def _targeted_scenario() -> dict:
+    """the s2 knob alone: c2 with target_site set. no confirm ever
+    arrives — this scenario only proves WHAT rides in the ORDER."""
+    sc = _echo_scenario(mission_s=40.0)
+    sc["fleet"]["c2"]["target_site"] = "crash_w"
+    sc["fleet"]["echo"]["script"] = []
+    return sc
 
 
 def _check() -> bool:
@@ -184,6 +199,19 @@ def _check() -> bool:
         "landed before the decision was made")
     say(Rollout(_echo_scenario()).run().digest() == ro.digest(),
         "double-run byte-identical (DETERMINISM)")
+
+    t2 = Rollout(_targeted_scenario()).run()
+    tord = [e for e in t2.net.ledger if e["ev"] == "send" and e["frm"] == "c2"
+            and e["kind"] == "ORDER"]
+    say(len(tord) == 1 and (tord[0].get("payload") or {}).get("target_site")
+        == "crash_w",
+        "the s2 ORDER carries target_site — the tier with NO eyes names the "
+        "one site shovels may touch (payload rides the ledger, so check.py "
+        "can re-detect it from the trace alone)")
+    say((orders[0].get("payload") or {}).get("target_site") is None,
+        "no target_site without the knob: s1's ORDER stays pure locate")
+    say(Rollout(_targeted_scenario()).run().digest() == t2.digest(),
+        "targeted scenario double-run byte-identical")
 
     print("C2_CHECK_OK" if ok else "C2_CHECK_FAILED")
     return ok

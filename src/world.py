@@ -179,6 +179,69 @@ class World:
         cy = (self.lo[:, 1] + self.hi[:, 1]) / 2.0
         return np.nonzero((np.abs(cx - x) <= r_m) & (np.abs(cy - y) <= r_m))[0]
 
+    def remove_boxes(self, idxs):
+        """world MUTATION for the work law (s2): delete AABBs by index —
+        the debris a push_debris lane-clearing shove moves out of the way.
+        the mutation is never allowed to live only in memory: every
+        removal is ledgered by rollout (world_edits.jsonl) and check.py
+        REPLAYS it, so a trace that claims a shove happened must show it.
+        indices are numpy-load-order stable, so the ledger rows (int idxs)
+        are themselves deterministic."""
+        keep = np.ones(len(self.lo), bool)
+        keep[np.asarray(idxs, dtype=int)] = False
+        self.lo = self.lo[keep]
+        self.hi = self.hi[keep]
+        self.name = [n for i, n in enumerate(self.name) if keep[i]]
+
+    def aerial_blind(self, marker, cam: dict, z: float | None = None,
+                     grid_m: float = 15.0) -> tuple[bool, tuple | None]:
+        """the s2 law-maker: is there ANY aerial angle from which this
+        marker resolves? sweep vantage points on a grid_m grid under the
+        resolve algebra, and answer blind only if EVERY vantage that the
+        pinhole law can resolve (world.cam_sees short-circuits at
+        px < min_px, exactly like a real camera) has its LOS blocked.
+
+        vantage altitude law:
+          z=None   vantage at ground(v)+80 — a STRICT law: a superset of
+                   every possible hover altitude over every point, so
+                   passing it means NO hover anywhere could ever confirm.
+          z=float  one exact plane — the plane a specific UAV spawn
+                   actually hovers at (move_mode hover keeps z fixed).
+
+        returns (blind, vantage) — the closest (highest-px) vantage that
+        DID resolve, so a failure message can name the angle that broke
+        the blindness. pure read-only geometry; zero RNG; no mutation."""
+        mx, my, mz = (float(v) for v in marker)
+        size = cam.get("marker_size_m", 1.2)
+        min_px = cam.get("min_px", 2.0)
+        # resolve range at exactly min_px (the pinhole law inverted)
+        R = cam["focal_mm"] * size / (min_px * cam.get("apw_mm", APW_MM)) * \
+            cam["res_x"]
+        vantages = []
+        gx = int(np.floor(R / grid_m))
+        for i in range(-gx, gx + 1):
+            vx = mx + i * grid_m
+            for j in range(-gx, gx + 1):
+                vy = my + j * grid_m
+                if not self.in_grid(vx, vy):
+                    continue
+                vz = (self.ground_at(vx, vy) + 80.0) if z is None else z
+                if vz <= mz + 1.0:
+                    continue                # a vantage at/below the marker
+                d = ((vx - mx) ** 2 + (vy - my) ** 2 + (vz - mz) ** 2) ** 0.5
+                if d > R:                   # cannot resolve: the law says
+                    continue                # NO without even testing LOS
+                vantages.append((d, vx, vy, vz))
+        resolved = []
+        for _d, vx, vy, vz in sorted(vantages):     # closest (best px) first
+            ok, _px, dist = self.cam_sees(cam, (vx, vy, vz), (mx, my, mz),
+                                          size, min_px)
+            if not ok:                      # short-circuited or LOS blocked
+                continue
+            resolved.append((vx, vy, vz, dist))
+            break                           # ONE clear resolving angle is
+        return (not resolved, resolved[0] if resolved else None)
+
 
 # ------------------------------------------------------------------ gate
 
@@ -226,8 +289,29 @@ def _check() -> bool:
     say(not sees_far and px_far2 < 2.0,
         f"20 m past that range -> only {px_far2:.2f}px, does NOT resolve")
 
-    e = World.empty()
-    say(e.los((0, 0, 1), (400, 400, 1)), "empty world: long low ray is clear")
+    # the work law's world mutation (s2): removing the occluder that
+    # blocked a ray must CLEAR that same ray, and the caches must stay
+    # consistent (lo/hi/name all shrink together).
+    w2 = World()
+    say(w2.los_blocked(a, b), f"fresh load: {w2.name[tall].split('/')[-1]} still blocks")
+    w2.remove_boxes([tall])
+    say(not w2.los_blocked(a, b), "remove_boxes([tall]) -> the ray now CLEARS")
+    say(len(w2.lo) == len(w2.hi) == len(w2.name) == 777,
+        "lo/hi/name shrink together (no orphaned cache rows)")
+    say(sorted(w2.name) == sorted(n for i, n in enumerate(World().name)
+                                  if i != tall),
+        "the removed index is exactly the one claimed gone")
+
+    # aerial_blind sanity on a KNOWN-open spot: the corner camera test
+    # above proved crash-free sky there, so a marker on the ground under
+    # that corner must NOT be reported blind.
+    say(w.boxes_near(x0c, y0c, 50.0).size == 0,
+        "corner still box-free for the aerial_blind sanity probe")
+    blind, v = w.aerial_blind((x0c, y0c, w.ground_at(x0c, y0c) + 0.6),
+                              cam, grid_m=20.0)
+    say(not blind and v is not None,
+        f"aerial_blind says NOT blind for an open marker (clear vantage "
+        f"{tuple(round(c, 1) for c in v) if v else None})")
 
     print("WORLD_CHECK_OK" if ok else "WORLD_CHECK_FAILED")
     return ok

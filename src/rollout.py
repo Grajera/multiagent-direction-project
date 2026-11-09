@@ -4,8 +4,9 @@ trace writers, and the determinism guarantee (DESIGN.md §1, §7, §8).
 
 this is the DETERMINISM module: the comms ledger already replays
 byte-identical (tests/test_determinism.py); rollout extends that law to
-positions, energy and decisions. digest() = sha256 over all four
-ledgers; two runs of the same scenario MUST return the same hex.
+positions, energy, decisions and (s2) WORLD EDITS — pushes that change
+the world are ledgered like everything else. digest() = sha256 over all
+SIX ledgers; two runs of the same scenario MUST return the same hex.
 
 fixed tick order (never reorder — this is what makes runs replayable):
   1) comms first: net.step(t, pos) decides what has been RECEIVED by t
@@ -20,14 +21,18 @@ fixed tick order (never reorder — this is what makes runs replayable):
      every act). dead agents do not move; a moving agent draws its
      move_mode (drive/hover)
   4) energy: Wh from the mode just held + tx Wh for every msg the radio
-     sent this tick (beacons included — airtime is never free)
+     sent this tick (beacons included — airtime is never free). a robot
+     MID-PUSH (agent.work_mode set, s2 work law) holds its work kind as
+     the mode instead of idle — the shove pays from draw_w exactly like
+     drive/hover do, nothing hides in "idle"
   5) death: battery hits 0 -> SHUTDOWN row, position frozen, a
      node_down fault lands on the net (the radio goes silent starting
      the NEXT tick — comms applies faults at step time). a draw is
      CAPPED to what remains, so the battery is never negative; the cap
      is recorded, honest by construction (ENERGY_HONEST, §8)
   6) recorder rows: positions + energy every tick, decisions as they
-     happen, the whole comms ledger at the end
+     happen, world edits as pushes COMPLETE (Ctx.push_lane ->
+     world_edits.jsonl), the whole comms ledger at the end
 
 the agent contract (the brains land in c2.py/uav.py/agent.py next;
 this module ships Scripted stand-ins so the loop, the energy law, the
@@ -63,6 +68,8 @@ import hashlib
 import json
 import os
 import sys
+
+import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -176,6 +183,21 @@ class Ctx:
             "comms": hashlib.sha1(json.dumps(links).encode()).hexdigest()[:8],
         })
 
+    def push_lane(self, site_name, kind, x, y, lane_r):
+        """the s2 work law's MUTATION leg: a completed push_debris shoves
+        every AABB whose x-y center lies within lane_r of (x,y) out of
+        the world — and EVERY removal is ledgered (world_edits.jsonl)
+        before it is applied, so check.py can REPLAY the world change
+        when it re-detects a confirm. the box indices are numpy-load-
+        order stable (world.py), so the rows are themselves deterministic."""
+        idxs = [int(i) for i in self._ro.world.boxes_near(x, y, lane_r)]
+        if idxs:
+            self._ro.world_edits.append({
+                "t": round(self._t, 4), "agent": self._ag.name,
+                "site": site_name, "kind": kind, "boxes": idxs})
+            self._ro.world.remove_boxes(idxs)
+        return idxs
+
 
 class Rollout:
     def __init__(self, scen: dict, world: World | None = None):
@@ -193,6 +215,21 @@ class Rollout:
                 if wcfg.get("geom_npz"):
                     kw["geom_npz"] = wcfg["geom_npz"]
                 world = World(**kw)
+        if scen.get("world", {}).get("boxes"):
+            # planted AABBs (gate worlds that must test the occlusion law
+            # without faking the 778-box cache): scenario-declared, so a
+            # check.py replay rebuilds the EXACT same world from
+            # scenario.json alone. every box gets real 3-D thickness —
+            # lo == hi on an axis poison the slab math with 0*inf NaN.
+            lo = [b[0] for b in scen["world"]["boxes"]]
+            hi = [b[1] for b in scen["world"]["boxes"]]
+            for i in range(len(lo)):
+                assert all(hi[i][a] > lo[i][a] for a in range(3)), \
+                    f"planted box {i} needs 3-D thickness"
+            world.lo = np.concatenate([world.lo, np.asarray(lo, float)])
+            world.hi = np.concatenate([world.hi, np.asarray(hi, float)])
+            world.name += [f"planted_{i}"
+                           for i in range(len(scen["world"]["boxes"]))]
         self.world = world
         self.names = sorted(scen["fleet"])
         self.sites = []       # the things to be found: {name, kind, pos(3-D)}
@@ -220,6 +257,7 @@ class Rollout:
         self.energy: list[dict] = []
         self.decisions: list[dict] = []
         self.shutdowns: list[dict] = []
+        self.world_edits: list[dict] = []   # s2: ledgered world mutations
 
     @staticmethod
     def _radio(n, spec):
@@ -256,6 +294,12 @@ class Rollout:
                         if new != ag.pos:
                             mode = ag.move_mode
                         ag.pos = new               # is metres per SECOND
+
+                # a robot MID-PUSH pays under its work kind's name, not
+                # idle (s2 work law; draw_w carries that W — the loader
+                # derives it from the work block, so Wh == work.wh exactly)
+                if mode == "idle" and ag.alive and getattr(ag, "work_mode", None):
+                    mode = ag.work_mode
 
                 # energy: mode Wh + every send this radio made this tick
                 b = self.batteries.get(n)
@@ -326,7 +370,8 @@ class Rollout:
         blob = json.dumps({"positions": self.positions, "energy": self.energy,
                            "decisions": self.decisions,
                            "shutdowns": self.shutdowns,
-                           "comms": self.net.ledger},
+                           "comms": self.net.ledger,
+                           "world_edits": self.world_edits},
                           sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(blob.encode()).hexdigest()
 
@@ -336,7 +381,8 @@ class Rollout:
                            ("energy", self.energy),
                            ("decisions", self.decisions),
                            ("shutdowns", self.shutdowns),   # digest hashes
-                           ("comms", self.net.ledger)):     # these — all 5 dump
+                           ("comms", self.net.ledger),      # these — all 6 dump
+                           ("world_edits", self.world_edits)):
             with open(os.path.join(outdir, what + ".jsonl"), "w") as f:
                 for r in rows:
                     f.write(json.dumps(r, sort_keys=True) + "\n")

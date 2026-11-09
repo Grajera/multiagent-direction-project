@@ -1,6 +1,6 @@
-"""check.py battery: all five gates pass a CLEAN s1 trace scored from
-its own dumps, and every gate CATCHES the tampering it exists to
-catch — a gate that never fails is decor, not a gate."""
+"""check.py battery: all five gates pass a CLEAN s1 AND a CLEAN s2 trace
+scored from their own dumps, and every gate CATCHES the tampering it
+exists to catch — a gate that never fails is decor, not a gate."""
 import json
 
 import pytest
@@ -10,17 +10,24 @@ import run_mission
 from rollout import Rollout
 
 
-@pytest.fixture(scope="module")
-def trace(tmp_path_factory):
-    d = tmp_path_factory.mktemp("s1trace")
-    scen = run_mission.load_scenario(
-        run_mission.scenario_path("s1_hier_control"))
+def _dump_into(d, name):
+    scen = run_mission.load_scenario(run_mission.scenario_path(name))
     ro = Rollout(scen).run()
     ro.dump(str(d))
     with open(d / "scenario.json", "w") as f:
         json.dump({"source_path": "test", "scen": scen}, f,
                   sort_keys=True, indent=1)
     return str(d)
+
+
+@pytest.fixture(scope="module")
+def trace(tmp_path_factory):
+    return _dump_into(tmp_path_factory.mktemp("s1trace"), "s1_hier_control")
+
+
+@pytest.fixture(scope="module")
+def trace2(tmp_path_factory):
+    return _dump_into(tmp_path_factory.mktemp("s2trace"), "s2_confirm40")
 
 
 def clean(trace):
@@ -31,6 +38,13 @@ def test_all_five_gates_pass_a_clean_trace(trace):
     ok, lines = check.score(trace, quiet=True)
     assert ok, lines
     assert len(lines) == 5
+
+
+def test_all_five_gates_pass_a_clean_s2_trace(trace2):
+    """the wreck run is scored like anything else — including
+    CONFIRM_LAW replaying the world_edits row for the post-push window."""
+    ok, lines = check.score(trace2, quiet=True)
+    assert ok, lines
 
 
 def test_determinism_catches_an_edited_position_row(trace):
@@ -137,6 +151,39 @@ def test_energy_catches_tx_inventing_sends(trace):
     assert check.check_energy(d)[0] is False
 
 
+def test_confirm_law_catches_s2s_stolen_world_edit(trace2):
+    """delete the shove, keep its confirms: the credited window replays
+    against the UN-pushed pile, geometry says NO, the gate must agree."""
+    d = clean(trace2)
+    assert d["world_edits"]
+    d["world_edits"].clear()
+    ok, msg = check.check_confirm_law(d)
+    assert not ok, msg
+
+
+def test_confirm_law_catches_an_edit_orphaned_from_its_decision(trace2):
+    """the world changed but nobody DECIDED it — pair each edit to its
+    work_done row or the dump is inventing spontaneous physics."""
+    d = clean(trace2)
+    e = d["world_edits"][0]
+    d["decisions"] = [x for x in d["decisions"]
+                      if x["chosen"] != f"work_done:{e['kind']}:{e['site']}"]
+    ok, msg = check.check_confirm_law(d)
+    assert not ok and "no paired" in msg.lower(), msg
+
+
+def test_authority_catches_self_decided_work(trace2):
+    """work permission rides the ORDER->TASK chain; flip the work_start
+    basis to the rover's own wish and the map says NO."""
+    d = clean(trace2)
+    ws = [x for x in d["decisions"] if x["chosen"].startswith("work_start:")]
+    assert ws
+    ws[0]["basis"] = "own"
+    ok, msg = check.check_authority(d)
+    assert not ok, msg
+
+
 def test_gate_self_check_green():
-    """python3 -I src/check.py (no args): clean s1 + 3 tamper catches."""
+    """python3 -I src/check.py (no args): clean s1 + clean s2 + 5
+    tamper catches (incl. stealing and orphaning s2's world edit)."""
     assert check._check() == 0
