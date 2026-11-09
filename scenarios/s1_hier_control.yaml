@@ -1,0 +1,65 @@
+# s1 — the plain hierarchy, no faults. THE CONTROL every other run scores against.
+# PLANNED stub (2026-11-09): knob names below are the contract the loader will be
+# built against; nothing reads this file yet.
+scenario: hier_control
+variant: base
+mission_s: 720            # 12 min sim — the user asked for longer missions than the baseline's 70 s
+dt_s: 0.1                 # comms/kinematics tick; camera dwell math stays continuous inside
+seed: null                # zero-RNG default; a seed makes randomness lawful, null = deterministic order
+
+world:                    # reused from the baseline's world_v1 — no new map
+  terrain_heights_npy: /home/michael/projects/Class/FinalProject/world_v1_2026-11-02/assets/world_v1/environment/terrain_heights.npy
+  geom_npz: /home/michael/projects/Class/FinalProject/data/world_v1_geom.npz   # 778 AABBs = radio occluders + wreckage
+  bounds_m: [-900, -900, 900, 900]
+
+fleet:
+  c2:
+    pos: [-850, 850]          # off-map, immobile, sees NOTHING
+    tempo_s: 10
+    uplink: {to: uav, r_m: 1500, bitrate_bps: 4800, latency_s: 0.5}
+  uav:
+    start: [-200, 150]
+    speed_m_s: 15
+    battery_wh: 240
+    draw_w: {idle: 20, hover: 140, drive: 90, tx_wh_per_msg: 0.05}
+    tempo_s: 2
+    radio: {r_m: 450, bitrate_bps: 9600, latency_s: 0.2, hello_s: 10}
+    camera: {focal_px: 1200, min_px: 2.0}     # the baseline's resolve law, same math
+  rover_a:
+    start: [120, -80]
+    speed_m_s: 2.5
+    battery_wh: 600
+    draw_w: {idle: 15, drive: 120, tx_wh_per_msg: 0.02}
+    tempo_s: 1
+    radio: {r_m: 250, bitrate_bps: 9600, latency_s: 0.2, hello_s: 10}
+    camera: {focal_px: 900, min_px: 2.0}
+    work: {push_debris: {secs: 40, wh: 80}, enter_gap: {secs: 15, wh: 25}}
+    roe: 1                    # rung 1: may ask, act after grace
+  rover_b:
+    start: [-40, 40]
+    speed_m_s: 2.5
+    battery_wh: 600
+    draw_w: {idle: 15, drive: 120, tx_wh_per_msg: 0.02}
+    tempo_s: 1
+    radio: {r_m: 250, bitrate_bps: 9600, latency_s: 0.2, hello_s: 10}
+    camera: {focal_px: 900, min_px: 2.0}
+    work: {push_debris: {secs: 40, wh: 80}, enter_gap: {secs: 15, wh: 25}}
+    roe: 0                    # rung 0: pure extension — the leeway experiment lives in s3/this knob
+
+authority:                    # DESIGN.md §3 map, control defaults
+  mission_goal: c2
+  assignment: uav
+  route: agent
+  discrimination: agent       # the law — never movable
+  confirm_accept: c2
+  work_action: uav            # control: rovers push/enter only on order
+
+confirm:
+  lock_secs: 40               # the user's 40-second law
+  law: continuous             # or cumulative — knob exposed per DESIGN §4
+  need: one                   # or two_agents
+
+sites:
+  - {name: crash_a, kind: crash, beacon: false}    # found by camera only
+
+faults: []                    # s1 is the control; faults belong to s3/s4

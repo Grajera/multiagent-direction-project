@@ -1,0 +1,40 @@
+# s2 — Q2 drill: ONE C2 order ("camera on the crash, 40 s"), each robot makes its
+# OWN distinctions under it. wreck occludes the aerial look; confirm needs a rover.
+# PLANNED stub — same contract notes as s1.
+scenario: confirm40
+variant: base                 # sweep variants: lock=continuous|cumulative, need=one|two
+mission_s: 720
+dt_s: 0.1
+seed: null
+
+world:
+  terrain_heights_npy: /home/michael/projects/Class/FinalProject/world_v1_2026-11-02/assets/world_v1/environment/terrain_heights.npy
+  geom_npz: /home/michael/projects/Class/FinalProject/data/world_v1_geom.npz
+  bounds_m: [-900, -900, 900, 900]
+
+fleet:                        # same cast/knobs as s1 (kept verbatim there; loader will share a base)
+  inherit: s1_hier_control.yaml
+  overrides:
+    roe: {uav: 2, rover_a: 2, rover_b: 2}   # everyone judges for itself under the one order
+
+order:                        # THE instruction — one line, common to all
+  c2_says: "locate and confirm the crash site; camera on it 40 s"
+
+authority:
+  inherit: s1_hier_control.yaml
+  overrides:
+    confirm_accept: auto      # local confirmation counts immediately (vs c2-accepts in s1)
+
+confirm:
+  lock_secs: 40
+  law: continuous             # swept
+  need: one                   # swept against two
+
+sites:
+  - name: crash_a
+    kind: crash
+    beacon: false
+    wreck_footprint: true     # AABBs from geom cache cover it — occlusion must EMERGE
+    rover_only_lock: assert   # a TEST asserts no aerial angle can hold 40 s; the sim proves it
+
+faults: []

@@ -1,0 +1,313 @@
+# DESIGN.md — the direction-2 brainstorm, written down
+
+written 2026-11-09 at kickoff, from the user's direction block. this is
+the plan the code will be held against; where the sim deviates, this
+file gets corrected in the same commit, same honesty rule as RUN.md.
+
+## 0. the shift from the baseline, in one paragraph
+
+the baseline proved a robot cannot know before its own pixel, with
+three peers and zero radio. direction-2 keeps that law — contact is
+still the permission to know — and adds the thing that makes it hard:
+**radio**. now knowledge travels, late, lossy, and sometimes never.
+the interesting object is no longer one robot's belief; it's the gap
+between what the commander believes, what the middle man believes, and
+what the robot at the wreck actually acts on.
+
+## 1. the hierarchy: three tiers, three tempos
+
+    C2   the "general intelligence." off-map, immobile, sees NOTHING
+         directly. tempo ~10 s: mission-level thinking only.
+         its entire world-model is the radio traffic that has arrived,
+         stamped when it was SENT, not when it was received.
+         this inverts the baseline's operator-chart law upward:
+         the COMMAND CHART can never know more than what has been
+         delivered to it.
+    UAV  the middle man, the user's pick for that role. tempo ~2 s.
+         three jobs: relay (store-and-forward for anything under it),
+         dispatcher (turns C2 intent into taskings it issues itself),
+         fleet eye (best camera, worst endurance — it must land to
+         recharge or it dies and the fleet goes deaf, since it IS the
+         mesh's spine).
+    rovers  the hands. tempo ~0.5-1 s local loops. slow, heavy
+         batteries, and physically unique: push wreckage, enter small
+         spaces. a rover's local loop never stalls waiting for radio —
+         ROE decides what it does instead (see §4).
+
+dispatchable small drones (the user's "drones that can be dispatched")
+are the same tier as rovers with flight; v1 keeps the cast small
+(1 UAV + 2 rovers) and the module interfaces make a third ground/drone
+agent a config line, not surgery.
+
+energy is what makes hierarchy COST something (the user's
+"mission times should be longer and more energy?"): missions run
+600-1200 s sim time, not the baseline's 70 s, and every drive second,
+hover second, radio tx and wreckage-push draws Wh from a per-agent
+battery. a dead robot is a hole in the mesh — comms and energy are the
+same story.
+
+## 2. the comms model (the actual subject of the project)
+
+a link between two radios exists when: both alive, both within range R,
+and **line-of-sight through the world's obstacles** — we reuse the
+baseline's `world_v1_geom.npz` 778-AABB cache as the occluder set, the
+same geometry that made roads drivable now blocks radio. knobs:
+
+    radio: {r_m, bitrate_bps, latency_s, freq-ish channel later maybe}
+
+what rides the wire (every message logged with true bytes + t_sent +
+t_delivered + hop path):
+
+    HELLO   every hello_s, broadcast: "I am rover_a, here is my fix,
+            my battery, my ROE." this is the answer to "how does the
+            UAV find that rover in real life?" — it doesn't scan the
+            map for rovers, it collects beacons. a robot with no fresh
+            hello is a robot it cannot lawfully task (a command to a
+            robot you have no fix on is time-travel: you're tasking
+            where it USED to be).
+    REPORT  a robot's contact/confirm/news up toward C2 (nearest
+            friendly first — the UAV is the relay by placement).
+    ORDER   tasking down the chain: C2 -> UAV -> rovers. orders carry
+            the sender's knowledge TIMESTAMP so the receiver can tell
+            it's being tasked on stale truth.
+    QUERY / ANSWER    ask-with-grace ROE traffic (see §4).
+    VOTE    propose/tally traffic (see §5).
+
+link physics kept honest: latency is nonzero (order at t, received at
+t+lat), bandwidth caps bytes/s (a REPORT burst queues), a message is
+delivered once and only once, store-and-forward means the UAV relays
+what it holds when it next sees both ends, and **faults are
+scenarios, not bugs**: scheduled `uplink_cut`, node death, later jam
+regions. when the graph splits, each component's beliefs diverge — and
+the trace records exactly when.
+
+the audited law (the fleet wire audit carried upward): **no agent may
+act on information it never received.** every decision record names
+the msg id(s) that enabled it, or says `basis: own` / `basis: standing`
+/ `basis: judgment`. tests re-derive the radio state at that step and
+prove the claimed msg was actually delivered. same muscle as the
+baseline's "belief may contain planted xy only after its own pixel."
+
+## 3. who decides: the authority map + the decision ledger
+
+the user's primacy question gets an instrument, not an opinion.
+
+every decision falls in a class, and every scenario's yaml assigns
+each class to a tier:
+
+    decision class          lawful deciders        default
+    mission goal            c2                     c2      ("find the crash site")
+    assignment/sector       c2 | uav | agent | vote uav    ("WHO goes")
+    route                   agent                  agent   (always local — even an
+                                                          extension robot Dijkstras)
+    local distinction       agent                  agent   (the law: is this the
+                                                          crash? is it confirmed?)
+    confirm acceptance      c2 | uav | auto        c2      (does a CONFIRM count
+                                                          until command says so?)
+    work action             agent                  agent   (push / enter)
+
+the seam is the baseline's decider contract generalized:
+
+    sel, extra = decide(agent, t, step, cands, ctx)   # ctx now carries
+        # the authority map, the ROE rung, the message queue, and — for
+        # ask ROE — a pending-request state. legality stays rule-side
+        # (candidates are pre-screened); only the PICK and the WHO move.
+
+and every pick writes one ledger row:
+
+    {t, agent, klass, chosen, decided_by, basis: order|standing|own|vote,
+     enabled_by: [msg ids] | null, comms: link snapshot digest}
+
+`decided_by` vs what the authority map SAYS should decide is the
+divergence signal the `who_decides` chart plots. the ledger answers
+"who is the decision maker" the way the baseline's trace answers "did
+this robot actually see it": from records, not vibes.
+
+## 4. the leeway ladder (Q1), and what the order actually is (Q2)
+
+ROE per agent, three rungs, swept as an experiment:
+
+    rung 0  EXTENSION  acts only on orders. no order -> hold position
+             (or keep flying a pre-planned track). an order with no
+             fresh fix on its target still can't be executed — the
+             robot asks back, and if the radio is dead it WAITS.
+    rung 1  ASK        may act after requesting, grace window ~15-30 s;
+             silent if no answer inside the window and the ROE says
+             proceed-anyway, or must-hold. this rung is where QUERY/
+             ANSWER traffic lives.
+    rung 2  ACT        acts on standing orders + judgment, reports
+             after. "act and report."
+
+the sweep: identical world, identical C2 order, rovers on rung
+0/1/2; measures time-to-first-correct-action, confirm time, energy
+spent, and how many decisions had basis `order` vs `judgment`. the
+answer to "when am I given leeway" becomes a number per rung.
+
+Q2's shape: C2 orders "confirm the crash site — camera on it 40
+seconds." the ORDER is common and identical; each robot's
+distinctions (which blob is the crash, whether its own dwell counts,
+when a better-looking candidate pulls it away) are its own by law.
+the 40 s confirm law replaces the baseline's 6 s dwell — long enough
+that a UAV cannot hold lock through the wreck's occlusion, so
+confirming crash_a REQUIRES a rover that pushed wreckage or drove in.
+
+open design choices the sim will expose as knobs (user to weigh in —
+defaults marked):
+
+  - lock law: **continuous** 40 s (default) vs cumulative 40 s over a
+    window. both runnable; the chart shows the difference.
+  - confirm law: **one agent**'s lock suffices (default) vs two
+    independent confirms (a rover + the UAV both hold it 40 s).
+  - grace window length on rung 1.
+
+## 5. cut uplink, keep mesh (Q3) — the authority experiment
+
+scenario skeleton: fleet finds TWO crash-looking sites (crash_a real,
+crash_b decoy — same aerial appearance). C2 uplink cuts at t≈120 s
+(scenario-scheduled, honest fault injection). mesh stays alive. now:
+
+    variant all_respond   every agent goes to the first reported site
+    variant nearest_n     nearest N (N=2) go, rest hold sector
+    variant vote          mesh votes (propose/tally, majority wins,
+                          tie -> nearest wins); dissent logged
+    variant uav_commands  the UAV becomes the decider by fiat — C2
+                          tier effectively deleted from the loop
+
+same seeds, same world; score: time-to-correct-confirm (confirming
+crash_b counts as a FALSE confirm — the scoreboard shows it, it is not
+hidden), total Wh, mission time, decision divergence. this is the
+direct measured answer to "does it make sense for all the systems to
+respond?" — all_respond should burn the fleet's battery on the decoy;
+whether it does is the experiment, not the assumption.
+
+## 6. the interactive target: things that do not want to be found
+
+a Hider is a world object with a state machine, not a passive marker:
+
+    silent      no beacon, camera-only findable. (default for crash
+                sites: a crash does not announce itself)
+    beaconing   emits a radio ping with battery cost — distress, or
+                a lure. last-heard fix decays like the baseline's
+                recall: absence of signal is information, bearings
+                only, no planted xy.
+    evade       on being observed (any camera lock on it) it moves /
+                powers off / re-enters occlusion — "does not want to
+                be found" made literal. speed and trigger radius are
+                knobs.
+    decoy       looks like the thing, confirms like the thing, is not
+                the thing.
+
+the hider's observability still obeys the camera law — a beacon gives
+a contact without a pixel ONLY for bearing-less "heard something"
+knowledge, which may pull but never confirms. confirmation always
+requires 40 s of pixels. (this keeps §0's law from leaking through
+the radio.)
+
+## 7. wreckage work (the rover's reason to exist)
+
+the crash sits under a wreck footprint made of real AABBs from the
+geom cache. consequences fall out of geometry, not scripts:
+
+  - the UAV's camera is too high/too occluded to hold 40 s lock on the
+    site's marker from outside — aerial looks give contact, not
+    confirm. (this must EMERGE from the LOS/pixel math; a test asserts
+    the no-look angles that make it true, exactly like the baseline's
+    contact-is-real audit.)
+  - rover work actions, each with a time + Wh cost and once-per-spot
+    semantics: `push_debris` (clears a lane of AABBs, slow, expensive)
+    and `enter_gap` (drives into a small-space the UAV can't follow;
+    cheap but only works where a gap already exists).
+  - tasking these is an ORDER class in the authority map — under some
+    scenarios a rover may take work action on its own judgment
+    (rung 2), under others it must ask. the ledger shows which.
+
+## 8. determinism + gates (inherited religion)
+
+zero-RNG default (`seed: null` → deterministic event order), double
+rollout must be bit-identical across every ledger file. gates print
+`*_OK` / `*_FAILED` and lie about nothing:
+
+    DETERMINISM      double rollout byte-identical
+    COMMS_AUDIT_OK   no decision names a msg that was not delivered by
+                     then; delivered-once law; latency respected
+    AUTHORITY_OK     every decision legal per scenario map + ROE rung;
+                     rung-0 robot never self-tasks; grace windows kept
+    CONFIRM_LAW_OK   every CONFIRMED backed by 40 s of geometrically
+                     real camera lock (re-run detect at dwell start/end)
+    ENERGY_HONEST    battery never negative without a SHUTDOWN record;
+                     tx/drive/work draws balance the ledger
+
+## 9. folder map (no monolith, the user's rule)
+
+    src/
+      world.py      terrain (terrain_heights.npy), obstacle cache
+                    (world_v1_geom.npz), kinematics, camera law
+                    (focal/min_px — the baseline's resolve math), LOS
+      comms.py      radios, hello/report/order/query/vote messages,
+                    queues, latency, bandwidth, faults, partitions
+      c2.py         tier-1 brain: slow planner; knowledge = radio only
+      uav.py        tier-2: relay law, dispatcher, its own eye
+      agent.py      tier-3: local loop, energy, belief, work hooks
+      hider.py      the state machine of §6
+      work.py       push/enter actions, wreckage footprint bookkeeping
+      authority.py  the map, the ROE ladder, the decision ledger
+      rollout.py    the sim loop + trace writers (determinism here)
+      run_mission.py  entry: --scenario s3_uplink_cut [--variant X]
+      check.py      the gates of §8
+    viz/            one file per chart, §10
+    tools/          sweep.py (all variants × seeds → scoreboard rows)
+    tests/          test_comms, test_authority, test_confirm_law,
+                    test_hider, test_energy, test_determinism, ...
+    scenarios/      s1..s5 yaml
+
+## 10. visualization — "what charts to show what is happening"
+
+matplotlib is NOT installed; PIL (12.1.1) is, and the baseline already
+draws its maps with PIL. every chart is an offline script in `viz/`
+reading `out/<stamp>/` ledgers — never live, never in the sim. colors
+follow the dataviz skill (load it before writing chart code); the
+tri-state site law expands:
+
+    site states: ABSENT -> HEARD(beacon, grey wedge) -> SEEN(camera,
+    grey) -> CONFIRMING(dwell bar, 0..40s) -> CONFIRMED(magenta ring
+    in confirmer's color) -> LOST(lock broke)
+
+1. `viz/mission_map.py` → the what-just-happened GIF. top-down world,
+   agents + trails, **radio links as live edges** (solid live, dashed
+   relay, gap = outage window shaded), sites in the five states, C2
+   drawn as a fixed node whose only connections are delivered msgs.
+   this is the chart that answers "did the fleet go deaf there?"
+2. `viz/who_decides.py` → THE primacy chart. stacked area: decisions
+   per time-bin by `decided_by` tier; marks where `decided_by` != what
+   the authority map prescribes (divergence); vertical band where the
+   uplink is cut. one picture = "who is the decision maker, and when
+   did it change."
+3. `viz/msg_flow.py` → swim-lanes per agent, time on x; arrows =
+   order/report/query/vote with latency shown as arrow lag; shaded
+   outages; queue-depth bars. this is the C&C drill readout: the
+   command issues an instruction, then you SEE the robot's own
+   distinctions diverging under it.
+4. `viz/energy_time.py` → battery curves per agent with task
+   annotations (push started, relay burst, dead). answers "longer
+   mission and more energy?" with Wh, not adjectives.
+5. `viz/link_health.py` → adjacency-over-time heat strip + latency
+   histogram + the `time_to_first_command` stat for s4.
+6. `viz/scoreboard.py` → the variant comparison table/bars: same seed,
+   all five variants side by side: time-to-correct-confirm, false
+   confirms, Wh, mission time.
+
+Isaac 3D pass = phase 2, optional, author-run in Strata-down windows:
+overview map-cam + agent cams, LINK/LINKDOWN tickers next to the
+baseline's SIGHT/BRAIN/RES pattern. the sim never waits on it.
+
+## 11. reuse list (nothing invented twice)
+
+    world_v1 terrain heights + 778-AABB geom cache   (real paths in §9's world.py)
+    camera resolve law (focal/min_px/pixels)          from the baseline, same math
+    decider seam shape                                generalized in authority.py
+    trace.jsonl + human trace.log pattern             + comms/decision/energy ledgers
+    gate culture (*_OK prints, per-scenario honesty)  unchanged
+    LLM brain                                   PARKED for v1: the hierarchy
+      questions are about PICKS, and the baseline already proved picks can be
+      audited without an LLM. an LLM C2 is a phase-3 idea, and its answers
+      would need the same flight-recorder cache trick before they count.

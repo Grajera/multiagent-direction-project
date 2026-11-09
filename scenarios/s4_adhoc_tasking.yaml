@@ -1,0 +1,43 @@
+# s4 — the broken-comms/range-R question: the UAV must discover and command a
+# rover it has no fresh fix on ("how does it find that rover in real life?").
+# PLANNED stub — same contract notes as s1.
+scenario: adhoc_tasking
+variant: base                 # swept over hello_s and radio r_m below
+mission_s: 720
+dt_s: 0.1
+seed: null
+
+world:
+  inherit: s1_hier_control.yaml
+
+fleet:
+  inherit: s1_hier_control.yaml
+  overrides:
+    rover_a: {work: {push_debris: null, enter_gap: {secs: 15, wh: 25}}}  # ONLY enter_gap gets the lock
+    roe: {uav: 2, rover_a: 1, rover_b: 1}
+
+authority:
+  inherit: s1_hier_control.yaml
+  overrides:
+    assignment: uav           # the UAV must pick AND reach the rover — that's the test
+
+confirm: {lock_secs: 40, law: continuous, need: one}
+
+sites:
+  - name: crash_a
+    kind: crash
+    beacon: false
+    wreck_footprint: true
+    gap_only: true            # no lane to push; small-space entry is the ONLY route to lock
+
+faults: []
+
+tasking_law:                  # the audited rule this scenario exists to test
+  require_fresh_fix: true     # an order naming a robot must ride on a fix delivered within
+                              # max_fix_age_s of the send — tasking a stale position is ILLEGAL
+  max_fix_age_s: 30           # swept together with hello_s
+
+sweep:                        # tools/sweep.py drives this table
+  hello_s: [5, 10, 20, 45]
+  rover_a.radio.r_m: [150, 250, 400]
+  primary_metric: time_to_first_command_s   # UAV contact -> order executed at the wreck
