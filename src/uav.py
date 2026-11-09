@@ -1,0 +1,366 @@
+#!/usr/bin/env python3
+"""uav.py — the middle man (DESIGN.md §1): relay, dispatcher, fleet eye.
+
+the UAV is the answer to "the higher level intelligence and the middle
+man": C2 never sees the world (it is off-map, radio-only); the UAV is
+the only node that hears BOTH sides. three jobs, one class:
+
+1. RELAY LAW (standing orders): a REPORT or QUERY from below gets
+   re-sent up, citing the msg it forwards. comms.py store-and-forward
+   only bridges a temporary pair-link loss — a rover point msg aimed at
+   C2 would queue forever when no rover-C2 link exists — so multihop
+   is AGENT work, and this is where it happens.
+
+2. DISPATCHER (assignment authority, DESIGN §5): mission intent arrives
+   as an ORDER (basis order); believed sites get TASKed to the nearest
+   rover — but ONLY rovers with a fresh fix. `net.fix_age(uav, r, t)`
+   is None for a robot never heard via HELLO: you cannot lawfully task
+   a robot you have not found. That is the user's range-R discovery
+   question ("how does it find that rover in real life?") made law.
+   max_fix_age_s sizes the freshness window.
+
+3. ITS OWN EYE: the best camera in the fleet (~440 m at res_x 1920).
+   It believes what it sees (local_distinction, basis own), reports
+   upward, and once the mission goal is in hand it HOVERS over the
+   believed site — a hover point directly above keeps the camera
+   legally "on" it (keeps_eye_on allows the overflight) — and can
+   itself complete the 40 s dwell (Dwell from agent.py, same law as
+   the rovers). In s2 the wreckage is what makes aerial dwell fail;
+   the law itself is tier-agnostic.
+
+v1 honesty: land-to-recharge is NOT modelled (s1 yaml sizes the
+battery instead); a TASK queue rides store-and-forward, so the UAV
+can task a rover it can reach *eventually* — the fix law only
+requires the robot was ever heard and recently, not linked now.
+
+registers AGENT_KINDS["uav"] at import.
+gate: python3 -I src/uav.py -> UAV_CHECK_OK / _FAILED
+"""
+from __future__ import annotations
+
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from rollout import AGENT_KINDS, Rollout
+from agent import Clocked, Dwell, site_visible, keeps_eye_on   # noqa: E402
+import c2 as _c2mod        # gate scenarios need the tier above too
+import agent as _agentmod  # and the gate partner "director"
+
+
+class UAV(Clocked):
+    def __init__(self, name, pos, spec, world):
+        self.name, self.pos, self.world = str(name), tuple(pos), world
+        self.tempo_s = float(spec.get("tempo_s", 2.0))
+        self.next_due = self.tempo_s
+        self.speed = float(spec.get("speed_m_s", 0.0))
+        self.move_mode = spec.get("move_mode", "hover")
+        self.cam = spec.get("camera")
+        self.up_to = spec.get("up_to", "c2")
+        self.max_fix_age_s = float(spec.get("max_fix_age_s", 30.0))
+        self.lock_secs = float(spec.get("lock_secs", 40.0))
+        self.lock_law = spec.get("lock_law", "continuous")
+        # v1 tier discovery by name (the fleet is tiny); a scenario can
+        # state the lower tier explicitly with "lower": [names].
+        self.lower = spec.get("lower")
+        self.alive = True
+        self.action: dict = {"tgt": None}
+        self.goal: str | None = None
+        self.goal_mid: str | None = None
+        self.beliefs: dict = {}          # site -> {pos, seen_s, own}
+        self.confirmed: set = set()
+        self._seen: set = set()          # sites seen by MY lens (saw rows)
+        self.dispatched: dict = {}       # site -> rover tasked
+        self.fix: dict = {}              # rover -> {pos, stamped_s}
+        self.dwell = Dwell(self.tempo_s, self.lock_law)
+
+    # ------------------------------------------------------------- parts
+
+    def _site_of(self, ctx, name):
+        return next((s for s in ctx.sites if s["name"] == name), None)
+
+    def _rovers(self, ctx):
+        if self.lower is not None:
+            return [n for n in self.lower if n in ctx.net.r]
+        return [n for n in ctx.net.names
+                if n != self.name and n != self.up_to]
+
+    def _pick_rover(self, ctx, t):
+        """nearest rover with a FIX: never heard = untaskable (that is
+        the HELLO-discovery law), too stale = untaskable too."""
+        best, bd = None, None
+        for r in self._rovers(ctx):
+            age = ctx.net.fix_age(self.name, r, t)
+            if age is None or age > self.max_fix_age_s:
+                continue
+            d = ((self.pos[0] - self.fix[r]["pos"][0]) ** 2
+                 + (self.pos[1] - self.fix[r]["pos"][1]) ** 2) ** 0.5
+            if bd is None or d < bd:
+                best, bd = r, d
+        return best
+
+    # -------------------------------------------------------------- act
+
+    def act(self, t, ctx):
+        for m in ctx.inbox:
+            if m.kind == "HELLO":
+                self.fix[m.frm] = {"pos": tuple(m.payload["pos"]),
+                                   "stamped_s": m.payload["stamped_s"]}
+            elif m.kind == "ORDER" and m.to == self.name:
+                self.goal, self.goal_mid = m.payload.get("goal"), m.mid
+                ctx.decide(klass="assignment",
+                           chosen=f"accept_order:{self.goal}",
+                           basis="order", enabled_by=[m.mid])
+            elif m.kind == "REPORT" and m.frm != self.up_to:
+                p = m.payload
+                if p.get("note") == "contact" and p.get("site"):
+                    s = self._site_of(ctx, p["site"])
+                    if s is not None:
+                        self.beliefs.setdefault(
+                            p["site"], {"pos": s["pos"],
+                                        "seen_s": p.get("stamped_s"),
+                                        "own": False})
+                ctx.send(self.up_to, "REPORT", {"relays": m.mid, **p}, t)
+                ctx.decide(klass="assignment", chosen=f"forward:REPORT:{m.frm}",
+                           basis="standing", enabled_by=[m.mid])
+            elif m.kind == "QUERY" and m.frm != self.up_to:
+                site = m.payload.get("site")
+                yes = self.goal_mid is not None and site not in self.dispatched
+                ctx.send(m.frm, "ANSWER",
+                         {"q_mid": m.mid, "yes": yes,
+                          "answered_s": round(t, 4)}, t)
+                ctx.decide(klass="assignment",
+                           chosen=f"answer_{'yes' if yes else 'no'}:{site}",
+                           basis="own", enabled_by=[m.mid])
+
+        # ---- the fleet eye: the best camera on the network.
+        # "believed via radio" and "seen with my own lens" are DIFFERENT
+        # facts: a rover at the net edge can report first, but the saw
+        # row is about MY pixels, so _seen gates it, not beliefs.
+        for s in ctx.sites:
+            if not site_visible(ctx.world, self.cam, self.pos, s["pos"]):
+                continue
+            self.beliefs.setdefault(s["name"], {"pos": s["pos"],
+                                                "seen_s": t, "own": True})
+            if s["name"] in self._seen:
+                continue
+            self._seen.add(s["name"])
+            ctx.decide(klass="local_distinction", chosen=f"saw:{s['name']}",
+                       basis="own", enabled_by=None)
+            ctx.send(self.up_to, "REPORT",
+                     {"note": "contact", "site": s["name"],
+                      "pos": [round(v, 2) for v in self.pos],
+                      "stamped_s": round(t, 4)}, t)
+
+        # ---- dispatcher: intent -> tasking, fresh fixes only
+        if self.goal_mid is not None:
+            for name in sorted(self.beliefs):
+                if name in self.dispatched or name in self.confirmed:
+                    continue
+                r = self._pick_rover(ctx, t)
+                if r is None:
+                    break
+                s = self._site_of(ctx, name)
+                if s is None:
+                    continue
+                self.dispatched[name] = r
+                ctx.send(r, "TASK",
+                         {"site": name, "goal": self.goal,
+                          "pos": [round(v, 2) for v in s["pos"]],
+                          "stamped_s": round(t, 4)}, t)
+                ctx.decide(klass="assignment", chosen=f"task:{r}:{name}",
+                           basis="order", enabled_by=[self.goal_mid])
+
+        # ---- with a goal in hand the UAV stares at the believed site
+        chase = None
+        if self.goal_mid is not None:
+            for name in sorted(self.beliefs):
+                if name not in self.confirmed:
+                    chase = name
+                    break
+        if chase is not None:
+            s = self._site_of(ctx, chase)
+            self.action = {"tgt": (s["pos"][0], s["pos"][1], self.pos[2])
+                           if s else None}
+        else:
+            self.action = {"tgt": None}
+
+        # ---- the same 40 s law, from the air
+        for s in ctx.sites:
+            name = s["name"]
+            if name in self.confirmed:
+                continue
+            locked = keeps_eye_on(self.action, s["pos"]) and \
+                site_visible(ctx.world, self.cam, self.pos, s["pos"])
+            credited = self.dwell.credit(name, t, locked)
+            if locked and credited >= self.lock_secs - 1e-9:
+                self.confirmed.add(name)
+                ctx.decide(klass="local_distinction",
+                           chosen=f"confirmed:{name}", basis="own",
+                           enabled_by=None)
+                ctx.send(self.up_to, "REPORT",
+                         {"note": "confirm", "site": name,
+                          "pos": [round(v, 2) for v in self.pos],
+                          "lock_secs": round(credited, 2),
+                          "stamped_s": round(t, 4)}, t)
+
+
+AGENT_KINDS["uav"] = UAV
+
+
+# ------------------------------------------------------------------ gate
+
+CAM_UAV = {"focal_mm": 8.0, "res_x": 1920, "apw_mm": 20.955,
+           "min_px": 2.0, "marker_size_m": 1.2}
+CAM_ROVER = {"focal_mm": 8.0, "res_x": 960, "apw_mm": 20.955,
+             "min_px": 2.0, "marker_size_m": 1.2}
+
+
+def _mini_s1(mission_s=120.0) -> dict:
+    """c2 (radio-only) - uav (the middle man) - rover_a (found by HELLO,
+    tasked, confirms) + rover_b (hello_s 0: NEVER heard -> untaskable).
+    geometry: uav start (-200,150,80) is in c2's net from t=0 (213 m);
+    rover_a at (10,-40) is out of the uav's 250 m radio until the uav
+    flies toward the site — the first contact REPORT queues and rides
+    the link up (store-and-forward does the bridging, the UAV does the
+    multihop). rover_a resolves the site (10 m) at t=1 and, at rung 2,
+    starts its own dwell BEFORE the TASK ever lands — leeway is real."""
+    return {"mission_s": mission_s, "dt_s": 0.1, "world": {"empty": True},
+            "sites": [{"name": "crash_x", "kind": "crash", "pos": [0.0, 0.0]}],
+            "faults": [],
+            "fleet": {
+                "c2": {"kind": "c2", "start": [-400.0, 150.0], "z_m": 5.0,
+                       "tempo_s": 10, "goal": "locate_and_confirm_crash",
+                       "uplink": {"to": "uav"},
+                       "radio": {"r_m": 1500, "bitrate_bps": 4800,
+                                 "latency_s": 0.5, "hello_s": 0}},
+                "uav": {"kind": "uav", "start": [-200.0, 150.0], "z_m": 80.0,
+                        "tempo_s": 2, "speed_m_s": 15.0, "move_mode": "hover",
+                        "camera": dict(CAM_UAV), "up_to": "c2",
+                        "battery_wh": 500,
+                        "draw_w": {"idle": 20, "hover": 140,
+                                   "tx_wh_per_msg": 0.05},
+                        "radio": {"r_m": 450, "hello_s": 10}},
+                "rover_a": {"kind": "rover", "start": [10.0, -40.0], "z_m": 2.0,
+                            "tempo_s": 1, "speed_m_s": 2.5, "roe": 2,
+                            "camera": dict(CAM_ROVER), "up": "uav",
+                            "battery_wh": 600,
+                            "draw_w": {"idle": 15, "drive": 120,
+                                       "tx_wh_per_msg": 0.02},
+                            "radio": {"r_m": 250, "hello_s": 5}},
+                "rover_b": {"kind": "rover", "start": [-180.0, 120.0],
+                            "z_m": 2.0, "tempo_s": 1, "speed_m_s": 2.5,
+                            "roe": 0, "camera": dict(CAM_ROVER), "up": "uav",
+                            "battery_wh": 600,
+                            "draw_w": {"idle": 15, "drive": 120,
+                                       "tx_wh_per_msg": 0.02},
+                            "radio": {"r_m": 250, "hello_s": 0}},
+            }}
+
+
+def _check() -> bool:
+    from world import World
+    ok = True
+
+    def say(cond, what):
+        nonlocal ok
+        ok = ok and bool(cond)
+        print(f"  {'ok ' if cond else 'FAIL'} {what}")
+
+    ro = Rollout(_mini_s1()).run()
+    led = ro.net.ledger
+    d_by = lambda a: [d for d in ro.decisions if d["agent"] == a]
+
+    # 1) the authority chain is citable end to end, and lawful
+    say(ro.audit_decisions() == [],
+        "mini-s1: audit clean — every citation (order->task, report->relay, "
+        "task->comply, relay->accept) had LANDED before it was cited")
+    acc = [d for d in d_by("uav") if d["chosen"].startswith("accept_order")]
+    tas = [d for d in d_by("uav") if d["chosen"].startswith("task:")]
+    cmp = [d for d in d_by("rover_a") if d["chosen"].startswith("comply:")]
+    say(acc and acc[0]["basis"] == "order" and acc[0]["enabled_by"],
+        "UAV took the mission only by citing the ORDER (basis order)")
+    say(tas and tas[0]["basis"] == "order"
+        and tas[0]["enabled_by"] == acc[0]["enabled_by"],
+        "the TASK cites the ORDER it implements — dispatch is the order's "
+        "authority travelling down, not the UAV's own judgment")
+    say(cmp and tas and cmp[0]["enabled_by"] and
+        cmp[0]["enabled_by"][0] in {e["mid"] for e in led
+                                    if e["ev"] == "deliver" and e["kind"] == "TASK"},
+        "rover_a's comply cites the delivered TASK")
+
+    # 2) the discovery law: task requires a HELLO-fix
+    hel = [e for e in led if e["ev"] == "deliver" and e["kind"] == "HELLO"
+           and e["to"] == "uav" and e["frm"] == "rover_a"]
+    tasks_a = [e for e in led if e["ev"] == "send" and e["kind"] == "TASK"
+               and e["frm"] == "uav" and e["to"] == "rover_a"]
+    say(hel and tasks_a and tasks_a[0]["t_sent"] >= hel[0]["t_sent"],
+        "no TASK to rover_a before its first HELLO reached the UAV "
+        "(range-R discovery: found it, THEN task it)")
+    say(not [e for e in led if e["ev"] == "send" and e["kind"] == "TASK"
+             and e["to"] == "rover_b"],
+        "rover_b (hello_s 0, never heard) was NEVER tasked — fix None means "
+        "you cannot lawfully task this robot")
+    say(tas and not [e for e in led if e["ev"] == "send" and e["kind"] == "TASK"
+                     and e["t_sent"] < acc[0]["t"] - 1e-9],
+        "no dispatch before the ORDER: intent precedes tasking (goal_mid gate)")
+
+    # 3) the relay law: comms bridged the gap, the UAV did the multihop
+    fwd = [d for d in d_by("uav") if d["chosen"].startswith("forward:")]
+    rcv_reports = [e for e in led if e["ev"] == "deliver" and e["frm"] == "rover_a"
+                   and e["kind"] == "REPORT"]
+    say(rcv_reports and rcv_reports[0]["t_delivered"] > rcv_reports[0]["t_sent"] + 0.1,
+        "rover_a's first REPORT queued (no link) and RODE the link up — "
+        "store-and-forward, not teleportation")
+    say(fwd and all(d["basis"] == "standing" and d["enabled_by"] for d in fwd),
+        "every forward is a standing-orders relay citing the msg it carries")
+    fwd_rows = [e for e in led if e["ev"] == "send" and e["frm"] == "uav"
+                and e["kind"] == "REPORT" and "relays" in (e.get("payload") or {})]
+    say(any(e["to"] == "c2" for e in fwd_rows),
+        "the relayed REPORT reached C2 — multihop is AGENT work (comms "
+        "store-and-forward alone could never rover->c2: no such link exists)")
+
+    # 4) C2's knowledge came ONLY over the radio, stamped at SEND time
+    c2ag = ro.agents["c2"]
+    say(c2ag.belief.get("crash_x", {}).get("seen_s") == 1.0,
+        "C2's belief is stamped at the rover's SEND time (t=1), not at "
+        "delivery and not at arrival-hop — the C2 law, hop by hop")
+    accepts = [d for d in d_by("c2") if d["klass"] == "confirm_accept"]
+    say(len(accepts) == 1 and accepts[0]["basis"] == "own",
+        "exactly one CONFIRM accepted by C2 (first to arrive wins; the "
+        "UAV's later aerial confirm updates belief but cannot re-accept)")
+    c2_confirms_in = [e for e in led if e["ev"] == "deliver" and e["to"] == "c2"
+                      and e["kind"] == "REPORT"
+                      and (e.get("payload") or {}).get("note") == "confirm"]
+    say(c2_confirms_in,
+        "the confirm C2 acted on ARRIVED as radio traffic — C2 has no eyes")
+
+    # 5) the aerial dwell: same law, from 80 m up
+    ucon = [d for d in d_by("uav") if d["chosen"].startswith("confirmed:")]
+    say(ucon and ucon[0]["klass"] == "local_distinction"
+        and ucon[0]["basis"] == "own",
+        "the UAV CONFIRMED on its own pixels (its eye, tier-agnostic law)")
+    usaw = [d for d in d_by("uav") if d["chosen"].startswith("saw:")]
+    say(usaw and usaw[0]["t"] == 2.0,
+        "the fleet eye saw it at t=2 (res_x 1920 resolves ~440 m — the "
+        "rovers' 960 px could not from out there)")
+    w = World.empty()
+    posn = {round(r["t"], 4): (r["x"], r["y"], r["z"])
+            for r in ro.positions if r["name"] == "uav"}
+    tc = ucon[0]["t"]
+    say(all(site_visible(w, CAM_UAV, p, (0.0, 0.0, 0.6))
+            for tt, p in posn.items() if tc - 40.0 <= tt <= tc + 1e-9),
+        "the AERIAL CONFIRM is backed by 40 s of geometric lock too "
+        "(hover point over the marker keeps the camera legally on it)")
+
+    # 6) and the religion holds with the whole hierarchy alive
+    say(Rollout(_mini_s1()).run().digest() == ro.digest(),
+        "mini-s1 double-run byte-identical (DETERMINISM)")
+
+    print("UAV_CHECK_OK" if ok else "UAV_CHECK_FAILED")
+    return ok
+
+
+if __name__ == "__main__":
+    sys.exit(0 if _check() else 1)

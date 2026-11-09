@@ -1,5 +1,79 @@
 # NEXT_SESSION.md — journal, newest first
 
+## 2026-11-09 (latest) — the brains exist: agent.py, uav.py, c2.py — s1
+runs end-to-end (as a scenario dict), all six gates + 40 pytest green
+
+what happened: the user said "yea go ahead with c2.py uav.py and
+agent.py", and the hierarchy now thinks. `src/agent.py` (tier 3): the
+Rover acts on its tempo clock (Clocked), believes ONLY what its own
+geometry resolves (`site_visible` = the resolve algebra + LOS, never
+a map lookup), REPORTs a contact in the SAME act as the sight
+(stamped at SEND), and holds the 40 s lock via `Dwell` (continuous:
+any failed sample resets; cumulative: gaps are free, one tempo max
+per act) — and the gate PROVES the law by re-running cam_sees at
+EVERY tick of the credited window. The ROE ladder is three rungs with
+the exact decision bases: rung 0 holds (basis standing) but STILL
+reports contacts — ROE gates ACTION, never REPORTING, the eyes
+belong to the hierarchy; rung 1 asks (basis own), and a grant makes
+it act with basis order citing the ANSWER, while silence + grace
+elapsing falls back to own; rung 2 pursues on own with no ask at all.
+`src/uav.py` (tier 2): relay law (every forward cites the msg it
+carries, basis standing — multihop is AGENT work, comms store-and-
+forward alone could never bridge rover->c2 since no such link
+exists), dispatcher law (a site is TASKed to the nearest rover with a
+FRESH HELLO-fix; `fix_age` None = never heard = you cannot lawfully
+task this robot — the user's range-R discovery question as code), and
+its own fleet eye + aerial dwell (a hover point directly over the
+marker keeps `keeps_eye_on` legal, so the same 40 s law runs from 80 m
+up). `src/c2.py` (tier 1): radio-only by construction — ONE order
+ever (basis standing; authority that repeats contradicts itself),
+beliefs keep the EARLIEST `stamped_s` seen (the 25.0 the sender
+stamped, never C2's ~30.7 arrival — latency cannot re-age knowledge),
+and one confirm_accept (basis own, citing the delivered mid) latches
+goal_met forever. the mini-s1 gate scenario proved the whole chain
+live: rover REPORT queued at t=1 with no link and RODE the link up
+(~t=14.2), uav relayed to c2, TASK only after the first HELLO landed
+(rover_a) and NEVER to rover_b (hello_s 0 — fix None), rover comply
+citing the TASK mid, CONFIRMED at t=41 relayed up, C2 accepting at
+t=50 — audit clean, double digest. the SAME interruption scenario
+separates the confirm law's flavors: continuous 92 s vs cumulative
+72 s, and the 29 s decoy stare confirms nothing under either.
+
+plumbing that landed with it: comms `Msg.to_row()` now carries the
+PAYLOAD (confirm-vs-contact and the enabled_by audit are only
+checkable if the trace says WHAT was sent); s1 yaml `crash_a` got a
+`pos:` — 2-D pos is the loader contract (ground+0.6), and −150,250 is
+chosen so the UAV parked over the site (z 80, r 450) still links c2
+(360 m ground) at the moment of confirm. two doctrine catches on the
+way: the UAV's own-eye `saw` row must be gated by `_seen`, NOT
+`beliefs` — a net-edge rover reports first, but "believed via radio"
+and "seen with my own lens" are different facts; and the agent-gate
+helper's `**over` was leaking bare kwargs into the SCENARIO dict
+(rung tests silently ran roe=2) — overrides are `rover={...}` /
+`director={...}` now.
+
+next session, in order:
+1. `src/run_mission.py` — the REAL yaml loader: s1 yaml is the
+   contract (fleet radio blocks -> Radio kwargs, `camera` -> the
+   camera dict, `roe`/`confirm.lock_secs`/`law` -> the brains' knobs,
+   `uplink.to` -> uav, sites pos 2-D -> ground+0.6). the
+   `authority:` map and `need: two_agents` are NOT read by anything
+   yet — authority-map divergence (s3 variants: vote/explore/etc.)
+   is its own module + AUTHORITY_OK gate.
+2. `src/check.py` — the five gates printed from a run's own numbers:
+   DETERMINISM / COMMS_AUDIT_OK / AUTHORITY_OK / CONFIRM_LAW_OK /
+   ENERGY_HONEST.
+3. then s2 (wreckage: the AABB occluders must CUT the aerial dwell —
+   confirm fails from the air, which is what makes `work.push_debris`
+   matter) and the first chart (who_decides) — load the dataviz
+   skill first; PIL only.
+
+constraints to keep: CPU-only always (Strata squats ~15.2/16.3 GB
+VRAM — never launch GPU work through chat, never touch the strata
+tmux session); one module per concern (the user's anti-monolith rule);
+RUN.md edited in the same commit as any how-to-run change; commits end
+with the Co-Authored-By line. no zones — the user killed that system.
+
 ## 2026-11-09 (even later) — rollout.py exists: the mission loop, and the
 determinism religion is now code
 

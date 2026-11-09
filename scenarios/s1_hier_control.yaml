@@ -64,6 +64,10 @@ confirm:
   need: one                   # or two_agents
 
 sites:
-  - {name: crash_a, kind: crash, beacon: false}    # found by camera only
+  # pos IS the loader contract: 2-D {x,y} -> the loader stands the marker
+  # at ground+0.6 (rollout's site rule). -150,250 chosen so the UAV, once
+  # parked over the crash at z 80, is still inside its 450 m radio cone of
+  # c2 (360 m ground) — the relay chain cannot die at the moment of confirm.
+  - {name: crash_a, kind: crash, pos: [-150.0, 250.0], beacon: false}
 
 faults: []                    # s1 is the control; faults belong to s3/s4

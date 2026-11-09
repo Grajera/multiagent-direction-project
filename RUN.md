@@ -7,16 +7,22 @@ honest.
 
 ## honest status right now
 
-**world, comms and the mission loop run; the brains do not exist
-yet.** `src/world.py` (real terrain + 778 radio-cutting AABBs + the
-baseline camera law), `src/comms.py` (links/latency/bitrate/
-store-and-forward/faults/partitions/fix-age + ledger) and
-`src/rollout.py` (fixed tick order, tempo-clocked `Scripted` stand-in
-agents, capped honest energy, decision ledger + audit, .jsonl trace
-writers, double-run digest) all pass their self-checks and the pytest
-battery, all CPU-only. the real agents (c2/uav/agent), the sweep,
-charts and the big multi-gate `check.py` are still PLANNED — each
-gets un-marked as-stated, in the commit that makes it work.
+**the brains run: c2, the UAV and the rovers all think, and the whole
+mini-hierarchy replays byte-identical.** `src/world.py` (real terrain
++ 778 radio-cutting AABBs + the baseline camera law), `src/comms.py`
+(links/latency/bitrate/store-and-forward/faults/partitions/fix-age +
+ledger), `src/rollout.py` (fixed tick order, tempo clocks, capped
+honest energy, decision ledger + audit, .jsonl trace writers,
+double-run digest), and the brains: `src/agent.py` (tier-3 rover:
+ROE ladder 0/1/2, own-pixels law, the 40 s Dwell), `src/uav.py`
+(relay law, fresh-HELLO-fix dispatch law, fleet eye + aerial dwell)
+and `src/c2.py` (one order ever; beliefs stamped at SEND time; the
+confirm accept). all six pass their self-checks and the 40-test pytest
+battery, all CPU-only. what is STILL planned: the yaml loader
+(`run_mission.py` — the brains' gates run their own scenario dicts,
+not `scenarios/*.yaml` yet), the authority-map divergence work, the
+sweep, charts and the big multi-gate `check.py` — each gets un-marked
+as-stated, in the commit that makes it work.
 
 ## the layer self-checks (REAL — run after ANY change)
 
@@ -33,6 +39,26 @@ python3 -I src/rollout.py    # ROLLOUT_CHECK_OK (12 items): double-run digest id
                              # real map), fixed tick order, capped death draw (battery never
                              # negative), SHUTDOWN = frozen + silent, relay chain c2->uav->rover,
                              # tempo clocks, decision audit clean (no citing undelivered msgs)
+python3 -I src/agent.py      # AGENT_CHECK_OK (21 items): tier-3 rover — sees only what its
+                             # geometry resolves (own pixels law), REPORT in the SAME act as the
+                             # sight (stamped at SEND); ROE rungs 0/1/2 proven with the exact
+                             # decision bases (rung 0 reports, never acts; rung 1 asks, grants
+                             # cite the ANSWER; silence -> grace then own); the 40 s confirm in
+                             # BOTH flavors on one interruption (continuous 92 s vs cumulative
+                             # 72 s) and re-detecting cam_sees at EVERY tick of the credited
+                             # window; rung0 frozen; double-run digest
+python3 -I src/uav.py        # UAV_CHECK_OK (17 items): mini-hierarchy alive — order->task->
+                             # comply cites land end-to-end (audit clean); no TASK before the
+                             # rover's first HELLO reached the UAV, never to a robot with no fix
+                             # (range-R discovery law); multihop is agent work (relays cite);
+                             # C2's belief stamped at the rover's SEND time through 2 hops; the
+                             # aerial 40 s dwell re-checked by geometry tick by tick; exactly
+                             # one confirm accepted; double-run digest
+python3 -I src/c2.py         # C2_CHECK_OK (11 items): exactly ONE order ever leaves tier 1;
+                             # beliefs keyed by the payload's stamped_s (25.0), never arrival
+                             # (~30.7); one confirm_accept (basis own) cites the delivered mid;
+                             # goal_met latches — no sends, no re-litigating after; audit clean;
+                             # double-run digest
 ```
 
 ## the missions (planned — headless, CPU, seconds; never any GPU)
@@ -50,12 +76,16 @@ what each tests and the agreed build order s1 → s2 → s4 → s3 → s5).
 ## the gates (all CPU, deterministic, re-run after ANY change)
 
 ```bash
-python3 -I -m pytest tests/ -q      # REAL (27 tests): world LOS/camera law,
+python3 -I -m pytest tests/ -q      # REAL (40 tests): world LOS/camera law,
                                     # comms laws, rollout laws (capped energy,
                                     # death = frozen+silent, relay chain,
-                                    # decision audit), double-run determinism
-                                    # everywhere. authority/confirm-law tests
-                                    # join this battery as those modules land.
+                                    # decision audit), the BRAINS battery
+                                    # (test_agents.py: authority chain cites,
+                                    # no-fix-no-task, relay multihop, C2 send-
+                                    # time stamps, ROE rungs, continuous-vs-
+                                    # cumulative confirm law), double-run
+                                    # determinism everywhere incl. brains on
+                                    # the real 778-box map.
 # PLANNED, not implemented:
 python3 -I src/check.py             # prints DETERMINISM / COMMS_AUDIT_OK /
                                     # AUTHORITY_OK / CONFIRM_LAW_OK / ENERGY_HONEST

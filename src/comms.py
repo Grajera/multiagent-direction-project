@@ -70,10 +70,13 @@ class Msg:
         self.why_dropped = None
 
     def to_row(self):
+        # the payload rides the trace: confirm-vs-contact and the
+        # enabled_by audit are only checkable if the ledger shows WHAT
+        # was sent, not just that something was.
         return {"mid": self.mid, "kind": self.kind, "frm": self.frm,
                 "to": self.to, "bytes": self.bytes, "t_sent": self.t_sent,
                 "t_queued": self.t_queued, "t_delivered": self.t_delivered,
-                "dropped": self.why_dropped}
+                "dropped": self.why_dropped, "payload": self.payload}
 
 
 class CommsNet:

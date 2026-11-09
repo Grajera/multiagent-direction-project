@@ -13,8 +13,12 @@ fixed tick order (never reorder — this is what makes runs replayable):
      (tempo_s from 0; multiple periods collapsed into one act, like the
      HELLO loop in comms.py); an agent's inbox is exactly
      net.take(name) — the only window it has into other minds
-  3) movement: world.step_toward toward the agent's chosen tgt; dead
-     agents do not move; a moving agent draws its move_mode (drive/hover)
+  3) movement: world.step_toward toward the agent's LAST COMMANDED tgt
+     (it persists between acts — acting only at the tempo while the
+     world ticks at dt means the yaml's speed_m_s is metres per SECOND
+     only if the command persists; the agent re-issues or clears it
+     every act). dead agents do not move; a moving agent draws its
+     move_mode (drive/hover)
   4) energy: Wh from the mode just held + tx Wh for every msg the radio
      sent this tick (beacons included — airtime is never free)
   5) death: battery hits 0 -> SHUTDOWN row, position frozen, a
@@ -39,9 +43,17 @@ relay chain and determinism are all TESTED before any policy exists):
         that agent at or before that t (mini COMMS_AUDIT, §8).
 
 scenario dict = the yaml contract's subset (full loader lives later in
-run_mission.py): mission_s, dt_s, fleet{name: {start:[x,y,z], tempo_s,
-speed_m_s, move_mode, route, periodic:[kind,to], relay_to,
-radio:{r_m,...}, battery_wh, draw_w:{...}}}, faults[].
+run_mission.py): mission_s, dt_s, fleet{name: {kind, start:[x,y] or
+[x,y,z], tempo_s, speed_m_s, move_mode, route, periodic:[kind,to],
+relay_to, radio:{r_m,...}, battery_wh, draw_w:{...}}}, sites:[{name,
+kind, pos:[x,y] or [x,y,z]}], faults[]. a 2-D start gets z from the
+world's ground: +2 m sensor height, +80 m for hover, or the spec's
+own z_m; 2-D site pos gets z = ground + 0.6 (the marker's center).
+
+the brains (c2.py/uav.py/agent.py) register their classes here:
+AGENT_KINDS[kind] -> cls(name, pos, spec, world); no "kind" = the
+Scripted stand-in below, so the loop stays testable without brains.
+Ctx hands every agent net/world/sites alongside inbox/send/decide.
 
 zero RNG. run `python3 -I src/rollout.py` for ROLLOUT_CHECK_OK / _FAILED.
 """
@@ -79,21 +91,34 @@ class Battery:
         return actual, capped
 
 
+AGENT_KINDS: dict[str, type] = {}   # brains register here (c2.py/uav.py/
+                                   # agent.py); import = registration
+
+
+def _spawn_z(spec, world, pos):
+    """2-D start -> a lawful 3-D spawn: rovers sit on the ground at
+    sensor height, hover craft get an altitude, `z_m` says otherwise."""
+    if len(pos) != 2:
+        return tuple(float(v) for v in pos)
+    z = float(spec.get("z_m", 80.0 if spec.get("move_mode") == "hover" else 2.0))
+    return (float(pos[0]), float(pos[1]), world.ground_at(pos[0], pos[1]) + z)
+
+
 class Scripted:
     """the stand-in agent: walks a route, optionally sends a periodic
     message and relays what it received. no judgment here — that is
     authority.py's job next; these legs exist to drive the loop."""
 
-    def __init__(self, name, pos, tempo_s, speed, move_mode,
-                 route=None, periodic=None, relay_to=None):
+    def __init__(self, name, pos, spec, world):
         self.name = name
         self.pos = tuple(float(v) for v in pos)
-        self.tempo_s = float(tempo_s)
-        self.speed = float(speed)
-        self.move_mode = move_mode
-        self.route = [tuple(float(v) for v in p) for p in (route or [])]
-        self.periodic = tuple(periodic) if periodic else None  # (kind, to)
-        self.relay_to = relay_to
+        self.tempo_s = float(spec.get("tempo_s", 1.0))
+        self.speed = float(spec.get("speed_m_s", 0.0))
+        self.move_mode = spec.get("move_mode", "drive")
+        self.route = [tuple(float(v) for v in p) for p in spec.get("route", [])]
+        p = spec.get("periodic")
+        self.periodic = tuple(p) if p else None            # (kind, to)
+        self.relay_to = spec.get("relay_to")
         self.next_due = self.tempo_s
         self.alive = True
         self.action: dict = {"tgt": None}
@@ -135,6 +160,7 @@ class Ctx:
     def __init__(self, ro, agent, t):
         self._ro, self._ag, self._t = ro, agent, t
         self.inbox = ro.net.take(agent.name)
+        self.net, self.world, self.sites = ro.net, ro.world, ro.sites
         self.sends = 0
 
     def send(self, to, kind, payload, t) -> str:
@@ -169,17 +195,23 @@ class Rollout:
                 world = World(**kw)
         self.world = world
         self.names = sorted(scen["fleet"])
+        self.sites = []       # the things to be found: {name, kind, pos(3-D)}
+        for s in scen.get("sites", ()):
+            s = dict(s)
+            p = [float(v) for v in s["pos"]]
+            if len(p) == 2:   # marker center rides the terrain: +0.6 m
+                p.append(world.ground_at(p[0], p[1]) + 0.6)
+            s["pos"] = (p[0], p[1], p[2])
+            self.sites.append(s)
         self.net = CommsNet(world, [self._radio(n, scen["fleet"][n])
                                     for n in self.names],
                             dt=self.dt, faults=scen.get("faults", ()))
-        self.agents = {n: Scripted(
-            n, scen["fleet"][n].get("start", scen["fleet"][n].get("pos")),
-            scen["fleet"][n].get("tempo_s", 1.0),
-            scen["fleet"][n].get("speed_m_s", 0.0),
-            scen["fleet"][n].get("move_mode", "drive"),
-            route=scen["fleet"][n].get("route"),
-            periodic=scen["fleet"][n].get("periodic"),
-            relay_to=scen["fleet"][n].get("relay_to")) for n in self.names}
+        self.agents = {}
+        for n in self.names:
+            spec = scen["fleet"][n]
+            pos = _spawn_z(spec, world, spec.get("start", spec.get("pos")))
+            cls = AGENT_KINDS.get(spec.get("kind"), Scripted)
+            self.agents[n] = cls(n, pos, spec, world)
         self.batteries = {n: Battery(scen["fleet"][n]["battery_wh"],
                                      scen["fleet"][n]["draw_w"])
                           for n in self.names
@@ -217,14 +249,13 @@ class Rollout:
                 if not ag.alive:
                     mode = "dead"
                 else:
-                    tgt = ag.action.get("tgt")
-                    if tgt is not None and ag.speed > 0:
+                    tgt = ag.action.get("tgt")   # the command PERSISTS between
+                    if tgt is not None and ag.speed > 0:      # acts: speed_m_s
                         q = self.world.step_toward(ag.pos, tgt, ag.speed, self.dt)
                         new = (float(q[0]), float(q[1]), float(q[2]))
                         if new != ag.pos:
                             mode = ag.move_mode
-                        ag.pos = new
-                    ag.action = {"tgt": None}
+                        ag.pos = new               # is metres per SECOND
 
                 # energy: mode Wh + every send this radio made this tick
                 b = self.batteries.get(n)
@@ -315,12 +346,13 @@ class Rollout:
 def _demo() -> dict:
     """120 s on an empty world: c2 (no battery, 10 s tempo) pushes an
     ORDER every period; the UAV patrols a square and relays what it
-    hears; rover_a hikes toward a far waypoint on a 0.513 Wh battery —
-    0.513 is deliberately NOT a whole number of its draws, so the
-    fatal draw overshoots and gets CAPPED (the energy law's honest-cap
-    path, ENERGY_HONEST). it dies ~29 s in, MID-hike, on purpose
-    (freeze + silence + the capped death row all get checked);
-    rover_b just sits (the mesh floor)."""
+    hears; rover_a hikes toward a far waypoint on a 1.413 Wh battery —
+    1.413 is deliberately NOT a whole number of its draws (every draw
+    is a multiple of 1/2400 Wh), so the fatal draw overshoots and gets
+    CAPPED (the energy law's honest-cap path, ENERGY_HONEST). it dies
+    ~38 s in, ~95 m into a 177 m hike, on purpose (freeze + silence +
+    the capped death row all get checked); rover_b just sits (the
+    mesh floor)."""
     return {
         "mission_s": 120, "dt_s": 0.1, "world": {"empty": True},
         "fleet": {
@@ -336,7 +368,7 @@ def _demo() -> dict:
                     "relay_to": "rover_a",
                     "radio": {"r_m": 450, "hello_s": 5}},
             "rover_a": {"start": [-260, 270, 2], "tempo_s": 1, "speed_m_s": 2.5,
-                        "battery_wh": 0.513,  # not a whole number of draws:
+                        "battery_wh": 1.413,  # not a whole number of draws:
                         "draw_w": {"idle": 15, "drive": 120, "tx_wh_per_msg": 0.02},
                         "route": [[-380, 400, 2]],   # far target: it is still
                         "radio": {"r_m": 250, "hello_s": 5}},   # walking when it dies
