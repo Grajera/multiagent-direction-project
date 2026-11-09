@@ -183,9 +183,15 @@ class CommsNet:
         """advance the network to time t with these body positions.
         call once per sim tick, before agents read their inboxes."""
         links = self.links_at(t, pos)
-        for pair in links - self.links_prev:
+        # SETS OF NAMES HAVE PROCESS-SEEDED HASH ORDER: iterating a frozenset
+        # diff directly made link event ORDER depend on PYTHONHASHSEED (two
+        # processes emitted the same events in different ledger order — found
+        # by check.py's DETERMINISM gate, caught by no in-process test).
+        # Sort the diff: the digest must not depend on how the interpreter
+        # was launched.
+        for pair in sorted(links - self.links_prev, key=lambda p: tuple(sorted(p))):
             self._ev(ev="link_up", t=round(t, 4), pair=sorted(pair))
-        for pair in self.links_prev - links:
+        for pair in sorted(self.links_prev - links, key=lambda p: tuple(sorted(p))):
             self._ev(ev="link_down", t=round(t, 4), pair=sorted(pair))
         self._components(t, links)
         self.links_prev = links

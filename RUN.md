@@ -20,13 +20,21 @@ and `src/c2.py` (one order ever; beliefs stamped at SEND time; the
 confirm accept), and `src/run_mission.py` — the REAL yaml loader:
 `scenarios/*.yaml` now drive missions end-to-end (radio/confirm/
 authority mapping, NotImplementedError for unimplemented knobs,
-out-dir dumps + printed summary). all seven pass their self-checks
-and the 53-test pytest battery, all CPU-only. s1 on the REAL map:
-720 s mission, ~2 s wall, goal_met at t=60, audit clean. what is
-STILL planned: the authority-map divergence work (`--variant vote`
-etc. + `authority.py`), the sweep, charts and the big multi-gate
-`check.py` — each gets un-marked as-stated, in the commit that makes
-it work.
+out-dir dumps + printed summary). an out dir is now SELF-CONTAINED
+evidence: 5 .jsonl ledgers + scenario.json, and `src/check.py` scores
+the five gates (DETERMINISM / COMMS_AUDIT / AUTHORITY / CONFIRM_LAW /
+ENERGY) from that dir ALONE — and it already caught its first bug:
+comms iterated a frozenset link diff, so ledger ORDER (hence digest)
+depended on PYTHONHASHSEED; two runs in one process could never see
+that, two processes could (test_digest_survives_different_python_hash_
+seeds now pins it; s1's canonical digest is a75cc32a… — the earlier
+77c0a327 was a one-process artifact). all seven layers pass their
+self-checks, check.py passes its own (clean s1 + 3 tamper catches),
+and the 65-test pytest battery is green, all CPU-only. s1 on the REAL
+map: 720 s mission, ~2 s wall, goal_met at t=60, audit clean. what
+is STILL planned: the authority-map divergence work (`--variant vote`
+etc. + `authority.py`) and the sweep and charts — each gets
+un-marked as-stated, in the commit that makes it work.
 
 ## the layer self-checks (REAL — run after ANY change)
 
@@ -76,8 +84,11 @@ python3 -I src/run_mission.py # RUN_MISSION_CHECK_OK (19 items): loads the REAL 
 
 ```bash
 python3 src/run_mission.py --scenario s1_hier_control  # REAL: ~2 s wall for 720 s sim,
-                             # writes out/<name>_<variant>_<stamp>/ four .jsonl ledgers,
-                             # prints digest/goal_met/audit/decisions/energy/partitions
+                             # writes out/<name>_<variant>_<stamp>/ FIVE .jsonl ledgers
+                             # + scenario.json (self-contained), prints
+                             # digest/goal_met/audit/decisions/energy/partitions
+python3 -I src/check.py $(ls -td out/*/ | head -1)   # REAL: score the newest run's
+                             # five gates from its own trace; exit 1 if any fails
 # PLANNED, not implemented:
 python3 src/run_mission.py --scenario s3_uplink_cut --variant vote   # authority.py must land first
 python3 tools/sweep.py --scenario s3_uplink_cut        # all variants, one seed -> scoreboard rows
@@ -89,23 +100,32 @@ what each tests and the agreed build order s1 → s2 → s4 → s3 → s5).
 ## the gates (all CPU, deterministic, re-run after ANY change)
 
 ```bash
-python3 -I -m pytest tests/ -q      # REAL (53 tests): world LOS/camera law,
+python3 -I -m pytest tests/ -q      # REAL (65 tests): world LOS/camera law,
                                     # comms laws, rollout laws (capped energy,
                                     # death = frozen+silent, relay chain,
                                     # decision audit), the BRAINS battery
                                     # (test_agents.py: authority chain cites,
                                     # no-fix-no-task, relay multihop, C2 send-
                                     # time stamps, ROE rungs, continuous-vs-
-                                    # cumulative confirm law), double-run
-                                    # determinism everywhere incl. brains on
-                                    # the real 778-box map, and the LOADER
-                                    # (test_run_mission.py: mapping laws, six
-                                    # refusal kinds, mini-hierarchy written in
-                                    # yaml end-to-end, CLI dumps four ledgers).
-# PLANNED, not implemented:
-python3 -I src/check.py             # prints DETERMINISM / COMMS_AUDIT_OK /
-                                    # AUTHORITY_OK / CONFIRM_LAW_OK / ENERGY_HONEST
-                                    # (or *_FAILED) with the run's own numbers
+                                    # cumulative confirm law), determinism
+                                    # everywhere incl. brains on the real
+                                    # 778-box map and TWO FRESH PROCESSES
+                                    # under different PYTHONHASHSEEDs (the
+                                    # digest must not care how python was
+                                    # launched), the LOADER (test_run_mission.
+                                    # py: mapping laws, six refusal kinds,
+                                    # mini-hierarchy in yaml end-to-end, CLI
+                                    # dumps), and the FIVE GATES
+                                    # (test_check.py: clean s1 passes all
+                                    # five; every gate catches its tampering).
+python3 -I src/check.py             # REAL: no args = CHECK_CHECK_OK (clean s1
+                                    # scored from its dumps + 3 tamper catches).
+                                    # With an out dir: prints DETERMINISM /
+                                    # COMMS_AUDIT / AUTHORITY / CONFIRM_LAW /
+                                    # ENERGY _OK or _FAILED with the run's own
+                                    # numbers; exit 1 if any fails. Re-runs the
+                                    # saved scenario, re-detects the confirms
+                                    # by geometry, re-derives every Wh.
 ```
 
 ## the charts (planned — offline, PIL only; no matplotlib on this box)

@@ -1,6 +1,71 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-09 (latest) — run_mission.py exists: scenarios/*.yaml are REAL,
+## 2026-11-09 (latest) — check.py exists: the five gates score a trace
+from its OWN dumps — and it caught a real determinism bug on day one
+
+what happened: the user asked "ok so what is next?", I pitched
+check.py, the answer came back "ok give me the commands then to do
+that". `src/check.py` scores FIVE gates from an out dir ALONE (5
+.jsonl ledgers + scenario.json — dump() gained shutdowns.jsonl and
+run() now writes scenario.json, so the trace is self-contained; the
+scen dict now carries the `authority` map that was in force):
+DETERMINISM (re-runs the saved scenario and demands the replay
+digest == the sha256 rebuilt from the dumped rows), COMMS_AUDIT
+(every enabled_by cites a deliver row that LANDED first), AUTHORITY
+(klass owners match the saved map, basis ∈ order|standing|own|vote,
+basis=order cites ≥ 1 msg, no local_distinction by a camera-less
+agent), CONFIRM_LAW (every confirmed: re-detected by site_visible at
+EVERY tempo-grid position sample of its credited window [tc−lock, tc]
+— grid samples, not every tick, because the agent only samples at its
+own acts; plus the sight+lock corollary and a no-vacuous-window guard
+so a fabricated row at an uncovered t cannot pass), ENERGY (row-by-
+row balance, never negative, wh_move == draw[mode]*dt/3600, wh_tx ==
+tx_n*rate, summed tx_n == ledger send rows). CLI: `python3 -I
+src/check.py out/<stamp>` exits 1 on any failure; no args runs
+CHECK_CHECK_OK (clean s1 + 3 tamper catches — a gate that never
+fails is decor). the gate initially MISSED its own tamper test: I
+stole "the first decision" from rover_a, but the first row is a
+local_distinction and a rover CAN see — the tamper must target the
+klass the map actually governs.
+
+the catch of the day: the first fresh s1 run FAILED check.py's
+DETERMINISM — replay a75cc32a vs trace 77c0a327. every ledger
+matched row-for-row except the comms ORDER at the same tick. the
+cause: `for pair in links - self.links_prev` iterates a FROZENSET OF
+STRINGS — hash order is seeded per process. the mission had run
+without -I (random seed), check.py replays under -I (PYTHONHASHSEED
+0): same events, different ledger order, different digest. no
+in-process double-run could EVER see this (one process, one order) —
+which is why comms' own gate, rollout's digest test and 53 pytests
+all missed it; a second process found it. fix: sort the set diffs in
+comms.step (the comment in the code says exactly this). s1's
+CANONICAL digest is now a75cc32a478c… — old 77c0a327 was a one-
+process artifact, don't chase it. regression test added to
+test_determinism.py: two FRESH subprocesses with PYTHONHASHSEED 3 vs
+998244353 must print the same digest line.
+
+state: eight gates green (world/comms/rollout/agent/uav/c2/
+run_mission/check), pytest 53 -> 65 (test_check.py: clean s1 passes
+all five, every gate catches its tampering incl. a tx_n row that
+invents sends the ledger never saw, + the seed test).
+
+next session, in order:
+1. s2 (wreckage: AABB occluders placed to CUT the aerial dwell —
+   confirm FAILS from the air, which is what makes rover
+   `work.push_debris` load-bearing; the inert `work:` yaml blocks
+   need work.py)
+2. authority.py + the s3 variants (vote/explore, need:two_agents) —
+   the loader still refuses them, and check.py's AUTHORITY gate is
+   already written to score WHATEVER map the variant chose
+3. first chart (who_decides) — load the dataviz skill first; PIL only.
+
+constraints to keep: CPU-only always (Strata squats ~15.2/16.3 GB
+VRAM — never launch GPU work through chat, never touch the strata
+tmux session); one module per concern (the user's anti-monolith rule);
+RUN.md edited in the same commit as any how-to-run change; commits end
+with the Co-Authored-By line. no zones — the user killed that system.
+
+## 2026-11-09 (earlier) — run_mission.py exists: scenarios/*.yaml are REAL,
 s1 runs end-to-end on the real map, seven gates + 53 pytest green
 
 what happened: the user said "yea go ahead with run_mission.py", and
@@ -62,7 +127,7 @@ tmux session); one module per concern (the user's anti-monolith rule);
 RUN.md edited in the same commit as any how-to-run change; commits end
 with the Co-Authored-By line. no zones — the user killed that system.
 
-## 2026-11-09 (earlier) — the brains exist: agent.py, uav.py, c2.py — s1
+## 2026-11-09 (earlier still) — the brains exist: agent.py, uav.py, c2.py — s1
 runs end-to-end (as a scenario dict), all six gates + 40 pytest green
 
 what happened: the user said "yea go ahead with c2.py uav.py and

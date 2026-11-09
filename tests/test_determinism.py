@@ -34,6 +34,32 @@ def test_comms_double_run_is_byte_identical():
     assert scripted_ledger() == scripted_ledger()
 
 
+def test_digest_survives_different_python_hash_seeds(tmp_path):
+    """the in-process double run above CANNOT see this law: two runs in
+    ONE process share frozenset hash order whatever the seed. check.py's
+    DETERMINISM gate caught a mission whose ledger ORDER depended on
+    PYTHONHASHSEED (comms iterated a frozenset link diff); the fix made
+    every set iteration sorted. Two FRESH processes, different seeds,
+    same digest — or the religion is a lie."""
+    import os
+    import subprocess
+    import sys
+
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    digs = []
+    for seed in ("3", "998244353"):
+        env = dict(os.environ, PYTHONHASHSEED=seed)
+        p = subprocess.run(
+            [sys.executable, os.path.join(root, "src", "run_mission.py"),
+             "--scenario", "s1_hier_control",
+             "--out", str(tmp_path / f"o{seed}")],
+            capture_output=True, text=True, env=env)
+        assert p.returncode == 0, p.stderr
+        digs.append(next(l for l in p.stdout.splitlines()
+                         if l.startswith("digest")))
+    assert digs[0] == digs[1]
+
+
 def test_world_answers_are_stateless_and_repeatable():
     """LOS from two separately loaded worlds is identical — no hidden
     global state in the geometry layer."""

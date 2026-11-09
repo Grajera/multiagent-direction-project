@@ -335,7 +335,8 @@ class Rollout:
         for what, rows in (("positions", self.positions),
                            ("energy", self.energy),
                            ("decisions", self.decisions),
-                           ("comms", self.net.ledger)):
+                           ("shutdowns", self.shutdowns),   # digest hashes
+                           ("comms", self.net.ledger)):     # these — all 5 dump
             with open(os.path.join(outdir, what + ".jsonl"), "w") as f:
                 for r in rows:
                     f.write(json.dumps(r, sort_keys=True) + "\n")

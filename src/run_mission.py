@@ -1,5 +1,6 @@
 """run_mission.py — THE yaml loader: scenarios/*.yaml -> the scenario
-dict Rollout eats, run it, dump the four ledgers, print the summary.
+dict Rollout eats, run it, dump the five ledgers + scenario.json,
+print the summary.
 The yaml knob names (SCENARIOS.md) are the contract; this module is
 the ONLY place that translates them.
 
@@ -40,6 +41,7 @@ RUN_MISSION_CHECK_OK / _FAILED; with --scenario NAME it runs a mission.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 import time
@@ -156,6 +158,10 @@ def load_scenario(path: str) -> dict:
         "fleet": fleet,
         "sites": sites,
         "faults": list(raw.get("faults", ())),
+        # Rollout ignores it, but the trace must carry the map that was in
+        # force: check.py's AUTHORITY_OK gate scores against THIS, later
+        # against whatever map a variant chose.
+        "authority": auth,
     }
     return scen
 
@@ -197,7 +203,8 @@ def print_summary(ro: Rollout, outdir: str | None = None):
     print(f"comms       {len(ro.net.ledger)} ledger rows, "
           f"{len(parts)} partition events, {len(downs)} node_down faults")
     if outdir:
-        print(f"out         {outdir}/  (positions energy decisions comms .jsonl)")
+        print(f"out         {outdir}/  (5 .jsonl ledgers + scenario.json — "
+              f"self-contained: `python3 -I src/check.py {outdir}` scores it)")
 
 
 # --------------------------------------------------------------------- CLI
@@ -212,6 +219,11 @@ def run(scenario: str, variant: str | None, outdir: str | None) -> int:
                               f"{scenario}_{scen['variant']}_{stamp}")
     ro = Rollout(scen).run()
     ro.dump(outdir)
+    # the trace must be SELF-CONTAINED: check.py re-runs and re-scores
+    # from this dir alone — no cli args, no hunting for the yaml.
+    with open(os.path.join(outdir, "scenario.json"), "w") as f:
+        json.dump({"source_path": scenario_path(scenario), "scen": scen},
+                  f, sort_keys=True, indent=1)
     print_summary(ro, outdir)
     return 0 if not ro.audit_decisions() else 1
 
