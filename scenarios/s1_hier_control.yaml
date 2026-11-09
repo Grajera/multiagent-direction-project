@@ -8,13 +8,14 @@ dt_s: 0.1                 # comms/kinematics tick; camera dwell math stays conti
 seed: null                # zero-RNG default; a seed makes randomness lawful, null = deterministic order
 
 world:                    # reused from the baseline's world_v1 — no new map
-  terrain_heights_npy: /home/michael/projects/Class/FinalProject/world_v1_2026-11-02/assets/world_v1/environment/terrain_heights.npy
+  # paths/bounds are exactly what src/world.py loads and self-checks (WORLD_CHECK_OK)
+  terrain_heights_npy: /home/michael/projects/Class/FinalProject/environment_snapshot/world_v1_2026-11-02/assets/world_v1/environment/terrain_heights.npy
   geom_npz: /home/michael/projects/Class/FinalProject/data/world_v1_geom.npz   # 778 AABBs = radio occluders + wreckage
-  bounds_m: [-900, -900, 900, 900]
+  bounds_m: [-500, -500, 500, 500]   # the real grid: X0=-500, CELL=5 m, N=201 -> +-500 m
 
 fleet:
   c2:
-    pos: [-850, 850]          # off-map, immobile, sees NOTHING
+    pos: [-450, 450]            # far map corner, immobile, sees NOTHING
     tempo_s: 10
     uplink: {to: uav, r_m: 1500, bitrate_bps: 4800, latency_s: 0.5}
   uav:
@@ -24,7 +25,9 @@ fleet:
     draw_w: {idle: 20, hover: 140, drive: 90, tx_wh_per_msg: 0.05}
     tempo_s: 2
     radio: {r_m: 450, bitrate_bps: 9600, latency_s: 0.2, hello_s: 10}
-    camera: {focal_px: 1200, min_px: 2.0}     # the baseline's resolve law, same math
+    # the baseline's resolve law, same math: px = focal_mm * size_m / dist_m * res_x / apw_mm
+    camera: {focal_mm: 8.0, res_x: 1920, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+    #   -> resolves a 1.2 m marker out to ~440 m: the fleet eye
   rover_a:
     start: [120, -80]
     speed_m_s: 2.5
@@ -32,7 +35,8 @@ fleet:
     draw_w: {idle: 15, drive: 120, tx_wh_per_msg: 0.02}
     tempo_s: 1
     radio: {r_m: 250, bitrate_bps: 9600, latency_s: 0.2, hello_s: 10}
-    camera: {focal_px: 900, min_px: 2.0}
+    camera: {focal_mm: 8.0, res_x: 960, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+    #   -> ~220 m at res_x 960: a rover must GET CLOSE; the UAV sees it from far
     work: {push_debris: {secs: 40, wh: 80}, enter_gap: {secs: 15, wh: 25}}
     roe: 1                    # rung 1: may ask, act after grace
   rover_b:
@@ -42,7 +46,7 @@ fleet:
     draw_w: {idle: 15, drive: 120, tx_wh_per_msg: 0.02}
     tempo_s: 1
     radio: {r_m: 250, bitrate_bps: 9600, latency_s: 0.2, hello_s: 10}
-    camera: {focal_px: 900, min_px: 2.0}
+    camera: {focal_mm: 8.0, res_x: 960, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
     work: {push_debris: {secs: 40, wh: 80}, enter_gap: {secs: 15, wh: 25}}
     roe: 0                    # rung 0: pure extension — the leeway experiment lives in s3/this knob
 

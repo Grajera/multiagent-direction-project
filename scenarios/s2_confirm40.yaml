@@ -8,9 +8,9 @@ dt_s: 0.1
 seed: null
 
 world:
-  terrain_heights_npy: /home/michael/projects/Class/FinalProject/world_v1_2026-11-02/assets/world_v1/environment/terrain_heights.npy
+  terrain_heights_npy: /home/michael/projects/Class/FinalProject/environment_snapshot/world_v1_2026-11-02/assets/world_v1/environment/terrain_heights.npy
   geom_npz: /home/michael/projects/Class/FinalProject/data/world_v1_geom.npz
-  bounds_m: [-900, -900, 900, 900]
+  bounds_m: [-500, -500, 500, 500]
 
 fleet:                        # same cast/knobs as s1 (kept verbatim there; loader will share a base)
   inherit: s1_hier_control.yaml

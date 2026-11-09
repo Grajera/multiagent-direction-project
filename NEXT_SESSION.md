@@ -1,5 +1,49 @@
 # NEXT_SESSION.md — journal, newest first
 
+## 2026-11-09 (later) — world.py and comms.py exist and both gates are green
+
+what happened: the user said "go ahead start with world.py and comms",
+and they now exist. `src/world.py`: real terrain (201x201,
+CELL 5, X0 −500 — the baseline D9 convention) + the 778 AABBs as
+radio occluders + segment-vs-AABB slab LOS (fixed a real bug: rays
+PARALLEL to a box face were miscounted) + terrain self-occlusion +
+the pinhole camera law (focal_mm 8, apw 20.955, res_x 1920 -> ~440 m
+resolve, matching the baseline's "uav past 450 m"; rovers get res_x
+960 -> ~220 m). gate: `python3 -I src/world.py` -> WORLD_CHECK_OK.
+`src/comms.py`: radios with range/bitrate/latency/hello period, links
+= alive AND in range AND LOS clear, one-shot HELLO beacons (a beacon
+describes NOW; no link at its instant = never heard — that's how "no
+fresh fix" emerges), store-and-forward outbox with hold_s cap,
+per-pair busy serialization, faults as scenario dicts (uplink_cut,
+node_down), partition events, fix_age stamped at SEND time, and a
+full ledger — every send/queue/deliver/drop/link/partition event.
+gate: COMMS_CHECK_OK. `tests/`: 20 pytest (world laws incl. the
+axis-aligned-ray regression + symmetry on fixed samples; comms laws;
+double-run ledger byte-identical through the REAL world). all green
+with `python3 -I -m pytest tests/ -q`.
+
+also fixed the yaml stubs to the truth: the terrain path was missing
+`environment_snapshot/`, bounds were ±900 (real map is ±500), c2 moved
+to (−450,450), camera knobs renamed to the implemented law. RUN.md
+un-marked the two self-checks + pytest as REAL, same commit.
+
+next session, in order:
+1. `src/rollout.py` skeleton + double-rollout determinism test FIRST
+   (baseline religion: prove replay identical before tuning anything).
+   comms.py already proves the ledger replays; rollout must extend
+   that guarantee to positions/energy/decisions.
+2. then s1 end-to-end: c2.py/uav.py/agent.py + authority.py ledger
+   (decision rows: {t, decided_by, basis: order|standing|own|vote,
+   enabled_by}) + the CONFIRM_LAW gate for the 40 s lock.
+3. first chart (who_decides) the day s1 runs — load the dataviz skill
+   first; PIL only (no matplotlib on this box).
+
+constraints to keep: CPU-only always (Strata squats ~15.2/16.3 GB
+VRAM — never launch GPU work through chat, never touch the strata
+tmux session); one module per concern (the user's anti-monolith rule);
+RUN.md edited in the same commit as any how-to-run change; commits end
+with the Co-Authored-By line. no zones — the user killed that system.
+
 ## 2026-11-09 — kickoff: the scaffold exists, the brainstorm is written down
 
 what happened this session: absorbed the baseline's .md corpus

@@ -7,11 +7,25 @@ honest.
 
 ## honest status right now
 
-**nothing here runs yet.** the repo is docs + scenario stubs; no sim
-code exists. the commands below are the PLANNED menu (names decided at
-kickoff so the code grows into this file, not the reverse). each gets
-un-marked as-stated when it actually works, in the commit that makes
-it work.
+**the world layer and the comms layer run; the agents do not exist
+yet.** `src/world.py` (real terrain + 778 radio-cutting AABBs + the
+baseline camera law) and `src/comms.py` (links/latency/bitrate/
+store-and-forward/faults/partitions/fix-age + ledger) both pass their
+self-checks and the pytest battery, all CPU-only. the mission runner,
+sweep, charts and the big multi-gate `check.py` are still PLANNED —
+each gets un-marked as-stated, in the commit that makes it work.
+
+## the layer self-checks (REAL — run after ANY change)
+
+```bash
+python3 -I src/world.py      # WORLD_CHECK_OK: grid 201x201, 778 AABBs, slab LOS
+                             # (incl. axis-aligned regression), terrain occlusion,
+                             # resolve algebra ~440 m at res_x 1920
+python3 -I src/comms.py      # COMMS_CHECK_OK: latency never bypassed, delivered
+                             # exactly once, range/hold caps, uplink_cut,
+                             # store-and-forward, one-shot beacons, fix_age truth,
+                             # double run byte-identical
+```
 
 ## the missions (planned — headless, CPU, seconds; never any GPU)
 
@@ -25,11 +39,14 @@ python3 tools/sweep.py --scenario s3_uplink_cut        # all variants, one seed 
 scenarios live in `scenarios/*.yaml` (s1..s5, see SCENARIOS.md for
 what each tests and the agreed build order s1 → s2 → s4 → s3 → s5).
 
-## the gates (planned — all CPU, deterministic, re-run after ANY change)
+## the gates (all CPU, deterministic, re-run after ANY change)
 
 ```bash
+python3 -I -m pytest tests/ -q      # REAL (20 tests): world LOS/camera law,
+                                    # comms laws, double-run determinism.
+                                    # authority/confirm-law tests join this
+                                    # battery as those modules land.
 # PLANNED, not implemented:
-python3 -I -m pytest tests/ -q      # comms/authority/confirm-law/determinism battery
 python3 -I src/check.py             # prints DETERMINISM / COMMS_AUDIT_OK /
                                     # AUTHORITY_OK / CONFIRM_LAW_OK / ENERGY_HONEST
                                     # (or *_FAILED) with the run's own numbers
