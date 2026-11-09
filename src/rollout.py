@@ -1,0 +1,417 @@
+#!/usr/bin/env python3
+"""rollout.py — the mission loop: tempo-clocked agents, honest energy,
+trace writers, and the determinism guarantee (DESIGN.md §1, §7, §8).
+
+this is the DETERMINISM module: the comms ledger already replays
+byte-identical (tests/test_determinism.py); rollout extends that law to
+positions, energy and decisions. digest() = sha256 over all four
+ledgers; two runs of the same scenario MUST return the same hex.
+
+fixed tick order (never reorder — this is what makes runs replayable):
+  1) comms first: net.step(t, pos) decides what has been RECEIVED by t
+  2) agents act in sorted name order, only when their tempo clock fires
+     (tempo_s from 0; multiple periods collapsed into one act, like the
+     HELLO loop in comms.py); an agent's inbox is exactly
+     net.take(name) — the only window it has into other minds
+  3) movement: world.step_toward toward the agent's chosen tgt; dead
+     agents do not move; a moving agent draws its move_mode (drive/hover)
+  4) energy: Wh from the mode just held + tx Wh for every msg the radio
+     sent this tick (beacons included — airtime is never free)
+  5) death: battery hits 0 -> SHUTDOWN row, position frozen, a
+     node_down fault lands on the net (the radio goes silent starting
+     the NEXT tick — comms applies faults at step time). a draw is
+     CAPPED to what remains, so the battery is never negative; the cap
+     is recorded, honest by construction (ENERGY_HONEST, §8)
+  6) recorder rows: positions + energy every tick, decisions as they
+     happen, the whole comms ledger at the end
+
+the agent contract (the brains land in c2.py/uav.py/agent.py next;
+this module ships Scripted stand-ins so the loop, the energy law, the
+relay chain and determinism are all TESTED before any policy exists):
+
+    agent.act(t, ctx)  — reads ctx.inbox (only msgs delivered to it),
+        may ctx.send(...) and ctx.decide(...) (a decision row per
+        DESIGN §3: {t, agent, klass, chosen, decided_by,
+        basis: order|standing|own|vote, enabled_by, comms}); sets
+        agent.action = {"tgt": (x,y,z) | None}.
+    ctx.send/decide are the ONLY legitimate side effects, and rollout
+    audits them: every enabled_by msg id must have been delivered to
+        that agent at or before that t (mini COMMS_AUDIT, §8).
+
+scenario dict = the yaml contract's subset (full loader lives later in
+run_mission.py): mission_s, dt_s, fleet{name: {start:[x,y,z], tempo_s,
+speed_m_s, move_mode, route, periodic:[kind,to], relay_to,
+radio:{r_m,...}, battery_wh, draw_w:{...}}}, faults[].
+
+zero RNG. run `python3 -I src/rollout.py` for ROLLOUT_CHECK_OK / _FAILED.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from world import World, X0, YMAX, CELL, N
+from comms import CommsNet, Radio
+
+
+class Battery:
+    """per-agent Wh accounting. never goes below 0: the fatal draw is
+    capped and `capped_last` records that (DESIGN §8 ENERGY_HONEST)."""
+
+    def __init__(self, capacity_wh: float, draw_w: dict):
+        self.capacity = float(capacity_wh)
+        self.draw = {k: float(v) for k, v in draw_w.items()}
+        self.left = self.capacity
+        self.spent = {}          # mode|"tx" -> Wh
+        self.capped_last = None  # the Wh actually taken on the death draw
+
+    def spend(self, key: str, wh: float) -> tuple[float, bool]:
+        capped = wh > self.left + 1e-12
+        actual = min(wh, max(self.left, 0.0))
+        self.spent[key] = self.spent.get(key, 0.0) + actual
+        self.left -= actual
+        if capped:
+            self.capped_last = actual
+        return actual, capped
+
+
+class Scripted:
+    """the stand-in agent: walks a route, optionally sends a periodic
+    message and relays what it received. no judgment here — that is
+    authority.py's job next; these legs exist to drive the loop."""
+
+    def __init__(self, name, pos, tempo_s, speed, move_mode,
+                 route=None, periodic=None, relay_to=None):
+        self.name = name
+        self.pos = tuple(float(v) for v in pos)
+        self.tempo_s = float(tempo_s)
+        self.speed = float(speed)
+        self.move_mode = move_mode
+        self.route = [tuple(float(v) for v in p) for p in (route or [])]
+        self.periodic = tuple(periodic) if periodic else None  # (kind, to)
+        self.relay_to = relay_to
+        self.next_due = self.tempo_s
+        self.alive = True
+        self.action: dict = {"tgt": None}
+        self._leg = 0
+        self._k = 0
+
+    def clock_fires(self, t: float) -> bool:
+        if t >= self.next_due - 1e-9:
+            while self.next_due <= t + 1e-9:
+                self.next_due += self.tempo_s
+            return True
+        return False
+
+    def act(self, t, ctx):
+        self._k += 1
+        if self.periodic:
+            kind, to = self.periodic
+            ctx.send(to, kind, {"n": self._k, "from": self.name}, t)
+            ctx.decide(klass="mission_goal", chosen=kind,
+                       basis="standing", enabled_by=None)
+        for m in ctx.inbox:
+            if self.relay_to and m.kind not in ("HELLO", "RELAY"):
+                payload = {"relays": m.mid}
+                payload.update(m.payload)
+                ctx.send(self.relay_to, "RELAY", payload, t)
+                ctx.decide(klass="assignment", chosen=f"relay->{self.relay_to}",
+                           basis="standing", enabled_by=[m.mid])
+        if self.route:
+            self.action = {"tgt": self.route[self._leg % len(self.route)]}
+            self._leg += 1
+        else:
+            self.action = {"tgt": None}
+
+
+class Ctx:
+    """what one agent may see and do this tick. deliberately thin: the
+    audit trail (tx counts, decision rows) is built here, by construction."""
+
+    def __init__(self, ro, agent, t):
+        self._ro, self._ag, self._t = ro, agent, t
+        self.inbox = ro.net.take(agent.name)
+        self.sends = 0
+
+    def send(self, to, kind, payload, t) -> str:
+        self.sends += 1
+        return self._ro.net.send(self._ag.name, to, kind, payload, t)
+
+    def decide(self, klass, chosen, basis, enabled_by):
+        links = sorted(tuple(sorted(p)) for p in self._ro.net.links_prev)
+        self._ro.decisions.append({
+            "t": round(self._t, 4), "agent": self._ag.name, "klass": klass,
+            "chosen": chosen, "decided_by": self._ag.name, "basis": basis,
+            "enabled_by": enabled_by,
+            "comms": hashlib.sha1(json.dumps(links).encode()).hexdigest()[:8],
+        })
+
+
+class Rollout:
+    def __init__(self, scen: dict, world: World | None = None):
+        self.scen = scen
+        self.mission_s = float(scen["mission_s"])
+        self.dt = float(scen["dt_s"])
+        if world is None:
+            wcfg = scen.get("world", {})
+            if wcfg.get("empty"):
+                world = World.empty()
+            else:
+                kw = {}   # pass ONLY what the yaml states — otherwise World's
+                if wcfg.get("terrain_heights_npy"):   # real-map defaults apply
+                    kw["terrain_npy"] = wcfg["terrain_heights_npy"]
+                if wcfg.get("geom_npz"):
+                    kw["geom_npz"] = wcfg["geom_npz"]
+                world = World(**kw)
+        self.world = world
+        self.names = sorted(scen["fleet"])
+        self.net = CommsNet(world, [self._radio(n, scen["fleet"][n])
+                                    for n in self.names],
+                            dt=self.dt, faults=scen.get("faults", ()))
+        self.agents = {n: Scripted(
+            n, scen["fleet"][n].get("start", scen["fleet"][n].get("pos")),
+            scen["fleet"][n].get("tempo_s", 1.0),
+            scen["fleet"][n].get("speed_m_s", 0.0),
+            scen["fleet"][n].get("move_mode", "drive"),
+            route=scen["fleet"][n].get("route"),
+            periodic=scen["fleet"][n].get("periodic"),
+            relay_to=scen["fleet"][n].get("relay_to")) for n in self.names}
+        self.batteries = {n: Battery(scen["fleet"][n]["battery_wh"],
+                                     scen["fleet"][n]["draw_w"])
+                          for n in self.names
+                          if scen["fleet"][n].get("battery_wh") is not None}
+        self.positions: list[dict] = []
+        self.energy: list[dict] = []
+        self.decisions: list[dict] = []
+        self.shutdowns: list[dict] = []
+
+    @staticmethod
+    def _radio(n, spec):
+        rd = spec.get("radio", {})
+        return Radio(n, rd.get("r_m", 250), rd.get("bitrate_bps", 9600),
+                     rd.get("latency_s", 0.2), rd.get("hello_s", 0.0))
+
+    # ---------------------------------------------------------------- run
+
+    def run(self) -> "Rollout":
+        ticks = int(round(self.mission_s / self.dt))
+        for i in range(1, ticks + 1):
+            t = i * self.dt
+            pos = {n: self.agents[n].pos for n in self.names}
+            self.net.step(t, pos)
+
+            for n in self.names:
+                ag = self.agents[n]
+                ctx_sends = 0
+                if ag.alive and ag.clock_fires(t):
+                    ctx = Ctx(self, ag, t)
+                    ag.act(t, ctx)
+                    ctx_sends = ctx.sends
+
+                # movement (dead agents and tgt-None hold position)
+                mode = "idle"
+                if not ag.alive:
+                    mode = "dead"
+                else:
+                    tgt = ag.action.get("tgt")
+                    if tgt is not None and ag.speed > 0:
+                        q = self.world.step_toward(ag.pos, tgt, ag.speed, self.dt)
+                        new = (float(q[0]), float(q[1]), float(q[2]))
+                        if new != ag.pos:
+                            mode = ag.move_mode
+                        ag.pos = new
+                    ag.action = {"tgt": None}
+
+                # energy: mode Wh + every send this radio made this tick
+                b = self.batteries.get(n)
+                if b is not None:
+                    wh_mode, capped = b.spend(mode, b.draw.get(mode, 0.0)
+                                              * self.dt / 3600.0)
+                    n_tx = self._sents(n, t)
+                    wh_tx, capped2 = b.spend("tx", n_tx
+                                             * b.draw.get("tx_wh_per_msg", 0.0))
+                    self.energy.append({
+                        "t": round(t, 4), "name": n, "mode": mode,
+                        "wh_move": round(wh_mode, 9), "tx_n": n_tx,
+                        "wh_tx": round(wh_tx, 9), "wh_left": round(b.left, 9),
+                        "capped": capped or capped2})
+                    if b.left <= 1e-12 and ag.alive:
+                        ag.alive = False
+                        row = {"t": round(t, 4), "name": n, "ev": "SHUTDOWN",
+                               "wh_capacity": b.capacity}
+                        self.shutdowns.append(row)
+                        self.net.faults.append(
+                            {"kind": "node_down", "radio": n, "at_s": round(t, 4)})
+
+                self.positions.append({
+                    "t": round(t, 4), "name": n,
+                    "x": round(ag.pos[0], 4), "y": round(ag.pos[1], 4),
+                    "z": round(ag.pos[2], 4), "mode": mode,
+                    "wh_left": (round(self.batteries[n].left, 9)
+                                if n in self.batteries else None)})
+        return self
+
+    def _sents(self, name, t) -> int:
+        """sends this radio made up to and including tick t (beacons cost
+        Wh too — airtime is never free). the ledger is append-only and
+        chronological, so each agent keeps a scan cursor: linear total."""
+        if not hasattr(self, "_txcur"):
+            self._txcur = {n: 0 for n in self.names}
+        led, i, seen = self.net.ledger, self._txcur[name], 0
+        while i < len(led):
+            e = led[i]
+            ts = e.get("t_sent")
+            if ts is not None and ts > t + 1e-9:
+                break                       # future-tamped rows wait for later
+            if e.get("ev") == "send" and e.get("frm") == name:
+                seen += 1
+            i += 1
+        self._txcur[name] = i
+        return seen
+
+    # ------------------------------------------------------------- audit
+
+    def audit_decisions(self) -> list[str]:
+        """the audited law upward: no decision may name a msg that had
+        not been DELIVERED to that agent by decision time."""
+        delivered: dict[str, dict[str, float]] = {n: {} for n in self.names}
+        for e in self.net.ledger:
+            if e.get("ev") == "deliver":
+                delivered[e["to"]][e["mid"]] = e["t"]   # the tick it LANDED
+        bad = []
+        for d in self.decisions:
+            for mid in (d["enabled_by"] or []):
+                got = delivered[d["agent"]].get(mid)
+                if got is None or got > d["t"] + 1e-9:
+                    bad.append(f"{d['agent']} @t={d['t']} cites {mid} "
+                               f"(delivered {got})")
+        return bad
+
+    def digest(self) -> str:
+        blob = json.dumps({"positions": self.positions, "energy": self.energy,
+                           "decisions": self.decisions,
+                           "shutdowns": self.shutdowns,
+                           "comms": self.net.ledger},
+                          sort_keys=True, separators=(",", ":"))
+        return hashlib.sha256(blob.encode()).hexdigest()
+
+    def dump(self, outdir: str):
+        os.makedirs(outdir, exist_ok=True)
+        for what, rows in (("positions", self.positions),
+                           ("energy", self.energy),
+                           ("decisions", self.decisions),
+                           ("comms", self.net.ledger)):
+            with open(os.path.join(outdir, what + ".jsonl"), "w") as f:
+                for r in rows:
+                    f.write(json.dumps(r, sort_keys=True) + "\n")
+
+
+# ------------------------------------------------------------------ gate
+
+def _demo() -> dict:
+    """120 s on an empty world: c2 (no battery, 10 s tempo) pushes an
+    ORDER every period; the UAV patrols a square and relays what it
+    hears; rover_a hikes toward a far waypoint on a 0.513 Wh battery —
+    0.513 is deliberately NOT a whole number of its draws, so the
+    fatal draw overshoots and gets CAPPED (the energy law's honest-cap
+    path, ENERGY_HONEST). it dies ~29 s in, MID-hike, on purpose
+    (freeze + silence + the capped death row all get checked);
+    rover_b just sits (the mesh floor)."""
+    return {
+        "mission_s": 120, "dt_s": 0.1, "world": {"empty": True},
+        "fleet": {
+            "c2": {"start": [-400, 400, 5], "tempo_s": 10, "speed_m_s": 0,
+                   "periodic": ["ORDER", "uav"],
+                   "radio": {"r_m": 1500, "bitrate_bps": 4800,
+                             "latency_s": 0.5, "hello_s": 0}},
+            "uav": {"start": [-300, 300, 120], "tempo_s": 2, "speed_m_s": 15,
+                    "move_mode": "hover", "battery_wh": 240,
+                    "draw_w": {"idle": 20, "hover": 140, "tx_wh_per_msg": 0.05},
+                    "route": [[-300, 300, 120], [-240, 300, 120],
+                              [-240, 240, 120], [-300, 240, 120]],
+                    "relay_to": "rover_a",
+                    "radio": {"r_m": 450, "hello_s": 5}},
+            "rover_a": {"start": [-260, 270, 2], "tempo_s": 1, "speed_m_s": 2.5,
+                        "battery_wh": 0.513,  # not a whole number of draws:
+                        "draw_w": {"idle": 15, "drive": 120, "tx_wh_per_msg": 0.02},
+                        "route": [[-380, 400, 2]],   # far target: it is still
+                        "radio": {"r_m": 250, "hello_s": 5}},   # walking when it dies
+            "rover_b": {"start": [-280, 260, 2], "tempo_s": 1, "speed_m_s": 2.5,
+                        "battery_wh": 600,
+                        "draw_w": {"idle": 15, "drive": 120, "tx_wh_per_msg": 0.02},
+                        "radio": {"r_m": 250, "hello_s": 5}},
+        },
+        "faults": [],
+    }
+
+
+def _check() -> bool:
+    ok = True
+
+    def say(cond, what):
+        nonlocal ok
+        ok = ok and bool(cond)
+        print(f"  {'ok ' if cond else 'FAIL'} {what}")
+
+    a = Rollout(_demo()).run()
+    b = Rollout(_demo()).run()
+    say(a.digest() == b.digest(), "double rollout byte-identical (DETERMINISM)")
+    say(a.audit_decisions() == [], "no decision cites an undelivered msg")
+
+    # energy law: capacity - left == exactly the recorded draws + tx,
+    # tx count == what the comms ledger says the radio actually sent
+    say(all(r["wh_left"] >= 0 for r in a.energy), "battery never negative")
+    honest = True
+    for n, bat in a.batteries.items():
+        moved = sum(r["wh_move"] + r["wh_tx"] for r in a.energy if r["name"] == n)
+        if abs(moved - (bat.capacity - bat.left)) > 1e-6:   # rows are rounded
+            honest = False
+        n_sends = sum(1 for e in a.net.ledger
+                      if e["ev"] == "send" and e["frm"] == n)
+        n_tx_rows = sum(r["tx_n"] for r in a.energy if r["name"] == n)
+        if n_sends != n_tx_rows:
+            honest = False
+    say(honest, "draws balance the ledger; tx Wh == radio's real sends")
+
+    say(any(s["name"] == "rover_a" and s["ev"] == "SHUTDOWN"
+            for s in a.shutdowns), "dead rover has a SHUTDOWN record")
+    say(any(r["capped"] and r["wh_left"] == 0.0
+            for r in a.energy if r["name"] == "rover_a"),
+        "the fatal draw was CAPPED, the cap recorded, left lands on exactly 0.0")
+    dead_t = next(s["t"] for s in a.shutdowns if s["name"] == "rover_a")
+    after = [r for r in a.positions if r["name"] == "rover_a" and r["t"] > dead_t]
+    say(after and len({(r["x"], r["y"], r["z"]) for r in after}) == 1,
+        "dead rover's position is frozen")
+    late_hellos = [e for e in a.net.ledger if e["ev"] == "deliver"
+                   and e["frm"] == "rover_a" and e["t_sent"] > dead_t]
+    say(not late_hellos, "dead rover's radio is silent")
+
+    relays = [e for e in a.net.ledger if e["ev"] == "deliver"
+              and e["kind"] == "RELAY" and e["to"] == "rover_a"]
+    say(bool(relays), "C2 ORDER rode c2->uav and the UAV relayed it to rover_a")
+    orders_c2 = sum(1 for e in a.net.ledger
+                    if e["ev"] == "send" and e["frm"] == "c2" and e["kind"] == "ORDER")
+    say(orders_c2 == int(120 // 10), "c2 tempo clock: exactly one send per period")
+    # the 12th ORDER arrives at 120.7 — after the UAV's last tempo fire,
+    # so the honest count is against what the UAV actually RECEIVED in-run
+    recv = sum(1 for e in a.net.ledger if e["ev"] == "deliver"
+               and e["kind"] == "ORDER" and e["to"] == "uav" and e["t"] <= 120)
+    say(sum(1 for d in a.decisions if d["agent"] == "uav"
+            and d["klass"] == "assignment") == recv,
+        "the UAV relayed each ORDER it received exactly once, no more (rows count up)")
+
+    xlo, xhi = X0, X0 + (N - 1) * CELL
+    ylo, yhi = YMAX - (N - 1) * CELL, YMAX
+    say(all(xlo <= r["x"] <= xhi and ylo <= r["y"] <= yhi
+            for r in a.positions), "positions stay inside the grid bounds")
+
+    print("ROLLOUT_CHECK_OK" if ok else "ROLLOUT_CHECK_FAILED")
+    return ok
+
+
+if __name__ == "__main__":
+    sys.exit(0 if _check() else 1)

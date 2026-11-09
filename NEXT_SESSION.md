@@ -1,5 +1,58 @@
 # NEXT_SESSION.md — journal, newest first
 
+## 2026-11-09 (even later) — rollout.py exists: the mission loop, and the
+determinism religion is now code
+
+what happened: the user said "go ahead with rollout.py", and it exists.
+`src/rollout.py`: the FIXED TICK ORDER is the law (comms step -> agents
+act in sorted name order only when their tempo clock fires, collapsed
+periods like the HELLO loop -> movement via world.step_toward ->
+energy -> death -> recorder rows). `Battery` never goes negative: the
+fatal draw is CAPPED to what remains and the cap is recorded
+(ENERGY_HONEST); death writes a SHUTDOWN row, freezes the position and
+appends a node_down fault (radio silent from the NEXT tick).
+`Scripted` stand-in agents (route walk, periodic sends, relay_to) let
+the loop, the relay chain and the energy law get TESTED before any
+policy exists. `Ctx` is the thin agent surface: inbox = net.take(name)
+is the ONLY window into other minds; send/decide the only side
+effects. decision rows per DESIGN §3 (klass/chosen/basis/enabled_by +
+a sha1 of the live-links snapshot); `audit_decisions()` rejects any
+decision citing a msg not delivered by decision time (deliver row's
+LANDING tick). `digest()` = sha256 over positions+energy+decisions+
+shutdowns+comms ledger — two runs identical, the DETERMINISM gate
+extended from comms-only to everything. `dump()` writes the four
+.jsonl ledgers. gate: `python3 -I src/rollout.py` -> ROLLOUT_CHECK_OK
+(12 items). pytest 20 -> 27 (tests/test_rollout.py: double digest in
+the empty demo world AND the REAL 778-box map; balance + tx Wh == the
+ledger's real sends; death capped/SHUTDOWN/frozen/silent; relay chain
+c2->uav->rover_a + clean audit; tempo counts; dump files).
+
+two bugs caught on the way: `Rollout` passed None paths POSITIONALLY to
+World (fixed: only yaml-stated path keys are passed, so World's real-
+map defaults apply when `"world": {}`); and the 0.5 Wh demo battery
+died on a suspicious EXACT fit — every rover draw is a multiple of
+1/2400 Wh, so the cap never fired and the death row said capped=False.
+retuned to 0.513 Wh (not a whole number of draws): the fatal draw now
+overshoots, is capped, and left lands on exactly 0.0 — the law path is
+proven by both the gate and pytest. (demo consequence: rover_a now
+dies ~29 s in, still MID-hike toward its far waypoint.)
+
+next session, in order:
+1. s1 end-to-end: c2.py/uav.py/agent.py + authority.py ledger
+   (decision rows: {t, decided_by, basis: order|standing|own|vote,
+   enabled_by}) + the CONFIRM_LAW gate for the 40 s lock. the agent
+   contract is already fixed by rollout's docstring + Ctx. also still
+   owed: run_mission.py's real yaml loader (full s1 contract incl. the
+   open z policy for 2-D `start:` entries) and check.py's five gates.
+2. first chart (who_decides) the day s1 runs — load the dataviz skill
+   first; PIL only (no matplotlib on this box).
+
+constraints to keep: CPU-only always (Strata squats ~15.2/16.3 GB
+VRAM — never launch GPU work through chat, never touch the strata
+tmux session); one module per concern (the user's anti-monolith rule);
+RUN.md edited in the same commit as any how-to-run change; commits end
+with the Co-Authored-By line. no zones — the user killed that system.
+
 ## 2026-11-09 (later) — world.py and comms.py exist and both gates are green
 
 what happened: the user said "go ahead start with world.py and comms",

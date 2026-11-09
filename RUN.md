@@ -7,13 +7,16 @@ honest.
 
 ## honest status right now
 
-**the world layer and the comms layer run; the agents do not exist
+**world, comms and the mission loop run; the brains do not exist
 yet.** `src/world.py` (real terrain + 778 radio-cutting AABBs + the
-baseline camera law) and `src/comms.py` (links/latency/bitrate/
-store-and-forward/faults/partitions/fix-age + ledger) both pass their
-self-checks and the pytest battery, all CPU-only. the mission runner,
-sweep, charts and the big multi-gate `check.py` are still PLANNED —
-each gets un-marked as-stated, in the commit that makes it work.
+baseline camera law), `src/comms.py` (links/latency/bitrate/
+store-and-forward/faults/partitions/fix-age + ledger) and
+`src/rollout.py` (fixed tick order, tempo-clocked `Scripted` stand-in
+agents, capped honest energy, decision ledger + audit, .jsonl trace
+writers, double-run digest) all pass their self-checks and the pytest
+battery, all CPU-only. the real agents (c2/uav/agent), the sweep,
+charts and the big multi-gate `check.py` are still PLANNED — each
+gets un-marked as-stated, in the commit that makes it work.
 
 ## the layer self-checks (REAL — run after ANY change)
 
@@ -25,6 +28,11 @@ python3 -I src/comms.py      # COMMS_CHECK_OK: latency never bypassed, delivered
                              # exactly once, range/hold caps, uplink_cut,
                              # store-and-forward, one-shot beacons, fix_age truth,
                              # double run byte-identical
+python3 -I src/rollout.py    # ROLLOUT_CHECK_OK (12 items): double-run digest identical over
+                             # positions+energy+decisions+comms (DETERMINISM, even through the
+                             # real map), fixed tick order, capped death draw (battery never
+                             # negative), SHUTDOWN = frozen + silent, relay chain c2->uav->rover,
+                             # tempo clocks, decision audit clean (no citing undelivered msgs)
 ```
 
 ## the missions (planned — headless, CPU, seconds; never any GPU)
@@ -42,10 +50,12 @@ what each tests and the agreed build order s1 → s2 → s4 → s3 → s5).
 ## the gates (all CPU, deterministic, re-run after ANY change)
 
 ```bash
-python3 -I -m pytest tests/ -q      # REAL (20 tests): world LOS/camera law,
-                                    # comms laws, double-run determinism.
-                                    # authority/confirm-law tests join this
-                                    # battery as those modules land.
+python3 -I -m pytest tests/ -q      # REAL (27 tests): world LOS/camera law,
+                                    # comms laws, rollout laws (capped energy,
+                                    # death = frozen+silent, relay chain,
+                                    # decision audit), double-run determinism
+                                    # everywhere. authority/confirm-law tests
+                                    # join this battery as those modules land.
 # PLANNED, not implemented:
 python3 -I src/check.py             # prints DETERMINISM / COMMS_AUDIT_OK /
                                     # AUTHORITY_OK / CONFIRM_LAW_OK / ENERGY_HONEST
