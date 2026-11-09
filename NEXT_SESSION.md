@@ -1,6 +1,68 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-09 (latest) — the brains exist: agent.py, uav.py, c2.py — s1
+## 2026-11-09 (latest) — run_mission.py exists: scenarios/*.yaml are REAL,
+s1 runs end-to-end on the real map, seven gates + 53 pytest green
+
+what happened: the user said "yea go ahead with run_mission.py", and
+the stub yamls became the interface. `src/run_mission.py` is the ONLY
+yaml translator: `load_scenario()` maps the SCENARIOS.md knob names
+onto the scenario dict Rollout eats — c2's `uplink:` radio fields
+merge into `spec["radio"]` (comms reads one, c2.py's uplink.to reads
+the other); the scenario-level `confirm:` block injects
+lock_secs/lock_law onto every rover and uav spec unless the spec
+states its own; `work:` passes through inert (nothing pushes yet);
+2-D site pos hands Rollout the ground+0.6 law untouched. And the
+loader REFUSES, loudly, for every knob whose law has no code yet:
+seed non-null, `confirm.need: two_agents`, `authority:` diverging from
+the control map, `beacon: true` on a site (it would skip the discovery
+law), unregistered `kind` (hider) — an unregistered kind must never
+fall through to Scripted in a real mission; a silently-fake run is a
+lie. CLI: `python3 src/run_mission.py --scenario NAME [--variant v]
+[--out dir]` -> out/<name>_<variant>_<stamp>/ four .jsonl + printed
+summary (digest, goal_met, audit, decisions-by-klass, energy,
+partitions); no args runs the RUN_MISSION_CHECK_OK gate (19 items),
+which loads the REAL s1 file twice and demands digest equality, clean
+audit, chain markers order->accept_order->task->confirmed->accept.
+
+what s1 on the REAL map showed (720 s in ~2 s wall, CPU): goal_met at
+t=60 by C2 accepting the UAV's own AERIAL confirm — the fleet eye won
+the race; rover_b, tasked legally at ~t=11 (its HELLO heard at 10,
+194 m), only arrives and confirms ~90 s later, after the goal latched.
+rover_a sits radio-ISOLATED from tick 0.1 (partition event: [c2,
+rover_b, uav] | [rover_a] — 394 m from the uav start, always beyond
+the min(450,250) link, and 426 m from the site so never resolves it
+either), so it is never heard and never tasked: the discovery law
+working on a yaml-written fleet. ENERGY_HONEST caught the shouting:
+rover_a burned 4.32 Wh of tx Wh (216 HELLO sends — beacons are
+unicast per peer, 3 peers x 72 periods) every one dropped. s1 yaml
+grew its last two contract keys with the loader: c2 `goal:` text and
+uav `move_mode: hover` (else _spawn_z ground+2) + `max_fix_age_s`.
+
+catches: the gate initially asserted "rover_b never tasked" — copied
+from the mini-s1 where rover_b has hello_s 0; on s1's REAL geometry
+rover_b is in range and the TASK is CORRECT — the law was fine, my
+expectation was the bug. and the loader gate found nothing in the
+mapping itself on first run: the six refusal paths + digest determinism
+were the points that needed proving.
+
+next session, in order:
+1. `src/check.py` — the five gates printed from a run's own numbers:
+   DETERMINISM / COMMS_AUDIT_OK / AUTHORITY_OK (authority.py + the
+   decision-basis ledger — s3 variants still refuse at the loader) /
+   CONFIRM_LAW_OK (re-run cam_sees over every credited window from the
+   dumps) / ENERGY_HONEST (balance + tx Wh vs ledger sends).
+2. s2 (wreckage: the AABB occluders must CUT the aerial dwell —
+   confirm fails from the air, which is what makes `work.push_debris`
+   matter) + authority.py + the s3 variants (vote/explore, need:two_agents).
+3. first chart (who_decides) — load the dataviz skill first; PIL only.
+
+constraints to keep: CPU-only always (Strata squats ~15.2/16.3 GB
+VRAM — never launch GPU work through chat, never touch the strata
+tmux session); one module per concern (the user's anti-monolith rule);
+RUN.md edited in the same commit as any how-to-run change; commits end
+with the Co-Authored-By line. no zones — the user killed that system.
+
+## 2026-11-09 (earlier) — the brains exist: agent.py, uav.py, c2.py — s1
 runs end-to-end (as a scenario dict), all six gates + 40 pytest green
 
 what happened: the user said "yea go ahead with c2.py uav.py and

@@ -17,12 +17,16 @@ double-run digest), and the brains: `src/agent.py` (tier-3 rover:
 ROE ladder 0/1/2, own-pixels law, the 40 s Dwell), `src/uav.py`
 (relay law, fresh-HELLO-fix dispatch law, fleet eye + aerial dwell)
 and `src/c2.py` (one order ever; beliefs stamped at SEND time; the
-confirm accept). all six pass their self-checks and the 40-test pytest
-battery, all CPU-only. what is STILL planned: the yaml loader
-(`run_mission.py` — the brains' gates run their own scenario dicts,
-not `scenarios/*.yaml` yet), the authority-map divergence work, the
-sweep, charts and the big multi-gate `check.py` — each gets un-marked
-as-stated, in the commit that makes it work.
+confirm accept), and `src/run_mission.py` — the REAL yaml loader:
+`scenarios/*.yaml` now drive missions end-to-end (radio/confirm/
+authority mapping, NotImplementedError for unimplemented knobs,
+out-dir dumps + printed summary). all seven pass their self-checks
+and the 53-test pytest battery, all CPU-only. s1 on the REAL map:
+720 s mission, ~2 s wall, goal_met at t=60, audit clean. what is
+STILL planned: the authority-map divergence work (`--variant vote`
+etc. + `authority.py`), the sweep, charts and the big multi-gate
+`check.py` — each gets un-marked as-stated, in the commit that makes
+it work.
 
 ## the layer self-checks (REAL — run after ANY change)
 
@@ -59,14 +63,23 @@ python3 -I src/c2.py         # C2_CHECK_OK (11 items): exactly ONE order ever le
                              # (~30.7); one confirm_accept (basis own) cites the delivered mid;
                              # goal_met latches — no sends, no re-litigating after; audit clean;
                              # double-run digest
+python3 -I src/run_mission.py # RUN_MISSION_CHECK_OK (19 items): loads the REAL s1 yaml —
+                             # uplink->radio merge, confirm block injected on uav+rovers,
+                             # unimplemented knobs (authority variants, seed, need:two_agents,
+                             # site beacons, unregistered kind) refuse with NotImplementedError;
+                             # whole 720 s mission on the REAL map replays identical, audit
+                             # clean, chain markers order->accept_order->task->confirmed->accept,
+                             # rover_a out of radio range all mission -> never tasked
 ```
 
 ## the missions (planned — headless, CPU, seconds; never any GPU)
 
 ```bash
+python3 src/run_mission.py --scenario s1_hier_control  # REAL: ~2 s wall for 720 s sim,
+                             # writes out/<name>_<variant>_<stamp>/ four .jsonl ledgers,
+                             # prints digest/goal_met/audit/decisions/energy/partitions
 # PLANNED, not implemented:
-python3 src/run_mission.py --scenario s1_hier_control
-python3 src/run_mission.py --scenario s3_uplink_cut --variant vote
+python3 src/run_mission.py --scenario s3_uplink_cut --variant vote   # authority.py must land first
 python3 tools/sweep.py --scenario s3_uplink_cut        # all variants, one seed -> scoreboard rows
 ```
 
@@ -76,7 +89,7 @@ what each tests and the agreed build order s1 → s2 → s4 → s3 → s5).
 ## the gates (all CPU, deterministic, re-run after ANY change)
 
 ```bash
-python3 -I -m pytest tests/ -q      # REAL (40 tests): world LOS/camera law,
+python3 -I -m pytest tests/ -q      # REAL (53 tests): world LOS/camera law,
                                     # comms laws, rollout laws (capped energy,
                                     # death = frozen+silent, relay chain,
                                     # decision audit), the BRAINS battery
@@ -85,7 +98,10 @@ python3 -I -m pytest tests/ -q      # REAL (40 tests): world LOS/camera law,
                                     # time stamps, ROE rungs, continuous-vs-
                                     # cumulative confirm law), double-run
                                     # determinism everywhere incl. brains on
-                                    # the real 778-box map.
+                                    # the real 778-box map, and the LOADER
+                                    # (test_run_mission.py: mapping laws, six
+                                    # refusal kinds, mini-hierarchy written in
+                                    # yaml end-to-end, CLI dumps four ledgers).
 # PLANNED, not implemented:
 python3 -I src/check.py             # prints DETERMINISM / COMMS_AUDIT_OK /
                                     # AUTHORITY_OK / CONFIRM_LAW_OK / ENERGY_HONEST

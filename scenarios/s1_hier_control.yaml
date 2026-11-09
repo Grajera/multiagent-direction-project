@@ -1,6 +1,6 @@
 # s1 — the plain hierarchy, no faults. THE CONTROL every other run scores against.
-# PLANNED stub (2026-11-09): knob names below are the contract the loader will be
-# built against; nothing reads this file yet.
+# READ by src/run_mission.py since 2026-11-09 (RUN_MISSION_CHECK_OK runs it
+# end-to-end on the real map); knob names below remain the loader contract.
 scenario: hier_control
 variant: base
 mission_s: 720            # 12 min sim — the user asked for longer missions than the baseline's 70 s
@@ -17,10 +17,15 @@ fleet:
   c2:
     pos: [-450, 450]            # far map corner, immobile, sees NOTHING
     tempo_s: 10
+    goal: locate_and_confirm_crash   # the mission intent; authority map
+                                     # says WHO holds it (mission_goal: c2)
     uplink: {to: uav, r_m: 1500, bitrate_bps: 4800, latency_s: 0.5}
   uav:
     start: [-200, 150]
     speed_m_s: 15
+    move_mode: hover            # 2-D start + hover -> spawn at ground+80 m
+    max_fix_age_s: 30           # dispatch law: task only rovers whose HELLO
+                                # fix is fresher than this (never heard = untaskable)
     battery_wh: 240
     draw_w: {idle: 20, hover: 140, drive: 90, tx_wh_per_msg: 0.05}
     tempo_s: 2
