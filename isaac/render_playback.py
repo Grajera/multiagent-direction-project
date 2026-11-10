@@ -1,0 +1,199 @@
+"""isaac/render_playback.py — the Isaac side: render ONLY the evidence
+frames the manifest demands ("renders claims, not movies").
+
+AUTHOR-RUN ONLY: isaaclab venv, headless, in a Strata-down window —
+isaac/run.sh is the launcher, and the EULA acceptance lives there, in
+the file the human who owns the machine set. Never launched from chat.
+
+pxr/isaacsim/rep imports live INSIDE main() on purpose: the CPU gates
+(isaac/manifest.py, isaac/pixel_audit.py) must run on the system
+python3, where `import isaacsim` bootstraps the Kit kernel and prompts
+for the EULA ("Unable to bootstrap inner kit kernel: EULA not
+accepted"). This file must py_compile anywhere; it EXECUTES only in
+the venv.
+
+the mechanics are copied from the baseline's run_three_agents.py —
+proven through the camera era, trap-for-trap:
+  * SimulationApp({"headless": ...}) BEFORE any other isaacsim import;
+  * render products + the "rgb" annotator, and per-frame
+    rep.orchestrator.step() — NOT app.update (Replicator 1.13 fills
+    get_data only on orchestrator steps); capture AFTER the step;
+  * look_at_orient: camera local -Z along the aim vector, up hint Z
+    unless degenerate, Shepperd matrix->quat (USD 0.26.8 has no
+    Quatf(Matrix3d));
+  * Xform AddTranslateOp BEFORE AddOrientOp (pxr composes ops in the
+    listed order; orient-first drags the offsets);
+  * UsdPreviewSurface emissive material — RTX path tracing IGNORES
+    UsdGeom displayColor, so the marker's chroma must be a real
+    material (pixel_audit thresholds exactly this);
+  * ensure_light (a bare stage is pitch black);
+  * seed the FIRST capture's pose before the black-frame probe —
+    unseeded prims sit at (0,0,0) and the probe sees false black.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+
+def look_at_orient(dx, dy, dz, Gf):
+    """quaternion pointing a camera's local -Z along (dx,dy,dz) — the
+    baseline's, incl. the hand-rolled Shepperd extraction."""
+    v = np.array([dx, dy, dz], dtype=float)
+    n = float(np.linalg.norm(v))
+    if n < 1e-9:
+        v, n = np.array([0.0, 0.0, -1.0]), 1.0
+    zc = -v / n                                  # cam +Z points AWAY
+    up = np.array([0.0, 0.0, 1.0])
+    if abs(float(np.dot(up, zc))) > 0.999:       # straight up/down
+        up = np.array([1.0, 0.0, 0.0])
+    xc = np.cross(up, zc)
+    xc /= np.linalg.norm(xc)
+    yc = np.cross(zc, xc)
+    m = np.vstack([xc, yc, zc]).T                # cols = cam axes in world
+    tr = m[0, 0] + m[1, 1] + m[2, 2]
+    if tr > 0.0:
+        s = math.sqrt(tr + 1.0) * 2.0
+        qw, qx, qy, qz = (0.25 * s, (m[2, 1] - m[1, 2]) / s,
+                          (m[0, 2] - m[2, 0]) / s, (m[1, 0] - m[0, 1]) / s)
+    elif m[0, 0] > m[1, 1] and m[0, 0] > m[2, 2]:
+        s = math.sqrt(1.0 + m[0, 0] - m[1, 1] - m[2, 2]) * 2.0
+        qw, qx, qy, qz = ((m[2, 1] - m[1, 2]) / s, 0.25 * s,
+                          (m[0, 1] + m[1, 0]) / s, (m[0, 2] + m[2, 0]) / s)
+    elif m[1, 1] > m[2, 2]:
+        s = math.sqrt(1.0 + m[1, 1] - m[0, 0] - m[2, 2]) * 2.0
+        qw, qx, qy, qz = ((m[0, 2] - m[2, 0]) / s, (m[0, 1] + m[1, 0]) / s,
+                          0.25 * s, (m[1, 2] + m[2, 1]) / s)
+    else:
+        s = math.sqrt(1.0 + m[2, 2] - m[0, 0] - m[1, 1]) * 2.0
+        qw, qx, qy, qz = ((m[1, 0] - m[0, 1]) / s, (m[0, 2] + m[2, 0]) / s,
+                          (m[1, 2] + m[2, 1]) / s, 0.25 * s)
+    return Gf.Quatf(float(qw), float(qx), float(qy), float(qz))
+
+
+def preview_material(UsdShade, Sdf, Gf, stage, path, color01,
+                     emissive=0.0, opacity=None):
+    """baseline's material maker — the only way RTX gives a color."""
+    mat = UsdShade.Material.Define(stage, path)
+    sh = UsdShade.Shader.Define(stage, path + ".Shader")
+    sh.CreateIdAttr("UsdPreviewSurface")
+    sh.CreateInput("diffuseColor",
+                   Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*color01))
+    sh.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(0.35)
+    if emissive:
+        e = [min(12.0, c * emissive) for c in color01]
+        sh.CreateInput("emissiveColor",
+                       Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*e))
+    if opacity is not None:
+        sh.CreateInput("opacity", Sdf.ValueTypeNames.Float).Set(float(opacity))
+    mat.CreateSurfaceOutput().ConnectToSource(sh.ConnectableAPI(), "surface")
+    return mat
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("out_dir")
+    ap.add_argument("--gui", action="store_true")
+    args = ap.parse_args()
+    man_path = Path(args.out_dir) / "isaac_manifest.json"
+    if not man_path.exists():
+        print(f"no manifest at {man_path} — run: "
+              f"python3 -I isaac/manifest.py {args.out_dir}")
+        return 1
+    man = json.loads(man_path.read_text())
+    if not man["captures"]:
+        print("manifest has zero captures; nothing to render")
+        return 1
+
+    from isaacsim import SimulationApp            # EULA gate: venv only
+    app = SimulationApp({"headless": not args.gui})
+    from pxr import Usd, UsdGeom, UsdLux, UsdShade, Sdf, Gf
+    import omni.replicator.core as rep
+
+    stage = Usd.Stage.Open(man["world"]["usd"])
+    UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
+    UsdGeom.SetStageMetersPerUnit(stage, 1.0)
+
+    lights = [p for p in stage.Traverse()
+              if p.GetTypeName().endswith("Light")]
+    if not lights:                                # bare stage = pitch black
+        UsdLux.DistantLight.Define(stage, "/EvidenceLights/Fill")
+
+    mat = preview_material(UsdShade, Sdf, Gf, stage, "/Markers/MarkerMat",
+                           man["marker_material"]["color01"],
+                           man["marker_material"]["emissive"])
+    for m in man["markers"]:
+        cube = UsdGeom.Cube.Define(stage, f"/Markers/{m['name']}")
+        cube.GetSizeAttr().Set(float(m["size_m"]))
+        xf = UsdGeom.Xformable(cube)
+        xf.AddTranslateOp().Set(Gf.Vec3f(*m["pos"]))
+        mat_api = UsdShade.MaterialBindingAPI.Apply(cube.GetPrim())
+        mat_api.Bind(mat)
+
+    cams, anns, ops = {}, {}, {}
+    for a, av in man["agents"].items():
+        rig = av["rig"]
+        cam = UsdGeom.Camera.Define(stage, f"/EvidenceCams/{a}")
+        cam.GetFocalLengthAttr().Set(float(rig["focal_mm"]))
+        cam.GetHorizontalApertureAttr().Set(float(rig["apw_mm"]))
+        cam.GetVerticalApertureAttr().Set(float(rig["apw_mm"]))  # square rig
+        cam.GetClippingRangeAttr().Set(Gf.Vec2f(0.5, 3000.0))
+        xf = UsdGeom.Xformable(cam)
+        ops[a] = (xf.AddTranslateOp(), xf.AddOrientOp())
+        res = int(rig["res_x"])
+        rp = rep.create.render_product(str(cam.GetPath()), (res, res))
+        ann = rep.AnnotatorRegistry.get_annotator("rgb")
+        ann.attach([rp])
+        cams[a], anns[a] = cam, ann
+
+    def put(agent, t, pose, aim):
+        tr, ornt = ops[agent]
+        tr.Set(Gf.Vec3f(*pose))                   # translate BEFORE orient
+        ornt.Set(look_at_orient(aim[0] - pose[0], aim[1] - pose[1],
+                                aim[2] - pose[2], Gf))
+
+    # seed the first capture's pose BEFORE probing (unseeded prims sit at
+    # (0,0,0) -> false black-but-data RENDER_FAIL, baseline trap #4)
+    c0 = man["captures"][0]
+    put(c0["agent"], c0["t"], c0["pose"], c0["aim_at"])
+    probe_ok = False
+    for _ in range(30):
+        rep.orchestrator.step()
+        d = anns[c0["agent"]].get_data(do_array_copy=True)
+        if d is not None and float(np.asarray(d).mean()) > 2.0:
+            probe_ok = True
+            break
+    if not probe_ok:
+        print("RENDER_FAIL: every probe frame is black — lights/geometry "
+              "question, not a capture bug")
+        app.close()
+        return 1
+
+    fdir = man_path.parent / "isaac" / "frames"
+    n = 0
+    for c in man["captures"]:
+        put(c["agent"], c["t"], c["pose"], c["aim_at"])
+        rep.orchestrator.step()                   # NOT app.update
+        arr = np.asarray(anns[c["agent"]].get_data(do_array_copy=True))
+        if arr.dtype != np.uint8:
+            arr = np.clip(arr, 0, 255).astype(np.uint8)
+        out = fdir / c["agent"] / c["frame"]
+        out.parent.mkdir(parents=True, exist_ok=True)
+        Image.fromarray(np.ascontiguousarray(arr[..., :3])).save(out)
+        n += 1
+        print(f"frame {c['agent']}/{c['frame']}  t={c['t']:7.2f}  "
+              f"{c['site']:<8} {c['expect']}")
+    print(f"ISAAC_RENDER_DONE ({n} frames -> {fdir}) "
+          f"manifest digest {man['digest'][:16]}…")
+    app.close()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

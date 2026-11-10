@@ -53,7 +53,15 @@ chase it). all seven layers pass their self-checks (items counted
 from the printed ok lines: world 17, comms 11, rollout 12, agent 30,
 uav 27, c2 14, run_mission 36), check.py passes its own
 (CHECK_CHECK_OK, 7 checks: clean s1 + clean s2 + 5 tamper catches),
-and the 78-test pytest battery is green, all CPU-only. s1 on the REAL
+`isaac/` now bridges out dirs to Isaac — `isaac/manifest.py` (claims
+-> evidence-frame CAPTURES) and `isaac/pixel_audit.py` (pixels vs
+ledger, independent law mirror) are CPU gates already run against the
+REAL s1/s2 out dirs (s2: 22 captures; the audit honestly refuses all
+22 as MISSING until frames exist), while `isaac/render_playback.py` +
+`isaac/run.sh` are AUTHOR-run machinery written from the baseline's
+proven mechanics but UNVERIFIED on this box until the first
+strata-down window (Strata owns the GPU),
+and the 84-test pytest battery is green, all CPU-only. s1 on the REAL
 map: 720 s mission, ~2 s wall, goal_met at t=60, audit clean. s2:
 400 s — NO eye resolves crash_w while the pile stands (verified twice
 at load); rover_b drives 178.7 m and shoves 4 boxes for 40 s (ONE
@@ -63,8 +71,10 @@ tempo grid, no shared clock), each holds its OWN 40 s lock (confirms
 t165.0 / t166.0), c2 accepts the FIRST to land. what is STILL
 planned: the authority-map divergence work (`--variant vote` etc. +
 `authority.py`), s4/s3/s5, the enter_gap law (only push_debris is
-shipped) and the sweep and charts — each gets un-marked as-stated,
-in the commit that makes it work.
+shipped), the sweep and charts, and the Isaac RENDER itself — the
+first strata-down author run (and video clips after the frames
+prove the law) — each gets un-marked as-stated, in the commit that
+makes it work.
 
 ## the layer self-checks (REAL — run after ANY change)
 
@@ -173,7 +183,7 @@ python3 -I tools/find_wreck_site.py  # REAL: searches the REAL cache for
 ## the gates (all CPU, deterministic, re-run after ANY change)
 
 ```bash
-python3 -I -m pytest tests/ -q      # REAL (78 tests): world LOS/camera law,
+python3 -I -m pytest tests/ -q      # REAL (84 tests): world LOS/camera law,
                                     # comms laws, rollout laws (capped energy,
                                     # death = frozen+silent, relay chain,
                                     # decision audit), the BRAINS battery
@@ -199,7 +209,24 @@ python3 -I -m pytest tests/ -q      # REAL (78 tests): world LOS/camera law,
                                     # (test_check.py: clean s1 AND clean s2
                                     # pass all five; every gate catches its
                                     # tampering — incl. a world_edit with no
-                                    # paired work_done decision).
+                                    # paired work_done decision), and the ISAAC
+                                    # BRIDGE (test_isaac.py: claims->captures
+                                    # law, the full pixel-audit verdict matrix
+                                    # incl. tamper + missing frame, render_
+                                    # playback COMPILES without pxr — its isaac
+                                    # imports sit inside main() only — and the
+                                    # EULA stays in run.sh, nowhere else).
+python3 -I isaac/manifest.py        # REAL: gate — ISAAC_MANIFEST_CHECK_OK (9 items):
+                                    # credited windows sampled exactly saw..confirmed
+                                    # every 10 s; controls strictly pre-saw; marker z
+                                    # IS ground+0.6; yaw = atan2 of the motion, carried
+                                    # across stops, NEVER invented for a hover; digest
+                                    # stable x2; the stage path derived from the cache.
+python3 -I isaac/pixel_audit.py     # REAL: gate — PIXEL_AUDIT_CHECK_OK (7 items): the
+                                    # total verdict matrix — blob/resolvable ok, tiny
+                                    # blob/resolvable FAIL, blank/control ok, blob on a
+                                    # control FAIL (that is the geometry-lying catch),
+                                    # missing frame FAIL, the blob measurer, the px law.
 python3 -I src/check.py             # REAL: no args = CHECK_CHECK_OK (7 checks:
                                     # clean s1 + clean s2 scored from their own
                                     # dumps + 5 tamper catches — incl. a
@@ -228,11 +255,62 @@ python3 viz/scoreboard.py   out/...        # variant comparison table
 
 (viz code must load the dataviz skill before first chart is written.)
 
-## Isaac (phase 2, optional)
+## Isaac (phase 2) — the BRIDGE is real (CPU); the render is AUTHOR-run
 
-same law as the baseline: Isaac launches are AUTHOR-run only, only in
-a window where strata is down, and the sim never waits for video.
-Nothing Isaac-related exists here yet.
+the contract inherited from the baseline: the offline rollout is the
+deterministic BRAIN; Isaac only RENDERS what the ledgers already
+claimed, and CPU gates hold the renderer to the law. Isaac launches
+stay AUTHOR-run only, only in a strata-down window. And the sim never
+waits for movies: it renders EVIDENCE FRAMES — one per claim.
+
+```bash
+python3 -I isaac/manifest.py $(ls -td out/*/ | head -1)  # REAL (CPU): writes isaac_manifest.json
+                             # into the out dir — marker cubes on the loader's OWN
+                             # ground+0.6 law (it IMPORTS src/world.py: the loader
+                             # is the law), camera rigs straight from the scenario
+                             # yaml (focal/aperture/min_px), the pose stream with
+                             # yaw DERIVED from motion (the ledgers store no
+                             # heading; inventing one would be a lie), and the
+                             # CAPTURES: one evidence frame per claim the decision
+                             # ledger made — every saw/confirmed pair sampled
+                             # every 10 s across its credited window (expect
+                             # "resolvable") + pre-saw controls (expect
+                             # "not_resolvable"). measured on the real runs:
+                             # s2 -> 22 captures (10 window + 12 controls),
+                             # s1 -> 8. a digest pins the whole capture list.
+python3 -I isaac/pixel_audit.py $(ls -td out/*/ | head -1)  # REAL (CPU), honest even
+                             # before any frame exists (all MISSING -> FAILED):
+                             # reads isaac/frames/<agent>/<frame> with an
+                             # INDEPENDENT copy of the resolve law (pinhole
+                             # px >= min_px, deliberately NOT imported from
+                             # world.py — if the two laws ever disagree the
+                             # audit SHOULD fail) + the marker's chroma blob
+                             # (emissive red, largest component, bbox).
+                             # every claim must agree with the pixels. the
+                             # controls are the payoff: s2 claims the pile
+                             # hides crash_w from every angle before the
+                             # shove — if a control frame shows the blob,
+                             # the GEOMETRY lied. PIXEL_AUDIT_OK / exit 1.
+# the render itself — AUTHOR-run in a strata-down window, NEVER from
+# chat; the EULA acceptance lives in isaac/run.sh, the human's own file:
+tmux kill-session -t strata
+./isaac/run.sh $(ls -td out/*/ | head -1)  # renders ONLY the manifest's captures,
+                             # into isaac/frames/ (isaac/render_playback.py,
+                             # isaaclab venv)
+tmux new -s strata -d ~/Strata/run-iq3_s.sh
+python3 -I isaac/pixel_audit.py $(ls -td out/*/ | head -1)  # ...then THIS must go green
+```
+
+honesty line: render_playback.py mirrors the baseline's PROVEN
+Replicator mechanics (SimulationApp first; rep.orchestrator.step not
+app.update; look_at_orient quat with hand-rolled Shepperd; translate
+BEFORE orient Xforms; emissive UsdPreviewSurface — displayColor is
+ignored by RTX; black-frame probe seeded with a real pose) but has
+NEVER run on this box — Strata owns the GPU. The first strata-down
+author run is the day frames exist; until then the two CPU commands
+above are all the repo can prove, and they already run against the
+real s1/s2 out dirs. Video stays PLANNED: the capture list is the
+contract; a clip writer is a later consumer of the same manifest.
 
 ## keep this menu honest
 

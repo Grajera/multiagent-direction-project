@@ -1,0 +1,278 @@
+"""isaac/manifest.py — the bridge: an out dir -> exactly what Isaac renders.
+
+the CONTRACT (why this file is CPU and boring on purpose):
+    direction-2 decides headless; Isaac only RENDERS. This turns an out
+    dir (its ledgers + scenario.json) into isaac_manifest.json —
+      * marker placements: the loader's OWN ground+0.6 law, imported
+        from src/world.py (the loader is the law; the bridge obeys it),
+      * each camera agent's rig straight from the scenario yaml
+        (focal_mm / res_x / apw_mm / min_px / marker_size_m),
+      * a pose stream from positions.jsonl (yaw DERIVED from motion —
+        the ledgers store no heading, and inventing one would be a lie),
+      * and the CAPTURES: one evidence frame per claim the ledgers made.
+        saw/confirmed pairs -> frames sampled every CLAIM_STEP across the
+        credited window, expect "resolvable"; pre-saw controls -> frames
+        from while the sim claimed blindness, expect "not_resolvable".
+        The controls are the whole point: s2's sim says crash_w is blind
+        BEHIND a real pile from every angle — if a control frame shows
+        the marker anyway, the GEOMETRY lied, not the detector.
+    isaac/render_playback.py (AUTHOR-run, isaaclab venv, Strata-down
+    window) renders exactly these frames; isaac/pixel_audit.py (CPU)
+    reads the PNGs with an INDEPENDENT copy of the resolve law and
+    demands the pixels agree with the ledger. The sim never waits for
+    video: frames are evidence, never physics.
+
+run:  python3 -I isaac/manifest.py out/<dir>   # writes isaac_manifest.json
+      python3 -I isaac/manifest.py             # self-check (prints *_OK)
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "src"))
+from world import World  # noqa: E402  (the loader's terrain + marker law)
+
+CLAIM_STEP_S = 10.0      # evidence samples across a credited window
+CONTROL_MAX = 6          # pre-saw blindness frames per agent+site
+MARKER_COLOR01 = [0.85, 0.12, 0.10]   # the material LAW: renderer uses it,
+MARKER_EMISSIVE = 6.0    # pixel_audit thresholds chroma against it
+
+
+def usd_for(terrain_npy: str) -> str:
+    """<snapshot>/assets/world_v1/environment/terrain_heights.npy ->
+    <snapshot>/assets/world_v1/world_v1_composed.usd — the stage the
+    cache (and this manifest) both came from."""
+    p = Path(terrain_npy)
+    u = p.parent.parent / "world_v1_composed.usd"
+    if not u.exists():
+        raise FileNotFoundError(f"stage next to the cache not found: {u}")
+    return str(u)
+
+
+def frame_name(site: str, t: float) -> str:
+    """the naming convention renderer and auditor share (format string
+    duplicated on purpose: the auditor must not import the manifest to
+    find its own frames)."""
+    return f"{site}_t{t:08.2f}.png"
+
+
+def _yaw_stream(rows):
+    """positions rows -> [(t,x,y,z,yaw_deg)]; yaw = atan2 of the motion
+    in x/y, CARRIED across stops (no motion -> last heading; the very
+    first stop -> 0.0)."""
+    out, yaw, prev = [], 0.0, None
+    for r in rows:
+        p = (r["x"], r["y"])
+        if prev is not None and (p[0] - prev[0], p[1] - prev[1]) != (0.0, 0.0):
+            yaw = math.degrees(math.atan2(p[1] - prev[1], p[0] - prev[0]))
+        prev = p
+        out.append((r["t"], r["x"], r["y"], r["z"], yaw))
+    return out
+
+
+def _pose_at(stream, t):
+    """nearest recorded pose to t (ledgers carry every dt row, so a
+    10 s-grid t is exact in practice)."""
+    best = min(stream, key=lambda r: abs(r[0] - t))
+    return best
+
+
+def build(out_dir: str | Path) -> dict:
+    out_dir = Path(out_dir)
+    scen = json.loads((out_dir / "scenario.json").read_text())
+    cfg = yaml.safe_load(Path(scen["source_path"]).read_text())
+    pos_rows, dec_rows = {}, []
+    for line in (out_dir / "positions.jsonl").read_text().splitlines():
+        r = json.loads(line)
+        pos_rows.setdefault(r["name"], []).append(r)
+    for line in (out_dir / "decisions.jsonl").read_text().splitlines():
+        dec_rows.append(json.loads(line))
+
+    w = World(cfg["world"]["terrain_heights_npy"], cfg["world"]["geom_npz"])
+    markers = []
+    for s in cfg["sites"]:
+        x, y = float(s["pos"][0]), float(s["pos"][1])
+        z = (float(s["pos"][2]) if len(s["pos"]) > 2
+             else w.ground_at(x, y) + 0.6)            # Rollout's marker law
+        markers.append({"name": s["name"], "pos": [x, y, z]})
+
+    agents = {}
+    for name, ac in cfg["fleet"].items():
+        if "camera" not in ac:                        # c2 has no eye
+            continue
+        rig = {k: ac["camera"][k] for k in
+               ("focal_mm", "res_x", "apw_mm", "min_px", "marker_size_m")}
+        stream = _yaw_stream(pos_rows.get(name, []))
+        agents[name] = {"rig": rig, "stream": stream}
+    sizes = {v["rig"]["marker_size_m"] for v in agents.values()}
+    if len(sizes) > 1:
+        print(f"note: rigs disagree on marker_size_m {sorted(sizes)}; the "
+              "render scene holds ONE cube per site -> min wins")
+    for m in markers:
+        m["size_m"] = min(sizes) if sizes else 1.2
+
+    saw, conf = {}, {}
+    for r in dec_rows:
+        ch = r["chosen"]
+        if ch.startswith("saw:") and (r["agent"], ch[4:]) not in saw:
+            saw[(r["agent"], ch[4:])] = r["t"]
+        elif ch.startswith("confirmed:") and (r["agent"], ch[10:]) not in conf:
+            conf[(r["agent"], ch[10:])] = r["t"]
+    first_t = min([r["t"] for r in dec_rows] + [s[0][0] for s in
+                  [agents[a]["stream"] for a in agents] if s])
+    mpos = {m["name"]: m["pos"] for m in markers}
+
+    captures = []
+    def add(agent, t, site, expect, why):
+        stream = agents[agent]["stream"]
+        _, x, y, z, yaw = _pose_at(stream, t)
+        mx, my, mz = mpos[site]
+        dist = math.dist((x, y, z), (mx, my, mz))
+        rig = agents[agent]["rig"]
+        px = (rig["focal_mm"] * rig["marker_size_m"] / max(dist, 1.0)
+              * rig["res_x"] / rig["apw_mm"])        # world.pixels' formula
+        captures.append({"agent": agent, "t": round(t, 2), "site": site,
+                         "pose": [round(v, 3) for v in (x, y, z)],
+                         "yaw_deg": round(yaw, 1), "aim_at": mpos[site],
+                         "dist_m": round(dist, 1), "px_pred": round(px, 2),
+                         "min_px": rig["min_px"], "expect": expect,
+                         "why": why, "frame": frame_name(site, t)})
+
+    for (a, s), tc in sorted(conf.items()):
+        ts = saw.get((a, s))
+        if ts is None:
+            print(f"note: confirmed {a}/{s} t={tc} has no saw row; skipped")
+            continue
+        grid, t = [], ts
+        while t < tc:
+            grid.append(t)
+            t += CLAIM_STEP_S
+        grid.append(tc)
+        for t in grid:
+            add(a, t, s, "resolvable",
+                f"credited window sample (saw t={ts}, confirmed t={tc})")
+    for (a, s), ts in sorted(saw.items()):
+        lo, hi = first_t + 5.0, ts - 2.0
+        if hi <= lo:
+            continue
+        n = min(CONTROL_MAX, max(2, int((hi - lo) // CLAIM_STEP_S) + 1))
+        for i in range(n):
+            t = lo + (hi - lo) * i / (n - 1)
+            add(a, t, s, "not_resolvable",
+                f"control: sim never resolved {s} for {a} before t={ts}")
+
+    man = {"out_dir": str(out_dir),
+           "world": {"usd": usd_for(cfg["world"]["terrain_heights_npy"]),
+                     "terrain_npy": cfg["world"]["terrain_heights_npy"],
+                     "geom_npz": cfg["world"]["geom_npz"],
+                     "bounds_m": cfg["world"]["bounds_m"]},
+           "marker_material": {"color01": MARKER_COLOR01,
+                               "emissive": MARKER_EMISSIVE},
+           "markers": markers,
+           "agents": {a: {"rig": v["rig"]} for a, v in agents.items()},
+           "poses": {a: [[round(r[0], 3)] + [round(f, 3) for f in r[1:]]
+                         for r in v["stream"]] for a, v in agents.items()},
+           "captures": captures}
+    body = json.dumps({k: man[k] for k in
+                       ("world", "marker_material", "markers", "agents",
+                        "captures")}, sort_keys=True)
+    man["digest"] = hashlib.sha256(body.encode()).hexdigest()
+    return man
+
+
+# ------------------------------------------------------------- self-check
+
+def _self_check() -> int:
+    ok = []
+    def say(c, m):
+        ok.append(m) if c else (print(f"FAIL: {m}"), sys.exit(1))
+
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        yc = td / "mini.yaml"
+        yc.write_text(f"""
+world:
+  terrain_heights_npy: {World.__init__.__defaults__[0]}
+  geom_npz: {World.__init__.__defaults__[1]}
+  bounds_m: [-500, -500, 500, 500]
+fleet:
+  c2: {{pos: [0, 0], tempo_s: 10}}
+  rover_b:
+    start: [130.0, 105.0]
+    camera: {{focal_mm: 8.0, res_x: 960, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}}
+sites:
+  - name: crash_w
+    kind: crash
+    pos: [75.0, 275.0]
+""")
+        od = td / "out"
+        od.mkdir()
+        (od / "scenario.json").write_text(json.dumps(
+            {"scen": "mini", "source_path": str(yc)}))
+        rows = []
+        for i in range(0, 170):                    # drive (130,105)->(75,275)
+            f = min(1.0, i / 70.0)
+            rows.append({"name": "rover_b", "t": 0.5 * i,
+                         "x": 130.0 - 55.0 * f, "y": 105.0 + 170.0 * f,
+                         "z": 39.96})
+        (od / "positions.jsonl").write_text("\n".join(
+            json.dumps(r) for r in rows))
+        dec = [{"agent": "c2", "chosen": "order:go", "t": 10.0},
+               {"agent": "rover_b", "chosen": "saw:crash_w", "t": 125.0},
+               {"agent": "rover_b", "chosen": "confirmed:crash_w",
+                "t": 165.0}]
+        (od / "decisions.jsonl").write_text("\n".join(
+            json.dumps(d) for d in dec))
+
+        m1, m2 = build(od), build(od)
+        say(m1["digest"] == m2["digest"], "manifest digest stable x2")
+        res = [c for c in m1["captures"] if c["expect"] == "resolvable"]
+        ctrl = [c for c in m1["captures"] if c["expect"] == "not_resolvable"]
+        say([c["t"] for c in res] == [125.0, 135.0, 145.0, 155.0, 165.0],
+            "credited window sampled exactly at saw..confirmed every 10 s")
+        say(all(c["agent"] == "rover_b" and c["site"] == "crash_w"
+                for c in ctrl) and all(c["t"] < 125.0 for c in ctrl),
+            f"{len(ctrl)} pre-saw controls, all before the sim's first saw")
+        w = World()
+        mx, my = 75.0, 275.0
+        say(abs(m1["markers"][0]["pos"][2] - (w.ground_at(mx, my) + 0.6))
+            < 1e-9, "marker z IS the loader's ground+0.6 law")
+        c0 = res[0]
+        say(0.0 < c0["px_pred"] and c0["min_px"] == 2.0
+            and abs(c0["px_pred"] - (8.0 * 1.2 / max(
+                math.dist(c0["pose"], m1["markers"][0]["pos"]), 1.0)
+                * 960 / 20.955)) < 0.01, "px_pred = the pinhole law")
+        stream = m1["poses"]["rover_b"]
+        say(stream[0][4] == 0.0, "first row's yaw is 0 (no motion yet)")
+        y_move = round(math.degrees(math.atan2(170.0, -55.0)), 3)  # drive vector
+        say(stream[40][4] == y_move, "yaw IS atan2 of the motion")
+        say(stream[-1][4] == y_move,
+            "yaw CARRIED across the stop (rows past i=70 do not move)")
+        say(Path(m1["world"]["usd"]).exists(),
+            "stage path derived from the cache and exists")
+    print(f"ISAAC_MANIFEST_CHECK_OK ({len(ok)} items)")
+    return 0
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        m = build(sys.argv[1])
+        p = Path(m["out_dir"]) / "isaac_manifest.json"
+        p.write_text(json.dumps(m, indent=1))
+        print(f"isaac_manifest.json -> {p}")
+        print(f"digest {m['digest'][:16]}…  {len(m['captures'])} captures "
+              f"({sum(1 for c in m['captures'] if c['expect'] == 'resolvable')} "
+              f"resolvable / {sum(1 for c in m['captures'] if c['expect'] == 'not_resolvable')} "
+              f"not-resolvable), {len(m['markers'])} markers, "
+              f"{len(m['agents'])} cams")
+        sys.exit(0)
+    sys.exit(_self_check())

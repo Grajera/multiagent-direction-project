@@ -298,6 +298,14 @@ rollout must be bit-identical across every ledger file. gates print
                     test_agents, test_run_mission, test_s2,
                     test_check, test_determinism
     scenarios/      s1..s5 yaml (s1 + s2 shipped)
+    isaac/          manifest.py (claims -> evidence-frame CAPTURES) +
+                    pixel_audit.py (pixels vs ledger, INDEPENDENT law
+                    mirror) — CPU gates, testable today;
+                    render_playback.py + run.sh — AUTHOR-run renderer
+                    (strata-down windows; the EULA lives in run.sh and
+                    nowhere else; pxr/isaacsim imports sit inside
+                    main() so the CPU side never touches the Kit
+                    kernel). UNVERIFIED until the first author run.
 
 ## 10. visualization — "what charts to show what is happening"
 
@@ -335,9 +343,21 @@ tri-state site law expands:
    all five variants side by side: time-to-correct-confirm, false
    confirms, Wh, mission time.
 
-Isaac 3D pass = phase 2, optional, author-run in Strata-down windows:
-overview map-cam + agent cams, LINK/LINKDOWN tickers next to the
-baseline's SIGHT/BRAIN/RES pattern. the sim never waits on it.
+Isaac 3D pass — the BRIDGE shipped (isaac/, menu in RUN.md): the
+offline rollout is the deterministic brain; isaac/manifest.py turns
+out-dir claims into evidence-frame CAPTURES (credited saw->confirmed
+windows sampled every 10 s + pre-saw blindness CONTROLS), and
+isaac/pixel_audit.py re-measures the rendered PNGs with an
+INDEPENDENT copy of the resolve law — pixels must agree with the
+ledger, and s2's 12 control frames are a pixel-level re-proof that
+the pile's occlusion is REAL geometry (blob visible on a control =
+the audit fails the GEOMETRY, not the detector).
+render_playback.py is the AUTHOR-run renderer (strata-down window,
+EULA only in isaac/run.sh), UNVERIFIED until its first run; the sim
+never waits on it. the movie-era idea (overview map-cam,
+LINK/LINKDOWN tickers next to the baseline's SIGHT/BRAIN/RES) stays
+PLANNED: frames first — video would be a later consumer of the same
+manifest.
 
 ## 11. reuse list (nothing invented twice)
 

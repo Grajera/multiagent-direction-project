@@ -1,6 +1,86 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-09 (latest) — s2 lands: the WRECK works end-to-end, and the
+## 2026-11-09 (latest) — the isaac bridge lands: the sim's claims become
+EVIDENCE FRAMES, and the pixels must now agree with the ledger
+
+what happened: "ok so lets get started on the next thing we really
+still dont ahve any of the issac sim stuff running" — and the author's
+pasted output showed THEIR machine reproducing both canonical digests
+(f9c1cde0 s1 / 056dce25 s2) and all five check.py gates: the
+determinism contract now holds on two machines. New folder isaac/,
+one commit, four parts:
+
+  * isaac/manifest.py (CPU gate): out dir -> isaac_manifest.json —
+    marker cubes on the loader's OWN ground+0.6 law (it imports
+    src/world.py — the loader is the law), per-agent rigs straight
+    from the yaml, a pose stream with yaw DERIVED from motion (atan2,
+    carried on stops, never invented for a hovering UAV — the ledgers
+    store no heading and inventing one is a lie), and the CAPTURES:
+    one evidence frame per decision-ledger claim — saw/confirmed
+    pairs get frames every 10 s across the credited window (expect
+    "resolvable"), controls before the first saw (expect
+    "not_resolvable"). a digest pins the capture list. measured on
+    the REAL out dirs: s2 -> 22 captures (10 window + 12 controls),
+    s1 -> 8. gate ISAAC_MANIFEST_CHECK_OK (9 items).
+  * isaac/pixel_audit.py (CPU gate): an INDEPENDENT copy of the
+    resolve law (NO import of world.py — if the two laws ever
+    disagree the audit SHOULD fail) + the marker's emissive-red
+    chroma blob (largest component bbox). missing frame = FAIL. the
+    controls are the whole point: a pre-shove frame showing the blob
+    fails the GEOMETRY, not the detector — s2's 12 controls are a
+    pixel-level re-proof the pile really hides crash_w. on the real
+    s2 dir before any frames exist: honest PIXEL_AUDIT_FAILED
+    (22/22 MISSING) — correct behavior. gate
+    PIXEL_AUDIT_CHECK_OK (7 items).
+  * isaac/render_playback.py + isaac/run.sh (AUTHOR-run side, NEVER
+    from chat): renders ONLY what the manifest demands — claims, not
+    movies. pxr/isaacsim imports live INSIDE main(): the research
+    walked into the trap itself (a bare `import isaacsim` bootstraps
+    the Kit kernel and prompts "Do you accept the EULA?" -> refuses to
+    start), so anything CPU-side must never touch it, and the EULA
+    acceptance sits ONLY in run.sh, the author's own file, exactly as
+    the baseline does. mechanics copied from the baseline's PROVEN
+    capture path: SimulationApp first; rep.orchestrator.step() NOT
+    app.update; look_at_orient + hand-rolled Shepperd quat (USD
+    0.26.8 has no Quatf(Matrix3d)); translate op BEFORE orient op;
+    emissive UsdPreviewSurface (RTX ignores displayColor); seed the
+    first pose before the black-frame probe. UNVERIFIED on this box —
+    Strata owns the GPU and nobody here runs it.
+
+the first strata-down ritual (author):
+    tmux kill-session -t strata
+    python3 -I isaac/manifest.py out/<dir>    # CPU — may run WITHOUT stopping strata
+    ./isaac/run.sh out/<dir>                  # isaac/frames/ appear
+    tmux new -s strata -d ~/Strata/run-iq3_s.sh
+    python3 -I isaac/pixel_audit.py out/<dir> # ...must go green
+
+what the day caught: nothing on the sim side (src/ untouched — the s2
+digest 056dce25 was RE-measured byte-identical after the isaac work,
+5/5 gates green on a fresh dir, all 8 layer gates green) — the two
+bugs caught were inside the isaac self-checks themselves: (a) poses
+are rounded to 3 decimals but the yaw law was asserted at 1e-9;
+(b) the frame-name format string — the audit DUPLICATES the
+manifest's `{t:08.2f}` zero-padding by law (the two files share the
+CONVENTION, never the code), and the self-check first wrote
+space-padded names, which would have "found" nothing. tests 78 -> 84
+(test_isaac.py: claims->captures law, the FULL verdict matrix incl.
+tamper + missing frame, render_playback COMPILES without pxr, EULA
+stays in run.sh). docs same commit: RUN.md's Isaac section is now a
+REAL menu + ritual, DESIGN §9/§10 mark the bridge shipped and the
+movie-era (map-cam, LINK tickers, video) planned.
+
+next-session order: (1) the author's FIRST isaac strata-down run (the
+ritual above) — expect the renderer, not the laws, to need first-run
+fixes; PIXEL_AUDIT_OK is the acceptance; (2) s4 adhoc_tasking (the
+stale-fix decision law in uav.py + time_to_first_command);
+(3) authority.py + s3 variants; (4) charts (dataviz skill first, PIL
+only); (5) video AFTER the frames prove the law. constraints still
+in force: Strata stays untouched (never kill/restart its tmux; the
+assistant is CPU/API only); isaac launches are author-only; digest
+religion unchanged; RUN.md is the menu, edited in the same commit.
+
+## 2026-11-09 (earlier — the s2 day) — s2 lands: the WRECK works
+end-to-end, and the
 test suite caught a buried-camera fiction BEFORE it could ever ship
 
 what happened: the user said "yea go ahead with s2 wreckage" (after
