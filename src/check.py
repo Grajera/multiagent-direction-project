@@ -19,7 +19,13 @@ evidence. If the dumps lie, check.py catches it.
                     (discrimination: agent — c2 must never "see");
                     a work_start (s2) has basis=order — work permission
                     (authority work_action: uav) travels down the
-                    ORDER->TASK chain, never from the robot's own wish.
+                    ORDER->TASK chain, never from the robot's own wish;
+                    a task:/answer_yes:/answer_no: row (klass
+                    assignment — the ACTS of assignment authority:
+                    issuing an order, granting over the air) was decided
+                    by the tier the map seats assignment on AT THAT t,
+                    grant windows replayed. obey/ask/comply/relay rows
+                    are NOT scored: asking and obeying are not deciding.
   CONFIRM_LAW_OK    every "confirmed:" decision: re-detect the marker
                     (site_visible: resolve algebra + LOS, fresh World
                     from scenario.json) at every tempo-grid position
@@ -121,6 +127,26 @@ def check_comms_audit(d: dict):
 def check_authority(d: dict):
     scen, auth = d["scen"], d["scen"]["authority"]
     fleet = scen["fleet"]
+    grants = [tuple(g) for g in scen.get("authority_grants", ())]
+
+    def seat(klass, t):
+        """the tier holding klass at sim time t — base map plus any
+        grant window [t0, t1) covering it (same [t0,t1) half-open law
+        as Policy.map_at). no shipped s1/s2 run carries grants, so
+        this is the base map for every trace scored today."""
+        tier = auth[klass]
+        for t0, t1, k, owner in grants:
+            if k == klass and t0 <= t < t1:
+                tier = owner
+        return tier
+
+    def matches(ag, kind, want):
+        """the same name-or-kind rule Policy.holds uses in-process;
+        the "agent" tier is every robot that is not c2."""
+        if want == "agent":
+            return kind != "c2"
+        return ag == want or kind == want
+
     owner_ok = {"mission_goal": auth["mission_goal"],
                 "confirm_accept": auth["confirm_accept"]}
     bad = []
@@ -129,9 +155,23 @@ def check_authority(d: dict):
         kind = fleet[ag].get("kind")
         if dec["klass"] in owner_ok:
             want = owner_ok[dec["klass"]]
-            if ag != want and kind != want:
+            if not matches(ag, kind, want):
                 bad.append(f"{dec['klass']} decided by {ag} "
                            f"(map says {want})")
+        if (dec["klass"] == "assignment"
+                and dec["chosen"].startswith(
+                    ("task:", "answer_yes:", "answer_no:"))):
+            # the ACTS of assignment authority: task: issues an order
+            # for a site (delegated arm), answer_yes:/answer_no: grants
+            # or refuses one over the air (centralized arm). a row whose
+            # decider the map at that t does not seat on assignment is
+            # the forgery the x1 scoreboard must never reward — relabel
+            # decided_by in a dump and this fires.
+            want = seat("assignment", dec["t"])
+            if not matches(ag, kind, want):
+                bad.append(f"assignment {dec['chosen']!r} decided by "
+                           f"{ag} ('{kind}') at t={dec['t']} — the map "
+                           f"seats assignment on {want}")
         if dec["basis"] not in BASES:
             bad.append(f"{ag} basis {dec['basis']!r} not in {BASES}")
         if dec["basis"] == "order" and not dec["enabled_by"]:
@@ -387,6 +427,26 @@ def _check() -> int:
         ok_n += 1 if not ok else 0
         if ok:
             bad.append("AUTHORITY did not catch the wrong klass owner")
+
+        # relabel WHO ISSUED the order: s2's comms ledger still says
+        # uav sent the TASK, but the decision row now claims c2
+        # decided it. Under the control map that is the exact cheat
+        # the directive forbids ("do not simply change decided_by in
+        # a ledger while leaving behavior unchanged") — the gate must
+        # see the map disagree with the name.
+        def relabel_tasker(ds):
+            for d in ds:
+                if d["klass"] == "assignment" and \
+                        d["chosen"].startswith("task:"):
+                    d["agent"] = "c2"
+                    return
+            raise AssertionError("no task: row to relabel — s2 changed?")
+        t = tamper(td2, "decisions", relabel_tasker)
+        ok, _ = check_authority(t)
+        ok_n += 1 if not ok else 0
+        if ok:
+            bad.append("AUTHORITY did not catch s2's task row relabeled "
+                       "to c2")
 
         # STEAL s2's world edit: the confirms stay in the trace, the
         # shove vanishes — CONFIRM_LAW replays the samples against the

@@ -1,47 +1,78 @@
 # PROGRESS.md — where we left off (write this file fresh each close)
 
-written 2026-11-20, closing the AUTHORITY session — the realignment's
-first CODE commit: `src/authority.py` NEW + `src/run_mission.py`
-edited + `tests/test_authority.py` NEW (+41 tests) + the six docs,
-one commit. scenarios/, isaac/ and the physics laws untouched.
+written 2026-11-20, closing the AUTHORITY-EXECUTION session — DESIGN
+§12.5 step 2, landed the SAME EVENING as step 1 (authority.py): the
+brains now ASK their scenario's map before they act. one commit:
+`src/agent.py` `src/authority.py` `src/c2.py` `src/check.py`
+`src/rollout.py` `src/run_mission.py` `src/uav.py` edited +
+`tests/test_authority_behavior.py` NEW (+4 tests) +
+`tests/test_authority.py` updated + the six docs. scenarios/, isaac/
+and the physics laws untouched.
 
 ## the one-line state
 
-WHO-MAY-DECIDE-WHAT is now an experimental VARIABLE, not hardcoded
-brain trivia: authority.py holds the map as DATA (named policies
-control / delegated / centralized + scenario-declared grant windows
-obeying the comms law by construction), the s1/s2 digests survived
-BYTE-IDENTICALLY, and the missing piece for s3/x1 is no longer map
-machinery — it is the BRAINS that run a non-control map, and behind
-them the capability registry.
+AUTHORITY POLICIES ARE NOW EXECUTABLE, not labels: on ONE twin stage
+the centralized arm moves every order from uav to c2 and BOTH arms
+finish, an adaptive grant window moves the issuer mid-run at runtime,
+the rover REFUSES a work_ok flag whose issuer the map unseats, and an
+unreachable hand never self-grants on any map — while s1/s2 under the
+control map stay BYTE-IDENTICAL (f9c1cde0… / 056dce25…). the missing
+piece for x1 is no longer the brains: it is the x1 scenario itself +
+the scoreboard + each scenario's own remaining mechanisms.
 
 ## HEAD
 
-this commit (authority.py) sits on `a74bc65` (the realignment, docs
-only). before it: `0b13cb3` (isaac trap 4, the occluder 1:1 swap),
-`f4f60b0`, `c84f1d4`, `ef798ce`, `ec2a198`. KNOWN-GOOD tag
+this commit (brains execute the map) sits on `bdf2f43` (authority.py,
+step 1). before it: `a74bc65` (the realignment, docs only),
+`0b13cb3` (isaac trap 4, the occluder 1:1 swap), `f4f60b0`,
+`c84f1d4`, `ef798ce`, `ec2a198`. KNOWN-GOOD tag
 `checkpoint-2026-11-04` still untouched.
 
-## what authority.py is (one paragraph — the whole design is data
-plus ONE seam, zero new physics)
+## what step 2 is (one paragraph — the map is consulted, never copied)
 
-six DECISION_KLASSES (the ledgers' own) x three TIERS ("c2","uav",
-"agent"); CONTROL = the shipped literal, pinned to the digests
-(BRAINS_IMPLEMENT *is* CONTROL); POLICIES = control / delegated (*is*
-control by name — §12.2's arm 2) / centralized (control + EXACTLY
-assignment & work_action to c2; route and local distinction cannot
-centralize); adaptive = base + named half-open [t0,t1) grant
-windows. THE COMMS LAW holds BY CONSTRUCTION: no Policy method or
-resolve() even accepts comms state (signature-pinned), grants are
-scenario-declared TIME windows, and a grant row naming a comms
-trigger refuses — losing comms changes what you know, never what
-you may decide. THE DELEGATION SPLIT: may_delegate answers
-permission only, never an executor (vocabulary-pinned) — the
-capability registry lives behind that seam. run_mission VALIDATES
-any arm's map, then refuses to RUN a divergent one ("brains that RUN
-it land with s3/x1"). NO brain consults a Policy yet: every decision
-site still executes the control map — that is the honest boundary
-this commit draws.
+rollout builds the scenario's Policy and hands every brain the ONE
+seam ctx.holds(name, klass, t); NO brain imports authority for a
+ruling. c2 issues a TASK and answers forwarded QUERYs only where its
+map seats assignment on it, citing a HELLO delivered TO IT (its own
+fresh-fix law); the uav's dispatcher sits BEHIND ctx.holds — unseated,
+it stops tasking but keeps the relay law (forwards QUERY, relays
+ANSWER, both ledgered as its own decisions); at the park instant the
+shovel checks WHO issued the work_ok flag against the map seated AT
+that t and refuses an unauthorized issuer EXACTLY ONCE (no shove, no
+edit, no joule, no confirm; the refusal row audits clean). check.py's
+AUTHORITY gate now re-scores DUMPED TRACES: task:/answer_yes:/
+answer_no: rows must match the tier the map seats assignment on at
+that row's t (grant windows replayed) — relabeling s2's task row to
+c2 is CAUGHT, not believed; asking/obeying/relaying is not deciding
+and is not scored. every new branch is UNREACHABLE under the control
+map, because holds() answers exactly what the brains hardcoded —
+which is why the digests survived. scenario.json now also carries
+`authority_grants` (digest-invisible; needed so determinism replay
+re-runs a windowed map).
+
+## measured THIS EVENING (the twin stage, printed not promised)
+
+c2._wrecktwin(): mini-wreck (slab buries the marker, only a rover
+push resolves it), rover_b's radio LIFTED to r_m 1500 so a c2<->rover
+link CAN form — the documented dependency (link law: min(r_m_a,
+r_m_b)); the shipped-radio stall is pinned separately, not hidden.
+  * delegated/control: TASKs all frm uav; centralized: EVERY task
+    send row frm c2, uav sends NONE; both arms finish (blind drive,
+    one push, one confirm over the air), audit clean, digests differ.
+  * adaptive [0,15) window on assignment: uav tasks at t=12, c2
+    re-tasks at t=20 — issuer moves LIVE; c2's re-issue is the honest
+    artifact of its `tasked` guard seeing only its own orders; both
+    issuers score lawful at their own t.
+  * isolated rover (r_m 10, no link to uav OR c2 possible): on BOTH
+    maps zero TASK sent, zero work, zero joule, zero :granted, no
+    comply, mission WAITS (goal None) — the stall is REACHABILITY,
+    not authority; no preauthorized fallback was invented.
+  * the honest STALL on SHIPPED radios: centralized on real s2
+    LOADS, RUNS, zero-TASKs (c2 r_m 1500 can never lawful-HELLO the
+    250 m rovers), goal_met None, digest differs, audit clean. the
+    ANSWER legs idle too — s2's marker is buried, no rover ever SAW
+    it, so there is no QUERY to forward: knowledge legs precede
+    authority legs.
 
 ## verified TODAY (all CPU, safe while strata runs) — the exact lines
 
@@ -49,31 +80,31 @@ this commit draws.
 cd ~/projects/direction-2-agent-sim
 python3 -I src/world.py       # WORLD_CHECK_OK (17)
 python3 -I src/comms.py       # COMMS_CHECK_OK (11)
-python3 -I src/rollout.py     # ROLLOUT_CHECK_OK (12)
-python3 -I src/agent.py       # AGENT_CHECK_OK (30)
-python3 -I src/uav.py         # UAV_CHECK_OK (27)
-python3 -I src/c2.py          # C2_CHECK_OK (14)
-python3 -I src/authority.py   # AUTHORITY_CHECK_OK (23)      NEW
-python3 -I src/run_mission.py # RUN_MISSION_CHECK_OK (39)    was 36
-python3 -I src/check.py       # CHECK_CHECK_OK (7)
+python3 -I src/rollout.py     # ROLLOUT_CHECK_OK (13)     was 12
+python3 -I src/agent.py       # AGENT_CHECK_OK (32)       was 30
+python3 -I src/uav.py         # UAV_CHECK_OK (31)         was 27
+python3 -I src/c2.py          # C2_CHECK_OK (18)          was 14
+python3 -I src/authority.py   # AUTHORITY_CHECK_OK (26)   was 23
+python3 -I src/run_mission.py # RUN_MISSION_CHECK_OK (40) was 39
+python3 -I src/check.py       # CHECK_CHECK_OK (8)        was 7
 python3 -I isaac/manifest.py  # ISAAC_MANIFEST_CHECK_OK (13)
 python3 -I isaac/pixel_audit.py  # PIXEL_AUDIT_CHECK_OK (7)
-PYTHONHASHSEED=0 python3 -I -m pytest tests/ -q   # 125 passed (was 84)
+PYTHONHASHSEED=0 python3 -I -m pytest tests/ -q   # 130 passed (was 125)
 python3 -I src/run_mission.py --scenario s2_confirm40
     # digest 056dce251d0fdaba…  goal_met YES accepted by c2 at t=170
-    # audit clean — UNCHANGED by the authority work
+    # audit clean — UNCHANGED by the authority-execution work
 ```
 
 reproducibility PROVEN, not hoped: all twelve ledger files (s1 x6 +
 s2 x6) re-run post-change diff BYTE-IDENTICAL against the pre-change
-captures; digests s1 f9c1cde0… / s2 056dce25… stand; the only
-scenario.json delta is the digest-invisible `authority_policy` key
-(digest() covers the six ledgers only). the arms-are-configs
-identity is pinned by code twice more: run_mission gate item 38
-re-runs REAL s2 under `authority: {policy: delegated}` to the SAME
-digest, and test_authority.py does the same with real s1. s3's stub
-still refuses honestly (now earlier — its `confirm_accept: auto`
-fails tier validation).
+captures (out/s1_hier_control_base_20261120_122545,
+out/s2_confirm40_base_20261120_122547); digests s1 f9c1cde0… /
+s2 056dce25… stand; the only scenario.json delta is the digest-
+invisible `authority_grants: []` passthrough. the arms-are-configs
+identity still pinned twice: run_mission re-runs REAL s2 under
+`authority: {policy: delegated}` to the SAME digest, and
+test_authority.py does the same with real s1. s3's stub still refuses
+at load, honestly — its `auto`/`vote` owners are not even tiers.
 
 ## the isaac track (NOT blocking anything — state measured 2026-11-20,
 unchanged since the realignment commit)
@@ -118,30 +149,33 @@ is in RUN.md's isaac section; acceptance is PIXEL_AUDIT_OK.
   gaps stand. no research claim without a run that printed it;
   s1/s2's measured chains and corrections are preserved data, not
   prose.
-- NEW (authority, 2026-11-20): authority NEVER reads comms state —
-  the comms law is STRUCTURAL in authority.py (no method signature
-  takes it; grants are scenario-declared time windows; a trigger row
-  refuses). every future mechanism (s3's variants, x1's adaptive
-  arm) must keep it that way, and a divergent map stays REFUSED to
-  RUN until the brains that execute it exist.
+- authority NEVER reads comms state — the comms law is STRUCTURAL in
+  authority.py (no method signature takes it; grants are scenario-
+  declared time windows; a trigger row refuses). every future
+  mechanism (s3's variants, x1's adaptive arm) must keep it that way.
+- NEW (2026-11-20 evening): a decision site asks ctx.holds BEFORE it
+  acts — any new decision mechanism must route through that ONE seam,
+  never re-hardcode a tier. the loader's refusal now targets only
+  seatings NO site implements (an unknown owner, or a klass on an
+  owner outside its ALLOWED_OWNERS); do not fake behavior to satisfy
+  a test — a stall a map causes is pinned as a stall.
 
 ## next queue (the realigned order — design one module BEFORE coding it)
 
 1. s4 adhoc_tasking — the stale-fix decision law in uav.py +
    time_to_first_command (pure discovery, NO authority change) —
    still first in the agreed build order.
-2. the BRAINS that run a non-control map — decision sites consult
-   Policy.holds() / map_at(t) one klass at a time with s3's
-   variants, never a big-bang decision rewrite (DESIGN §12.5). the
-   map machinery + gate + 41 tests are DONE as of 2026-11-20.
-3. capability registry + the delegation law — §12.1-C's four
+2. capability registry + the delegation law — §12.1-C's four
    questions as decision classes on the existing msg kinds, behind
    the may_delegate seam.
-4. a real scenario with FAULTS — comms.py already implements
+3. a real scenario with FAULTS — comms.py already implements
    uplink_cut/node_down/partitions; s1/s2 ship faults: [].
-5. x1 — the three arms on one world + `tools/sweep.py` + the
-   scoreboard: the seven metrics read OUT of the ledgers.
-6. charts (load the dataviz skill FIRST; PIL only, no matplotlib).
+4. x1 — the three arms on one world + `tools/sweep.py` + the
+   scoreboard: the seven metrics read OUT of the ledgers. NOTE for
+   x1's author: the arms EXECUTE now, but on shipped radio geometry
+   the centralized arm STALLS (no c2<->rover link can form) — x1
+   must give c2 real reach or score the stall as arm 1's result.
+5. charts (load the dataviz skill FIRST; PIL only, no matplotlib).
    isaac verification re-render + video only when the author's
    window allows — never the other way around.
 

@@ -17,24 +17,31 @@ mapping rules (each is a law, tested by the gate + pytest):
               uplink (c2.py reads uplink.to). radio wins on overlap.
   confirm     lock_secs -> lock_secs, law -> lock_law, injected onto
               every rover and uav spec UNLESS the spec states its own.
-  authority   resolved by src/authority.py (DESIGN §12.5, landed
-              2026-11-20): absent or the flat six-key map = the
-              CONTROL map the brains hardcode (mission_goal c2 /
-              assignment uav / route agent / discrimination agent /
-              confirm_accept c2 / work_action uav — the s1/s2 digests
-              are pinned to exactly these values); `policy:
-              delegated` is the same map by name; `policy: adaptive`
-              = base map + scenario-declared time-window grants
-              (comms can NEVER grant authority — authority.py's law).
-              A map that VALIDATES here but diverges from what the
-              brains hardcode (policy: centralized, s3's vote) raises
-              NotImplementedError: the map is law, the brains that
-              RUN it land with s3/x1. A moved discrimination key is a
-              ValueError from authority.py — a lie about the world,
-              not an unimplemented knob.
+  authority   resolved by src/authority.py (DESIGN §12.5): absent or a
+              flat six-key map = the CONTROL map the brains actually
+              run (mission_goal c2 / assignment uav / route agent /
+              discrimination agent / confirm_accept c2 / work_action
+              uav — the s1/s2 digests are pinned to exactly these
+              values); `policy: delegated` is that same map under an
+              arm name; `policy: centralized` moves assignment +
+              work_action to c2 and RUNS (step 2, 2026-11-20: the
+              brains consult the ctx.holds seam; on the shipped
+              scenario the mission stalls honestly because the link
+              law min(r_m) never lets c2 HELLO the 250 m rovers —
+              measured in the gate, not papered over); `policy:
+              adaptive` = base map + scenario-declared time-window
+              grants (comms can NEVER grant authority — authority.py's
+              law; grants pass through to the scenario dict as
+              authority_grants). A slot whose owner has no decision
+              site (not in authority.ALLOWED_OWNERS — work_action:
+              agent, s3's vote) raises NotImplementedError from the
+              loader's unimplemented() check: the map answers MAY-
+              DELEGATE; an owner with no brain is refused, never
+              faked. A moved discrimination key is still a ValueError
+              from authority.py — a lie about the world, not an
+              unimplemented knob.
   seed        must be null (zero-RNG religion; a seed = a future law).
-  need        confirm.need must be "one" (two_agents lands with
-              authority.py).
+  need        confirm.need must be "one" (two_agents lands with s3/x1).
   sites       pos 2-D -> Rollout stands the marker at ground+0.6;
               beacon: true is NOT implemented (discovery is HELLO +
               own pixels — a site beacon would skip that law).
@@ -205,13 +212,13 @@ def load_scenario(path: str) -> dict:
             "a seed becomes lawful when there is randomness to order")
 
     authp = _authority.resolve(raw.get("authority"))
-    div = _authority.divergences(authp.map)
-    if div:
+    bad = _authority.unimplemented(authp)
+    if bad:
         raise NotImplementedError(
-            f"authority policy {authp.name!r} diverges from the map the "
-            f"brains implement (klass: policy->brains): {div} — the map "
-            f"is validated in src/authority.py; brains that RUN it land "
-            f"with s3/x1")
+            f"authority policy {authp.name!r} seats {bad} on slots no "
+            f"decision site runs — lawful owners per klass are "
+            f"{_authority.ALLOWED_OWNERS} (grant tiers checked too); a "
+            f"map slot whose owner has no brain is refused, never faked")
 
     conf = raw.get("confirm", {})
     if conf.get("need", "one") != "one":
@@ -326,9 +333,13 @@ def load_scenario(path: str) -> dict:
         # force: check.py's AUTHORITY_OK gate scores against THIS, later
         # against whatever map a variant chose. authority_policy names the
         # POLICY that produced the map (scen is NOT in the rollout digest,
-        # so naming it cannot move a single measured digest).
+        # so naming it cannot move a single measured digest). Grants ride
+        # along too: Rollout reads authority_grants for the time windows,
+        # and check_determinism replays THIS dict, so a re-digest sees the
+        # same windows the first run did.
         "authority": authp.map,
         "authority_policy": authp.name,
+        "authority_grants": [list(g) for g in authp.grants],
     }
     return scen
 
@@ -604,10 +615,47 @@ def _check() -> int:
              and Rollout(s2d).run().digest() == y1.digest())
     finally:
         os.unlink(pd)
-    refuses2("policy: centralized VALIDATES in authority.py but the "
-             "loader REFUSES to RUN it (the map is law; the brains that "
-             "execute assignment-c2 land with s3/x1) -> NotImplementedError",
-             lambda r: r.__setitem__("authority", {"policy": "centralized"}))
+    refuses2("authority work_action: agent — a TIER that exists but owns "
+             "no decision site for that slot (ALLOWED_OWNERS: c2|uav) -> "
+             "NotImplementedError from the loader's unimplemented() check",
+             lambda r: r.__setitem__("authority", {
+                 **_authority.CONTROL, "work_action": "agent"}))
+
+    # step 2 (2026-11-20): centralized NO LONGER REFUSES at the door —
+    # it loads and RUNS on the real s2 stage, and the run says what
+    # centralization costs on THIS geometry: assignment+work_action
+    # move to C2, the UAV dispatcher leg goes OFF, C2's rule-4 direct
+    # tasking needs a c2->rover link the min(r_m) law forbids at the
+    # shipped 250 m rover radios, no fallback is invented, the mission
+    # honest-STALLS. the directive's own words: do not fake centralized
+    # behavior — score the stall.
+    with open(scenario_path("s2_confirm40")) as f:
+        rawc = yaml.safe_load(f)
+    rawc["authority"] = {"policy": "centralized"}
+    with tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False) as g:
+        yaml.safe_dump(rawc, g)
+        pc = g.name
+    try:
+        s2c = load_scenario(pc)
+        zc = Rollout(s2c).run()
+        cond("policy: centralized LOADS AND RUNS on the real s2 stage: "
+             "zero TASK rows (the UAV dispatcher leg is OFF under this "
+             "map), C2 cannot lawfully HELLO the 250 m rovers so rule 4 "
+             "never fires, and the mission STALLS HONESTLY — goal_met "
+             "None, digest differs from the control arm, audit clean, "
+             "arm byte-reproducible. centralizing a commander that "
+             "cannot reach the hands is MEASURED, not refused",
+             s2c["authority_policy"] == "centralized"
+             and not [e for e in zc.net.ledger if e["ev"] == "send"
+                      and e["kind"] == "TASK"]
+             and not [d for d in zc.decisions if d["agent"] == "uav"
+                      and d["chosen"].startswith("task:")]
+             and not zc.world_edits and goal_met(zc) == (None, None)
+             and zc.digest() != y1.digest()
+             and zc.audit_decisions() == []
+             and Rollout(load_scenario(pc)).run().digest() == zc.digest())
+    finally:
+        os.unlink(pc)
 
     if fail:
         print("RUN_MISSION_CHECK_FAILED")

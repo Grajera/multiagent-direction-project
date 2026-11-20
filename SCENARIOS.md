@@ -23,9 +23,16 @@ s2's work law + faults + the three arms into the measured
 experiment; s5's hider — its own module — stays last. the kickoff
 rationale survives intact: control first, confirm law + work before
 any scoring, everything stacked last. **authority.py LANDED later on
-2026-11-20** (DESIGN §12.5 step 1): the policy/map mechanism exists
-and is gate-tested; what still gates s3/x1 is the BRAINS that run a
-non-control map — s4 stays next in the queue.
+2026-11-20** (DESIGN §12.5 step 1) and the brains started EXECUTING
+its maps **THE SAME EVENING** (step 2): all three named policies RUN
+— delegated is byte-identical to control by definition, centralized
+genuinely moves the order leg to c2 (and honest-STALLS on the
+shipped s1/s2 radios, where no c2<->rover link can form), and
+adaptive grant windows move the issuer mid-run. what still gates
+s3/x1 is therefore NOT "brains for a non-control map" anymore — it
+is each scenario's own missing machinery: s4's discovery law, s3's
+`auto`/`vote` owners, x1's capability registry + fault injection +
+scoreboard. s4 stays next in the queue.
 
 ---
 
@@ -110,9 +117,14 @@ and the delta is the price of guidance.
 
 status 2026-11-20: s3's stub still refuses to load — honestly, and
 now EARLIER: authority.py resolves the variant maps (owners like
-`auto`/`vote` are refused as unimplemented tiers, a complete but
-divergent map is refused as "brains not built"). the map machinery
-half of s3 is done; the brains that RUN each variant are not.
+`auto`/`vote` are refused as not-even-tiers before a single act).
+the refusal's REASON changed though: the generic brains now RUN
+every named tier — the three policies EXECUTED the same day §12.5
+step 2 landed — so what s3 still lacks is exactly s3's OWN
+mechanisms: a mesh `vote`, an `auto` that decides for itself, and
+the comms-loss HOLD behavior on a cut. no config can wish those
+into existence, and the loader won't pretend otherwise. the map
+machinery is done; s3's variants still need s3.
 
 ## s4 — `adhoc_tasking` — "how does the UAV find that rover in range R?"
 
@@ -178,12 +190,19 @@ gate + decided_by-vs-map divergence rows); recovery from
 communication interruptions (reconnect → next lawful command).
 
 what x1 NEEDS before it can run (status 2026-11-20, per item):
-`src/authority.py` — **LANDED 2026-11-20**: arms' maps are named
-policies that VALIDATE (centralized = control + the middleman's legs
-to c2; adaptive = base + named [t0,t1) grant windows obeying the
-comms law by construction); what x1 still needs from this item is
-the BRAINS that run them — today the loader refuses a divergent map
-to RUN, honestly; a
+`src/authority.py` — **LANDED 2026-11-20 AND EXECUTED THE SAME
+EVENING** (DESIGN §12.5 steps 1+2): arms' maps are named policies
+that VALIDATE *and RUN* — centralized = control + the middleman's
+legs to c2, adaptive = base + named [t0,t1) grant windows obeying
+the comms law by construction — and every decision site in
+c2/uav/agent asks its scenario's map before acting, so arm 1
+genuinely differs from arm 2 in WHO issues orders and arm 3's
+windows move the issuer mid-run. the measured catch for x1's
+author: on the SHIPPED radio geometry (rovers r_m 250, c2 r_m 1500,
+min-radius link law) arm 1 STALLS — c2 can never hold a fresh fix
+on a hand it is allowed to point — so x1 must either give c2 real
+reach or accept the stall as arm 1's score; the loader refuses no
+named policy anymore. still OPEN: a
 capability registry + the delegation law (arms 2/3 delegate by
 capability — today `_pick_rover` is nearest-with-fresh-fix, and
 "does this task serve the mission?" is not a decision class; the

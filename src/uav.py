@@ -19,6 +19,17 @@ the only node that hears BOTH sides. three jobs, one class:
    question ("how does it find that rover in real life?") made law.
    max_fix_age_s sizes the freshness window.
 
+   POLICY-CONDITIONAL (DESIGN §12.5 step 2, 2026-11-20): this
+   dispatcher fires ONLY while the scenario's authority map still
+   grants the UAV the ASSIGNMENT leg. policy: centralized moves that
+   leg (and work_action) up to C2 — then the UAV sends NO TASK,
+   answers no QUERY itself, and instead FORWARDS the ask upward with
+   the multihop law it already uses for REPORTs, carrying C2's ANSWER
+   back down to the asker. the msg kinds never change: TASK, QUERY,
+   ANSWER are the same three letters the fleet has always spoken.
+   Under the control map holds() is True at every one of these sites,
+   so the shipped s1/s2 digests ride through byte-identical.
+
    s2 gives the ORDER two knobs, and the UAV relays NEITHER as its own:
    an ORDER naming `target_site` SEEDS the belief (c2's mission-level
    knowledge — the middle man can be sent to work a site its own lens
@@ -55,6 +66,7 @@ from rollout import AGENT_KINDS, Rollout
 from agent import Clocked, Dwell, site_visible, keeps_eye_on   # noqa: E402
 import c2 as _c2mod        # gate scenarios need the tier above too
 import agent as _agentmod  # and the gate partner "director"
+import authority as _auth  # the CENTRALIZED map, for the gate twin
 
 
 class UAV(Clocked):
@@ -145,13 +157,43 @@ class UAV(Clocked):
                            basis="standing", enabled_by=[m.mid])
             elif m.kind == "QUERY" and m.frm != self.up_to:
                 site = m.payload.get("site")
-                yes = self.goal_mid is not None and site not in self.dispatched
-                ctx.send(m.frm, "ANSWER",
-                         {"q_mid": m.mid, "yes": yes,
-                          "answered_s": round(t, 4)}, t)
+                if ctx.holds(self.name, "assignment", t):
+                    yes = (self.goal_mid is not None
+                           and site not in self.dispatched)
+                    ctx.send(m.frm, "ANSWER",
+                             {"q_mid": m.mid, "yes": yes,
+                              "answered_s": round(t, 4)}, t)
+                    ctx.decide(klass="assignment",
+                               chosen=f"answer_{'yes' if yes else 'no'}:{site}",
+                               basis="own", enabled_by=[m.mid])
+                elif ctx.holds(self.up_to, "assignment", t):
+                    # the map moved this leg UP (policy: centralized):
+                    # the ask rides the multihop law like every msg
+                    # from below. q_mid keeps the ROVER's cite law
+                    # intact — the ANSWER that comes back must match
+                    # the rover's own QUERY, not my forward — and
+                    # asker names who the tier above must answer.
+                    ctx.send(self.up_to, "QUERY",
+                             {"q_mid": m.mid, "site": site,
+                              "asker": m.frm}, t)
+                    ctx.decide(klass="assignment",
+                               chosen=f"forward:QUERY:{m.frm}",
+                               basis="standing", enabled_by=[m.mid])
+            elif (m.kind == "ANSWER" and m.frm == self.up_to
+                  and m.payload.get("asker") not in (None, self.name)):
+                # an ANSWER C2 sent for a robot BELOW me: ride it down,
+                # payload kept VERBATIM (q_mid/asker/yes) so the
+                # asker's own ANSWER law sees exactly the shape it
+                # sees under control — only the ANSWER'S author moved.
+                p = m.payload
+                ctx.send(p["asker"], "ANSWER",
+                         {"relays": m.mid, "q_mid": p.get("q_mid"),
+                          "yes": p.get("yes"),
+                          "answered_s": p.get("answered_s"),
+                          "asker": p["asker"]}, t)
                 ctx.decide(klass="assignment",
-                           chosen=f"answer_{'yes' if yes else 'no'}:{site}",
-                           basis="own", enabled_by=[m.mid])
+                           chosen=f"forward:ANSWER:{p['asker']}",
+                           basis="standing", enabled_by=[m.mid])
 
         # ---- the fleet eye: the best camera on the network.
         # "believed via radio" and "seen with my own lens" are DIFFERENT
@@ -172,8 +214,15 @@ class UAV(Clocked):
                       "pos": [round(v, 2) for v in self.pos],
                       "stamped_s": round(t, 4)}, t)
 
-        # ---- dispatcher: intent -> tasking, fresh fixes only
-        if self.goal_mid is not None:
+        # ---- dispatcher: intent -> tasking, fresh fixes only.
+        # POLICY-CONDITIONAL (step 2): this whole leg runs only while
+        # the map still grants the UAV the assignment class; under
+        # policy: centralized C2 dispatches itself (c2.py rule 4) and
+        # this loop never fires — beliefs, relay, the eye and the
+        # hover all keep running, because none of THOSE is the
+        # assignment leg.
+        if (self.goal_mid is not None
+                and ctx.holds(self.name, "assignment", t)):
             for name in sorted(self.beliefs):
                 if name in self.dispatched or name in self.confirmed:
                     continue
@@ -187,7 +236,9 @@ class UAV(Clocked):
                 ctx.send(r, "TASK",
                          {"site": name, "goal": self.goal,
                           "pos": [round(v, 2) for v in s["pos"]],
-                          "work_ok": name == self.target_site,
+                          "work_ok": (name == self.target_site
+                                      and ctx.holds(self.name,
+                                                    "work_action", t)),
                           "stamped_s": round(t, 4)}, t)
                 ctx.decide(klass="assignment", chosen=f"task:{r}:{name}",
                            basis="order", enabled_by=[self.goal_mid])
@@ -317,6 +368,49 @@ def _wreck(mission_s=220.0) -> dict:
                             "radio": {"r_m": 250, "hello_s": 5},
                             "work_action": {"kind": "push_debris",
                                             "secs": 40.0, "lane_r_m": 12.0}},
+            }}
+
+
+def _ask_twin(mission_s=120.0) -> dict:
+    """the OTHER half of step 2: not who points the shovel, but who
+    APPROVES an untasked rover's initiative. rover_a sits on roe 1
+    (the ASK rung): it resolves crash_x from 41 m at t=1 and QUERYs
+    up. under control the UAV answers locally (and dispatches); under
+    policy: centralized the UAV holds no assignment leg — it FORWARDS
+    the ask (multihop law, q_mid preserved for the rover's own ANSWER
+    cite law, asker named for C2's fresh-fix law) and C2 answers from
+    HELLO fixes it received itself. c2 tempo 1 so the ORDER — the
+    goal every yes must cite — is in hand before the first ask is
+    judged. rover_a's radio lifts to r_m 1500 for the SAME link-law
+    dependency c2._wrecktwin documents: no rover->C2 HELLO path means
+    no lawful fix, and the honest centralized answer is silence.
+    NO target_site on this stage: nobody is ordered to work, so c2
+    rule 4 stays home — this stage is about approval, not tasking."""
+    return {"mission_s": mission_s, "dt_s": 0.1,
+            "world": {"empty": True},
+            "sites": [{"name": "crash_x", "kind": "crash",
+                       "pos": [0.0, 0.0]}],
+            "faults": [],
+            "fleet": {
+                "c2": {"kind": "c2", "start": [-400.0, 150.0], "z_m": 5.0,
+                       "tempo_s": 1, "goal": "locate_and_confirm_crash",
+                       "uplink": {"to": "uav"},
+                       "radio": {"r_m": 1500, "bitrate_bps": 4800,
+                                 "latency_s": 0.5, "hello_s": 0}},
+                "uav": {"kind": "uav", "start": [-100.0, 80.0], "z_m": 80.0,
+                        "tempo_s": 2, "speed_m_s": 15.0, "move_mode": "hover",
+                        "camera": dict(CAM_UAV), "up_to": "c2",
+                        "battery_wh": 500,
+                        "draw_w": {"idle": 20, "hover": 140,
+                                   "tx_wh_per_msg": 0.05},
+                        "radio": {"r_m": 450, "hello_s": 10}},
+                "rover_a": {"kind": "rover", "start": [10.0, -40.0],
+                            "z_m": 2.0, "tempo_s": 1, "speed_m_s": 2.5,
+                            "roe": 1, "camera": dict(CAM_ROVER), "up": "uav",
+                            "battery_wh": 600,
+                            "draw_w": {"idle": 15, "drive": 120,
+                                       "tx_wh_per_msg": 0.02},
+                            "radio": {"r_m": 1500, "hello_s": 1}},
             }}
 
 
@@ -485,6 +579,72 @@ def _check() -> bool:
     say(Rollout(_wreck()).run().digest() == w2.digest(),
         "mini-s2 double-run byte-identical (planted world rebuilt from the "
         "scenario JSON alone)")
+
+    # 8) authority over INITIATIVE (DESIGN §12.5 step 2, 2026-11-20):
+    # one builder, two arms — the map is the only difference, and the
+    # decision AUTHORS move with it.
+    at = _ask_twin()
+    zc = {"authority_policy": "centralized", "authority": dict(_auth.CENTRALIZED)}
+    zen7 = Rollout(at | zc).run()
+    ctl7 = Rollout(at).run()
+    say(not [e for e in zen7.net.ledger if e["ev"] == "send"
+             and e["kind"] == "TASK"]
+        and not [d for d in zen7.decisions if d["agent"] == "uav"
+                 and d["chosen"].startswith("task:")]
+        and [d for d in zen7.decisions if d["agent"] == "uav"
+             and d["chosen"].startswith("forward:QUERY")]
+        and [d for d in zen7.decisions if d["agent"] == "uav"
+             and d["chosen"].startswith("forward:ANSWER")],
+        "policy: centralized turns the middleman OFF as ANSWERER: the "
+        "UAV forwards the rover's QUERY and C2's ANSWER down (both legs "
+        "ledgered decisions of its own) and issues no TASK here")
+    qd7 = next((e for e in zen7.net.ledger if e["ev"] == "deliver"
+                and e["kind"] == "QUERY" and e["to"] == "c2"), None)
+    za7 = [d for d in zen7.decisions if d["agent"] == "c2"
+           and d["chosen"].startswith("answer_yes")]
+    say(za7 and qd7 is not None and za7[0]["klass"] == "assignment"
+        and za7[0]["enabled_by"] == [qd7["mid"]]
+        and (qd7.get("payload") or {}).get("asker") == "rover_a",
+        "C2's YES cites the QUERY DELIVERED TO C2, and that row carries "
+        "asker rover_a: the top tier answered the ROVER's question routed "
+        "through the middleman — not its own question, not its own eyes")
+    gr7 = [d for d in zen7.decisions if d["agent"] == "rover_a"
+           and d["chosen"].endswith(":granted")]
+    ad7 = [e for e in zen7.net.ledger if e["ev"] == "deliver"
+           and e["kind"] == "ANSWER" and e["to"] == "rover_a"]
+    c2a = [e for e in zen7.net.ledger if e["ev"] == "send"
+           and e["kind"] == "ANSWER" and e["frm"] == "c2"]
+    rq7 = next((e for e in zen7.net.ledger if e["ev"] == "send"
+                and e["kind"] == "QUERY" and e["frm"] == "rover_a"), None)
+    say(gr7 and ad7 and c2a and rq7 is not None
+        and gr7[0]["enabled_by"] == [ad7[0]["mid"]]
+        and ad7[0]["frm"] == "uav"
+        and (ad7[0].get("payload") or {}).get("relays") == c2a[0]["mid"]
+        and (ad7[0].get("payload") or {}).get("q_mid") == rq7["mid"],
+        "the rover is granted on an ANSWER DELIVERED BY THE UAV whose "
+        "relays cite C2's ANSWER and whose q_mid still matches the "
+        "rover's original QUERY — the ANSWER's AUTHOR moved, the rover's "
+        "cite law did not")
+    ct7 = [e for e in ctl7.net.ledger if e["ev"] == "send"
+           and e["kind"] == "TASK"]
+    say(ct7 and all(e["frm"] == "uav" for e in ct7)
+        and not [d for d in ctl7.decisions if d["agent"] == "c2"
+                 and d["klass"] == "assignment"]
+        and not [d for d in ctl7.decisions if d["agent"] == "uav"
+                 and d["chosen"].startswith(("forward:QUERY",
+                                             "forward:ANSWER"))]
+        and not [d for d in ctl7.decisions if d["agent"] == "rover_a"
+                 and d["chosen"].endswith(":granted")]
+        and [d for d in ctl7.decisions if d["agent"] == "rover_a"
+             and d["chosen"].startswith("comply:")]
+        and zen7.agents["c2"].goal_met and ctl7.agents["c2"].goal_met
+        and zen7.digest() != ctl7.digest()
+        and Rollout(at | zc).run().digest() == zen7.digest(),
+        "the control twin is UNCHANGED: the UAV answers and dispatches "
+        "locally (the rover OBEYS a TASK where centralized it was "
+        "GRANTED), C2 holds zero assignment rows — yet BOTH arms finish "
+        "the mission; the arms' digests DIFFER and the arm is "
+        "byte-reproducible")
 
     print("UAV_CHECK_OK" if ok else "UAV_CHECK_FAILED")
     return ok

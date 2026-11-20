@@ -37,13 +37,21 @@ the laws this file encodes:
 
   NO PREMATURE POLICY: the adaptive policy below is a CONFIG
   STRUCTURE (base map + named grant windows), not a learning
-  algorithm. The brains that would RUN a divergent map land with
-  s3/x1; until then such maps VALIDATE here and the loader refuses
-  to run them honestly — the same rule every knob without a law
-  follows. BRAINS_IMPLEMENT below is the map the brains hardcode
-  today (c2: mission_goal + confirm_accept; uav: assignment and the
-  relay of work permission; robots: route, their own distinctions,
-  and work EXECUTION under an order chain).
+  algorithm. BRAINS_IMPLEMENT below is the map every decision site
+  runs UNCONDITIONALLY (c2: mission_goal + confirm_accept; robots:
+  route, their own distinctions, and work EXECUTION under an order
+  chain); the two DELEGABLE legs (assignment, work_action) became
+  POLICY-CONDITIONAL on 2026-11-20 step 2: c2.py/uav.py/agent.py
+  consult Policy.holds() through Ctx at those sites, so control/
+  delegated/centralized and named grant windows RUN — and under the
+  control map every site lands on exactly the code it ran before,
+  which is why the s1/s2 digests survived a policy change. What is
+  still refused to RUN (ALLOWED_OWNERS / unimplemented(), checked by
+  the loader): map slots NO decision site has a brain for —
+  assignment/work_action granted to "agent", or any class moved to a
+  mechanism (vote/auto) this sim does not implement. Refusing those
+  is the same rule every knob without a law follows; faking them by
+  letting a brain silently grow authority would be the lie.
 
 decision classes are the six the sim already scores (DESIGN §3). Two
 carry different LEDGER klass names (LEDGER_KLASS) — the gate has known
@@ -78,8 +86,10 @@ CONTROL = {                     # the map s1/s2 measured under (2026-11-09),
     "confirm_accept": "c2",
     "work_action": "uav",
 }
-# what the brains hardcode today. the loader runs ONLY policies whose map
-# equals this; every other map validates here and lands when its brains do.
+# the map the sites UNCONDITIONALLY implement; the two DELEGABLE legs
+# now run policy-conditional and land back on exactly this under
+# control. divergences() below is a DIAGNOSTIC of an arm's shape, not
+# a run gate — unimplemented() is what the loader refuses on.
 BRAINS_IMPLEMENT = CONTROL
 
 # DESIGN §12.2: the DELEGATED arm's map IS the shipped control map —
@@ -159,10 +169,39 @@ class Policy:
 
 def divergences(map_: dict) -> dict:
     """klass -> (policy, brains) for every klass where map_ diverges
-    from BRAINS_IMPLEMENT — what the loader names when it refuses to
-    run a map whose brains do not exist yet."""
+    from BRAINS_IMPLEMENT — the SHAPE of an arm (diagnostic since
+    2026-11-20 step 2: the brains consult holds() per decision, so
+    diverging from control is what makes the arms DIFFERENT, not
+    unrunnable). runnability is unimplemented()'s question."""
     return {k: (map_[k], BRAINS_IMPLEMENT[k])
             for k in DECISION_KLASSES if map_[k] != BRAINS_IMPLEMENT[k]}
+
+
+# which owners a decision site actually consults (measured 2026-11-20,
+# the day the policies became EXECUTABLE): c2.py asks holds() for
+# mission_goal/confirm_accept/assignment/work_action; uav.py for
+# assignment/work_action; agent.py verifies its TASK issuer's
+# work_action. an owner OFF this table has no code that asks — a map
+# naming one is an unimplemented mechanism, and the loader refuses to
+# RUN it rather than let some brain quietly grow authority to fill the
+# slot. assignment/work_action to "agent" is the honest placeholder
+# for x1's per-agent autonomy: lawful per _flat_map, no brain yet.
+ALLOWED_OWNERS = {"mission_goal": {"c2"}, "assignment": {"c2", "uav"},
+                  "route": {"agent"}, "discrimination": {"agent"},
+                  "confirm_accept": {"c2"}, "work_action": {"c2", "uav"}}
+
+
+def unimplemented(policy: "Policy") -> list:
+    """[(klass, owner)] for every base-map OR grant-window slot whose
+    owner has no brain; empty = the policy can actually RUN. grant
+    tiers are checked too: a window may move authority, not invent an
+    owner."""
+    out = [(k, policy.map[k]) for k in DECISION_KLASSES
+           if policy.map[k] not in ALLOWED_OWNERS[k]]
+    for _t0, _t1, k, tier in policy.grants:
+        if tier not in ALLOWED_OWNERS[k] and (k, tier) not in out:
+            out.append((k, tier))
+    return out
 
 
 def _flat_map(block: dict) -> dict:
@@ -281,8 +320,9 @@ def resolve(block) -> Policy:
             if base not in POLICIES:
                 raise NotImplementedError(
                     f"policy {base!r} is not implemented (named: "
-                    f"{sorted(POLICIES)}; a brain that runs a new map "
-                    f"lands with s3/x1)")
+                    f"{sorted(POLICIES)}, plus policy: adaptive with an "
+                    f"explicit base; a mechanism like vote/agent_all "
+                    f"has no brain to name)")
             m = POLICIES[base]
         else:
             m = _flat_map(base)
@@ -359,6 +399,36 @@ def _check():
          and z.holds("c2", "c2", "assignment")
          and z.holds("c2", "c2", "work_action")
          and z.holds("rover_b", "rover", "route"))
+    cond("centralized is IMPLEMENTABLE now (2026-11-20 step 2: c2.py's "
+         "tasking rule + its own work_ok, uav.py's holds-gated "
+         "dispatcher/QUERY relay, agent.py's issuer check): "
+         "unimplemented() is EMPTY for control, delegated and "
+         "centralized alike",
+         unimplemented(resolve(None)) == []
+         and unimplemented(resolve({"policy": "delegated"})) == []
+         and unimplemented(resolve({"policy": "centralized"})) == [])
+    cond("unimplemented() FLAGS a slot no site has a brain for: "
+         "assignment or work_action owned by 'agent' (x1's per-agent "
+         "autonomy: a lawful tier with NO brain yet — the loader "
+         "refuses it, it does not fake it)",
+         unimplemented(Policy("per_agent", {
+             "mission_goal": "c2", "assignment": "agent", "route": "agent",
+             "discrimination": "agent", "confirm_accept": "c2",
+             "work_action": "uav"})) == [("assignment", "agent")]
+         and unimplemented(Policy("shovel_grant", {
+             "mission_goal": "c2", "assignment": "uav", "route": "agent",
+             "discrimination": "agent", "confirm_accept": "c2",
+             "work_action": "agent"})) == [("work_action", "agent")])
+    cond("a grant WINDOW moves authority between IMPLEMENTED owners, "
+         "never invents one: assignment->uav in a window runs, "
+         "assignment->agent in a window is flagged",
+         unimplemented(resolve({"policy": "adaptive", "base": "centralized",
+                                "grants": [{"window_s": [120.0, 200.0],
+                                            "grant": {"assignment": "uav"}}]})) == []
+         and unimplemented(resolve({"policy": "adaptive", "base": "control",
+                                    "grants": [{"window_s": [10.0, 20.0],
+                                                "grant": {"assignment": "agent"}}]}))
+         == [("assignment", "agent")])
     cond("may_delegate: the middleman's legs are delegable, goals/"
          "accepts/eyes are not — and the answer is a PERMISSION, never "
          "an executor (the capability registry, not this file, picks "

@@ -6,7 +6,8 @@ ground truth — the ONLY thing it ever knows about the crash comes in
 as REPORT messages over the radio. that is what makes this project's
 authority question answerable at all: every belief C2 holds has a
 msg mid behind it, and every action it takes cites one. its whole
-brain is three rules:
+brain is three rules — plus a fourth that only the POLICY turns on
+(rule 4, and the HELLO/QUERY plumbing it needs):
 
 1. ONE ORDER, once: the mission goal leaves C2 exactly once as an
    ORDER to its uplink node (the UAV). basis standing — the goal is
@@ -31,10 +32,28 @@ brain is three rules:
    decision per mission, citing the msg that carried it (basis own:
    C2's own judgment call, made on radio evidence it cannot re-check).
 
+4. DIRECT TASKING, ONLY WHEN THE MAP SAYS SO (DESIGN §12.5 step 2,
+   2026-11-20): when the scenario's authority map gives ASSIGNMENT to
+   C2 itself (policy: centralized), C2 tasks robots DIRECTLY with the
+   same fresh-fix law the UAV obeys — a robot C2 has never heard via
+   HELLO is untaskable (net.fix_age, no competing mechanism) — and it
+   only ever tasks the site its OWN ORDER named: C2 has no eyes, so a
+   site it never ordered work on is a site it cannot lawfully send
+   anyone to. Under the control map this branch NEVER runs (holds()
+   says no), which is why the s1/s2 digests survived. The minimal
+   honesty: centralized here moves the two DELEGABLE legs (assignment,
+   work_action) and NOTHING else — C2 still does not pick among
+   capability-blind candidates beyond nearest-to-site, and if the
+   c2->robot link is down the TASK simply QUEUES and waits
+   (store-and-forward): waiting is the comms-law answer, no
+   preauthorized fallback is invented.
+
 v1 honesty: C2 cannot order a SECOND confirm (accept_confirms knob
 is there for the one-vs-two question, DESIGN §4 — default one); no
-waypointing, no map, no re-tasking individual robots below the UAV
-(that is the middle man's authority by design).
+waypointing, no map; under the CONTROL map no re-tasking individual
+robots below the UAV either (that is the middle man's authority by
+design) — policy: centralized moves THAT leg up on purpose, and rule
+4 is what runs then.
 
 registers AGENT_KINDS["c2"] at import.
 gate: python3 -I src/c2.py -> C2_CHECK_OK / _FAILED
@@ -49,6 +68,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rollout import AGENT_KINDS, Rollout
 from agent import Clocked          # noqa: E402
 import agent as _agentmod          # gate partner "director" + rover kind
+import authority as _auth          # the CENTRALIZED map, for the gate twin
 
 
 class C2(Clocked):
@@ -66,10 +86,47 @@ class C2(Clocked):
         self.goal_met = False
         self.goal_met_row = False
         self.belief: dict = {}              # site -> {seen_s, frm, arrived_s, note}
+        # ---- rule 4 plumbing (only consulted when the POLICY grants
+        # C2 the assignment leg): fixes learned from HELLOs, and the
+        # sites C2 has already tasked. max_fix_age_s is the SAME knob
+        # and default the UAV dispatcher obeys — one law, one number.
+        self.fix: dict = {}                 # robot -> {pos, stamped_s, mid}
+        self.tasked: dict = {}              # site -> robot tasked (rule 4)
+        self.max_fix_age_s = float(spec.get("max_fix_age_s", 30.0))
 
     def act(self, t, ctx):
         # ---- rule 2: knowledge arrives stamped, first report wins
         for m in ctx.inbox:
+            if m.kind == "HELLO":
+                # rule 4's raw material — but ALWAYS consumed: a fix is
+                # internal state, never the ledger, so consuming it
+                # under any policy cannot touch a digest (measured:
+                # s1/s2 have no rover->c2 HELLOs to consume anyway).
+                self.fix[m.frm] = {"pos": tuple(m.payload["pos"]),
+                                   "stamped_s": m.payload["stamped_s"],
+                                   "mid": m.mid}
+                continue
+            if m.kind == "QUERY" and ctx.holds(self.name, "assignment", t):
+                # rule 4's other half: a QUERY the UAV forwarded UP
+                # because the map moved the assignment leg away from
+                # it. C2 answers on ITS OWN fixes (the fresh-fix law,
+                # same as the UAV's): a robot C2 cannot reach is a
+                # robot C2 cannot authorize.
+                site = m.payload.get("site")
+                asker = m.payload.get("asker", m.frm)
+                age = ctx.net.fix_age(self.name, asker, t)
+                yes = (self.order_mid is not None and not self.goal_met
+                       and site not in self.tasked
+                       and age is not None and age <= self.max_fix_age_s)
+                if yes:
+                    self.tasked[site] = asker
+                ctx.send(m.frm, "ANSWER",
+                         {"q_mid": m.payload.get("q_mid"), "yes": yes,
+                          "answered_s": round(t, 4), "asker": asker}, t)
+                ctx.decide(klass="assignment",
+                           chosen=f"answer_{'yes' if yes else 'no'}:{site}",
+                           basis="own", enabled_by=[m.mid])
+                continue
             if m.kind != "REPORT":
                 continue
             p = m.payload
@@ -102,6 +159,48 @@ class C2(Clocked):
             self.goal_met_row = True
             ctx.decide(klass="mission_goal", chosen="goal_met",
                        basis="standing", enabled_by=None)
+
+        # ---- rule 4: DIRECT tasking, only when the POLICY grants C2
+        # the assignment leg (policy: centralized). the SAME discovery
+        # law the UAV dispatcher obeys: never heard via HELLO =
+        # untaskable (net.fix_age, no competing mechanism), and the
+        # robot's position is its LAST FIX — the most C2 legitimately
+        # knows. the site is the one C2's OWN ORDER named: C2 has no
+        # eyes, so a site it never ordered work on is a site it cannot
+        # lawfully send anyone to. under the control map holds() says
+        # no and this block never runs — which is why the s1/s2
+        # digests are untouched by the existence of the policy.
+        if (self.goal and self.order_mid is not None and not self.goal_met
+                and self.target_site is not None
+                and ctx.holds(self.name, "assignment", t)
+                and self.target_site not in self.tasked):
+            s = next((x for x in ctx.sites if x["name"] == self.target_site),
+                     None)
+            best, bd = None, None
+            if s is not None:
+                for r in sorted(ctx.net.names):
+                    if r == self.name or r == self.up_to:
+                        continue        # the middle man is not a hand
+                    fx = self.fix.get(r)
+                    if fx is None or ctx.net.fix_age(self.name, r, t) is None:
+                        continue        # never heard -> untaskable
+                    d = ((s["pos"][0] - fx["pos"][0]) ** 2
+                         + (s["pos"][1] - fx["pos"][1]) ** 2) ** 0.5
+                    if bd is None or d < bd:
+                        best, bd = r, d
+            if best is not None:
+                self.tasked[self.target_site] = best
+                ctx.send(best, "TASK",
+                         {"site": self.target_site, "goal": self.goal,
+                          "pos": [round(v, 2) for v in s["pos"]],
+                          # the tasked site IS target_site by
+                          # construction here, so work_ok rides purely
+                          # on who holds the work leg right now
+                          "work_ok": ctx.holds(self.name, "work_action", t),
+                          "stamped_s": round(t, 4)}, t)
+                ctx.decide(klass="assignment",
+                           chosen=f"task:{best}:{self.target_site}",
+                           basis="own", enabled_by=[self.fix[best]["mid"]])
 
 
 AGENT_KINDS["c2"] = C2
@@ -144,6 +243,54 @@ def _targeted_scenario() -> dict:
     sc["fleet"]["c2"]["target_site"] = "crash_w"
     sc["fleet"]["echo"]["script"] = []
     return sc
+
+
+def _wrecktwin(mission_s=260.0) -> dict:
+    """the centralized experiment's stage, shared VERBATIM by both arms
+    (ONE builder — arm drift is impossible by construction): uav.py's
+    mini-s2 wreck — a slab buries the marker, no eye resolves crash_w
+    until a rover pushes — but rover_b's radio is lifted to r_m 1500
+    so it sits INSIDE C2's own ring. that config is the whole honest
+    dependency: the link law is min(r_m_a, r_m_b), so with the shipped
+    s1/s2 rover radios (250 m) a rover-C2 link can NEVER form and the
+    centralized arm on that geometry stalls (run_mission's gate scores
+    exactly that stall). with the lifted radio, rover_b's HELLO beacon
+    is the ONLY way C2 ever learns of a hand it is allowed to point —
+    and rule 4 tasks from that knowledge alone."""
+    slab = [[-10.0, -10.0, 0.0], [10.0, 10.0, 3.0]]
+    return {"mission_s": mission_s, "dt_s": 0.1,
+            "world": {"empty": True, "boxes": [slab]},
+            "sites": [{"name": "crash_w", "kind": "crash", "pos": [0.0, 0.0]}],
+            "faults": [],
+            "fleet": {
+                "c2": {"kind": "c2", "start": [-400.0, 150.0], "z_m": 5.0,
+                       "tempo_s": 10, "goal": "locate_and_confirm_crash",
+                       "target_site": "crash_w", "uplink": {"to": "uav"},
+                       "radio": {"r_m": 1500, "bitrate_bps": 4800,
+                                 "latency_s": 0.5, "hello_s": 0}},
+                "uav": {"kind": "uav", "start": [-200.0, 150.0], "z_m": 80.0,
+                        "tempo_s": 2, "speed_m_s": 15.0, "move_mode": "hover",
+                        "camera": {"focal_mm": 8.0, "res_x": 1920,
+                                   "apw_mm": 20.955, "min_px": 2.0,
+                                   "marker_size_m": 1.2},
+                        "up_to": "c2", "battery_wh": 500,
+                        "draw_w": {"idle": 20, "hover": 140,
+                                   "tx_wh_per_msg": 0.05},
+                        "radio": {"r_m": 450, "hello_s": 10}},
+                "rover_b": {"kind": "rover", "start": [-60.0, 140.0],
+                            "z_m": 2.0, "tempo_s": 1, "speed_m_s": 2.5,
+                            "roe": 2,
+                            "camera": {"focal_mm": 8.0, "res_x": 960,
+                                       "apw_mm": 20.955, "min_px": 2.0,
+                                       "marker_size_m": 1.2},
+                            "up": "uav", "battery_wh": 600,
+                            "draw_w": {"idle": 15, "drive": 120,
+                                       "push_debris": 7200,
+                                       "tx_wh_per_msg": 0.02},
+                            "radio": {"r_m": 1500, "hello_s": 5},
+                            "work_action": {"kind": "push_debris",
+                                            "secs": 40.0, "lane_r_m": 12.0}},
+            }}
 
 
 def _check() -> bool:
@@ -212,6 +359,55 @@ def _check() -> bool:
         "no target_site without the knob: s1's ORDER stays pure locate")
     say(Rollout(_targeted_scenario()).run().digest() == t2.digest(),
         "targeted scenario double-run byte-identical")
+
+    # 8) POLICY-EXECUTED authority (DESIGN §12.5 step 2, 2026-11-20):
+    # ONE builder built both stages — the only difference between the
+    # arms is the authority map, and the behavior actually moves.
+    # the twin needs the REAL Uav brain: an unregistered kind falls
+    # back to Scripted, and then the control arm's silence would be
+    # the map's fault when it is really a missing brain. imported
+    # HERE, not at top level: uav.py imports c2.py, so the import
+    # cycle resolves only once this module is fully bound.
+    import uav as _uavbrain          # noqa: F401  (registers AGENT_KINDS["uav"])
+    ctl = Rollout(_wrecktwin()).run()
+    zen = Rollout(_wrecktwin() | {"authority_policy": "centralized",
+                                  "authority": dict(_auth.CENTRALIZED)}
+                  ).run()
+    zt = [e for e in zen.net.ledger if e["ev"] == "send"
+          and e["kind"] == "TASK"]
+    ct = [e for e in ctl.net.ledger if e["ev"] == "send"
+          and e["kind"] == "TASK"]
+    say(zt and all(e["frm"] == "c2" and e["to"] == "rover_b" for e in zt)
+        and not [e for e in zt if e["frm"] == "uav"],
+        "policy: centralized MOVES the flow, not a label: every TASK send "
+        "row is frm c2 (the radio it now must hear), and the UAV sends "
+        "none — its dispatcher leg is OFF under this map")
+    ztask = [d for d in zen.decisions if d["agent"] == "c2"
+             and d["chosen"].startswith("task:")]
+    say(ztask and ztask[0]["klass"] == "assignment"
+        and ztask[0]["basis"] == "own" and ztask[0]["enabled_by"]
+        and any(e["ev"] == "deliver" and e["mid"] == ztask[0]["enabled_by"][0]
+                and e["to"] == "c2"
+                and e["t_delivered"] <= ztask[0]["t"] + 1e-9
+                for e in zen.net.ledger),
+        "c2's task row cites a HELLO DELIVERED TO C2 — it tasks on radio "
+        "knowledge it actually received (the fresh-fix law, c2's own), "
+        "never on the fleet's eyes")
+    say(not [d for d in ctl.decisions if d["agent"] == "c2"
+             and d["klass"] == "assignment"]
+        and ct and all(e["frm"] == "uav" for e in ct),
+        "the control twin is UNCHANGED: c2 decides zero assignment rows "
+        "and the UAV dispatches — the MAP moved the behavior, not the model")
+    say(zen.agents["c2"].goal_met and len(zen.world_edits) == 1
+        and zen.audit_decisions() == []
+        and zen.digest() != ctl.digest()
+        and Rollout(_wrecktwin() | {"authority_policy": "centralized",
+                                    "authority": dict(_auth.CENTRALIZED)}
+                    ).run().digest() == zen.digest(),
+        "the centralized MISSION still completes — drive blind, one push, "
+        "confirm accepted over the air — audit clean, the arms' digests "
+        "DIFFER (a different agent made the decision), and the arm itself "
+        "is byte-reproducible")
 
     print("C2_CHECK_OK" if ok else "C2_CHECK_FAILED")
     return ok

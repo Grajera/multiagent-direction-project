@@ -6,8 +6,10 @@ policy, the comms law BY SIGNATURE (no Policy method even accepts
 comms state), the delegation SPLIT (may_delegate answers permission,
 never an executor), every config lie refusing loudly, and the loader
 seam: the flat yaml form still resolves, policy: delegated re-runs to
-an IDENTICAL digest (arms = configs, not physics), and a validated
-map whose brains do not exist yet (centralized) refuses to RUN."""
+an IDENTICAL digest (arms = configs, not physics), centralized RUNS
+now — and honestly stalls on the shipped radios, the brains that seat
+it landed 2026-11-20 — while maps seating a klass on an owner no
+decision site implements still refuse before a single act."""
 import inspect
 import json
 import os
@@ -20,7 +22,7 @@ from authority import (CENTRALIZED, CONTROL, DELEGABLE, DELEGATED,
                        DECISION_KLASSES, LEDGER_KLASS, TIERS, Policy,
                        divergences, resolve)
 from rollout import Rollout
-from run_mission import load_scenario, run, scenario_path
+from run_mission import goal_met, load_scenario, run, scenario_path
 
 # the map s1/s2 measured under — digests f9c1cde0…/056dce25… are pinned
 # to EXACTLY these six values; authority.py must never drift from them.
@@ -248,20 +250,55 @@ def test_loader_delegated_redigests_identical(tmp_path):
     assert d.audit_decisions() == []
 
 
-def test_loader_refuses_a_map_whose_brains_are_not_built(tmp_path):
-    """centralized VALIDATES in authority.py (it is a real policy of
-    data) but run_mission refuses to RUN it — the map is law and the
-    brains that execute assignment-c2 land with s3/x1. the error names
-    the policy and the diverging klasses."""
-    p = _mutated_yaml("s1_hier_control",
+def test_loader_runs_centralized_on_real_yaml_and_stalls_honestly(tmp_path):
+    """the 2026-11-20 flip (DESIGN §12.5 step 2): centralized no longer
+    refuses to RUN — it LOADS and EXECUTES. on s2's REAL radios (c2
+    1500, rover 250 — the min-radius law) a c2<->rover link can NEVER
+    form, so c2 holds no fix on any hand it is allowed to point: zero
+    TASK sends, zero world edits, no goal (the run_mission gate's
+    item, at pytest level). the ANSWER legs idle too — and honestly
+    so: s2's marker is buried, no rover ever SAW it, so there is no
+    QUERY to forward and nothing for c2 to answer even under its own
+    map. knowledge legs precede authority legs; the digest still
+    differs, proving the policy ran and the mission just waits.
+    nothing is faked to make the stall look like success."""
+    p = _mutated_yaml("s2_confirm40",
                       lambda r: r.__setitem__("authority",
                                               {"policy": "centralized"}),
+                      tmp_path)
+    scen = load_scenario(p)
+    assert scen["authority_policy"] == "centralized"
+    base = Rollout(load_scenario(scenario_path("s2_confirm40"))).run()
+    d = Rollout(scen).run()
+    assert not [e for e in d.net.ledger if e["ev"] == "send"
+                and e["kind"] == "TASK"]
+    assert not [x for x in d.decisions if x["klass"] == "assignment"
+                and x["chosen"].startswith("task:")]
+    assert not [x for x in d.decisions if x["agent"] == "c2"
+                and x["klass"] == "assignment"]     # no task, no answer
+    assert d.world_edits == []
+    assert goal_met(d) == (None, None)
+    assert d.digest() != base.digest()
+    assert d.audit_decisions() == []
+
+
+def test_loader_still_refuses_slots_no_brain_runs(tmp_path):
+    """the refusal did not vanish — it MOVED. centralized runs now;
+    what still refuses is any map seating a klass on a lawful-tier
+    owner no decision site implements: work_action: "agent" is in
+    TIERS (so resolve() is happy) but no brain seats the shovel on the
+    robot itself — unimplemented() fires before a single act. the s3
+    stub below refuses EARLIER (confirm_accept: "auto" isn't even a
+    tier); these are the loader's two refusal points, pinned apart."""
+    p = _mutated_yaml("s1_hier_control",
+                      lambda r: r.__setitem__("authority",
+                                              {**SHIPPED,
+                                               "work_action": "agent"}),
                       tmp_path)
     with pytest.raises(NotImplementedError) as ei:
         load_scenario(p)
     msg = str(ei.value)
-    assert "centralized" in msg and "assignment" in msg and "work_action" \
-        in msg
+    assert "work_action" in msg and "agent" in msg
 
 
 def test_s3_stub_still_refuses_honestly():

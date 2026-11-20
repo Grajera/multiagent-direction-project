@@ -26,11 +26,17 @@ what is SHIPPED vs PLANNED)
 
 - **A hierarchical decision-making** — obey vs independent vs
   delegate, measured per decision. the decision ledger + its
-  delivered-msg audit are REAL, and `src/authority.py` LANDED
-  2026-11-20: the WHO-decides-WHAT map is DATA now (named policies
-  control / delegated / centralized, gate-tested). what stays
-  PLANNED is the BEHAVIOR: every decision site still runs the
-  control map, and the loader refuses to RUN a divergent one.
+  delivered-msg audit are REAL, `src/authority.py` LANDED
+  2026-11-20 (the WHO-decides-WHAT map AS DATA, named policies
+  control / delegated / centralized), and the SAME DAY the map
+  became EXECUTABLE: every decision site in c2/uav/agent now asks
+  its scenario's map before acting, so the same scenario under
+  different maps genuinely changes WHO decides (the TASK moves
+  uav→c2 under centralized; the rover REFUSES a work_ok flag whose
+  issuer the map unseats; grant windows move the issuer mid-run at
+  runtime). what stays PLANNED: the x1 arms-sweep itself, and a
+  comms-TRIGGERED adaptive arm stays forbidden by law — grants are
+  declared time windows only.
 - **B multi-agent coordination** — cooperative search, shared
   information, task reallocation. the shared-info plumbing is REAL
   and audited; the coordination behaviors are PLANNED.
@@ -153,26 +159,31 @@ authorisation), `src/authority.py` (LANDED later the same day as
 the realignment — DESIGN §12.5 step 1: the WHO-decides-WHAT map AS
 DATA, named policies control / delegated / centralized, adaptive
 grant windows obeying the comms law by construction, the
-`may_delegate` seam), and `src/run_mission.py` — the yaml loader
-that REFUSES every knob whose law has no code yet. s1 and s2 are
+`may_delegate` seam — and step 2 the same evening made the map
+EXECUTABLE: brains ask it, they no longer hardcode it), and
+`src/run_mission.py` — the yaml loader that RESOLVES the policy and
+REFUSES every knob whose law has no code yet. s1 and s2 are
 MEASURED scenarios (SCENARIOS.md carries their chains, corrections
 and counterfactuals); canonical digests s1 f9c1cde0… / s2 056dce25…
-— RE-VERIFIED after authority.py landed: all twelve ledger files
-BYTE-IDENTICAL, the only scenario.json delta a digest-invisible key;
-all eight law self-checks (authority 23, run_mission 39),
-`src/check.py`'s five research gates (on a fresh dir too) and the
-125-test pytest battery green — RUN.md's menu reproduces every
+— RE-VERIFIED after the policies became executable: all twelve
+ledger files BYTE-IDENTICAL, the only scenario.json delta a
+digest-invisible key (`authority_grants`, for the replay); all
+eight law self-checks (rollout 13, agent 32, c2 18, uav 31,
+authority 26, run_mission 40), `src/check.py`'s five research gates
+plus its own 8-item self-check (on a fresh dir too) and the
+130-test pytest battery green — RUN.md's menu reproduces every
 claim, CPU-only, in seconds.
 
-what is STILL planned, said plainly: the BRAINS that RUN a
-non-control authority map (authority.py VALIDATES any arm's map, and
-the loader then refuses to RUN a divergent one by design — every
-decision site still executes the control map); capability-based
-delegation and the capability registry (`may_delegate` already cuts
-that seam — authority answers permission, never an executor); the
-three policy arms the realignment names (centralized / delegated /
-adaptive — SCENARIOS.md x1: their MAPS are gate-tested, their
-BEHAVIOR is not); s3/s4/s5; the
+what is STILL planned, said plainly: capability-based delegation and
+the capability registry (`may_delegate` already cuts that seam —
+authority answers permission, never an executor); the x1 sweep that
+runs ONE scenario file under the three named arms and prints a
+scoreboard — the arms themselves EXECUTE now (tests show the TASK
+moving uav→c2 under centralized, delegated byte-identical to
+control by definition, and a grant window moving the issuer
+mid-mission; on the SHIPPED s1/s2 radios the centralized arm
+honest-STALLS because c2 can never reach a rover radio — that stall
+is measured, not hidden); s3/s4/s5; the
 enter_gap law (only push_debris is shipped); the sweep tool + charts;
 and the isaac render's final verification — the bridge and its CPU
 gates are real, 22 frames exist from the 2026-11-20 author renders,

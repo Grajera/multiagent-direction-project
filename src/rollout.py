@@ -58,7 +58,12 @@ own z_m; 2-D site pos gets z = ground + 0.6 (the marker's center).
 the brains (c2.py/uav.py/agent.py) register their classes here:
 AGENT_KINDS[kind] -> cls(name, pos, spec, world); no "kind" = the
 Scripted stand-in below, so the loop stays testable without brains.
-Ctx hands every agent net/world/sites alongside inbox/send/decide.
+Ctx hands every agent net/world/sites alongside inbox/send/decide —
+and ctx.holds(name, klass, t), the ONE authority seam (DESIGN §12.5
+step 2, 2026-11-20): the brains ask Ctx, never import authority.py
+nor read the map. Rollout carries the scenario's Policy
+(scen["authority"] + authority_policy/authority_grants; absent = the
+control map = exactly the behavior the digests measured).
 
 zero RNG. run `python3 -I src/rollout.py` for ROLLOUT_CHECK_OK / _FAILED.
 """
@@ -75,6 +80,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from world import World, X0, YMAX, CELL, N
 from comms import CommsNet, Radio
+import authority
 
 
 class Battery:
@@ -174,6 +180,17 @@ class Ctx:
         self.sends += 1
         return self._ro.net.send(self._ag.name, to, kind, payload, t)
 
+    def holds(self, name: str, klass: str, t: float | None = None) -> bool:
+        """the authority seam (DESIGN §12.5 step 2): may agent `name`
+        decide `klass` at t under this scenario's policy? the brains
+        never import authority.py and never read the map — the actor's
+        fleet kind comes from Rollout's registry, the ruling from the
+        Policy. under the control map every legacy site answers what
+        the old hardcoded code assumed, which is why policy: control
+        re-digests BYTE-IDENTICAL."""
+        return self._ro.policy.holds(name, self._ro.kinds.get(name, name),
+                                     klass, t)
+
     def decide(self, klass, chosen, basis, enabled_by):
         links = sorted(tuple(sorted(p)) for p in self._ro.net.links_prev)
         self._ro.decisions.append({
@@ -249,6 +266,19 @@ class Rollout:
             pos = _spawn_z(spec, world, spec.get("start", spec.get("pos")))
             cls = AGENT_KINDS.get(spec.get("kind"), Scripted)
             self.agents[n] = cls(n, pos, spec, world)
+        # WHO-MAY-DECIDE-WHAT as scenario data (DESIGN §12.5 step 2).
+        # absent keys = the CONTROL map = exactly the behavior the s1/s2
+        # digests measured, so every pre-policy scenario re-runs
+        # byte-identical. kinds is the registry Ctx.holds consults for
+        # an actor's tier — the spec's kind VERBATIM (authority.holds
+        # treats name-match or kind-match as the same agent); a name
+        # absent from the registry falls back to the name itself.
+        self.policy = authority.Policy(
+            scen.get("authority_policy", "control"),
+            dict(scen.get("authority", authority.CONTROL)),
+            tuple(tuple(g) for g in scen.get("authority_grants", ())))
+        self.kinds = {n: scen["fleet"][n].get("kind", "scripted")
+                      for n in self.names}
         self.batteries = {n: Battery(scen["fleet"][n]["battery_wh"],
                                      scen["fleet"][n]["draw_w"])
                           for n in self.names
@@ -482,6 +512,17 @@ def _check() -> bool:
     say(sum(1 for d in a.decisions if d["agent"] == "uav"
             and d["klass"] == "assignment") == recv,
         "the UAV relayed each ORDER it received exactly once, no more (rows count up)")
+    # the authority seam (step 2, 2026-11-20): a scenario with NO
+    # authority keys gets the CONTROL map, and holds() answers exactly
+    # what the old hardcoded brains assumed — the uav may assign, a
+    # rover may not, and only c2 owns the mission goal.
+    say(a.policy.name == "control"
+        and a.policy.holds("uav", a.kinds["uav"], "assignment")
+        and not a.policy.holds("rover_a", a.kinds["rover_a"], "assignment")
+        and a.policy.holds("c2", a.kinds["c2"], "mission_goal")
+        and not a.policy.holds("uav", a.kinds["uav"], "mission_goal"),
+        "no authority keys -> the CONTROL map; ctx.holds matches what "
+        "the hardcoded brains assumed")
 
     xlo, xhi = X0, X0 + (N - 1) * CELL
     ylo, yhi = YMAX - (N - 1) * CELL, YMAX

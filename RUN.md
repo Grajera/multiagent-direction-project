@@ -49,14 +49,15 @@ comms, world_edits) — so the canonical digests MOVED when the schema
 grew, not the behavior: s1_hier_control is f9c1cde0… and s2_confirm40
 056dce25… (captured twice in fresh processes; the old a75cc32a was
 the 4-ledger-era truth — superseded exactly as 77c0a327 was, don't
-chase it; BOTH survived the 2026-11-20 authority.py change — re-run
-post-change all twelve ledger files diffed BYTE-IDENTICAL against the
-pre-change captures, the only scenario.json delta being the new
-digest-invisible `authority_policy` key). all eight law layers pass
-their self-checks (items counted from the printed ok lines: world 17,
-comms 11, rollout 12, agent 30, uav 27, c2 14, authority 23,
-run_mission 39), check.py passes its own
-(CHECK_CHECK_OK, 7 checks: clean s1 + clean s2 + 5 tamper catches),
+chase it; BOTH survived the 2026-11-20 authority.py change AND the
+same-evening brains-execute-the-map change — re-run after each, all
+twelve ledger files diffed BYTE-IDENTICAL against the pre-change
+captures, the only scenario.json deltas being the digest-invisible
+`authority_policy` / `authority_grants` keys). all eight law layers
+pass their self-checks (items counted from the printed ok lines:
+world 17, comms 11, rollout 13, agent 32, c2 18, uav 31, authority
+26, run_mission 40), check.py passes its own
+(CHECK_CHECK_OK, 8 checks: clean s1 + clean s2 + 6 tamper catches),
 `isaac/` now bridges out dirs to Isaac — `isaac/manifest.py` (claims
 -> evidence-frame CAPTURES + the 778 occluder boxes with their real
 obs_names) and `isaac/pixel_audit.py` (pixels vs ledger, independent
@@ -70,7 +71,7 @@ the 10 pre-shove controls show the map's own rocks where the law
 demands blindness. one more strata-down run is owed before the
 render is trusted — and per the 2026-11-20 realignment this is a
 VALIDATION track, NOT a research blocker (DESIGN §12.4),
-and the 125-test pytest battery is green, all CPU-only. s1 on the REAL
+and the 130-test pytest battery is green, all CPU-only. s1 on the REAL
 map: 720 s mission, ~2 s wall, goal_met at t=60, audit clean. s2:
 400 s — NO eye resolves crash_w while the pile stands (verified twice
 at load); rover_b drives 178.7 m and shoves 4 boxes for 40 s (ONE
@@ -78,20 +79,29 @@ world edit, paired); the shovel re-detects AT the edit instant
 t125.0 and the UAV at its very NEXT 2 s poll t126.0 (the honest
 tempo grid, no shared clock), each holds its OWN 40 s lock (confirms
 t165.0 / t166.0), c2 accepts the FIRST to land. `src/authority.py`
-LANDED 2026-11-20 (DESIGN §12.5 step 1): WHO may decide WHAT is now
-DATA — control/delegated/centralized named policies + adaptive
-time-window grants over the same six decision classes; the comms law
-holds BY CONSTRUCTION (no Policy method even accepts comms state);
-may_delegate answers the PERMISSION half of delegation and never an
-executor (the capability seam). the flat yaml maps s1/s2 shipped are
-the default ("control"), the arms are CONFIGS — s2 under
-`policy: delegated` re-runs BYTE-IDENTICAL to 056dce25…, proven in
-the run_mission gate (item 38) and pytest. what is STILL
+LANDED 2026-11-20 (DESIGN §12.5 step 1) and the brains EXECUTE the
+map THE SAME EVENING (step 2): WHO may decide WHAT is DATA —
+control/delegated/centralized named policies + adaptive time-window
+grants over the same six decision classes — and every decision site
+in c2/uav/agent asks its scenario's map (rollout's ctx.holds) before
+it acts: on a twin stage the TASK moves uav→c2 under centralized
+while BOTH arms finish the mission, an adaptive grant window moves
+the issuer mid-run at runtime, and the rover REFUSES a work_ok flag
+whose issuer the map unseats; on the SHIPPED s2 radios the
+centralized arm LOADS, RUNS and honest-STALLS (c2 r_m 1500 can
+never link the 250 m rovers — measured in the gate, not dodged).
+the comms law holds BY CONSTRUCTION (no Policy method even accepts
+comms state); may_delegate answers the PERMISSION half of
+delegation and never an executor (the capability seam). the flat
+yaml maps s1/s2 shipped are the default ("control"), the arms are
+CONFIGS — s2 under `policy: delegated` re-runs BYTE-IDENTICAL to
+056dce25…, proven in the run_mission gate and pytest. what is STILL
 planned (the 2026-11-20 realignment — DESIGN §12, SCENARIOS.md x1):
-the BRAINS that RUN a divergent map (`--variant vote` etc. — today
-the loader validates those maps in authority.py then honestly
-refuses to run them), capability-based delegation + the three policy arms
-(centralized / delegated / adaptive), s4/s3/s5, the enter_gap law
+the x1 arms SWEEP + scoreboard (the three named arms EXECUTE now;
+no experiment has RUN one end-to-end yet), s3's own mechanisms
+(`--variant vote` etc. still refuse at load: their owners are not
+even tiers, and the mesh-vote/auto/comms-HOLD machinery is s3's
+work), capability-based delegation, s4/s3/s5, the enter_gap law
 (only push_debris is shipped), the sweep and charts, and the isaac
 render's FINAL verification (trap-4's fix is committed but NOT yet
 re-rendered; video only after the frames prove the law) — each gets
@@ -108,13 +118,15 @@ python3 -I src/comms.py      # COMMS_CHECK_OK (11 items): latency never bypassed
                              # exactly once, range/hold caps, uplink_cut,
                              # store-and-forward, one-shot beacons, fix_age truth,
                              # double run byte-identical
-python3 -I src/rollout.py    # ROLLOUT_CHECK_OK (12 items): double-run digest identical over
+python3 -I src/rollout.py    # ROLLOUT_CHECK_OK (13 items): double-run digest identical over
                              # SIX ledgers — positions, energy, decisions, shutdowns,
                              # comms, world_edits (DETERMINISM, even through the
                              # real map), fixed tick order, capped death draw (battery never
                              # negative), SHUTDOWN = frozen + silent, relay chain c2->uav->rover,
-                             # tempo clocks, decision audit clean (no citing undelivered msgs)
-python3 -I src/agent.py      # AGENT_CHECK_OK (30 items): tier-3 rover — sees only what its
+                             # tempo clocks, decision audit clean (no citing undelivered
+                             # msgs), the AUTHORITY SEAM: no authority keys -> the CONTROL
+                             # map, and ctx.holds matches what the hardcoded brains assumed
+python3 -I src/agent.py      # AGENT_CHECK_OK (32 items): tier-3 rover — sees only what its
                              # geometry resolves (own pixels law), REPORT in the SAME act as the
                              # sight (stamped at SEND); ROE rungs 0/1/2 proven with the exact
                              # decision bases (rung 0 reports, never acts; rung 1 asks, grants
@@ -124,8 +136,14 @@ python3 -I src/agent.py      # AGENT_CHECK_OK (30 items): tier-3 rover — sees 
                              # window; rung0 frozen; the SENSOR-PLANE law (a rover drives ON its
                              # sensor plane — the mast never sinks to marker center, so parking
                              # "at" a site keeps the camera at z_m, never inside the ground);
+                             # AUTHORITY EXECUTED AT THE SHOVEL: an unauthorized issuer's
+                             # work_ok is refused EXACTLY ONCE at the park instant, citing
+                             # the delivered TASK that carried the bogus flag (the shovel
+                             # checks WHO authorized the work, not just that a flag rode
+                             # the payload), and refused work = no shove, no edit, no
+                             # joule, no confirm, the refusal row itself audits clean;
                              # double-run digest
-python3 -I src/uav.py        # UAV_CHECK_OK (27 items): mini-hierarchy alive — order->task->
+python3 -I src/uav.py        # UAV_CHECK_OK (31 items): mini-hierarchy alive — order->task->
                              # comply cites land end-to-end (audit clean); no TASK before the
                              # rover's first HELLO reached the UAV, never to a robot with no fix
                              # (range-R discovery law); multihop is agent work (relays cite);
@@ -134,19 +152,41 @@ python3 -I src/uav.py        # UAV_CHECK_OK (27 items): mini-hierarchy alive —
                              # one confirm accepted; work_ok RIDES the TASK — tier-1
                              # authorisation relayed, the UAV invents neither site nor
                              # permission; the over-site hover point keeps keeps_eye_on legal;
+                             # POLICY-EXECUTED on a twin stage: under centralized the
+                             # middleman turns OFF as tasker AND as answerer — it forwards
+                             # the rover's QUERY and relays C2's ANSWER down (both its own
+                             # ledgered rows) and issues no TASK; C2's YES cites the QUERY
+                             # DELIVERED TO C2 carrying asker rover_a; the rover is granted
+                             # on an ANSWER the UAV RELAYED, q_mid still matching its own
+                             # QUERY; the control twin is UNCHANGED (uav answers +
+                             # dispatches locally) yet BOTH arms finish, their digests
+                             # DIFFER, each arm byte-reproducible;
                              # double-run digest
-python3 -I src/c2.py         # C2_CHECK_OK (14 items): exactly ONE order ever leaves tier 1;
+python3 -I src/c2.py         # C2_CHECK_OK (18 items): exactly ONE order ever leaves tier 1;
                              # the ORDER carries target_site (tier-1 work authorisation — the
                              # eyeless tier decides where shovels touch the world); beliefs
                              # keyed by the payload's stamped_s (25.0), never arrival
                              # (~30.7); one confirm_accept (basis own) cites the delivered mid;
                              # goal_met latches — no sends, no re-litigating after; audit clean;
+                             # POLICY-EXECUTED on a twin stage: under centralized every
+                             # TASK send row is frm c2 (the uav's dispatcher leg is OFF),
+                             # c2's task cites a HELLO DELIVERED TO C2 (its own fresh-fix
+                             # law, never the fleet's eyes), the control twin is UNCHANGED,
+                             # the centralized mission still COMPLETES (blind drive, one
+                             # push, confirm over the air), the arms' digests DIFFER (a
+                             # different agent decided), each arm byte-reproducible;
                              # double-run digest
-python3 -I src/authority.py  # AUTHORITY_CHECK_OK (23 items): the who-decides-what
+python3 -I src/authority.py  # AUTHORITY_CHECK_OK (26 items): the who-decides-what
                              # MAP AS DATA — control pinned VERBATIM to the map the
                              # s1/s2 digests measured (digest guard); delegated ==
                              # control (arm 2 IS the shipped map, DESIGN §12.2);
-                             # centralized differs EXACTLY at the middleman's legs;
+                             # centralized differs EXACTLY at the middleman's legs
+                             # AND is IMPLEMENTABLE now (step 2 landed): unimplemented()
+                             # is EMPTY for control/delegated/centralized; it still
+                             # FLAGS a slot no decision site has a brain for
+                             # (assignment/work_action owned by 'agent'), and a grant
+                             # window may only move authority between IMPLEMENTED
+                             # owners, never invent one;
                              # the authorized/unauthorized holds() matrix per policy;
                              # may_delegate = PERMISSION only, never an executor
                              # (capability registry, not this file); adaptive grants
@@ -156,7 +196,7 @@ python3 -I src/authority.py  # AUTHORITY_CHECK_OK (23 items): the who-decides-wh
                              # refuses (NotImplementedError = knob with no law,
                              # ValueError = lie: discrimination moved, overlapping
                              # windows, non-delegable grant)
-python3 -I src/run_mission.py # RUN_MISSION_CHECK_OK (39 items): loads the REAL s1 AND s2
+python3 -I src/run_mission.py # RUN_MISSION_CHECK_OK (40 items): loads the REAL s1 AND s2
                              # yamls — uplink->radio merge, confirm block injected on
                              # uav+rovers, work ARMS only with lane_r_m (80 Wh/40 s DERIVES
                              # 7200 W; a lane-less block stays inert-but-derived); the WRECK
@@ -164,13 +204,20 @@ python3 -I src/run_mission.py # RUN_MISSION_CHECK_OK (39 items): loads the REAL 
                              # rover_only_lock on an aerial-clearable spot, target_site naming
                              # no site, unknown site keys, and a shovel spawn whose SENSOR
                              # PLANE buries it under the marker — s2's first layout, named in
-                             # the gate as a regression); unimplemented knobs (a map that
-                             # VALIDATES in authority.py but whose brains are not built —
-                             # policy: centralized, s3's auto/vote owners — seed,
-                             # need:two_agents, beacons, unregistered kind) refuse; the
-                             # flat six-key yaml form still resolves (named "yaml"), and
-                             # policy: delegated re-runs s2 to a BYTE-IDENTICAL digest
-                             # (arms are configs over ONE sim, proven on the real wreck);
+                             # the gate as a regression); unimplemented knobs refuse —
+                             # owners that are not even tiers (s3's auto/vote), a map
+                             # that VALIDATES yet seats a klass on an owner NO decision
+                             # site runs (work_action: "agent"), seed, need:two_agents,
+                             # beacons, unregistered kind; the flat six-key yaml form
+                             # still resolves (named "yaml"); policy: delegated re-runs
+                             # s2 to a BYTE-IDENTICAL digest (arms are configs over ONE
+                             # sim, proven on the real wreck); and policy: centralized
+                             # LOADS AND RUNS on the real s2 stage — the uav dispatcher
+                             # leg is OFF under the map, c2 can never lawfully HELLO the
+                             # 250 m rovers so it zero-TASKs, and the mission STALLS
+                             # HONESTLY: goal_met None, digest differs, audit clean,
+                             # byte-reproducible — centralizing a commander who cannot
+                             # reach the hands is MEASURED, not refused;
                              # s1 (720 s) AND s2 (400 s) on the REAL map replay
                              # identical, audit clean; s1 chain order->accept_order->task->
                              # confirmed->accept; s2 chain order->work_start(basis order)->
@@ -199,9 +246,12 @@ python3 -I src/check.py $(ls -td out/*/ | head -1)   # REAL: score the newest ru
                              # edits before re-detecting confirm windows); exit 1 if any
                              # gate fails
 # PLANNED, not implemented:
-python3 src/run_mission.py --scenario s3_uplink_cut --variant vote   # authority.py landed
-                             # 2026-11-20 — the map side is validated; what's missing
-                             # now are the BRAINS that run the variant maps
+python3 src/run_mission.py --scenario s3_uplink_cut --variant vote   # refuses AT LOAD,
+                             # honestly: "vote" is not even a tier in authority.py, and
+                             # the mesh-vote/auto/comms-HOLD machinery s3's variants
+                             # need is s3's own work to build — the three NAMED
+                             # policies all RUN now (centralized included; its stall
+                             # on shipped radios is measured, see the gate)
 python3 tools/sweep.py --scenario s3_uplink_cut        # all variants, one seed -> scoreboard rows
 python3 tools/sweep.py --scenario x1_search_delegate   # the three policy arms (SCENARIOS.md x1) -> the seven-metric scoreboard
 ```
@@ -227,7 +277,7 @@ python3 -I tools/find_wreck_site.py  # REAL: searches the REAL cache for
 ## the gates (all CPU, deterministic, re-run after ANY change)
 
 ```bash
-python3 -I -m pytest tests/ -q      # REAL (125 tests): world LOS/camera law,
+python3 -I -m pytest tests/ -q      # REAL (130 tests): world LOS/camera law,
                                     # comms laws, rollout laws (capped energy,
                                     # death = frozen+silent, relay chain,
                                     # decision audit), the BRAINS battery
@@ -242,7 +292,7 @@ python3 -I -m pytest tests/ -q      # REAL (125 tests): world LOS/camera law,
                                     # launched), the LOADER (test_run_mission.
                                     # py: mapping laws, every refusal kind,
                                     # mini-hierarchy in yaml end-to-end, CLI
-                                    # dumps), the AUTHORITY battery
+                                    # dumps), the AUTHORITY-LAW battery
                                     # (test_authority.py: the shipped map pinned
                                     # byte-for-byte, the authorized/unauthorized
                                     # holds() matrix per policy, the comms law
@@ -252,8 +302,23 @@ python3 -I -m pytest tests/ -q      # REAL (125 tests): world LOS/camera law,
                                     # config lie refuses with the right error
                                     # kind, policy: delegated re-runs a whole
                                     # mission to an IDENTICAL digest, policy:
-                                    # centralized validates then refuses to RUN,
-                                    # s3's stub still refuses honestly), the
+                                    # centralized RUNS on the real yaml and
+                                    # honest-STALLS (no c2<->rover link can form
+                                    # on shipped radios: zero TASK rows, no
+                                    # goal), maps seating a klass on an owner
+                                    # no decision site implements still refuse,
+                                    # s3's stub still refuses honestly) and the
+                                    # AUTHORITY-BEHAVIOR battery
+                                    # (test_authority_behavior.py: ONE twin
+                                    # stage, different maps, TRACES compared —
+                                    # the TASK moves uav->c2 under centralized
+                                    # and BOTH arms finish; an adaptive grant
+                                    # window moves the issuer mid-run at
+                                    # runtime; an unreachable hand never
+                                    # self-grants on ANY map (no TASK sent, no
+                                    # work, mission waits); three maps yield
+                                    # three distinct digests and each arm
+                                    # replays byte-identical), the
                                     # WRECK battery (test_s2.py:
                                     # wreck+shovel laws refuse a lying yaml;
                                     # the push is once, PAIRED and ledgered;
@@ -288,15 +353,26 @@ python3 -I isaac/pixel_audit.py     # REAL: gate — PIXEL_AUDIT_CHECK_OK (7 ite
                                     # blob/resolvable FAIL, blank/control ok, blob on a
                                     # control FAIL (that is the geometry-lying catch),
                                     # missing frame FAIL, the blob measurer, the px law.
-python3 -I src/check.py             # REAL: no args = CHECK_CHECK_OK (7 checks:
+python3 -I src/check.py             # REAL: no args = CHECK_CHECK_OK (8 checks:
                                     # clean s1 + clean s2 scored from their own
-                                    # dumps + 5 tamper catches — incl. a
-                                    # deleted world_edits row and a work_done
-                                    # decision stripped from its edit).
+                                    # dumps + 6 tamper catches — incl. a
+                                    # deleted world_edits row, a work_done
+                                    # decision stripped from its edit, and
+                                    # s2's task row RELABELED to c2: the
+                                    # AUTHORITY gate re-scores WHO decided
+                                    # against the map seated AT that t (grant
+                                    # windows replayed), so relabeling a
+                                    # ledger is CAUGHT, not believed).
                                     # With an out dir: prints DETERMINISM /
                                     # COMMS_AUDIT / AUTHORITY / CONFIRM_LAW /
                                     # ENERGY _OK or _FAILED with the run's own
-                                    # numbers; exit 1 if any fails. Re-runs the
+                                    # numbers (AUTHORITY scores every
+                                    # task:/answer_yes:/answer_no: row — the
+                                    # ACTS of assignment authority — against
+                                    # the tier the map seats assignment on at
+                                    # that row's t; asking/obeying/relaying is
+                                    # not deciding and is not scored); exit 1
+                                    # if any fails. Re-runs the
                                     # saved scenario, REPLAYS its world_edits,
                                     # re-detects the confirms by geometry on
                                     # the OPENED world, re-derives every Wh.

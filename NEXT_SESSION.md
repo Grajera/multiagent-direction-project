@@ -1,5 +1,108 @@
 # NEXT_SESSION.md — journal, newest first
 
+## 2026-11-20 (latest) — the authority maps get BRAINS: the policies
+become EXECUTABLE (DESIGN §12.5 step 2 — landed the SAME EVENING
+as step 1)
+
+what happened: the user's directive — "the policies currently exist
+as configuration and validation only. The actual agent decision-making
+code still uses the original control authority. … Connect the
+existing authority policies to the agents' actual decision-making
+behavior. Our goal is to run the same scenario with different
+authority policies and observe genuine differences in which agent
+makes or authorizes decisions." with hard lines: inspect the decision
+sites FIRST and connect them incrementally (no architecture rewrite);
+CONTROL keeps the s1/s2 digests untouched; centralized and delegated
+must be executable ALTERNATIVES, not labels; "Do not simply change
+the `decided_by` value in a ledger while leaving behavior unchanged";
+authority stays separate from comms — if the authorized decider is
+unreachable the task WAITS, fails, or follows an EXPLICIT
+preauthorized fallback, never one invented mid-run; honest ledgers
+(who decided, why, under which policy); tests proving REAL behavioral
+difference; the sim, the gates and the six docs preserved. NOT this
+step: the capability registry, specialized task delegation, new isaac
+features, the complete x1 experiment.
+
+what landed — the map is CONSULTED, never copied:
+  * ONE seam, zero new physics: rollout builds the scenario's Policy
+    and hands every brain ctx.holds(name, klass, t); no brain imports
+    authority for a ruling. scenario.json now ALSO carries
+    `authority_grants` — digest-invisible (the six-ledger digest
+    covers only ledgers), so the determinism replay can re-run a
+    windowed map.
+  * c2.py: direct tasking became a map-checked rule — c2 issues a
+    TASK only when its scenario's map seats assignment on it, and
+    cites a HELLO DELIVERED TO C2 (its own fresh-fix law, never the
+    fleet's eyes); it answers forwarded QUERYs (answer_yes:/
+    answer_no: rows) under the same seat.
+  * uav.py: the dispatcher sits BEHIND ctx.holds — under a map that
+    unseats assignment the UAV simply stops tasking, and keeps its
+    RELAY law anyway: it forwards the rover's QUERY up and relays
+    C2's ANSWER down, both ledgered as its own decisions.
+  * agent.py: THE FLAG IS NOT TAKEN ON FAITH — at the park instant
+    the shovel checks WHO issued the work_ok flag against the map
+    seated AT that t; an unauthorized issuer is refused EXACTLY ONCE
+    citing the delivered TASK that carried the bogus flag, the
+    refusal row audits clean, and refused work = no shove, no edit,
+    no joule, no confirm.
+  * check.py: the AUTHORITY gate now re-scores DUMPED TRACES against
+    forgery of WHO decided — every task:/answer_yes:/answer_no: row
+    (the ACTS of assignment authority: issuing an order, granting
+    over the air) must match the tier the map seats assignment on at
+    that row's t, grant windows replayed; obey/ask/comply/relay rows
+    deliberately NOT scored (asking and obeying are not deciding).
+    NEW tamper catch: s2's task row relabeled to c2 is CAUGHT — the
+    directive's "do not simply change decided_by" line now enforced
+    by a gate; 6 catches total, CHECK_CHECK_OK 8.
+
+measured, printed, not promised (gate counts moved: run_mission 39->
+40, c2 14->18, uav 27->31, agent 30->32, rollout 12->13, authority
+23->26, check 7->8; pytest 125->130, tests/test_authority_behavior.py
+NEW):
+  * ONE twin stage — c2._wrecktwin(), the mini-wreck (slab buries the
+    marker, only a rover push resolves it) with rover_b's radio LIFTED
+    to r_m 1500 so a c2<->rover link CAN form (min-radius link law;
+    the lift is the documented dependency, not a convenience) —
+    three maps: the delegated/control arm's TASKs all frm uav; the
+    centralized arm moves EVERY task send row to frm c2 and the uav
+    sends NONE — and BOTH arms still finish the mission (blind drive,
+    one push, one confirm, audit clean, digests differ). adaptive's
+    [0,15) grant window moves the issuer uav->c2 LIVE at runtime:
+    uav tasks at t=12, c2 re-tasks at t=20 (the re-issue is the
+    honest artifact of c2's `tasked` guard seeing only its own
+    orders), and check.py scores BOTH issuers lawful because each
+    matched the map at its own t.
+  * the honest STALL, pinned not dodged: on the SHIPPED s1/s2 radios
+    (rovers r_m 250, c2 1500) a c2<->rover link can NEVER form — the
+    centralized arm LOADS, runs, zero-TASKs, goal_met None, digest
+    differs, audit clean. on real s2 the ANSWER legs idle too, and
+    honestly so: the marker is buried, no rover ever SAW it, there is
+    no QUERY to forward — knowledge legs precede authority legs. an
+    isolated rover (r_m 10) never self-grants on ANY map: no TASK
+    sent, no work, no joule, mission WAITS — the stall is
+    reachability, not authority, and no preauthorized fallback was
+    invented to make it look like progress.
+  * CONTROL is byte-identical, again: s1 f9c1cde0… / s2 056dce25…
+    re-verified, twelve ledgers diff clean against the baselines —
+    the only scenario.json delta is the `authority_grants: []`
+    passthrough — because every new branch is UNREACHABLE under the
+    control map: holds() answers exactly what the brains hardcoded.
+
+honest limits: the centralized arm RUNS, but on real s1/s2 radio
+geometry it STALLS — x1's author must give c2 reach or accept the
+stall as arm 1's score; adaptive windows are PREDECLARED SCHEDULES
+only (the comms law forbids re-seating authority at a fault, by
+design); the capability registry is untouched (_pick_rover is still
+nearest-with-fresh-fix); no x1 sweep has run — the arms EXECUTE,
+nobody has SCORED one yet.
+
+next: per §12.5 the queue is unchanged in shape — s4 (discovery law +
+time_to_first_command, no authority change) leads; x1's yaml +
+tools/sweep.py + the seven-metric scoreboard now stack on top of
+EXECUTING arms; s3 still refuses at load because its OWN mechanisms
+(mesh vote, auto, the comms-loss HOLD) do not exist yet — which is
+exactly what s3 is for.
+
 ## 2026-11-20 (latest) — authority.py LANDS: who-may-decide-what
 becomes DATA (DESIGN §12.5 step 1 — the realignment's first code)
 

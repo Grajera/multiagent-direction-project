@@ -282,9 +282,11 @@ rollout must be bit-identical across every ledger file. gates print
       agent.py      tier-3: local loop, energy, belief, work hooks,
                     the SENSOR-PLANE law (§7's shovel law starts here)
       hider.py      (planned) the state machine of §6
-      authority.py  LANDED 2026-11-20 (§12.5 step 1): the WHO-decides-
-                    WHAT map AS DATA — control/delegated/centralized
-                    named policies + adaptive time-window grants;
+      authority.py  LANDED 2026-11-20 (§12.5 steps 1+2): the WHO-
+                    decides-WHAT map AS DATA — control/delegated/
+                    centralized named policies + adaptive time-window
+                    grants; the brains EXECUTE it, asking rollout's
+                    ctx.holds before every act;
                     may_delegate = the PERMISSION half of delegation,
                     never an executor (the capability seam, §12.1-C);
                     the comms law holds by construction. the ROE
@@ -307,7 +309,8 @@ rollout must be bit-identical across every ledger file. gates print
                     sweep.py (planned; all variants × seeds →
                     scoreboard rows)
     tests/          test_world, test_comms, test_rollout,
-                    test_agents, test_authority, test_run_mission,
+                    test_agents, test_authority,
+                    test_authority_behavior, test_run_mission,
                     test_s2, test_check, test_determinism
     scenarios/      s1..s5 yaml (s1 + s2 shipped)
     isaac/          manifest.py (claims -> evidence-frame CAPTURES) +
@@ -394,8 +397,9 @@ half-built. this section is a MAP, not a rewrite: §0–§11 stay as the
 history they are, and every claim below says REAL or PLANNED. NOTHING
 in this section is implemented by the realignment itself — the
 realignment commit touched docs only. **same-day update: §12.5 step 1
-(`authority.py`) landed later on 2026-11-20 — the areas below are
-re-marked REAL where the code now says so.**
+(`authority.py`) AND step 2 (the brains executing the map) both
+landed later on 2026-11-20 — the areas below are re-marked REAL
+where the code now says so.**
 
 ### 12.1 the four research areas, honestly mapped
 
@@ -406,23 +410,37 @@ AGENT_CHECK_OK proves rungs 0/1/2 incl. grace-window behavior); the
 decision ledger + audit — every decision row carries klass,
 decided_by, basis, enabled_by, and "no decision may name an
 undelivered msg" is enforced (§3, live in rollout.py + check.py); and
-since 2026-11-20 the authority map is DATA, not a literal —
-`src/authority.py` (REAL, gate AUTHORITY_CHECK_OK 23): named
-policies over the six decision classes, the control map pinned
-verbatim (the s1/s2 digests' map), authorized/unauthorized holds()
-matrix per policy, delegation permission split (may_delegate), and
-adaptive policies as base-map + scenario-declared half-open grant
-windows. the loader now RESOLVES any policy yaml names, VALIDATES it
-against these laws, and still REFUSES to RUN a map whose brains do
-not exist (NotImplementedError naming the diverging klasses) — s1/s2
-digests unchanged.
-MISSING now: the map's OTHER half — the brains still HARDCODE the
-control map at their decision sites; no brain consults a Policy while
-deciding, and the loader-validated centralized/adaptive maps have no
-code to execute them (that's the s3/x1 brain work); the rungs are
-STATIC per agent, set at spawn; NO policy ever picks
-obey-vs-independent-vs-delegate per regime, comms state or task risk
-(the adaptive CONFIG exists; no adaptive BEHAVIOR runs yet).
+since 2026-11-20 the authority map is DATA, not a literal AND
+IS EXECUTED — `src/authority.py` (REAL, gate AUTHORITY_CHECK_OK 26)
++ every decision site in c2/uav/agent asking the scenario's Policy
+before it acts (REAL the same day, §12.5 step 2): named policies
+over the six decision classes, the control map pinned verbatim (the
+s1/s2 digests' map), authorized/unauthorized holds() matrix per
+policy, delegation permission split (may_delegate), and adaptive
+policies as base-map + scenario-declared half-open grant windows.
+Rollout builds the Policy once from the scenario and hands every
+brain a `ctx.holds(name, klass, t)` seam — brains never import
+authority for a ruling, they ask the one map. the loader RESOLVES
+any policy yaml, VALIDATES it, and refuses only maps that SEAT a
+klass on an owner no decision site runs (unimplemented(), naming the
+slot) — a validated centralized/delegated/adaptive map RUNS.
+MEASURED, twin-builder tests (tests/test_authority_behavior.py):
+centralized MOVES the TASK uav→c2 (c2 tasks from its own HELLO fix,
+the rover obeys whoever the map seats, both arms finish, digests
+differ); a grant window moves the lawful issuer mid-mission (uav
+inside [0,15), c2 after); an isolated rover stalls BOTH maps equally
+and never self-grants. the loader's OWN check.py gate (8 items)
+catches a relabeled task decider in a dump. s1/s2 digests
+f9c1cde0…/056dce25… UNTOUCHED — control map makes every new branch
+unreachable, twelve ledgers byte-identical.
+MISSING now: the rungs are STATIC per agent, set at spawn; NO policy
+ever picks obey-vs-independent-vs-delegate per regime, comms state or
+task risk — adaptive EXECUTES its declared time windows, but a map
+that re-seats authority when comms actually DROP is refused by the
+comms law (§12.4), so adaptive stays base-map + windows; the ARMS
+SWEEP itself (x1's scoreboard over one scenario file) has never run;
+and the comms-loss HOLD behavior under a real fault (rovers rung 0/1
+holding on a cut) is s3, not built.
 
 **B. multi-agent coordination — cooperative search, shared
 information, task reallocation.**
@@ -487,8 +505,14 @@ adaptive policy takes base map + scenario-declared half-open TIME
 windows ([t0,t1) named in the yaml before the run), and the law
 holds BY CONSTRUCTION: no Policy method nor resolver even accepts a
 comms/link/fault/uplink argument, and a grant row naming a comms
-TRIGGER is refused (test-pinned by signature introspection). no run
-has exercised a window yet — the brains to obey one are s3/x1 work.
+TRIGGER is refused (test-pinned by signature introspection). and
+since §12.5 step 2 (same day) a run DOES exercise a window: brains
+ask map_at(t) at every decision site, and a test twin's lawful
+task-issuer moves uav→c2 the instant the window closes. a window is
+still ONLY a declared time span: a fault changes what is KNOWN
+(links drop, fixes age) and the map never follows the radio — an
+arm that re-seats authority at the moment comms die is refused by
+design, so fault-window arms are authored as predeclared schedules.
 
 ### 12.2 the three policy arms (the experiment's arms — CONFIGS, not
 new physics)
@@ -511,17 +535,24 @@ authority + ROE + comms-loss policy:
         windows; rovers act only inside a named band; every
         deviation is a ledger row the AUTHORITY gate scores.
 
-implemented as DATA since 2026-11-20 (authority.py): all three arm
-maps exist, validate and are gate-tested — DELEGATED IS s1/s2's map
-(run s2 with `authority: {policy: delegated}` and the digest comes
-back 056dce25…, byte-identical, proven in the run_mission gate and
+implemented as DATA since 2026-11-20 (authority.py) and EXECUTED by
+the brains the same day (§12.5 step 2): all three arm maps exist,
+validate, RUN and are gate-tested — DELEGATED IS s1/s2's map (run
+s2 with `authority: {policy: delegated}` and the digest comes back
+056dce25…, byte-identical, proven in the run_mission gate and
 pytest); CENTRALIZED differs from control at EXACTLY the middleman's
 legs (assignment + work_action to c2 — route and the eyes cannot
-centralize, §12.1's discrimination law); ADAPTIVE = base map +
-named [t0,t1) grants. what is still NOT implemented: the BRAINS —
-no decision site consults a Policy, so the loader VALIDATES an arm-
-1/arm-3 map and then honestly refuses to RUN it (NotImplementedError
-naming the policy and diverging klasses) until s3/x1's brain work.
+centralize, §12.1's discrimination law) and MOVES behavior when it
+runs: on a stage where a c2↔rover link CAN form, c2 issues the
+TASKS itself and the uav dispatches nothing; on the SHIPPED s1/s2
+radios (rover r_m 250 < c2 1500 — min-radius link law) the arm
+honest-STALLS, zero TASKs, zero edits, measured in the run_mission
+gate and pytest rather than dodged; ADAPTIVE = base map + named
+[t0,t1) grants, and the windows change WHO acts mid-run in a test
+twin. what is still NOT built: the SWEEP — one x1 scenario file run
+under all three arms with the seven-metric scoreboard (§12.3) — and
+the comms-loss HOLD behavior a fault scenario (s3) would show;
+neither is faked by the arms' maps validating.
 
 ### 12.3 x1 — the first integrated experiment (see SCENARIOS.md x1)
 
@@ -551,8 +582,8 @@ the ground every arm gets scored on — unchanged. no zone/area system;
 CPU-first; the LLM brain stays parked.
 
 ### 12.5 the smallest architectural changes that unlock all of it
-(step 1 LANDED 2026-11-20; the rest PLANNED — the code has been
-shaped for exactly these seams since scaffold)
+(steps 1 AND 2 LANDED 2026-11-20; the rest PLANNED — the code has
+been shaped for exactly these seams since scaffold)
 
 1. `authority.py` — LANDED 2026-11-20. the control map is OUT of
    run_mission (was a literal + an equality refusal) and INTO data:
@@ -562,17 +593,28 @@ shaped for exactly these seams since scaffold)
    loader runs ONLY a map == the brains' (digests f9c1cde0…/056dce25
    … re-verified byte-identical after the move). the comms law and
    the delegation split are encoded and test-pinned; the adaptive
-   policy is CONFIG STRUCTURE, no learning invented. REMAINING from
-   step 1's plan: the BRAINS consulting Policy.holds()/map_at(t) at
-   their decision sites — that is where a centralized arm's rovers
-   start holding on a cut, and it lands one klass at a time with
-   s3/x1, never as a big-bang decision rewrite.
-2. a capability registry — a small declared dict per agent (who can
+   policy is CONFIG STRUCTURE, no learning invented.
+2. the BRAINS executing the map — LANDED the SAME evening 2026-11-20,
+   one klass at a time, never a big-bang decision rewrite. ONE seam:
+   rollout's ctx.holds(name, klass, t); no brain imports authority
+   for a ruling. c2 issues TASKs and answers forwarded QUERYs only
+   when its map seats assignment on it; the uav's dispatcher sits
+   behind the same call (and it forwards QUERY / relays ANSWER under
+   every map); the rover REFUSES a work_ok flag whose ISSUER the map
+   unseats. measured: on twin geometry the TASK moves uav→c2 under
+   centralized and a grant window moves the issuer mid-run; on the
+   SHIPPED s1/s2 radios (c2 r_m 1500, rover 250 — min-radius link
+   law) a c2<->rover link can NEVER form, so the centralized arm
+   honest-STALLS, and that stall is pinned in the run_mission gate
+   + pytest, not dodged. the control map keeps every new branch
+   unreachable, so s1/s2 digests f9c1cde0…/056dce25… stand
+   byte-identical.
+3. a capability registry — a small declared dict per agent (who can
    push / enter_gap / hold a lock) + `_pick_rover` FILTERED by
    capability. no new physics, no new ledger.
-3. the delegation decision classes — should-clear / propose /
+4. the delegation decision classes — should-clear / propose /
    accept-decline ride the EXISTING msg kinds (QUERY/ANSWER/TASK)
    and the EXISTING basis+enabled_by schema; the comms-loss policy
    becomes a named scenario knob, scored by the AUTHORITY gate.
-4. tools/sweep.py + the scoreboard — x1's seven metrics as ROWS from
+5. tools/sweep.py + the scoreboard — x1's seven metrics as ROWS from
    the ledgers, then §10's charts.

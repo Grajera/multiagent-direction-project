@@ -50,6 +50,19 @@ rover sets self.work_mode, and rollout bills it under draw_w[kind]
 removal is ledgered by ctx.push_lane BEFORE it is applied — the third
 side effect, next to send/decide.
 
+THE FLAG IS NOT TAKEN ON FAITH (DESIGN §12.5 step 2, 2026-11-20):
+before a single joule is spent, the rover verifies WHO ISSUED the
+TASK and whether the scenario's authority map says THAT agent holds
+the work_action class (ctx.holds — the same seam the decider sites
+use, never the map itself). a tasker the map does not authorize
+cannot authorize WORK: the shovel refuses, once, with a decision row
+of its own (klass work, chosen refused_work_ok:<site>) citing the
+TASK it refused, and nothing is pushed, edited or confirmed. this
+belt sits on the shovel because the shovel pays the energy; the
+decider sites in c2.py/uav.py already enforce the map from the other
+end, and under the control map a TASK from the UAV passes the check
+exactly as before — the s2 digest is untouched.
+
 registers AGENT_KINDS["rover"] (and the gate partner "director",
 imported by c2.py/uav.py gates too) at import.
 
@@ -156,7 +169,7 @@ class Rover(Clocked):
         self.up = spec.get("up", "uav")          # the relay by presence
         self.alive = True
         self.action: dict = {"tgt": None}
-        self.task: dict | None = None            # {site, pos, mid, work_ok}
+        self.task: dict | None = None            # {site, pos, mid, work_ok, issuer}
         self.beliefs: dict = {}                  # site -> {pos, seen_s}
         self.confirmed: set = set()
         self.pursue: str | None = None
@@ -168,6 +181,7 @@ class Rover(Clocked):
         self.work_mode: str | None = None        # rollout bills this W
         self.dwell = Dwell(self.tempo_s, self.lock_law)
         self._hold_logged = False
+        self._work_refused: set = set()   # sites whose bogus work_ok was refused
 
     # ------------------------------------------------------------- eyes
 
@@ -184,7 +198,8 @@ class Rover(Clocked):
                 self.task = {"site": m.payload["site"],
                              "pos": tuple(m.payload.get("pos", ())),
                              "mid": m.mid,
-                             "work_ok": bool(m.payload.get("work_ok"))}
+                             "work_ok": bool(m.payload.get("work_ok")),
+                             "issuer": m.frm}
                 self.pursue = None
                 self.query = None
                 ctx.decide(klass="assignment",
@@ -276,19 +291,31 @@ class Rover(Clocked):
                        if site else None}
 
         # ---- work TRIGGER: parked ON the marker + the TASK authorised
-        #      it (work_ok rode the TASK — no separate work-QUERY)
+        #      it (work_ok rode the TASK — no separate work-QUERY) +
+        #      the ISSUER actually holds the work class under this
+        #      scenario's map (the flag arrives over the radio; the
+        #      joule is spent here, so the check lives here too)
         if (self.work is None and self.work_action and self.task
                 and self.task.get("work_ok") and chase == self.task["site"]
                 and site is not None and chase not in self.work_done
                 and abs(self.pos[0] - site["pos"][0]) <= 1e-6
                 and abs(self.pos[1] - site["pos"][1]) <= 1e-6):
-            kind = self.work_action["kind"]
-            self.work = {"site": chase, "kind": kind,
-                         "ends_t": t + float(self.work_action["secs"]),
-                         "mid": self.task["mid"]}
-            self.work_mode = kind
-            ctx.decide(klass="work", chosen=f"work_start:{kind}:{chase}",
-                       basis="order", enabled_by=[self.task["mid"]])
+            if not ctx.holds(self.task["issuer"], "work_action", t):
+                if chase not in self._work_refused:
+                    self._work_refused.add(chase)
+                    ctx.decide(klass="work",
+                               chosen=f"refused_work_ok:{chase}",
+                               basis="order", enabled_by=[self.task["mid"]])
+                # no work starts; the chase stands — authority gates
+                # the SHOVEL, not the wheels or the eyes.
+            else:
+                kind = self.work_action["kind"]
+                self.work = {"site": chase, "kind": kind,
+                             "ends_t": t + float(self.work_action["secs"]),
+                             "mid": self.task["mid"]}
+                self.work_mode = kind
+                ctx.decide(klass="work", chosen=f"work_start:{kind}:{chase}",
+                           basis="order", enabled_by=[self.task["mid"]])
 
         # ---- the 40 s law: every CONFIRMED is a camera dwell
         for s in ctx.sites:
@@ -363,11 +390,16 @@ DRAW_ROVER = {"idle": 15, "drive": 120, "push_debris": 7200,
 
 
 def _one_rover(mission_s=120.0, sites=None, **over) -> dict:
-    """one rover + one Director, empty world, a site at the origin by
-    default. rover at [20, 0] (in a 960px camera's ~220 m resolve
-    cone); over keys "rover"/"director" patch the two specs."""
+    """one rover + one Director-kind scripted node, empty world, a site
+    at the origin by default. rover at [20, 0] (in a 960px camera's
+    ~220 m resolve cone); over keys "rover"/"director" patch the two
+    specs. the tasker's FLEET KEY is "uav" on purpose: the authority
+    seam checks who ISSUED a work_ok TASK, and the control map grants
+    work_action to the uav tier — a "director" key would be refused
+    by the shovel (gate item 7 builds exactly that scenario). the
+    KIND stays director; only the name changes."""
     rs = {"kind": "rover", "start": [20.0, 0.0], "z_m": 2.0, "tempo_s": 1,
-          "speed_m_s": 2.5, "camera": dict(CAM_ROVER), "up": "director",
+          "speed_m_s": 2.5, "camera": dict(CAM_ROVER), "up": "uav",
           "battery_wh": 600, "draw_w": dict(DRAW_ROVER),
           "radio": {"r_m": 250, "hello_s": 0}}
     ds = {"kind": "director", "start": [0.0, 60.0], "z_m": 6.0,
@@ -379,7 +411,7 @@ def _one_rover(mission_s=120.0, sites=None, **over) -> dict:
                  "sites": sites or [{"name": "crash_x", "kind": "crash",
                                      "pos": [0.0, 0.0]}],
                  "faults": [],
-                 "fleet": {"director": ds, "rover": rs}}, **over)
+                 "fleet": {"uav": ds, "rover": rs}}, **over)
 
 
 def _confirms(ro) -> list:
@@ -594,6 +626,37 @@ def _check() -> bool:
     say(Rollout(oscene(True)).run().digest() == o.digest(),
         "planted-world double-run byte-identical (scenario.json alone "
         "rebuilds the same occlusion — the replayed gate can re-detect)")
+
+    # 7) AUTHORITY EXECUTED AT THE SHOVEL (DESIGN §12.5 step 2): the
+    #    work_ok flag is a CLAIM, not authority. identical planted
+    #    world, identical task, identical rover spec — ONLY the
+    #    tasker's fleet key differs, and "director" holds no class
+    #    under the control map (work_action belongs to the uav tier:
+    #    the scripted Director kind under a "director" key is neither
+    #    that name nor that tier), so the rover refuses the flag it
+    #    was handed and the refusal is itself a ledgered decision.
+    s7 = oscene(True)
+    s7["fleet"]["director"] = s7["fleet"].pop("uav")
+    s7["fleet"]["rover"]["up"] = "director"
+    dn = Rollout(s7).run()
+    refuse = [d for d in _decisions(dn) if d["klass"] == "work"
+              and d["chosen"].startswith("refused_work_ok:")]
+    tmid7 = [e["mid"] for e in dn.net.ledger if e["ev"] == "deliver"
+             and e["kind"] == "TASK" and e["to"] == "rover"][0]
+    say(len(refuse) == 1 and refuse[0]["t"] == 10.0
+        and refuse[0]["basis"] == "order"
+        and refuse[0]["enabled_by"] == [tmid7],
+        "an unauthorized issuer's work_ok is refused EXACTLY ONCE at "
+        "the park instant, citing the delivered TASK that carried the "
+        "bogus flag — the shovel checks WHO authorized the work, not "
+        "just that some flag rode the payload")
+    say(dn.world_edits == []
+        and not [d for d in _decisions(dn)
+                 if d["chosen"].startswith("work_start:")]
+        and not [r for r in dn.energy if r["mode"] == "push_debris"]
+        and not _confirms(dn) and dn.audit_decisions() == [],
+        "refused work: no shove, no edit, no joule, no confirm — and "
+        "the refusal row itself audits clean")
 
     print("AGENT_CHECK_OK" if ok else "AGENT_CHECK_FAILED")
     return ok
