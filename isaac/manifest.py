@@ -16,6 +16,13 @@ the CONTRACT (why this file is CPU and boring on purpose):
         The controls are the whole point: s2's sim says crash_w is blind
         BEHIND a real pile from every angle — if a control frame shows
         the marker anyway, the GEOMETRY lied, not the detector.
+      * the LAW's world rides the manifest: geom_npz's AABB occluders —
+        the exact boxes world.los_blocked slab-tests, numpy-load order
+        and law indices kept — plus world_edits.jsonl's timed removals.
+        The first full audit (2026-11-20) failed 12 of 22 precisely
+        because the stage held the map's POROUS rubble MESH while the
+        law slab-tests AABBs (the marker center sits INSIDE box 569):
+        pixels must agree with the LEDGER's world, not the scenery.
     isaac/render_playback.py (AUTHOR-run, isaaclab venv, Strata-down
     window) renders exactly these frames; isaac/pixel_audit.py (CPU)
     reads the PNGs with an INDEPENDENT copy of the resolve law and
@@ -84,6 +91,39 @@ def _pose_at(stream, t):
     10 s-grid t is exact in practice)."""
     best = min(stream, key=lambda r: abs(r[0] - t))
     return best
+
+
+def _occluders(w: World):
+    """geom_npz's AABBs in numpy-load order — the law's occluders.
+    world.los_blocked slab-tests EXACTLY these boxes, so the stage must
+    hold them as real solids or pixels can never agree with the ledger.
+    index i is the law's own index — what world_edits.jsonl cites —
+    and numpy load order is deterministic (rollout's own rule)."""
+    return [{"i": i,
+             "lo": [round(float(v), 3) for v in w.lo[i]],
+             "hi": [round(float(v), 3) for v in w.hi[i]]}
+            for i in range(len(w.lo))]
+
+
+def _edits(out_dir: Path, n_boxes: int):
+    """world_edits.jsonl -> [{"t":..,"boxes":[..]}] in ledger order: a
+    shove the trace LEDGERED must be visible in the stage from its t on
+    (the ledgers land the saw AT t_edit, so t_edit belongs to the CLEAR
+    side). a box index outside geom_npz is a broken bridge -> raise;
+    never render a fiction."""
+    p = out_dir / "world_edits.jsonl"
+    if not p.exists():
+        return []
+    rows = []
+    for line in p.read_text().splitlines():
+        if line.strip():
+            r = json.loads(line)
+            bad = [b for b in r["boxes"] if not 0 <= b < n_boxes]
+            if bad:
+                raise ValueError(f"world_edits t={r['t']} cites boxes "
+                                 f"{bad} outside geom_npz ({n_boxes})")
+            rows.append({"t": r["t"], "boxes": r["boxes"]})
+    return rows
 
 
 def build(out_dir: str | Path) -> dict:
@@ -178,13 +218,15 @@ def build(out_dir: str | Path) -> dict:
            "marker_material": {"color01": MARKER_COLOR01,
                                "emissive": MARKER_EMISSIVE},
            "markers": markers,
+           "occluders": _occluders(w),
+           "edits": _edits(out_dir, len(w.lo)),
            "agents": {a: {"rig": v["rig"]} for a, v in agents.items()},
            "poses": {a: [[round(r[0], 3)] + [round(f, 3) for f in r[1:]]
                          for r in v["stream"]] for a, v in agents.items()},
            "captures": captures}
     body = json.dumps({k: man[k] for k in
-                       ("world", "marker_material", "markers", "agents",
-                        "captures")}, sort_keys=True)
+                       ("world", "marker_material", "markers", "occluders",
+                        "edits", "agents", "captures")}, sort_keys=True)
     man["digest"] = hashlib.sha256(body.encode()).hexdigest()
     return man
 
@@ -232,6 +274,9 @@ sites:
                 "t": 165.0}]
         (od / "decisions.jsonl").write_text("\n".join(
             json.dumps(d) for d in dec))
+        (od / "world_edits.jsonl").write_text(json.dumps(
+            {"agent": "rover_b", "boxes": [537, 538, 539, 569],
+             "kind": "push_debris", "site": "crash_w", "t": 125.0}) + "\n")
 
         m1, m2 = build(od), build(od)
         say(m1["digest"] == m2["digest"], "manifest digest stable x2")
@@ -259,6 +304,17 @@ sites:
             "yaw CARRIED across the stop (rows past i=70 do not move)")
         say(Path(m1["world"]["usd"]).exists(),
             "stage path derived from the cache and exists")
+        say(m1["edits"] == [{"t": 125.0, "boxes": [537, 538, 539, 569]}],
+            "world_edits.jsonl rides the manifest (timed AABB removal)")
+        say(len(m1["occluders"]) == len(w.lo)
+            and m1["occluders"][0]["i"] == 0,
+            f"{len(m1['occluders'])} occluders = geom_npz AABBs, numpy order")
+        mz = m1["markers"][0]["pos"]
+        cov = sorted(o["i"] for o in m1["occluders"]
+                     if all(o["lo"][k] <= mz[k] <= o["hi"][k]
+                            for k in range(3)))
+        say(cov and all(i in (537, 538, 539, 569) for i in cov),
+            f"the marker sits INSIDE law AABBs {cov} (pile really covers it)")
     print(f"ISAAC_MANIFEST_CHECK_OK ({len(ok)} items)")
     return 0
 
@@ -273,6 +329,7 @@ if __name__ == "__main__":
               f"({sum(1 for c in m['captures'] if c['expect'] == 'resolvable')} "
               f"resolvable / {sum(1 for c in m['captures'] if c['expect'] == 'not_resolvable')} "
               f"not-resolvable), {len(m['markers'])} markers, "
-              f"{len(m['agents'])} cams")
+              f"{len(m['occluders'])} law occluders, "
+              f"{len(m['edits'])} ledger edits, {len(m['agents'])} cams")
         sys.exit(0)
     sys.exit(_self_check())

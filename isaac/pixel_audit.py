@@ -18,6 +18,12 @@ BEHIND a real pile from every angle before the shove. if a control
 frame shows the blob anyway, the GEOMETRY lied (the pile was not
 really there, or the marker poked through) — a pixel-level proof that
 no amount of offline geometry re-checking can fake.
+(the pile now LIVES in the stage: the manifest ships geom_npz's AABBs
+and render_playback hides them at the world_edits t — the first audit,
+2026-11-20, failed 12 of 22 exactly because that law-pile was missing
+and the map's rubble MESH was porous. this file still measures pixels
+only: if pixels and ledger disagree, fix the RENDERER, never the
+thresholds here.)
 
 run:  python3 -I isaac/pixel_audit.py out/<dir>   # needs isaac/frames/
       python3 -I isaac/pixel_audit.py             # self-check (prints *_OK)

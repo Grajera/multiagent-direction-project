@@ -40,7 +40,20 @@ proven through the camera era, trap-for-trap:
     path" — the dot-sibling looked plausible and is NOT;
   * ensure_light (a bare stage is pitch black);
   * seed the FIRST capture's pose before the black-frame probe —
-    unseeded prims sit at (0,0,0) and the probe sees false black.
+    unseeded prims sit at (0,0,0) and the probe sees false black;
+  * the LAW's occluders live in the stage, not in the scenery: the
+    manifest ships geom_npz's AABBs (the exact boxes world.los_blocked
+    slab-tests) as /Occluders/BoxNNNN unit cubes — AddScaleOp BEFORE
+    AddTranslateOp, because pxr composes ops in the LISTED order
+    (scale the unit cube, then move its center; the reverse shrinks
+    the offset) — and world_edits.jsonl shoves flip them MakeVisible
+    from their own t on: edit t belongs to the CLEAR side (uav.py's
+    self-check pins every saw to t_edit EXACTLY). without this the
+    first full pixel audit (2026-11-20) failed 12 of 22: the pile the
+    law believes in is a STACK of AABBs (the marker center sits INSIDE
+    box 569), the map's own rubble mesh is porous scenery that leaked
+    a blob through a gap on every control, and no shove was ever
+    visible. the stage must BE the ledger's world, not a pretty one.
 """
 from __future__ import annotations
 
@@ -159,6 +172,38 @@ def main() -> int:
         mat_api = UsdShade.MaterialBindingAPI.Apply(cube.GetPrim())
         mat_api.Bind(mat)
 
+    oc_prims = {}                                 # the law's occluders,
+    if man["occluders"]:                          # NOT the scenery
+        oc_mat = preview_material(UsdShade, Sdf, Gf, stage,
+                                  "/Occluders/OccluderMat",
+                                  [0.30, 0.28, 0.26], 0.0)  # neutral: never
+        for oc in man["occluders"]:               # trips the chroma mask
+            lo, hi = Gf.Vec3d(*oc["lo"]), Gf.Vec3d(*oc["hi"])
+            cube = UsdGeom.Cube.Define(stage, f"/Occluders/Box{oc['i']:04d}")
+            cube.GetSizeAttr().Set(1.0)
+            xf = UsdGeom.Xformable(cube)
+            xf.AddScaleOp().Set(Gf.Vec3f(*(hi - lo)))       # scale FIRST,
+            xf.AddTranslateOp().Set(Gf.Vec3f(*((hi + lo) * 0.5)))  # then move
+            UsdShade.MaterialBindingAPI.Apply(cube.GetPrim()).Bind(oc_mat)
+            oc_prims[oc["i"]] = cube.GetPrim()
+    removed_at = {}
+    for e in man["edits"]:                        # shove times per box
+        for bi in e["boxes"]:                     # (min wins if a box is
+            removed_at[bi] = min(removed_at.get(bi, math.inf), float(e["t"]))
+
+    def law_visible(t):
+        """AABBs stand until a ledgered edit clears them, and the edit's
+        OWN t is already the clear side — the ledgers land the saw at
+        t_edit, so a capture AT t_edit must see through. captures are
+        NOT in time order (windows first, then controls) -> this runs
+        per capture, right before its step."""
+        for bi, prim in oc_prims.items():
+            img = UsdGeom.Imageable(prim)
+            if removed_at.get(bi, math.inf) <= t:
+                img.MakeVisible()
+            else:
+                img.MakeInvisible()
+
     cams, anns, ops = {}, {}, {}
     for a, av in man["agents"].items():
         rig = av["rig"]
@@ -185,7 +230,8 @@ def main() -> int:
     # (0,0,0) -> false black-but-data RENDER_FAIL, baseline trap #4)
     c0 = man["captures"][0]
     put(c0["agent"], c0["t"], c0["pose"], c0["aim_at"])
-    probe_ok = False
+    law_visible(c0["t"])                          # probe must see the
+    probe_ok = False                              # law's world at c0's t
     for _ in range(30):
         rep.orchestrator.step()
         d = anns[c0["agent"]].get_data(do_array_copy=True)
@@ -202,7 +248,9 @@ def main() -> int:
     n = 0
     for c in man["captures"]:
         put(c["agent"], c["t"], c["pose"], c["aim_at"])
-        rep.orchestrator.step()                   # NOT app.update
+        law_visible(c["t"])                       # per capture: the frame
+        rep.orchestrator.step()                   # must hold its OWN t's
+                                                  # world (edits included)
         arr = np.asarray(anns[c["agent"]].get_data(do_array_copy=True))
         if arr.dtype != np.uint8:
             arr = np.clip(arr, 0, 255).astype(np.uint8)
