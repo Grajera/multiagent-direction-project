@@ -17,11 +17,21 @@ mapping rules (each is a law, tested by the gate + pytest):
               uplink (c2.py reads uplink.to). radio wins on overlap.
   confirm     lock_secs -> lock_secs, law -> lock_law, injected onto
               every rover and uav spec UNLESS the spec states its own.
-  authority   must equal the control map the brains implement
-              (mission_goal c2 / assignment uav / route agent /
-              discrimination agent / confirm_accept c2 / work_action
-              uav). ANY divergence (s3's vote/explore variants) is
-              authority.py's job and raises honestly.
+  authority   resolved by src/authority.py (DESIGN §12.5, landed
+              2026-11-20): absent or the flat six-key map = the
+              CONTROL map the brains hardcode (mission_goal c2 /
+              assignment uav / route agent / discrimination agent /
+              confirm_accept c2 / work_action uav — the s1/s2 digests
+              are pinned to exactly these values); `policy:
+              delegated` is the same map by name; `policy: adaptive`
+              = base map + scenario-declared time-window grants
+              (comms can NEVER grant authority — authority.py's law).
+              A map that VALIDATES here but diverges from what the
+              brains hardcode (policy: centralized, s3's vote) raises
+              NotImplementedError: the map is law, the brains that
+              RUN it land with s3/x1. A moved discrimination key is a
+              ValueError from authority.py — a lie about the world,
+              not an unimplemented knob.
   seed        must be null (zero-RNG religion; a seed = a future law).
   need        confirm.need must be "one" (two_agents lands with
               authority.py).
@@ -72,19 +82,12 @@ import yaml
 import agent as _agent_mod      # import = AGENT_KINDS registration
 import uav as _uav_mod
 import c2 as _c2_mod
+import authority as _authority  # the control map + policy resolution (s3)
 from rollout import AGENT_KINDS, Rollout
 from world import World
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REAL_BOUNDS = [-500, -500, 500, 500]      # world_v1 grid: X0 -500, 201x5 m
-CONTROL_AUTHORITY = {                     # the map the brains implement today
-    "mission_goal": "c2",
-    "assignment": "uav",
-    "route": "agent",
-    "discrimination": "agent",            # the law — never movable
-    "confirm_accept": "c2",
-    "work_action": "uav",
-}
 SITE_KEYS = {"name", "kind", "pos", "beacon",            # s1 contract, plus
              "wreck_footprint", "rover_only_lock"}       # the s2 declarations
 WRECK_GRID_M = 20.0        # vantage sampling for the loader's aerial_blind
@@ -201,15 +204,14 @@ def load_scenario(path: str) -> dict:
             "seed: only null is implemented — the sim is zero-RNG by law; "
             "a seed becomes lawful when there is randomness to order")
 
-    auth = raw.get("authority", CONTROL_AUTHORITY)
-    if auth != CONTROL_AUTHORITY:
-        diff = {k: (auth.get(k), CONTROL_AUTHORITY.get(k))
-                for k in set(auth) | set(CONTROL_AUTHORITY)
-                if auth.get(k) != CONTROL_AUTHORITY.get(k)}
+    authp = _authority.resolve(raw.get("authority"))
+    div = _authority.divergences(authp.map)
+    if div:
         raise NotImplementedError(
-            f"authority map diverges from the implemented control map "
-            f"(yaml -> control): {diff} — authority-map variants land "
-            f"with authority.py (s3)")
+            f"authority policy {authp.name!r} diverges from the map the "
+            f"brains implement (klass: policy->brains): {div} — the map "
+            f"is validated in src/authority.py; brains that RUN it land "
+            f"with s3/x1")
 
     conf = raw.get("confirm", {})
     if conf.get("need", "one") != "one":
@@ -322,8 +324,11 @@ def load_scenario(path: str) -> dict:
         "faults": list(raw.get("faults", ())),
         # Rollout ignores it, but the trace must carry the map that was in
         # force: check.py's AUTHORITY_OK gate scores against THIS, later
-        # against whatever map a variant chose.
-        "authority": auth,
+        # against whatever map a variant chose. authority_policy names the
+        # POLICY that produced the map (scen is NOT in the rollout digest,
+        # so naming it cannot move a single measured digest).
+        "authority": authp.map,
+        "authority_policy": authp.name,
     }
     return scen
 
@@ -571,6 +576,38 @@ def _check() -> int:
              lambda r: r["fleet"]["rover_b"].__setitem__(
                  "start", [-76.24, 256.96]),
              base="s2_confirm40")
+
+    # ---- authority.py integration (DESIGN §12.5 step 1, 2026-11-20):
+    # the map became DATA. The flat form s1/s2 shipped still resolves
+    # (named "yaml"); policy: delegated is the SAME map under an arm
+    # NAME — and the arm identity DESIGN §12.2 claims is PINNED HERE,
+    # on the real yaml: s2 re-run under delegated redigests
+    # BYTE-IDENTICAL. arms differ by policy data, not by physics.
+    cond("the flat six-key yaml form still resolves, named 'yaml', to a "
+         "map byte-identical to authority.CONTROL (s1/s2 yaml untouched, "
+         "trace format unchanged)",
+         s2["authority"] == _authority.CONTROL
+         and s2["authority_policy"] == "yaml")
+    with open(scenario_path("s2_confirm40")) as f:
+        rawd = yaml.safe_load(f)
+    rawd["authority"] = {"policy": "delegated"}
+    with tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False) as g:
+        yaml.safe_dump(rawd, g)
+        pd = g.name
+    try:
+        s2d = load_scenario(pd)
+        cond("policy: delegated VALIDATES AND RUNS — s2 under the named "
+             "arm redigests BYTE-IDENTICAL to base (delegated IS the "
+             "shipped map: the arms are configs over ONE sim, DESIGN "
+             "§12.2, proven on the real wreck)",
+             s2d["authority_policy"] == "delegated"
+             and Rollout(s2d).run().digest() == y1.digest())
+    finally:
+        os.unlink(pd)
+    refuses2("policy: centralized VALIDATES in authority.py but the "
+             "loader REFUSES to RUN it (the map is law; the brains that "
+             "execute assignment-c2 land with s3/x1) -> NotImplementedError",
+             lambda r: r.__setitem__("authority", {"policy": "centralized"}))
 
     if fail:
         print("RUN_MISSION_CHECK_FAILED")

@@ -22,7 +22,10 @@ each map gets debugged one at a time; then x1 stacks discovery +
 s2's work law + faults + the three arms into the measured
 experiment; s5's hider — its own module — stays last. the kickoff
 rationale survives intact: control first, confirm law + work before
-any scoring, everything stacked last.
+any scoring, everything stacked last. **authority.py LANDED later on
+2026-11-20** (DESIGN §12.5 step 1): the policy/map mechanism exists
+and is gate-tested; what still gates s3/x1 is the BRAINS that run a
+non-control map — s4 stays next in the queue.
 
 ---
 
@@ -105,6 +108,12 @@ would it be good to have a system to guide it a bit": a fifth variant
 `uav_late_guidance` re-introduces a guidance nudge after 60 s blind,
 and the delta is the price of guidance.
 
+status 2026-11-20: s3's stub still refuses to load — honestly, and
+now EARLIER: authority.py resolves the variant maps (owners like
+`auto`/`vote` are refused as unimplemented tiers, a complete but
+divergent map is refused as "brains not built"). the map machinery
+half of s3 is done; the brains that RUN each variant are not.
+
 ## s4 — `adhoc_tasking` — "how does the UAV find that rover in range R?"
 
 the UAV resolves something a rover must touch (the gap is too small
@@ -168,11 +177,18 @@ the comms ledger); task completion success; resource consumption
 gate + decided_by-vs-map divergence rows); recovery from
 communication interruptions (reconnect → next lawful command).
 
-what x1 NEEDS before it can run (all stated, none built):
-`src/authority.py` (arms 1/3 need maps the loader refuses today); a
+what x1 NEEDS before it can run (status 2026-11-20, per item):
+`src/authority.py` — **LANDED 2026-11-20**: arms' maps are named
+policies that VALIDATE (centralized = control + the middleman's legs
+to c2; adaptive = base + named [t0,t1) grant windows obeying the
+comms law by construction); what x1 still needs from this item is
+the BRAINS that run them — today the loader refuses a divergent map
+to RUN, honestly; a
 capability registry + the delegation law (arms 2/3 delegate by
 capability — today `_pick_rover` is nearest-with-fresh-fix, and
-"does this task serve the mission?" is not a decision class); fault
+"does this task serve the mission?" is not a decision class; the
+seam is already cut — may_delegate answers permission and
+authority.py never names an executor); fault
 injection in a real scenario (s1/s2 ship `faults: []` — comms.py
 already implements the whole model, unused); and `tools/sweep.py` +
 the scoreboard to pull the seven metrics OUT of the ledgers.

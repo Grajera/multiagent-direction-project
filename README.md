@@ -26,8 +26,11 @@ what is SHIPPED vs PLANNED)
 
 - **A hierarchical decision-making** — obey vs independent vs
   delegate, measured per decision. the decision ledger + its
-  delivered-msg audit are REAL; the authority map is hardcoded
-  control-map-only today.
+  delivered-msg audit are REAL, and `src/authority.py` LANDED
+  2026-11-20: the WHO-decides-WHAT map is DATA now (named policies
+  control / delegated / centralized, gate-tested). what stays
+  PLANNED is the BEHAVIOR: every decision site still runs the
+  control map, and the loader refuses to RUN a divergent one.
 - **B multi-agent coordination** — cooperative search, shared
   information, task reallocation. the shared-info plumbing is REAL
   and audited; the coordination behaviors are PLANNED.
@@ -36,13 +39,20 @@ what is SHIPPED vs PLANNED)
   which agent HAS the capability? then delegate → accept → complete,
   the robot owning the local execution decisions. the s2 work law is
   REAL; capability selection is the biggest gap (dispatch today is
-  nearest-with-fresh-fix, capability-blind).
+  nearest-with-fresh-fix, capability-blind). authority.py already
+  cuts the seam: `may_delegate` answers whether a class MAY be
+  passed down at all and never names an executor — the capability
+  registry that picks WHO is future work, deliberately on the far
+  side of that seam.
 - **D communication-constrained autonomy** — range R, lost uplink,
   delays, reconnect, under EXPLICIT autonomy policies. the fault
   model is REAL in `src/comms.py` (s1/s2 run fault-free); the policy
-  law the realignment adopts: **losing comms changes what an agent
-  knows, never what it may decide** — comms loss must never
-  auto-grant authority, and that policy is PLANNED, not implied.
+  law the realignment adopts — **losing comms changes what an agent
+  knows, never what it may decide** — is REAL by CONSTRUCTION since
+  authority.py landed: no Policy method even accepts comms state,
+  grants are scenario-declared `[t0,t1)` windows only, and a grant
+  row naming a comms trigger refuses. what stays PLANNED is an
+  adaptive ARM ever exercising a window.
 
 ## the questions that started it (the user's words, kept verbatim
 where possible — the realignment re-forges them as area lines above,
@@ -109,7 +119,8 @@ monolith of a system — it needs to be documented so you can find them
 later."
 
     src/        one module per concern (world, comms, c2, uav, agent,
-                authority (planned), rollout, check, run_mission) —
+                authority (LANDED 2026-11-20), rollout, check,
+                run_mission) —
                 see DESIGN.md for what each owns and what each will
     viz/        one script per chart (mission map, who-decides,
                 message flow, energy, link health, scoreboard)
@@ -138,19 +149,30 @@ capped honest energy, the decision ledger + audit, the push_debris
 work hook, six-ledger digests), the brains `src/agent.py` /
 `src/uav.py` / `src/c2.py` (ROE rungs 0/1/2, own-pixels law, the 40 s
 Dwell, fresh-fix dispatch law, send-time beliefs, tier-1 work
-authorisation), and `src/run_mission.py` — the yaml loader that
-REFUSES every knob whose law has no code yet. s1 and s2 are MEASURED
-scenarios (SCENARIOS.md carries their chains, corrections and
-counterfactuals); canonical digests s1 f9c1cde0… / s2 056dce25…; all
-seven layer self-checks, `src/check.py`'s five research gates (on a
-fresh dir too) and the 84-test pytest battery green — RUN.md's menu
-reproduces every claim, CPU-only, in seconds.
+authorisation), `src/authority.py` (LANDED later the same day as
+the realignment — DESIGN §12.5 step 1: the WHO-decides-WHAT map AS
+DATA, named policies control / delegated / centralized, adaptive
+grant windows obeying the comms law by construction, the
+`may_delegate` seam), and `src/run_mission.py` — the yaml loader
+that REFUSES every knob whose law has no code yet. s1 and s2 are
+MEASURED scenarios (SCENARIOS.md carries their chains, corrections
+and counterfactuals); canonical digests s1 f9c1cde0… / s2 056dce25…
+— RE-VERIFIED after authority.py landed: all twelve ledger files
+BYTE-IDENTICAL, the only scenario.json delta a digest-invisible key;
+all eight law self-checks (authority 23, run_mission 39),
+`src/check.py`'s five research gates (on a fresh dir too) and the
+125-test pytest battery green — RUN.md's menu reproduces every
+claim, CPU-only, in seconds.
 
-what is STILL planned, said plainly: `src/authority.py` (the authority
-map lives hardcoded inside the brains today — the loader refuses any
-map but the control map by design); capability-based delegation and
-the capability registry; the three policy arms the realignment names
-(centralized / delegated / adaptive — SCENARIOS.md x1); s3/s4/s5; the
+what is STILL planned, said plainly: the BRAINS that RUN a
+non-control authority map (authority.py VALIDATES any arm's map, and
+the loader then refuses to RUN a divergent one by design — every
+decision site still executes the control map); capability-based
+delegation and the capability registry (`may_delegate` already cuts
+that seam — authority answers permission, never an executor); the
+three policy arms the realignment names (centralized / delegated /
+adaptive — SCENARIOS.md x1: their MAPS are gate-tested, their
+BEHAVIOR is not); s3/s4/s5; the
 enter_gap law (only push_debris is shipped); the sweep tool + charts;
 and the isaac render's final verification — the bridge and its CPU
 gates are real, 22 frames exist from the 2026-11-20 author renders,

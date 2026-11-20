@@ -1,5 +1,108 @@
 # NEXT_SESSION.md — journal, newest first
 
+## 2026-11-20 (latest) — authority.py LANDS: who-may-decide-what
+becomes DATA (DESIGN §12.5 step 1 — the realignment's first code)
+
+what happened: the user said "Go ahead with `authority.py`. The
+realignment looks good. Let's begin implementing the research
+capabilities, starting with the authority system" — with explicit
+guardrails: reuse what exists (inspect the current authority checks,
+ledgers, loader and gates FIRST — refactor, never a competing
+mechanism); the SAME simulation must serve every policy; losing
+comms with C2 must NEVER grant additional authority; authority
+answers whether an agent MAY DELEGATE and must never decide WHICH
+robot is capable; keep it simple (no framework, no learning
+algorithm); the s1/s2 digests survive if possible — and the goal
+line: "make decision-making authority an experimental variable, not
+… another large infrastructure layer." one commit: `src/authority.py`
+NEW, `src/run_mission.py` edited, `tests/test_authority.py` NEW (41
+tests), the six docs. scenarios/, isaac/, and the physics laws
+untouched; no full delegation system and no x1 (both forbidden for
+this step, and honestly still gated).
+
+what landed — the whole design is DATA plus ONE seam, zero new
+physics:
+  * src/authority.py: the six DECISION_KLASSES the ledgers already
+    know x three TIERS ("c2","uav","agent" — tiers, not fleet kinds;
+    "agent" = any non-c2 brain). CONTROL = the SHIPPED literal,
+    pinned byte-for-byte against the digests (BRAINS_IMPLEMENT *is*
+    CONTROL); POLICIES = control / delegated / centralized.
+    DELEGATED *is* the control map by name (DESIGN §12.2: arm 2 is
+    what already ships); CENTRALIZED = control with EXACTLY
+    assignment+work_action moved to c2 — route and local
+    distinction cannot centralize (an eye where the camera isn't,
+    wheels the tier-1 never physically turns).
+  * THE COMMS LAW BY CONSTRUCTION: LOSING COMMS CHANGES WHAT YOU
+    KNOW, NEVER WHAT YOU MAY DECIDE — enforced structurally, not by
+    convention: NO Policy method and resolve() even ACCEPT a
+    comms/link/fault/uplink argument (a test pins this with
+    inspect.signature), adaptive grants are scenario-declared
+    half-open [t0,t1) TIME windows only, and a grant row naming a
+    comms TRIGGER refuses with NotImplementedError. there is
+    nowhere to plug a cut into the authority machinery.
+  * THE DELEGATION SPLIT: may_delegate(klass) = klass in DELEGABLE
+    (= {assignment, work_action}) — permission to pass a decision
+    down, never an executor: no method takes or returns a
+    candidate (vocabulary test). WHO is capable waits for the
+    capability registry on the far side of that seam.
+  * the repo's error-type law kept: NotImplementedError = a knob or
+    config shape with no law (unknown keys/policies/tiers/classes,
+    partial map, mixed forms, trigger rows); ValueError = a LIE
+    about the world (discrimination moved off "agent", reversed or
+    overlapping windows, a grant on a non-delegable class).
+  * run_mission: the CONTROL_AUTHORITY literal is GONE — the loader
+    resolves any arm's map via authority.resolve, then REFUSES TO
+    RUN a divergent one by name ("the map is validated in
+    src/authority.py; brains that RUN it land with s3/x1"). scen
+    carries the in-force map exactly as before (trace format
+    unchanged) + a new digest-invisible "authority_policy" name.
+
+digest religion — PROVEN, not hoped: after the change, re-runs of
+s1 and s2 produced all twelve ledger files BYTE-IDENTICAL to the
+pre-change captures (dirs /tmp/pre_authority_s1, /tmp/pre_authority_s2);
+digests s1 f9c1cde0… / s2 056dce25… stand unchanged; the only
+scenario.json delta is the digest-invisible policy NAME. and the
+arms-are-configs identity is pinned BY CODE twice: run_mission gate
+item 38 re-runs the REAL s2 under `authority: {policy: delegated}`
+to the SAME digest, and test_authority.py does the same with real
+s1. s3's stub still refuses honestly — now EARLIER: its
+`confirm_accept: auto` owner fails tier validation in authority.py
+before any other knob can half-run.
+
+measured before committing (all CPU): WORLD 17 / COMMS 11 /
+ROLLOUT 12 / AGENT 30 / UAV 27 / C2 14 / AUTHORITY 23 (NEW) /
+RUN_MISSION 39 (was 36) / CHECK 7 all OK; ISAAC_MANIFEST 13,
+PIXEL_AUDIT 7; pytest 84 -> 125 passed (test_authority.py: the
+authorized/unauthorized holds matrix per policy, may_delegate's
+truth table + vocabulary introspection, adaptive half-open
+boundaries 119.9/120.0/199.9/200.0, the comms law by signature, 11
+config lies refused with the exact error type, the loader seam incl.
+the delegated re-digest and the centralized refusal, and s3's
+honest refusal); check.py's five research gates OK on a FRESH pair
+of out dirs (DETERMINISM_OK f9c1cde0… 28800 rows / 056dce25… 16000
+rows, COMMS/AUTHORITY/CONFIRM_LAW/ENERGY all OK).
+
+what it deliberately does NOT do (per the directive): no brain
+consults a Policy yet — every decision site still hardcodes the
+control map; no capability registry; no learning algorithm; no
+delegation system; adaptive grant windows are CONFIG until some run
+ever exercises one. s3/x1 stay gated on the brains, and the loader
+says so by name.
+
+next: s4 stays first in the queue (pure discovery: the stale-fix
+law + time_to_first_command, no authority change); then the BRAINS
+that run a divergent map — one klass at a time with s3/x1, never a
+big-bang decision rewrite (DESIGN §12.5); then the capability
+registry behind may_delegate; then a real scenario WITH faults,
+then x1 + sweep + scoreboard. isaac unchanged, still not blocking.
+
+constraints to keep: CPU-only always (Strata squats ~15.2/16.3 GB
+VRAM — never launch GPU work through chat, never touch the strata
+tmux session); one module per concern (the user's anti-monolith
+rule); RUN.md edited in the same commit as any how-to-run change;
+commits end with the Co-Authored-By line. no zones — the user killed
+that system.
+
 ## 2026-11-20 (latest) — the REALIGNMENT: the research gets its name,
 and the isaac render steps off the critical path (docs only, zero code)
 
