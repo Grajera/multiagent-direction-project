@@ -1,6 +1,17 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-09 (latest) — the isaac bridge lands: the sim's claims become
+## 2026-11-20 (latest) — housekeeping: the close file is now PROGRESS.md
+
+what happened: the user renamed the close file ("update progress.md
+to be capitals. just like all the others") and then asked that the
+docs know about it. no code touched. README's docs index now lists
+PROGRESS.md (where we left off — written fresh each close); the
+rename rule went into PROGRESS.md's standing constraints so it
+survives the next fresh rewrite: every top-level md file is ALL
+CAPS, and when PROGRESS.md is rewritten each close, that line (and
+the queue/rituals it carries) gets carried with it.
+
+## 2026-11-09 — the isaac bridge lands: the sim's claims become
 EVIDENCE FRAMES, and the pixels must now agree with the ledger
 
 what happened: "ok so lets get started on the next thing we really

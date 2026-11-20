@@ -83,7 +83,8 @@ later."
     out/        runs land here, gitignored
     docs: README.md (this), DESIGN.md (the brainstorm), SCENARIOS.md
           (the five test cases), RUN.md (the menu — must stay honest),
-          NEXT_SESSION.md (journal, newest first)
+          NEXT_SESSION.md (journal, newest first), PROGRESS.md (where
+          we left off — written fresh each close)
 
 ## status
 
