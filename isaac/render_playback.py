@@ -15,6 +15,14 @@ the venv.
 the mechanics are copied from the baseline's run_three_agents.py —
 proven through the camera era, trap-for-trap:
   * SimulationApp({"headless": ...}) BEFORE any other isaacsim import;
+  * the map opens into the KIT SESSION STAGE:
+    omni.usd.get_context().open_stage(path) then ctx.get_stage() —
+    baseline verbatim. Usd.Stage.Open builds a DISCONNECTED stage that
+    accepts every pxr edit silently yet is invisible to Replicator and
+    RTX: the first strata-down run proved it — markers/materials/cams
+    all "defined" without a peep, then render_product died with
+    "Encountered invalid prim path /EvidenceCams/uav" because
+    Replicator only sees the session stage;
   * render products + the "rgb" annotator, and per-frame
     rep.orchestrator.step() — NOT app.update (Replicator 1.13 fills
     get_data only on orchestrator steps); capture AFTER the step;
@@ -117,10 +125,21 @@ def main() -> int:
 
     from isaacsim import SimulationApp            # EULA gate: venv only
     app = SimulationApp({"headless": not args.gui})
-    from pxr import Usd, UsdGeom, UsdLux, UsdShade, Sdf, Gf
+    import omni.usd                               # the SESSION stage API
+    from pxr import UsdGeom, UsdLux, UsdShade, Sdf, Gf
     import omni.replicator.core as rep
 
-    stage = Usd.Stage.Open(man["world"]["usd"])
+    ctx = omni.usd.get_context()                  # NOT Usd.Stage.Open —
+    if not ctx.open_stage(man["world"]["usd"]):   # a disconnected stage
+        print(f"open_stage failed: {man['world']['usd']}")
+        app.close()
+        return 1
+    stage = ctx.get_stage()
+    if stage is None:
+        print("session stage is None after open_stage")
+        app.close()
+        return 1
+    print(f"stage loaded: {sum(1 for _ in stage.Traverse())} traversed prims")
     UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
     UsdGeom.SetStageMetersPerUnit(stage, 1.0)
 
