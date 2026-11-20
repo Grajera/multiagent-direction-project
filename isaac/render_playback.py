@@ -25,7 +25,11 @@ proven through the camera era, trap-for-trap:
     listed order; orient-first drags the offsets);
   * UsdPreviewSurface emissive material — RTX path tracing IGNORES
     UsdGeom displayColor, so the marker's chroma must be a real
-    material (pixel_audit thresholds exactly this);
+    material (pixel_audit thresholds exactly this). the shader prim
+    is a CHILD of the material (path + "/shader", baseline verbatim):
+    USD prim NAMES cannot contain dots, and "path.Shader" died in the
+    FIRST strata-down run 2026-11-20 with "Path must be a prim
+    path" — the dot-sibling looked plausible and is NOT;
   * ensure_light (a bare stage is pitch black);
   * seed the FIRST capture's pose before the black-frame probe —
     unseeded prims sit at (0,0,0) and the probe sees false black.
@@ -81,7 +85,7 @@ def preview_material(UsdShade, Sdf, Gf, stage, path, color01,
                      emissive=0.0, opacity=None):
     """baseline's material maker — the only way RTX gives a color."""
     mat = UsdShade.Material.Define(stage, path)
-    sh = UsdShade.Shader.Define(stage, path + ".Shader")
+    sh = UsdShade.Shader.Define(stage, path + "/shader")
     sh.CreateIdAttr("UsdPreviewSurface")
     sh.CreateInput("diffuseColor",
                    Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*color01))
