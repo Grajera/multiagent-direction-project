@@ -18,12 +18,13 @@ BEHIND a real pile from every angle before the shove. if a control
 frame shows the blob anyway, the GEOMETRY lied (the pile was not
 really there, or the marker poked through) — a pixel-level proof that
 no amount of offline geometry re-checking can fake.
-(the pile now LIVES in the stage: the manifest ships geom_npz's AABBs
-and render_playback hides them at the world_edits t — the first audit,
-2026-11-20, failed 12 of 22 exactly because that law-pile was missing
-and the map's rubble MESH was porous. this file still measures pixels
-only: if pixels and ledger disagree, fix the RENDERER, never the
-thresholds here.)
+(the stage is now SWAPPED to the law's world: the manifest ships
+geom_npz's AABBs WITH their map-prim paths and render_playback hides
+that mesh, stands the cube, and clears it at the world_edits t — the
+first audits, 2026-11-20, failed 12 of 22 because the map's rubble
+MESH (porous, and Pad_H6 sitting right over the marker) was the only
+world the pixels ever saw. this file still measures pixels only: if
+pixels and ledger disagree, fix the RENDERER, never the thresholds.)
 
 run:  python3 -I isaac/pixel_audit.py out/<dir>   # needs isaac/frames/
       python3 -I isaac/pixel_audit.py             # self-check (prints *_OK)

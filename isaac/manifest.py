@@ -18,7 +18,9 @@ the CONTRACT (why this file is CPU and boring on purpose):
         the marker anyway, the GEOMETRY lied, not the detector.
       * the LAW's world rides the manifest: geom_npz's AABB occluders —
         the exact boxes world.los_blocked slab-tests, numpy-load order
-        and law indices kept — plus world_edits.jsonl's timed removals.
+        and law indices kept, each WITH its obs_name prim path so the
+        renderer can SWAP the map prop it was measured from for the
+        law's cube — plus world_edits.jsonl's timed removals.
         The first full audit (2026-11-20) failed 12 of 22 precisely
         because the stage held the map's POROUS rubble MESH while the
         law slab-tests AABBs (the marker center sits INSIDE box 569):
@@ -98,8 +100,13 @@ def _occluders(w: World):
     world.los_blocked slab-tests EXACTLY these boxes, so the stage must
     hold them as real solids or pixels can never agree with the ledger.
     index i is the law's own index — what world_edits.jsonl cites —
-    and numpy load order is deterministic (rollout's own rule)."""
+    and numpy load order is deterministic (rollout's own rule).
+    name is obs_name: the prim path of the exact MAP PROP this AABB was
+    measured from (the cache was built by traversing the map) — the
+    renderer hides that mesh and lets the law's cube play its role, so
+    stage and ledger hold ONE world, not two pretending to match."""
     return [{"i": i,
+             "name": w.name[i],
              "lo": [round(float(v), 3) for v in w.lo[i]],
              "hi": [round(float(v), 3) for v in w.hi[i]]}
             for i in range(len(w.lo))]
@@ -315,6 +322,10 @@ sites:
                             for k in range(3)))
         say(cov and all(i in (537, 538, 539, 569) for i in cov),
             f"the marker sits INSIDE law AABBs {cov} (pile really covers it)")
+        say(all(o["name"].startswith("/root/World_v1/")
+                for o in m1["occluders"])
+            and m1["occluders"][569]["name"].endswith("/Pads/Pad_H6"),
+            "every AABB cites the prim path of the map prop it replaces")
     print(f"ISAAC_MANIFEST_CHECK_OK ({len(ok)} items)")
     return 0
 

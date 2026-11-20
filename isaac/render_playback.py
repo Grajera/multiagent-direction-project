@@ -41,19 +41,23 @@ proven through the camera era, trap-for-trap:
   * ensure_light (a bare stage is pitch black);
   * seed the FIRST capture's pose before the black-frame probe —
     unseeded prims sit at (0,0,0) and the probe sees false black;
-  * the LAW's occluders live in the stage, not in the scenery: the
-    manifest ships geom_npz's AABBs (the exact boxes world.los_blocked
-    slab-tests) as /Occluders/BoxNNNN unit cubes — AddScaleOp BEFORE
-    AddTranslateOp, because pxr composes ops in the LISTED order
-    (scale the unit cube, then move its center; the reverse shrinks
-    the offset) — and world_edits.jsonl shoves flip them MakeVisible
-    from their own t on: edit t belongs to the CLEAR side (uav.py's
-    self-check pins every saw to t_edit EXACTLY). without this the
-    first full pixel audit (2026-11-20) failed 12 of 22: the pile the
-    law believes in is a STACK of AABBs (the marker center sits INSIDE
-    box 569), the map's own rubble mesh is porous scenery that leaked
-    a blob through a gap on every control, and no shove was ever
-    visible. the stage must BE the ledger's world, not a pretty one.
+  * the stage must BE the ledger's world, not a pretty one, and ADDING
+    the law's solids is not enough — they have to REPLACE the scenery's.
+    the first full audit (2026-11-20) failed 12 of 22 even with
+    /Occluders/BoxNNNN cubes present: pixel forensics showed the
+    marker was NEVER rendered — the map's own props swallowed it
+    (Pad_H6's slab sits right over the marker) and rust-colored rocks
+    leaked chroma blobs through mesh gaps on every control. the law's
+    AABBs are per-prim approximations of exactly those props — the
+    cache was built by traversing the map, so obs_name IS the prim
+    path (e.g. /root/World_v1/RuralNE/Pads/Pad_H6). the render does a
+    1:1 SWAP: hide every obs_name prim MakeInvisible, stand the law's
+    unit cube in its AABB (AddScaleOp BEFORE AddTranslateOp — pxr
+    composes ops in the LISTED order), print any unresolvable name.
+    world_edits.jsonl shoves then clear their boxes from their own t
+    on: edit t belongs to the CLEAR side (uav.py's self-check pins
+    every saw to t_edit EXACTLY). after the swap there is ONE world:
+    terrain + law cubes + marker, and pixels can actually agree.
 """
 from __future__ import annotations
 
@@ -172,13 +176,13 @@ def main() -> int:
         mat_api = UsdShade.MaterialBindingAPI.Apply(cube.GetPrim())
         mat_api.Bind(mat)
 
-    oc_prims = {}                                 # the law's occluders,
-    if man["occluders"]:                          # NOT the scenery
-        oc_mat = preview_material(UsdShade, Sdf, Gf, stage,
-                                  "/Occluders/OccluderMat",
-                                  [0.30, 0.28, 0.26], 0.0)  # neutral: never
-        for oc in man["occluders"]:               # trips the chroma mask
-            lo, hi = Gf.Vec3d(*oc["lo"]), Gf.Vec3d(*oc["hi"])
+    oc_prims, hidden, missing = {}, 0, []         # the LAW's world is a
+    if man["occluders"]:                          # SWAP, not an addition:
+        oc_mat = preview_material(UsdShade, Sdf, Gf, stage,      # every
+                                  "/Occluders/OccluderMat",      # geom_npz
+                                  [0.30, 0.28, 0.26], 0.0)       # AABB gets
+        for oc in man["occluders"]:                              # a cube,
+            lo, hi = Gf.Vec3d(*oc["lo"]), Gf.Vec3d(*oc["hi"])   # and the
             cube = UsdGeom.Cube.Define(stage, f"/Occluders/Box{oc['i']:04d}")
             cube.GetSizeAttr().Set(1.0)
             xf = UsdGeom.Xformable(cube)
@@ -186,23 +190,36 @@ def main() -> int:
             xf.AddTranslateOp().Set(Gf.Vec3f(*((hi + lo) * 0.5)))  # then move
             UsdShade.MaterialBindingAPI.Apply(cube.GetPrim()).Bind(oc_mat)
             oc_prims[oc["i"]] = cube.GetPrim()
+            mp = stage.GetPrimAtPath(oc["name"])  # obs_name IS the prim
+            if mp.IsValid():                      # path of the mesh this
+                UsdGeom.Imageable(mp).MakeInvisible()   # AABB was measured
+                hidden += 1                       # from — hide the mesh,
+            else:                                 # keep only the law
+                missing.append(oc["name"])
+        print(f"law swap: {hidden} map prims hidden behind "
+              f"{len(oc_prims)} cubes; {len(missing)} names unresolvable")
+        for nm in missing[:5]:                    # silent scenery = lying
+            print(f"  unresolved: {nm}")          # stage; make it shout
     removed_at = {}
     for e in man["edits"]:                        # shove times per box
         for bi in e["boxes"]:                     # (min wins if a box is
             removed_at[bi] = min(removed_at.get(bi, math.inf), float(e["t"]))
 
     def law_visible(t):
-        """AABBs stand until a ledgered edit clears them, and the edit's
-        OWN t is already the clear side — the ledgers land the saw at
-        t_edit, so a capture AT t_edit must see through. captures are
-        NOT in time order (windows first, then controls) -> this runs
-        per capture, right before its step."""
+        """A box STANDS (visible) until a ledgered edit clears it, and
+        the edit's OWN t is already the clear side — the ledgers land
+        the saw at t_edit, so a capture AT t_edit must see through.
+        (first paste's trap: the condition read backward — boxes hidden
+        while standing, popping up after the shove; invisible either
+        way because the map mesh outranked them, see the swap above.)
+        captures are NOT in time order (windows first, then controls)
+        -> this runs per capture, right before its step."""
         for bi, prim in oc_prims.items():
             img = UsdGeom.Imageable(prim)
             if removed_at.get(bi, math.inf) <= t:
-                img.MakeVisible()
-            else:
                 img.MakeInvisible()
+            else:
+                img.MakeVisible()
 
     cams, anns, ops = {}, {}, {}
     for a, av in man["agents"].items():
@@ -219,6 +236,8 @@ def main() -> int:
         ann = rep.AnnotatorRegistry.get_annotator("rgb")
         ann.attach([rp])
         cams[a], anns[a] = cam, ann
+    print(f"stage after build: {sum(1 for _ in stage.Traverse())} "
+          "traversed prims")                                # vs "loaded"
 
     def put(agent, t, pose, aim):
         tr, ornt = ops[agent]
