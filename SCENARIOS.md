@@ -7,11 +7,22 @@ config — the knob names are still the contract the sim is being built
 against. every scenario states its hypothesis honestly: the run is
 allowed to disprove it.
 
-build order agreed at kickoff: **s1 → s2 → s4 → s3 → s5** (control
-first — you need the baseline hierarchy working before any of the
-other four mean anything; confirm law + work next because s3's scoring
-depends on it; s4 proves ad-hoc tasking; s3 stacks everything; s5's
-hider is its own module and comes last).
+added by the **2026-11-20 research realignment**: **x1** (section
+below) — the first INTEGRATED experiment, three policy arms on one
+world. PLANNED, no yaml yet. DESIGN §12 is its map.
+
+build order agreed at kickoff: **s1 → s2 → s4 → s3 → s5** — s1 and s2
+shipped on 2026-11-09, so the front of that line is history. REVISED
+**2026-11-20** by the realignment: **s4 → authority.py + s3 → x1 →
+s5** — s4 first (a pure discovery mechanism: the stale-fix decision
+law + time_to_first_command, no authority change); then authority.py,
+because x1's arms ARE the variant machinery re-aimed (three
+authority/ROE configs over ONE world) and s3's variants are where
+each map gets debugged one at a time; then x1 stacks discovery +
+s2's work law + faults + the three arms into the measured
+experiment; s5's hider — its own module — stays last. the kickoff
+rationale survives intact: control first, confirm law + work before
+any scoring, everything stacked last.
 
 ---
 
@@ -118,6 +129,60 @@ hypothesis: beacon-only pulls waste energy after the battery dies
 runner needs the hierarchy working — UAV marks, rover chases, C2
 re-tasks from reports. the primacy chart here should show WHEN the
 hider's behavior changes who's in charge of the decision.
+
+## x1 — `search_delegate` — the integrated experiment (PLANNED —
+added by the 2026-11-20 realignment; DESIGN §12)
+
+one world, one mission, three policy ARMS. the fleet searches for a
+crash site; discovers it is blocked by debris; a specialized task
+(push_debris, s2's law) that only a CAPABILITY-armed rover can
+execute; and a scheduled uplink cut + reconnect mid-mission. x1 is
+s4's discovery law + s2's work law + s3's fault/authority machinery
+in ONE scenario — and the first place the realignment's research
+question gets a measured answer.
+
+    arm 1  CENTRALIZED CONTROL   every tasking decision rides the
+             uplink: C2 names sites AND tasks; rovers rung 0/1; on
+             the cut they HOLD and log, resuming only when the
+             uplink returns.
+    arm 2  DELEGATED AUTONOMY    authority fixed at the tier best
+             placed to use it — essentially the shipped control map
+             (mission_goal c2 / assignment uav / route +
+             local_distinction agent / confirm_accept c2 /
+             work_action uav); the delegation is STATIC: never
+             adapts to the cut, never asks who is capable.
+    arm 3  ADAPTIVE HIERARCHY    authority + ROE as an explicit
+             POLICY over mission rules, comms state and task risk:
+             the scenario GRANTS the UAV assignment authority for
+             named cut windows; rovers act only inside a named band;
+             every deviation is a ledger row the AUTHORITY gate
+             scores. the law arm 3 must obey (and arms 1–2 are
+             measured against): LOSING COMMS CHANGES WHAT YOU KNOW,
+             NEVER WHAT YOU MAY DECIDE.
+
+scored on the seven metrics the realignment names: mission completion
+time; decision latency (t(decision) − t(delivery of its enabling
+msg — both already in the ledgers); communication overhead (bytes in
+the comms ledger); task completion success; resource consumption
+(Wh per agent — already honest); authority compliance (AUTHORITY
+gate + decided_by-vs-map divergence rows); recovery from
+communication interruptions (reconnect → next lawful command).
+
+what x1 NEEDS before it can run (all stated, none built):
+`src/authority.py` (arms 1/3 need maps the loader refuses today); a
+capability registry + the delegation law (arms 2/3 delegate by
+capability — today `_pick_rover` is nearest-with-fresh-fix, and
+"does this task serve the mission?" is not a decision class); fault
+injection in a real scenario (s1/s2 ship `faults: []` — comms.py
+already implements the whole model, unused); and `tools/sweep.py` +
+the scoreboard to pull the seven metrics OUT of the ledgers.
+
+hypothesis, stated honestly for the runs to disprove: the adaptive
+arm should survive the cut without the centralized arm's stall and
+without the delegated arm's capability-blind taskings (the wrong
+agent sent, or none taskable) — and it may well not; that is the
+experiment. NOTHING is claimed until x1 runs and the scoreboard
+prints it.
 
 ---
 

@@ -1,8 +1,10 @@
 # direction-2-agent-sim
 
-the hierarchy experiment. three robots and a commander, radios that
-break, and the question the baseline never asked: **who actually
-decided?**
+the research, named 2026-11-20: **adaptive hierarchical multi-agent
+autonomy under communication constraints.** three robots and a
+commander, radios with range, latency and scheduled failures, and the
+question the baseline never asked: **who actually decided — and was
+that agent ALLOWED to decide it?**
 
 this repo starts 2026-11-09 as the sibling of
 `~/projects/tri-agent-camera-sim`. that one is the foundation and stays
@@ -11,7 +13,40 @@ anti-hierarchy by design. this one turns the other question loose:
 agents that talk, a command structure, and everything that goes wrong
 between an order and the robot that finally acts on it.
 
-## the three questions (the user's words, kept verbatim where possible)
+on 2026-11-20 the user realigned the project around the research named
+above: the recent sessions had drifted into render validation (the
+isaac pixel audit) while the actual questions sat half-built. the
+realignment touched NO code — DESIGN §12 is the map (four research
+areas, what the sim already implements, what is missing), SCENARIOS.md
+x1 is the first integrated experiment, and the isaac track steps off
+the critical path for good.
+
+## the four research areas (one line each; DESIGN §12 maps each to
+what is SHIPPED vs PLANNED)
+
+- **A hierarchical decision-making** — obey vs independent vs
+  delegate, measured per decision. the decision ledger + its
+  delivered-msg audit are REAL; the authority map is hardcoded
+  control-map-only today.
+- **B multi-agent coordination** — cooperative search, shared
+  information, task reallocation. the shared-info plumbing is REAL
+  and audited; the coordination behaviors are PLANNED.
+- **C capability-based task delegation** — a UAV finds debris blocking
+  a site: does clearing it support the mission? is it authorized?
+  which agent HAS the capability? then delegate → accept → complete,
+  the robot owning the local execution decisions. the s2 work law is
+  REAL; capability selection is the biggest gap (dispatch today is
+  nearest-with-fresh-fix, capability-blind).
+- **D communication-constrained autonomy** — range R, lost uplink,
+  delays, reconnect, under EXPLICIT autonomy policies. the fault
+  model is REAL in `src/comms.py` (s1/s2 run fault-free); the policy
+  law the realignment adopts: **losing comms changes what an agent
+  knows, never what it may decide** — comms loss must never
+  auto-grant authority, and that policy is PLANNED, not implied.
+
+## the questions that started it (the user's words, kept verbatim
+where possible — the realignment re-forges them as area lines above,
+it does not replace the originals)
 
 1. **leeway** — "when am I given the leeway to operate on my own or am
    I a pure extension of the higher level intelligence." modeled as a
@@ -46,8 +81,10 @@ occlusion-seeking, decoys.
   different areas now." navigation is continuous terrain, not a graph
   of zone slabs.
 - no PhysX in the core sim. kinematics + geometry, pure numpy, like
-  the baseline's rollout brain. Isaac is an optional later phase
-  (author-run only, Strata-down windows).
+  the baseline's rollout brain. Isaac is a SEPARATE validation and
+  visualization track (author-run only, Strata-down windows) — as of
+  the 2026-11-20 realignment its pixel audit is explicitly NOT a
+  blocking dependency: the research never waits on a GPU.
 - the core sim runs **CPU-only** — Strata owns the GPU most of the
   time and this project must never wait on it.
 
@@ -72,22 +109,51 @@ monolith of a system — it needs to be documented so you can find them
 later."
 
     src/        one module per concern (world, comms, c2, uav, agent,
-                hider, work, authority, rollout) — see DESIGN.md for
-                what each will own
+                authority (planned), rollout, check, run_mission) —
+                see DESIGN.md for what each owns and what each will
     viz/        one script per chart (mission map, who-decides,
                 message flow, energy, link health, scoreboard)
     tools/      scenario sweeps, comparisons — anything that drives
                 runs but is not the sim
     tests/      pytest battery, incl. the comms/authority wire audits
-    scenarios/  one yaml per test case (five stubs today)
+    scenarios/  one yaml per test case (s1 + s2 shipped; s3-s5 stubs;
+                x1's yaml lands the day x1 builds)
     out/        runs land here, gitignored
-    docs: README.md (this), DESIGN.md (the brainstorm), SCENARIOS.md
-          (the five test cases), RUN.md (the menu — must stay honest),
-          NEXT_SESSION.md (journal, newest first), PROGRESS.md (where
-          we left off — written fresh each close)
+    isaac/      the evidence-frame bridge — manifest + pixel audit are
+                CPU gates; render_playback + run.sh are author-run
+                (a validation track, not the critical path)
+    docs: README.md (this), DESIGN.md (the brainstorm + §12 the
+          realignment), SCENARIOS.md (the test cases + x1), RUN.md
+          (the menu — must stay honest), NEXT_SESSION.md (journal,
+          newest first), PROGRESS.md (where we left off — written
+          fresh each close)
 
-## status
+## status (2026-11-20 — every line re-measured the day it was written)
 
-2026-11-09: scaffolded. design written (DESIGN.md), five scenarios
-stubbed (SCENARIOS.md + scenarios/*.yaml), sim NOT built yet. RUN.md
-is honest about exactly this.
+the sim is REAL end-to-end: `src/world.py` (real terrain + 778
+radio-cutting AABBs + the camera resolve law), `src/comms.py`
+(links/latency/bitrate/store-and-forward/faults/partitions/fix-age +
+its own ledger), `src/rollout.py` (fixed tick order, tempo clocks,
+capped honest energy, the decision ledger + audit, the push_debris
+work hook, six-ledger digests), the brains `src/agent.py` /
+`src/uav.py` / `src/c2.py` (ROE rungs 0/1/2, own-pixels law, the 40 s
+Dwell, fresh-fix dispatch law, send-time beliefs, tier-1 work
+authorisation), and `src/run_mission.py` — the yaml loader that
+REFUSES every knob whose law has no code yet. s1 and s2 are MEASURED
+scenarios (SCENARIOS.md carries their chains, corrections and
+counterfactuals); canonical digests s1 f9c1cde0… / s2 056dce25…; all
+seven layer self-checks, `src/check.py`'s five research gates (on a
+fresh dir too) and the 84-test pytest battery green — RUN.md's menu
+reproduces every claim, CPU-only, in seconds.
+
+what is STILL planned, said plainly: `src/authority.py` (the authority
+map lives hardcoded inside the brains today — the loader refuses any
+map but the control map by design); capability-based delegation and
+the capability registry; the three policy arms the realignment names
+(centralized / delegated / adaptive — SCENARIOS.md x1); s3/s4/s5; the
+enter_gap law (only push_debris is shipped); the sweep tool + charts;
+and the isaac render's final verification — the bridge and its CPU
+gates are real, 22 frames exist from the 2026-11-20 author renders,
+but they predate the last renderer fix and the audit currently fails
+10 of 22 on them (RUN.md's Isaac section carries the honest state).
+the research track does not wait on it.

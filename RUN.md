@@ -54,13 +54,18 @@ from the printed ok lines: world 17, comms 11, rollout 12, agent 30,
 uav 27, c2 14, run_mission 36), check.py passes its own
 (CHECK_CHECK_OK, 7 checks: clean s1 + clean s2 + 5 tamper catches),
 `isaac/` now bridges out dirs to Isaac — `isaac/manifest.py` (claims
--> evidence-frame CAPTURES) and `isaac/pixel_audit.py` (pixels vs
-ledger, independent law mirror) are CPU gates already run against the
-REAL s1/s2 out dirs (s2: 22 captures; the audit honestly refuses all
-22 as MISSING until frames exist), while `isaac/render_playback.py` +
-`isaac/run.sh` are AUTHOR-run machinery written from the baseline's
-proven mechanics but UNVERIFIED on this box until the first
-strata-down window (Strata owns the GPU),
+-> evidence-frame CAPTURES + the 778 occluder boxes with their real
+obs_names) and `isaac/pixel_audit.py` (pixels vs ledger, independent
+law mirror) are CPU gates already run against the REAL s1/s2 out dirs
+(s2: 22 captures); `isaac/render_playback.py` + `isaac/run.sh` are
+AUTHOR-run machinery and HAVE RUN — four strata-down sessions on
+2026-11-20, four renderer traps fixed — but the 22 frames now on
+disk predate the LAST fix (the 1:1 occluder swap), and the audit on
+them is PIXEL_AUDIT_FAILED (10 of 22): all 10 window captures pass,
+the 10 pre-shove controls show the map's own rocks where the law
+demands blindness. one more strata-down run is owed before the
+render is trusted — and per the 2026-11-20 realignment this is a
+VALIDATION track, NOT a research blocker (DESIGN §12.4),
 and the 84-test pytest battery is green, all CPU-only. s1 on the REAL
 map: 720 s mission, ~2 s wall, goal_met at t=60, audit clean. s2:
 400 s — NO eye resolves crash_w while the pile stands (verified twice
@@ -69,12 +74,15 @@ world edit, paired); the shovel re-detects AT the edit instant
 t125.0 and the UAV at its very NEXT 2 s poll t126.0 (the honest
 tempo grid, no shared clock), each holds its OWN 40 s lock (confirms
 t165.0 / t166.0), c2 accepts the FIRST to land. what is STILL
-planned: the authority-map divergence work (`--variant vote` etc. +
-`authority.py`), s4/s3/s5, the enter_gap law (only push_debris is
-shipped), the sweep and charts, and the Isaac RENDER itself — the
-first strata-down author run (and video clips after the frames
-prove the law) — each gets un-marked as-stated, in the commit that
-makes it work.
+planned (the 2026-11-20 realignment — DESIGN §12, SCENARIOS.md x1):
+the authority-map divergence work (`--variant vote` etc. +
+`authority.py`), capability-based delegation + the three policy arms
+(centralized / delegated / adaptive), s4/s3/s5, the enter_gap law
+(only push_debris is shipped), the sweep and charts, and the isaac
+render's FINAL verification (trap-4's fix is committed but NOT yet
+re-rendered; video only after the frames prove the law) — each gets
+un-marked as-stated, in the commit that makes it work. the isaac
+pixel audit is NOT a blocking dependency for the research track.
 
 ## the layer self-checks (REAL — run after ANY change)
 
@@ -160,6 +168,7 @@ python3 -I src/check.py $(ls -td out/*/ | head -1)   # REAL: score the newest ru
 # PLANNED, not implemented:
 python3 src/run_mission.py --scenario s3_uplink_cut --variant vote   # authority.py must land first
 python3 tools/sweep.py --scenario s3_uplink_cut        # all variants, one seed -> scoreboard rows
+python3 tools/sweep.py --scenario x1_search_delegate   # the three policy arms (SCENARIOS.md x1) -> the seven-metric scoreboard
 ```
 
 scenarios live in `scenarios/*.yaml` (s1..s5, see SCENARIOS.md for
@@ -216,12 +225,17 @@ python3 -I -m pytest tests/ -q      # REAL (84 tests): world LOS/camera law,
                                     # playback COMPILES without pxr — its isaac
                                     # imports sit inside main() only — and the
                                     # EULA stays in run.sh, nowhere else).
-python3 -I isaac/manifest.py        # REAL: gate — ISAAC_MANIFEST_CHECK_OK (9 items):
+python3 -I isaac/manifest.py        # REAL: gate — ISAAC_MANIFEST_CHECK_OK (13 items):
                                     # credited windows sampled exactly saw..confirmed
                                     # every 10 s; controls strictly pre-saw; marker z
                                     # IS ground+0.6; yaw = atan2 of the motion, carried
                                     # across stops, NEVER invented for a hover; digest
-                                    # stable x2; the stage path derived from the cache.
+                                    # stable x2; the stage path derived from the cache;
+                                    # + the 778 occluder boxes in numpy-load order and
+                                    # each one's real obs_name (the trap-4 swap: the
+                                    # renderer hides THAT mesh prim and stands the
+                                    # law cube in the box's AABB; the Pad_H6 cite in
+                                    # the gate = the box that contains s2's marker).
 python3 -I isaac/pixel_audit.py     # REAL: gate — PIXEL_AUDIT_CHECK_OK (7 items): the
                                     # total verdict matrix — blob/resolvable ok, tiny
                                     # blob/resolvable FAIL, blank/control ok, blob on a
@@ -262,6 +276,9 @@ deterministic BRAIN; Isaac only RENDERS what the ledgers already
 claimed, and CPU gates hold the renderer to the law. Isaac launches
 stay AUTHOR-run only, only in a strata-down window. And the sim never
 waits for movies: it renders EVIDENCE FRAMES — one per claim.
+Per the 2026-11-20 realignment this whole section is a VALIDATION +
+VISUALIZATION track — explicitly not a gate on research progress
+(DESIGN §12.4); the research queue never waits on a GPU window.
 
 ```bash
 python3 -I isaac/manifest.py $(ls -td out/*/ | head -1)  # REAL (CPU): writes isaac_manifest.json
@@ -301,16 +318,31 @@ tmux new -s strata -d ~/Strata/run-iq3_s.sh
 python3 -I isaac/pixel_audit.py $(ls -td out/*/ | head -1)  # ...then THIS must go green
 ```
 
-honesty line: render_playback.py mirrors the baseline's PROVEN
-Replicator mechanics (SimulationApp first; rep.orchestrator.step not
-app.update; look_at_orient quat with hand-rolled Shepperd; translate
-BEFORE orient Xforms; emissive UsdPreviewSurface — displayColor is
-ignored by RTX; black-frame probe seeded with a real pose) but has
-NEVER run on this box — Strata owns the GPU. The first strata-down
-author run is the day frames exist; until then the two CPU commands
-above are all the repo can prove, and they already run against the
-real s1/s2 out dirs. Video stays PLANNED: the capture list is the
-contract; a clip writer is a later consumer of the same manifest.
+honesty line (corrected 2026-11-20): render_playback.py mirrors the
+baseline's PROVEN Replicator mechanics (SimulationApp first;
+rep.orchestrator.step not app.update; look_at_orient quat with
+hand-rolled Shepperd; translate BEFORE orient Xforms; emissive
+UsdPreviewSurface — displayColor is ignored by RTX; black-frame
+probe seeded with a real pose) and HAS RUN — four strata-down author
+sessions on 2026-11-20, each teaching a trap: (1) a prim NAMED with
+a dot is not legal USD — the shader had to become a CHILD prim;
+(2) `Usd.Stage.Open` builds a DISCONNECTED stage — Replicator/RTX
+only see the KIT SESSION stage (omni.usd open_stage + ctx.get_stage);
+(3) the renderer drew the map's porous rubble while the 778 AABB
+cubes the LEDGER was computed from were invisible, and law_visible(t)
+was INVERTED; (4) the fix is a 1:1 SWAP — the manifest ships each
+occluder's real obs_name, the renderer MakeInvisible()s that mesh
+prim and stands the law cube in its AABB. trap 4 is COMMITTED BUT
+NOT YET RE-RENDERED: the frames on disk (mtime 2026-11-20 11:26) are
+pre-trap-4, and the audit on them is PIXEL_AUDIT_FAILED (10 of 22):
+every window capture PASSES (blob 145-146 px rover / 47-48 uav vs
+pred 57.89 / 14.4 px) and the 10 pre-shove controls FAIL with 5-131
+px blobs that are the map's own rocks — the audit refusing the
+GEOMETRY, correctly. the audit is RIGHT and the frames are OLD; the
+next strata-down author run is the day the render gets trusted. per
+the 2026-11-20 realignment the research track does NOT block on it.
+Video stays PLANNED: the capture list is the contract; a clip writer
+is a later consumer of the same manifest.
 
 ## keep this menu honest
 

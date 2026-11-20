@@ -4,6 +4,11 @@ written 2026-11-09 at kickoff, from the user's direction block. this is
 the plan the code will be held against; where the sim deviates, this
 file gets corrected in the same commit, same honesty rule as RUN.md.
 
+updated **2026-11-20**: §12 adds the research realignment (the four
+research areas, the three policy arms, the integrated experiment x1).
+§0–§11 stay EXACTLY as written in the kickoff / s2 / isaac eras —
+they are the history the code was measured against.
+
 ## 0. the shift from the baseline, in one paragraph
 
 the baseline proved a robot cannot know before its own pixel, with
@@ -370,3 +375,157 @@ manifest.
       questions are about PICKS, and the baseline already proved picks can be
       audited without an LLM. an LLM C2 is a phase-3 idea, and its answers
       would need the same flight-recorder cache trick before they count.
+
+## 12. the 2026-11-20 realignment — the research, named and mapped
+
+the user's realignment directive named the research this repo actually
+does: **adaptive hierarchical multi-agent autonomy under
+communication constraints.** the drift it corrects is honest and
+recent: the 2026-11-20 sessions spent their sweat on the isaac RENDER
+— four renderer traps — while the questions §3/§4/§5 ask stand
+half-built. this section is a MAP, not a rewrite: §0–§11 stay as the
+history they are, and every claim below says REAL or PLANNED. NOTHING
+in this section is implemented by the realignment itself — the
+realignment commit touched docs only.
+
+### 12.1 the four research areas, honestly mapped
+
+**A. hierarchical decision-making — obey vs independent vs delegate.**
+REAL today: three tiers three tempos (§1); the ROE ladder's three
+rungs with the exact decision bases MEASURED, not asserted (§4;
+AGENT_CHECK_OK proves rungs 0/1/2 incl. grace-window behavior); the
+decision ledger + audit — every decision row carries klass,
+decided_by, basis, enabled_by, and "no decision may name an
+undelivered msg" is enforced (§3, live in rollout.py + check.py); the
+authority map exists as a yaml key — but the loader enforces ONLY
+the control map (mission_goal c2 / assignment uav / route agent /
+local_distinction agent / confirm_accept c2 / work_action uav) and
+REFUSES any divergence with NotImplementedError, by design.
+MISSING: the map is HARDCODED inside the brains — authority.py
+(§9's planned seam) does not exist; the rungs are STATIC per agent,
+set at spawn; NO policy ever picks obey-vs-independent-vs-delegate
+per regime, comms state or task risk.
+
+**B. multi-agent coordination — cooperative search, shared
+information, task reallocation.**
+REAL today: the shared-information plumbing, end-to-end audited —
+relay law (every forward cites the msg it carries), store-and-forward
+outbox, send-time stamps (beliefs keyed to the payload's stamped_s,
+never arrival), the comms ledger's link + partition events.
+MISSING: nothing yet COORDINATES. beliefs are forwarded, never
+fused; reallocation exists only as C2's single ORDER + the UAV's
+dispatcher — no re-tasking when an agent fails or falls behind;
+§5's VOTE/propose-tally traffic is still yaml contract with no code;
+cooperative SEARCH (dividing the map by what others have already
+covered) is not modeled at all.
+
+**C. capability-based task delegation — the directive's scenario:
+the UAV finds debris blocking a site and must answer, in order,
+(1) does clearing it SUPPORT THE MISSION? (2) do I have AUTHORITY
+to task it? (3) WHICH AGENT has the CAPABILITY? then delegate →
+accept → complete, the robot making the local execution decisions.**
+REAL today: the AUTHORITY half of (2) is law — C2's ORDER names
+target_site, `work_ok` RIDES the TASK, the UAV invents neither site
+nor permission (s2); the DELEGATE→ACCEPT→COMPLETE half is LEDGERED —
+the rover's comply cites the TASK mid, the push writes its
+world_edits row PAIRED with its work_done decision, both eyes'
+outcomes run on their own clocks (s2's measured chain). a lawful
+TASK also requires a fresh HELLO-fix — the discovery law (no fix, no
+tasking) is REAL and measured (s1's never-heard rover_a was never
+tasked).
+MISSING (the biggest gap in the project): (3) — dispatch is
+CAPABILITY-BLIND. `_pick_rover` = nearest rover with a fresh fix;
+capability today is an IMPLICIT spawn fact (rovers have the work
+block; the UAV does not), not a registry. there is no agent-initiated
+(lateral UAV→rover, or rover→rover) proposal, no accept/DECLINE
+negotiation (a QUERY for capability does not exist as a kind), and
+(1) is not a modeled decision class — "does clearing serve the
+mission" today collapses to "C2 named the site", which is exactly
+the centralized answer, hard-coded.
+
+**D. communication-constrained autonomy — range R, lost uplink,
+delays, reconnect; explicit autonomy policies.**
+REAL today: the whole fault MODEL — links = alive ∧ within R ∧ LOS
+through the 778 AABBs; latency + bitrate; store-and-forward;
+`uplink_cut` / `node_down` faults as scenario data; partition
+events; reconnect-by-HELLO; fix-age decay (COMMS_CHECK_OK covers
+these laws directly). (s1/s2 ship `faults: []` — the model is real,
+the runs are calm.)
+MISSING: the autonomy POLICY under a fault is static — whatever ROE
+rung an agent spawned with. the realignment adopts the law the
+experiments will test, stated so gates can enforce it later:
+**losing comms changes what an agent KNOWS, never what it may
+DECIDE.** an isolated robot does not gain mission-goal authority
+just because the uplink died; what it MAY do comms-blind is an
+EXPLICIT scenario knob, not an accident of the ladder. that knob
+does not exist yet.
+
+### 12.2 the three policy arms (the experiment's arms — CONFIGS, not
+new physics)
+
+same world, same six ledgers, same gates; three ways to configure
+authority + ROE + comms-loss policy:
+
+    CENTRALIZED CONTROL  assignment + work authority pulled up to
+        C2; rovers rung 0/1; on an uplink cut they HOLD and log —
+        resume only when the uplink returns.
+    DELEGATED AUTONOMY   authority fixed at the tier best placed to
+        use it — essentially today's SHIPPED control map (mission_goal
+        c2 / assignment uav / route + local_distinction agent /
+        confirm_accept c2 / work_action uav); the delegation is
+        STATIC: set at load, never adapts to the cut or to who is
+        capable.
+    ADAPTIVE HIERARCHY   authority + ROE as an explicit POLICY
+        function of mission rules, comms state and task risk: the
+        scenario GRANTS the UAV assignment authority for named cut
+        windows; rovers act only inside a named band; every
+        deviation is a ledger row the AUTHORITY gate scores.
+
+implemented today: the DELEGATED arm's map IS s1/s2's (as control,
+fault-free). centralized and adaptive need authority.py first —
+today any map but control raises NotImplementedError, honestly.
+
+### 12.3 x1 — the first integrated experiment (see SCENARIOS.md x1)
+
+"search, discovery and specialized task delegation": one world with
+an s2-style buried site, a debris task only a CAPABILITY-armed rover
+can execute, and an s3-style scheduled uplink cut + reconnect; the
+three arms run against it; score = mission completion time, decision
+latency (t(decision) − t(delivery of its enabling msg — both already
+ledgered), communication overhead (the comms ledger's real bytes),
+task completion success, resource consumption (Wh, already honest to
+the 0.1 Wh), authority compliance (AUTHORITY gate + decided_by-vs-
+map divergence), and recovery from communication interruptions
+(reconnect → next lawful command). all seven READ OUT of the six
+ledgers — what does not exist is the extraction (tools/sweep.py +
+the scoreboard) and the arms themselves. no hypothesis here is
+claimed confirmed: x1 has never run, and the runs are allowed to
+disprove the orderings.
+
+### 12.4 what this does NOT move
+
+isaac is UNHOOKED from the critical path: a validation +
+visualization track (author-run, strata-down windows); RUN.md carries
+its honest state (frames exist, trap-4 un-rendered, audit 10/22 on
+the old frames). determinism religion, the six ledgers, the gates,
+and the s1/s2 measured corrections (§4/§7's inline amendments) are
+the ground every arm gets scored on — unchanged. no zone/area system;
+CPU-first; the LLM brain stays parked.
+
+### 12.5 the smallest architectural changes that unlock all of it
+(PLANNED — the code has been shaped for exactly these seams since
+scaffold)
+
+1. `authority.py` — lift the control map OUT of the brains into data
+   (§3's seam; check.py's AUTHORITY gate already scores whatever map
+   the trace carried, and run_mission already refuses divergence as
+   "authority.py's job").
+2. a capability registry — a small declared dict per agent (who can
+   push / enter_gap / hold a lock) + `_pick_rover` FILTERED by
+   capability. no new physics, no new ledger.
+3. the delegation decision classes — should-clear / propose /
+   accept-decline ride the EXISTING msg kinds (QUERY/ANSWER/TASK)
+   and the EXISTING basis+enabled_by schema; the comms-loss policy
+   becomes a named scenario knob, scored by the AUTHORITY gate.
+4. tools/sweep.py + the scoreboard — x1's seven metrics as ROWS from
+   the ledgers, then §10's charts.

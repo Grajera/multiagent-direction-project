@@ -1,5 +1,102 @@
 # NEXT_SESSION.md — journal, newest first
 
+## 2026-11-20 (latest) — the REALIGNMENT: the research gets its name,
+and the isaac render steps off the critical path (docs only, zero code)
+
+what happened: the user pasted a realignment directive — the project
+"has drifted from its core research goal" — and named that goal:
+**adaptive hierarchical multi-agent autonomy under communication
+constraints**, as four areas (A hierarchical decision-making — obey /
+independent / delegate; B multi-agent coordination — cooperative
+search, shared info, task reallocation; C capability-based task
+delegation — the UAV finds debris: does clearing it serve the
+mission, am I authorized, WHO has the capability, then delegate →
+accept → complete while the robot owns local execution; D
+communication-constrained autonomy — R, uplink cuts, delays,
+reconnect, with EXPLICIT autonomy policies: losing comms never
+grants unlimited authority) — and one first integrated experiment
+("search, discovery and specialized task delegation") run as three
+policy arms (centralized control / delegated autonomy / adaptive
+hierarchical) scored on mission time, decision latency, comms
+overhead, task success, Wh, authority compliance, and recovery from
+interruptions. this commit: the six docs ONLY. src/, tests/,
+scenarios/, isaac/ untouched — the directive forbade new agent
+behaviors in this step, and no research claim was made without a run.
+
+what the audit of the repo found (this commit corrects the
+CURRENT-STATE docs; journal history below stays exactly as written —
+append-only rule):
+  * README's status still said "2026-11-09: scaffolded … sim NOT
+    built yet" — after two shipped, MEASURED scenarios that was
+    badly stale; rewritten with today's re-measured facts.
+  * the four 2026-11-20 isaac TRAP sessions (commits ef798ce →
+    0b13cb3: a dotted shader prim name; `Usd.Stage.Open` vs the KIT
+    SESSION stage; the law's 778 AABB cubes invisible while the map's
+    rubble mesh drew + an inverted law_visible(t); the 1:1 swap —
+    hide each occluder's real mesh prim by obs_name, stand the law
+    cube in its AABB) touched only isaac/*.py and never entered this
+    journal — closing that gap here; the commit messages hold the
+    full record.
+  * PROGRESS.md (the 2026-11-13 close) said the renderer "has
+    literally never executed" and no frames exist — it HAS executed:
+    four author runs in strata-down windows on 2026-11-20, 22 frames
+    now in out/s2_confirm40_base_20261109_175734/isaac/frames/. but
+    those frames predate trap 4, and today the audit on them is
+    PIXEL_AUDIT_FAILED (10 of 22): all 10 window captures PASS, 2
+    controls PASS, all 10 pre-shove controls FAIL with 5-131 px
+    blobs — the map's own rocks where the law demands blindness. the
+    audit is RIGHT and the frames are OLD; trap-4's fix awaits one
+    more strata-down run. (run 2 printed 12/22; today's re-score on
+    the same frames reads 10/22 — both are honest failure counts of
+    the same disease, recorded as measured.)
+  * the research gaps the directive names, plain in the code:
+    dispatch is CAPABILITY-BLIND (`_pick_rover` = nearest rover with
+    a fresh fix); the authority map is HARDCODED in the brains (the
+    loader refuses every other map with NotImplementedError, by
+    design); the comms fault model is FULLY implemented but s1/s2
+    ship `faults: []`; and "losing comms" today silently inherits
+    whatever ROE rung an agent spawned with — the realignment's law
+    is the opposite and becomes a scored knob: LOSING COMMS CHANGES
+    WHAT YOU KNOW, NEVER WHAT YOU MAY DECIDE.
+
+what the docs now establish: DESIGN §12 (the four areas mapped
+REAL-vs-MISSING; the three arms as CONFIGS not new physics; the
+delegation law's four questions; the comms law; §12.5's smallest
+architectural changes — authority.py, the capability registry, the
+delegation decision classes on the EXISTING msg kinds, sweep +
+scoreboard); SCENARIOS.md x1 (the integrated experiment, PLANNED,
+what it needs, its disprove-able hypothesis) + the revised build
+order (s4 → authority.py + s3 → x1 → s5); README's research framing
++ status; RUN.md's corrected isaac state + honest gate counts
+(manifest gate 9 → 13 items); PROGRESS.md rewritten fresh with
+today's measurements.
+
+verified today before writing (all CPU): WORLD 17 / COMMS 11 /
+ROLLOUT 12 / AGENT 30 / UAV 27 / C2 14 / RUN_MISSION 36 /
+CHECK_CHECK 7 all OK; ISAAC_MANIFEST_CHECK_OK (13),
+PIXEL_AUDIT_CHECK_OK (7); pytest 84 passed (PYTHONHASHSEED=0); s2
+digest 056dce251d0f… re-measured (goal_met YES at t=170, audit
+clean). the s1/s2 measured chains and corrections survive untouched.
+
+next (the realigned queue, design-before-code): 1) `src/authority.py`
+— the control map lifted out of the brains into data + the variant
+maps (check.py's AUTHORITY gate already scores any map in force);
+2) the capability registry + the delegation law (should-clear /
+propose / accept-decline on the existing QUERY/ANSWER/TASK kinds);
+3) s4's stale-fix discovery law + time_to_first_command; 4) a real
+scenario WITH faults — comms.py already implements them; 5)
+tools/sweep.py + the scoreboard so x1's seven metrics come OUT of
+the ledgers; 6) charts (dataviz skill first, PIL only). isaac stays
+an author-run validation track — explicitly NO LONGER the critical
+path; its verification re-render waits for the author's window, not
+the other way around.
+
+constraints to keep: CPU-only always (Strata squats ~15.2/16.3 GB
+VRAM — never launch GPU work through chat, never touch the strata
+tmux session); one module per concern (the user's anti-monolith rule);
+RUN.md edited in the same commit as any how-to-run change; commits end
+with the Co-Authored-By line. no zones — the user killed that system.
+
 ## 2026-11-20 (latest) — housekeeping: the close file is now PROGRESS.md
 
 what happened: the user renamed the close file ("update progress.md
