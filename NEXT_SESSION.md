@@ -1,5 +1,145 @@
 # NEXT_SESSION.md — journal, newest first
 
+## 2026-11-20 (latest) — delegation gets its other half: capability
+becomes the SELECTION law (DESIGN §12.5 step 3 — landed the SAME DAY
+as steps 1+2)
+
+what happened: the user's directive — "Let's move on to capability-
+based task delegation. The authority system is now connected to the
+agents, so I want to build on that rather than introduce more
+infrastructure. The goal is straightforward: an agent should be able
+to identify a task it cannot perform, find another agent with the
+appropriate capabilities, and delegate that task when its authority
+policy permits it. … if the UAV discovers debris blocking an area, it
+should be able to identify a ground robot capable of moving it,
+request the task, receive acceptance or rejection, and track
+completion." Requirements: reuse the existing QUERY/ANSWER/TASK
+messaging; "Give the agents a simple capability registry — don't
+create a complicated discovery service."; capability and authority
+stay separate ("Being capable of moving debris doesn't mean an agent
+is authorized to order it."); accept/reject by capability,
+availability and constraints; selection capability-aware, not just
+nearest; handle no-capable-agents / rejected tasks / lost comms;
+reusable decision logic, not a hardcoded debris sequence; s1/s2
+reproducibility preserved; focused tests; the six docs + a commit.
+Guardrails verbatim: "Keep this implementation small. We don't need
+an auction system, sophisticated negotiation framework, or
+reinforcement learning yet." "Start by checking what the current code
+already supports, then implement the smallest useful delegation
+mechanism."
+
+what landed — one new module + a seam at every brain, zero new
+physics, zero new msg kinds:
+  * src/capability.py (NEW): the SIMPLE registry the directive asked
+    for. No new config key, no discovery service — capsets are
+    DERIVED from the work/work_action blocks the fleet yaml already
+    has (the work block IS the declaration; work_action ARMS it; one
+    source of truth cannot rot out of sync). pick(): cap=None
+    reproduces the shipped strict-< nearest law VERBATIM; a cap
+    FILTERS and NEVER silently falls back. judge(): the executor's
+    own facts — no_cap / unarmed / busy. No signature in the module
+    names policy/authority/holds/link/comms (inspect-pinned by the
+    gate, the comms law's trick again) — capability answers WHO CAN,
+    never WHO MAY.
+  * rollout.py: builds capability.registry(scen["fleet"]) ONCE and
+    hands every brain ctx.capable/capset — brains never re-derive
+    capsets (gate: rollout 13->15).
+  * uav.py + c2.py: the nearest law at BOTH tasking tiers is replaced
+    by cap-aware pick; sites carry task_cap (scenario data, digest-
+    invisible), the cap RIDES the TASK payload, the tasker REMEMBERS
+    rejects (ban + re-pick), TRACKS accept/reject (task_accepted:/
+    task_rejected: rows citing ANSWERs delivered to it), and with no
+    eligible hand rows none_eligible: EXACTLY ONCE and waits — no
+    doomed order invented. cap-free sites — every shipped s1/s2
+    site — take the shipped path VERBATIM.
+  * agent.py: the rover JUDGES a capped TASK at arrival — YES: an
+    accept_task row citing the DELIVERED TASK, then the normal comply
+    chain; NO: a reject_task row naming WHY (no_cap/unarmed/busy) and
+    zero work. The step-2 refusal law is untouched and now COEXISTS:
+    accept_task (capability) and refused_work_ok (authority) live in
+    ONE trace.
+  * check.py: the AUTHORITY gate scores capability from the DUMP
+    against the SAME registry the brains consult — a capped TASK
+    addressed to a robot the fleet says declares nothing is CAUGHT,
+    and so is an accept_task row naming a cap its agent never
+    declared. reject/track/wait rows deliberately unscored: declining
+    and waiting are not deciding. 2 new tamper catches (forged TASK
+    leg, forged accept row): 8 total, CHECK_CHECK_OK 8->10.
+  * run_mission.py: sites[].task_cap passes through UNTOUCHED and a
+    non-str cap REFUSES (a silent un-tasking); 40->42 items.
+
+measured, printed, not promised (gate counts: rollout 13->15,
+capability NEW at 11, agent 32->36, uav 31->37, c2 18->20,
+run_mission 40->42, check 8->10; pytest 130->137,
+tests/test_capability_delegation.py NEW, 7 tests — all read TRACES,
+never config labels):
+  * the directive's example, end to end on ONE stage (uav._deleg_wreck
+    — the mini-wreck, crash_w tagged task_cap=push_debris, rover_a
+    parked NEARER the hovering UAV, 54 m vs rover_b's 140): rover_a's
+    HELLO LANDS (the lawful fix exists, so the skip is capability,
+    not comms) yet every TASK rides its cap to rover_b. the handshake
+    is citable BOTH directions: rover_b's accept cites the delivered
+    TASK's mid, the ANSWER cites that mid as its q_mid, the UAV's
+    task_accepted cites an ANSWER delivered to IT. then the normal
+    chain finishes the mission.
+  * rejected AND retried: rover_a DECLARES the cap but has nothing
+    ARMED — it answers an honest NO ("unarmed", citing the TASK), the
+    UAV bans + re-picks, the second TASK lands on rover_b, accept,
+    shove, mission completes. rover_a never obeys a job it refused.
+  * both wait flavors, one row: nobody declares (the arm removed) ->
+    ZERO TASKs, exactly ONE none_eligible row; the capable hand
+    EXISTS but its radio (r_m 100) cannot reach the 140 m requester
+    -> the same wait, and no tier self-grants across the silence
+    (step 2's law holding).
+  * capability is NOT authority, ONE trace: under CONTROL the TASK
+    legitimately stamps work_ok True (dispatch ~t=12, before the
+    window); a step-2 grant window seats work_action on c2 from
+    t=30, before the rover ever parks (~t=74). rover_b ACCEPTS the
+    capped TASK (nothing about the window changes what it CAN do)
+    and at the joule instant REFUSES the shove EXACTLY ONCE, citing
+    the TASK. no edit, no joule, mission waits: the rover obeys the
+    MAP at the instant, not the flag that rode the radio.
+  * the capability law rides the authority KNOB, not one map: under
+    CENTRALIZED, _wrecktwin delegates from c2's OWN HELLO fixes —
+    c2 skips the nearer declaring-nothing rover INSIDE its own ring,
+    tasks rover_b with the cap, tracks the accept ANSWER landing
+    back at c2, mission completes, audit clean.
+  * zero-RNG: all three delegation arms double-run to identical
+    digests, pairwise DIFFERENT digests.
+  * a real bug caught by an OLD test: c2's none_eligible row cited
+    its own outbound ORDER (enabled_by=[order_mid]) — the audit law
+    credits only msgs that LANDED on the decider (the uav's twin row
+    cites its RECEIVED order, legal). test_authority_behavior's
+    audit assert caught it the same day; fixed to the legal standing
+    basis (cites NOTHING — "citing it would be citing itself").
+  * CONTROL byte-identical, again: s1 f9c1cde0… / s2 056dce25…
+    re-verified, twelve ledgers diff clean against the 122545/122547
+    baselines — the only scenario.json delta remains the
+    `authority_grants: []` passthrough; every cap-aware branch is
+    UNREACHABLE on the shipped scenarios (no site carries task_cap).
+
+honest limits: judging sees cap/armed/free ONLY — battery headroom
+and payload constraints are NOT modeled (busy = one job at a time);
+there is no ANSWER TIMEOUT — if the ANSWER is lost the delegate
+stays pending and the dispatched guard blocks re-tasking: the wait
+is PINNED, not fallen back (a timeout knob is a scenario decision,
+deliberately deferred); c2's reject→retry law is code-mirrored but
+only the UAV's retry is exercised end-to-end (c2's none_eligible
+runs via the authority-behavior iso test — that is exactly how the
+citation bug surfaced); "does clearing the debris SERVE the mission"
+is still NOT a decision class — the site is named by C2, the
+centralized answer; no rover→rover lateral proposal ever runs; no
+auction, no negotiation, no RL, no discovery service — as ordered.
+
+next: the §12.5 queue keeps its shape — s4 (discovery law +
+time_to_first_command) leads; x1's yaml + tools/sweep.py + the
+seven-metric scoreboard now have capability-aware selection FOR
+FREE for every arm (what x1 must still author is fault injection in
+a real scenario); s3 still refuses at load — its OWN mechanisms do
+not exist yet. the delegation loose ends (ANSWER timeout, battery-
+aware judging) get un-marked in the commit that implements them,
+not before.
+
 ## 2026-11-20 (latest) — the authority maps get BRAINS: the policies
 become EXECUTABLE (DESIGN §12.5 step 2 — landed the SAME EVENING
 as step 1)

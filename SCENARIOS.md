@@ -171,7 +171,9 @@ question gets a measured answer.
              (mission_goal c2 / assignment uav / route +
              local_distinction agent / confirm_accept c2 /
              work_action uav); the delegation is STATIC: never
-             adapts to the cut, never asks who is capable.
+             adapts to the cut (it DOES ask who is capable —
+             picking by declared cap has been law for EVERY arm
+             since §12.5 step 3, 2026-11-20).
     arm 3  ADAPTIVE HIERARCHY    authority + ROE as an explicit
              POLICY over mission rules, comms state and task risk:
              the scenario GRANTS the UAV assignment authority for
@@ -202,22 +204,32 @@ author: on the SHIPPED radio geometry (rovers r_m 250, c2 r_m 1500,
 min-radius link law) arm 1 STALLS — c2 can never hold a fresh fix
 on a hand it is allowed to point — so x1 must either give c2 real
 reach or accept the stall as arm 1's score; the loader refuses no
-named policy anymore. still OPEN: a
-capability registry + the delegation law (arms 2/3 delegate by
-capability — today `_pick_rover` is nearest-with-fresh-fix, and
-"does this task serve the mission?" is not a decision class; the
-seam is already cut — may_delegate answers permission and
-authority.py never names an executor); fault
-injection in a real scenario (s1/s2 ship `faults: []` — comms.py
-already implements the whole model, unused); and `tools/sweep.py` +
-the scoreboard to pull the seven metrics OUT of the ledgers.
+named policy anymore. a capability
+registry + the delegation law — **LANDED 2026-11-20 (DESIGN
+§12.5 step 3)**: capsets DERIVED from the fleet's existing work/
+work_action blocks, sites tagged `task_cap`, BOTH tasking tiers
+pick THROUGH the registry (a nearer declaring-nothing rover is
+SKIPPED — capability, not proximity), the executor answers a
+capped TASK over the existing ANSWER kind (yes, or an honest no:
+no_cap / unarmed / busy), a reject triggers ban-and-retry onto
+the next eligible hand, and no eligible hand means the site
+WAITS (one none_eligible row, no doomed order invented) — arms
+2/3 get capability-aware selection for FREE. still OPEN for x1:
+fault injection in a real scenario (s1/s2 ship `faults: []` —
+comms.py already implements the whole model, unused);
+`tools/sweep.py` + the scoreboard to pull the seven metrics OUT
+of the ledgers; and "does this task serve the mission?" is STILL
+not a decision class — it remains C2 naming the site.
 
-hypothesis, stated honestly for the runs to disprove: the adaptive
-arm should survive the cut without the centralized arm's stall and
-without the delegated arm's capability-blind taskings (the wrong
-agent sent, or none taskable) — and it may well not; that is the
-experiment. NOTHING is claimed until x1 runs and the scoreboard
-prints it.
+hypothesis, stated honestly for the runs to disprove (reworded
+after §12.5 step 3 landed): the adaptive arm should survive the
+cut without the centralized arm's REACH stall — the capability-
+blind taskings the old hypothesis priced in are GONE for every
+arm (selection is cap-aware everywhere, measured), so what x1
+now measures is WHO ISSUES and WHAT HOLDS on the cut, not who
+gets the wrong robot sent — and the adaptive arm may well do
+WORSE; that is the experiment. NOTHING is claimed until x1 runs
+and the scoreboard prints it.
 
 ---
 

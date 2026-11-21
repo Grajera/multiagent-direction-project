@@ -396,10 +396,10 @@ recent: the 2026-11-20 sessions spent their sweat on the isaac RENDER
 half-built. this section is a MAP, not a rewrite: §0–§11 stay as the
 history they are, and every claim below says REAL or PLANNED. NOTHING
 in this section is implemented by the realignment itself — the
-realignment commit touched docs only. **same-day update: §12.5 step 1
-(`authority.py`) AND step 2 (the brains executing the map) both
-landed later on 2026-11-20 — the areas below are re-marked REAL
-where the code now says so.**
+realignment commit touched docs only. **same-day update: §12.5 steps
+1, 2 AND 3 (`authority.py`, the brains executing the map,
+capability-based delegation) all landed later on 2026-11-20 — the
+areas below are re-marked REAL where the code now says so.**
 
 ### 12.1 the four research areas, honestly mapped
 
@@ -474,16 +474,35 @@ be passed down AT ALL" (true only for assignment/work_action — the
 only delegation this sim has ever acted), and NO method in
 authority.py takes or returns an executor candidate — the capability
 registry's half has an exact, test-pinned place to land and nothing
-else to hook into.
-MISSING (the biggest gap in the project): (3) — dispatch is
-CAPABILITY-BLIND. `_pick_rover` = nearest rover with a fresh fix;
-capability today is an IMPLICIT spawn fact (rovers have the work
-block; the UAV does not), not a registry. there is no agent-initiated
-(lateral UAV→rover, or rover→rover) proposal, no accept/DECLINE
-negotiation (a QUERY for capability does not exist as a kind), and
-(1) is not a modeled decision class — "does clearing serve the
-mission" today collapses to "C2 named the site", which is exactly
-the centralized answer, hard-coded.
+else to hook into. and since §12.5 step 3 (same day) (3) is REAL
+BEHAVIOR, at exactly that seam: `src/capability.py` DERIVES each
+hand's capset from the work/work_action blocks the fleet yaml
+already has (no parallel caps config, no discovery service), a site
+tagged `task_cap` makes BOTH tasking tiers pick THROUGH the
+registry — a nearer HELLOed rover declaring nothing for the job is
+SKIPPED, the skip is capability not comms, and pick NEVER silently
+falls back — while cap-free sites keep the shipped nearest law
+VERBATIM (digests f9c1cde0…/056dce25… re-pinned byte-identical).
+the executor JUDGES a capped TASK and answers over the EXISTING
+ANSWER kind: accept_task cites the delivered TASK; an honest NO
+names why (no_cap / unarmed / busy); the requester tracks
+task_accepted/task_rejected (both citable) and after a reject
+BANs and re-picks; a site with no eligible hand — nobody declared,
+or the capable hand out of radio reach — WAITS with one
+none_eligible row, no doomed order invented. capability NEVER
+answers authority, by construction AND in one measured trace:
+rover_b accepts a capped TASK, then refuses the shove when a
+grant window unseats its issuer at the park instant
+(test_capability_delegation; the AUTHORITY gate catches forged
+capability legs — a cap sent to a non-declarer, an accept naming
+an undeclared cap — from the trace, via the SAME registry).
+STILL MISSING in C: (1) — "does clearing serve the mission" is
+still not a decision class (it collapses to "C2 named the site");
+no agent-initiated LATERAL proposal (rover→rover never runs);
+judge() looks at cap/armed/free only — battery headroom is not a
+constraint; no ANSWER TIMEOUT (a lost answer leaves the delegate
+pending — pinned, not retried on a clock); and c2's reject-retry
+law is code-mirrored but only the UAV's retry runs end-to-end.
 
 **D. communication-constrained autonomy — range R, lost uplink,
 delays, reconnect; explicit autonomy policies.**
@@ -527,8 +546,9 @@ authority + ROE + comms-loss policy:
         use it — essentially today's SHIPPED control map (mission_goal
         c2 / assignment uav / route + local_distinction agent /
         confirm_accept c2 / work_action uav); the delegation is
-        STATIC: set at load, never adapts to the cut or to who is
-        capable.
+        STATIC: set at load, never adapts to the cut (picking by
+        WHO IS CAPABLE has been law for EVERY arm since §12.5 step
+        3 — it is not an arm's differentiator anymore).
     ADAPTIVE HIERARCHY   authority + ROE as an explicit POLICY
         function of mission rules, comms state and task risk: the
         scenario GRANTS the UAV assignment authority for named cut
@@ -552,7 +572,11 @@ gate and pytest rather than dodged; ADAPTIVE = base map + named
 twin. what is still NOT built: the SWEEP — one x1 scenario file run
 under all three arms with the seven-metric scoreboard (§12.3) — and
 the comms-loss HOLD behavior a fault scenario (s3) would show;
-neither is faked by the arms' maps validating.
+neither is faked by the arms' maps validating. the CAPABILITY law
+rides all three arms (tasking tiers pick by declared cap under
+whatever map seats them — pinned on the _wrecktwin stage under
+CENTRALIZED, where c2 itself skips the nearer silent rover inside
+its own ring).
 
 ### 12.3 x1 — the first integrated experiment (see SCENARIOS.md x1)
 
@@ -582,7 +606,7 @@ the ground every arm gets scored on — unchanged. no zone/area system;
 CPU-first; the LLM brain stays parked.
 
 ### 12.5 the smallest architectural changes that unlock all of it
-(steps 1 AND 2 LANDED 2026-11-20; the rest PLANNED — the code has
+(steps 1, 2 AND 3 LANDED 2026-11-20; the rest PLANNED — the code has
 been shaped for exactly these seams since scaffold)
 
 1. `authority.py` — LANDED 2026-11-20. the control map is OUT of
@@ -609,12 +633,28 @@ been shaped for exactly these seams since scaffold)
    + pytest, not dodged. the control map keeps every new branch
    unreachable, so s1/s2 digests f9c1cde0…/056dce25… stand
    byte-identical.
-3. a capability registry — a small declared dict per agent (who can
-   push / enter_gap / hold a lock) + `_pick_rover` FILTERED by
-   capability. no new physics, no new ledger.
-4. the delegation decision classes — should-clear / propose /
-   accept-decline ride the EXISTING msg kinds (QUERY/ANSWER/TASK)
-   and the EXISTING basis+enabled_by schema; the comms-loss policy
-   becomes a named scenario knob, scored by the AUTHORITY gate.
+3. a capability registry — LANDED 2026-11-20 (step 3), shaped one
+   notch SMALLER than planned: no parallel "declared caps" config
+   that could rot out of sync — capsets are DERIVED from the
+   work/work_action blocks the fleet yaml already has (the work
+   block IS the declaration; work_action ARMS it). `capability.
+   pick` replaces `_pick_rover`'s nearest law at the tasking
+   tiers: cap=None keeps it VERBATIM (s1/s2 sites are cap-free —
+   digests untouched), a site's `task_cap` filters, and a filtered
+   field NEVER silently falls back. `judge` = the executor's own
+   yes/no facts. no new physics, no new msg kind, no new ledger.
+   no signature in the module names
+   policy/authority/holds/link/comms — capability ⟂ permission by
+   CONSTRUCTION (inspect-pinned, same trick as the comms law).
+4. the delegation decision classes — the ACCEPT/DECLINE half
+   LANDED inside step 3: accept_task / reject_task cite the
+   delivered TASK, tracking rows task_accepted / task_rejected /
+   none_eligible ride the EXISTING basis+enabled_by schema and the
+   EXISTING TASK/ANSWER kinds (no auction, no negotiation, no new
+   kind), and the AUTHORITY gate now also catches FORGED
+   capability legs from the dump. still OPEN here: should-clear
+   as its own decision class (§12.1 C's "(1)"), agent-initiated
+   lateral proposals, the ANSWER-timeout fallback, and the
+   comms-loss policy knob as a scenario field the gate scores.
 5. tools/sweep.py + the scoreboard — x1's seven metrics as ROWS from
    the ledgers, then §10's charts.

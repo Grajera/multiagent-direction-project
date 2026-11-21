@@ -96,7 +96,8 @@ from world import World
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REAL_BOUNDS = [-500, -500, 500, 500]      # world_v1 grid: X0 -500, 201x5 m
 SITE_KEYS = {"name", "kind", "pos", "beacon",            # s1 contract, plus
-             "wreck_footprint", "rover_only_lock"}       # the s2 declarations
+             "wreck_footprint", "rover_only_lock",       # the s2 declarations
+             "task_cap"}                                 # s3 delegation (step 3)
 WRECK_GRID_M = 20.0        # vantage sampling for the loader's aerial_blind
 SHOVE_MAST_M = 1.0         # an armed shovel's plane must clear the marker
 
@@ -248,6 +249,12 @@ def load_scenario(path: str) -> dict:
                 f"sites[{s.get('name')}].beacon=true: site beacons are not "
                 f"implemented — a site that announces itself would skip the "
                 f"discovery law (HELLO fixes + own pixels)")
+        if s.get("task_cap") is not None and not isinstance(s["task_cap"], str):
+            raise ValueError(
+                f"sites[{s.get('name')}].task_cap must be a capability NAME "
+                f"(str, matched against the fleet's declared work by name), "
+                f"got {s['task_cap']!r} — a non-str cap matches nothing and "
+                f"silently un-tasks the site")
 
     fleet = {}
     for name, spec in raw["fleet"].items():
@@ -471,6 +478,34 @@ def _check() -> int:
              lambda r: r["sites"][0].__setitem__("beacon", True))
     refuses2("unregistered kind (hider) -> NotImplementedError",
              lambda r: r["fleet"]["rover_a"].__setitem__("kind", "hider"))
+    refuses2("site task_cap non-str (42) -> ValueError "
+             "(a non-str cap matches nothing and silently un-tasks the "
+             "site — the same typo-as-law refusal as every other knob)",
+             lambda r: r["sites"][0].__setitem__("task_cap", 42))
+
+    # capability tag passthrough (DESIGN §12.5 step 3, 2026-11-20):
+    # task_cap names the capability a TASK must carry to work this
+    # site. The loader CARRIES it (brains read it off ctx.sites and
+    # match against the fleet's declared work via capability.registry)
+    # and interprets NOTHING — and it is scenario data, so the digest
+    # never sees it and s1/s2 replay untouched without one.
+    import tempfile as _tf
+    with open(scenario_path("s1_hier_control")) as f:
+        _raw = yaml.safe_load(f)
+    _raw["sites"][0]["task_cap"] = "push_debris"
+    with _tf.NamedTemporaryFile("w", suffix=".yaml", delete=False) as g:
+        yaml.safe_dump(_raw, g)
+        _p = g.name
+    try:
+        cond("sites[].task_cap (str) passes through the loader intact — "
+             "a tagged s1 copy loads clean and keeps the tag for the "
+             "brains; the loader never reads its meaning",
+             load_scenario(_p)["sites"][0].get("task_cap") == "push_debris")
+    except Exception:
+        cond("sites[].task_cap (str) passes through the loader intact",
+             False)
+    finally:
+        os.unlink(_p)
 
     # the full mission, twice, on the real map and the real file:
     a = Rollout(scen).run()

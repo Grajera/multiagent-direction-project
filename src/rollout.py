@@ -63,7 +63,12 @@ and ctx.holds(name, klass, t), the ONE authority seam (DESIGN §12.5
 step 2, 2026-11-20): the brains ask Ctx, never import authority.py
 nor read the map. Rollout carries the scenario's Policy
 (scen["authority"] + authority_policy/authority_grants; absent = the
-control map = exactly the behavior the digests measured).
+control map = exactly the behavior the digests measured). Step 3
+(2026-11-20) adds the PAIRED seam ctx.capable/capset — CAN-EXECUTE,
+derived by capability.registry from what the fleet ALREADY declares
+(work blocks + armed work_action; no new yaml key). The two answers
+sit side by side and never touch: holds rules MAY-DECIDE, capable
+rules CAN-EXECUTE, and being capable grants no permission.
 
 zero RNG. run `python3 -I src/rollout.py` for ROLLOUT_CHECK_OK / _FAILED.
 """
@@ -81,6 +86,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from world import World, X0, YMAX, CELL, N
 from comms import CommsNet, Radio
 import authority
+import capability
 
 
 class Battery:
@@ -191,6 +197,21 @@ class Ctx:
         return self._ro.policy.holds(name, self._ro.kinds.get(name, name),
                                      klass, t)
 
+    def capable(self, name: str, cap: str) -> bool:
+        """can agent `name` EXECUTE `cap` (DESIGN §12.5 step 3): the
+        CAN half of the seam pair — holds answers MAY, capable answers
+        CAN, and neither reads the other. DERIVED from the scenario's
+        own declarations (capability.registry over the fleet's work
+        blocks + armed work_action), so s1/s2 need no new yaml key and
+        declare-nothing agents (c2, the UAV) are capability-blind:
+        the eye that spots debris cannot move it."""
+        return cap in self._ro.caps.get(name, frozenset())
+
+    def capset(self, name: str) -> frozenset:
+        """the full declared set — what an executor judges ITS OWN
+        accept/reject against (capability.judge)."""
+        return self._ro.caps.get(name, frozenset())
+
     def decide(self, klass, chosen, basis, enabled_by):
         links = sorted(tuple(sorted(p)) for p in self._ro.net.links_prev)
         self._ro.decisions.append({
@@ -279,6 +300,12 @@ class Rollout:
             tuple(tuple(g) for g in scen.get("authority_grants", ())))
         self.kinds = {n: scen["fleet"][n].get("kind", "scripted")
                       for n in self.names}
+        # WHO-CAN-EXECUTE-WHAT as the SAME kind of scenario-derived
+        # fact (step 3): the registry reads ONLY the declarations the
+        # loader already validated — no new yaml key, no discovery
+        # service. in-memory only: caps never enter any ledger, so
+        # digests cannot move because this line exists.
+        self.caps = capability.registry(scen["fleet"])
         self.batteries = {n: Battery(scen["fleet"][n]["battery_wh"],
                                      scen["fleet"][n]["draw_w"])
                           for n in self.names
@@ -523,6 +550,29 @@ def _check() -> bool:
         and not a.policy.holds("uav", a.kinds["uav"], "mission_goal"),
         "no authority keys -> the CONTROL map; ctx.holds matches what "
         "the hardcoded brains assumed")
+    # the capability seam PAIR (step 3, 2026-11-20): _demo declares no
+    # work blocks, so the registry is ALL-EMPTY — the inert path every
+    # pre-capability scenario (s1/s2 included) takes, with zero new
+    # yaml. and one declared rover proves the pair stays separate.
+    say(all(a.caps[n] == frozenset() for n in a.names),
+        "capability DERIVED at rollout time from the fleet's own "
+        "declarations: _demo declares none, so the registry is "
+        "all-empty — the inert path every pre-capability scenario "
+        "takes (no new yaml key, nothing in any ledger)")
+    d2 = _demo()
+    d2["fleet"]["rover_b"]["work"] = {"push_debris": {"secs": 40.0,
+                                                      "wh": 80.0}}
+    r2 = Rollout(d2)
+    ctxb = Ctx(r2, r2.agents["rover_b"], 0.0)
+    say(ctxb.capset("rover_b") == frozenset({"push_debris"})
+        and ctxb.capable("rover_b", "push_debris")
+        and not ctxb.capable("uav", "push_debris")
+        and not ctxb.capable("rover_b", "dig")
+        and not ctxb.holds("rover_b", "assignment", 0.0),
+        "ctx.capable/capset answer CAN from the declarations right "
+        "beside ctx.holds: rover_b becomes CAPABLE of push_debris "
+        "while the map still refuses it every assignment — capable != "
+        "authorized, the two seams never touch")
 
     xlo, xhi = X0, X0 + (N - 1) * CELL
     ylo, yhi = YMAX - (N - 1) * CELL, YMAX

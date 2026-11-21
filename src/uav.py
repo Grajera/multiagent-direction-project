@@ -30,6 +30,21 @@ the only node that hears BOTH sides. three jobs, one class:
    Under the control map holds() is True at every one of these sites,
    so the shipped s1/s2 digests ride through byte-identical.
 
+   CAPABILITY-AWARE TASKING (DESIGN §12.5 step 3, 2026-11-20): a site
+   may state `task_cap` — the capability the work needs (s2's wreck
+   sites are exactly this shape: debris to push, hands required). The
+   dispatcher then asks capability.pick for the nearest rover that
+   DECLARES the cap (fresh-fix law unchanged), and rides the cap in
+   the TASK payload. The executor JUDGES and ANSWERs back (q_mid =
+   the TASK's mid): a REJECT pops the dispatch and adds that rover to
+   the site's ineligible set — the retry law lives HERE, in the
+   requester, and the next pass picks the next-declared rover. An
+   ACCEPT is ledgered (task_accepted:<rover>:<site>) so completion is
+   trackable from the traces. When NO rover declares the cap the task
+   WAITS: one none_capable:<site> row and no order to an incapable
+   hand — and no fallback invented. cap None (every shipped site)
+   selects exactly the shipped nearest-fix rover: digests untouched.
+
    s2 gives the ORDER two knobs, and the UAV relays NEITHER as its own:
    an ORDER naming `target_site` SEEDS the belief (c2's mission-level
    knowledge — the middle man can be sent to work a site its own lens
@@ -67,6 +82,7 @@ from agent import Clocked, Dwell, site_visible, keeps_eye_on   # noqa: E402
 import c2 as _c2mod        # gate scenarios need the tier above too
 import agent as _agentmod  # and the gate partner "director"
 import authority as _auth  # the CENTRALIZED map, for the gate twin
+import capability
 
 
 class UAV(Clocked):
@@ -93,6 +109,13 @@ class UAV(Clocked):
         self.confirmed: set = set()
         self._seen: set = set()          # sites seen by MY lens (saw rows)
         self.dispatched: dict = {}       # site -> rover tasked
+        self.delegate: dict = {}         # TASK mid -> {site, rover}: awaiting an
+                                         # accept/reject ANSWER (step 3)
+        self.accepted: dict = {}         # site -> rover that ACCEPTED (the
+                                         # completion trail's first leg)
+        self.ineligible: dict = {}       # site -> rovers that REJECTED it
+                                         # (the retry law's memory)
+        self._none_logged: set = set()   # sites whose no-capable stall is rown once
         self.fix: dict = {}              # rover -> {pos, stamped_s}
         self.dwell = Dwell(self.tempo_s, self.lock_law)
 
@@ -107,19 +130,27 @@ class UAV(Clocked):
         return [n for n in ctx.net.names
                 if n != self.name and n != self.up_to]
 
-    def _pick_rover(self, ctx, t):
+    def _pick_rover(self, ctx, t, cap=None, banned=()):
         """nearest rover with a FIX: never heard = untaskable (that is
-        the HELLO-discovery law), too stale = untaskable too."""
-        best, bd = None, None
+        the HELLO-discovery law), too stale = untaskable too.
+        CAPABILITY-AWARE (step 3): with a task_cap on the site the
+        candidate list goes through capability.pick — nearest rover
+        that DECLARES the cap, minus the ones that already REJECTED
+        this site (the retry memory is a PARAMETER here; the law is
+        the dispatcher's). cap None reproduces the shipped strict-<
+        nearest law VERBATIM, so s1/s2 select byte-identically. None
+        result = nobody is eligible; the task WAITS (the dispatcher
+        ledgeres none_eligible), never a doomed order."""
+        cands = []
         for r in self._rovers(ctx):
             age = ctx.net.fix_age(self.name, r, t)
             if age is None or age > self.max_fix_age_s:
                 continue
             d = ((self.pos[0] - self.fix[r]["pos"][0]) ** 2
                  + (self.pos[1] - self.fix[r]["pos"][1]) ** 2) ** 0.5
-            if bd is None or d < bd:
-                best, bd = r, d
-        return best
+            cands.append((r, d))
+        return capability.pick(cands, cap,
+                               {n: ctx.capset(n) for n, _ in cands}, banned)
 
     # -------------------------------------------------------------- act
 
@@ -194,6 +225,28 @@ class UAV(Clocked):
                 ctx.decide(klass="assignment",
                            chosen=f"forward:ANSWER:{p['asker']}",
                            basis="standing", enabled_by=[m.mid])
+            elif m.kind == "ANSWER" and m.payload.get("q_mid") in self.delegate:
+                # the executor's verdict on a capped TASK I sent (step 3).
+                # q_mid pins WHICH dispatch this answers — the ANSWER
+                # kind is shared with QUERY replies and C2 relays, the
+                # mid is not. YES -> the accept is ledgered and tracked
+                # (accepted[site] is the completion trail's first leg:
+                # the confirm that ends the mission traces to THIS
+                # rover). NO -> the site goes back to the queue with
+                # this rover BANNED for it: the retry law is the
+                # requester's, and it is this branch.
+                d = self.delegate.pop(m.payload["q_mid"])
+                if m.payload.get("yes"):
+                    self.accepted[d["site"]] = d["rover"]
+                    ctx.decide(klass="assignment",
+                               chosen=f"task_accepted:{d['rover']}:{d['site']}",
+                               basis="order", enabled_by=[m.mid])
+                else:
+                    self.dispatched.pop(d["site"], None)
+                    self.ineligible.setdefault(d["site"], set()).add(d["rover"])
+                    ctx.decide(klass="assignment",
+                               chosen=f"task_rejected:{d['rover']}:{d['site']}",
+                               basis="order", enabled_by=[m.mid])
 
         # ---- the fleet eye: the best camera on the network.
         # "believed via radio" and "seen with my own lens" are DIFFERENT
@@ -226,20 +279,37 @@ class UAV(Clocked):
             for name in sorted(self.beliefs):
                 if name in self.dispatched or name in self.confirmed:
                     continue
-                r = self._pick_rover(ctx, t)
-                if r is None:
-                    break
                 s = self._site_of(ctx, name)
                 if s is None:
                     continue
+                cap = s.get("task_cap")     # None on every shipped site
+                r = self._pick_rover(ctx, t, cap, self.ineligible.get(name, ()))
+                if r is None:
+                    if cap is not None and name not in self._none_logged:
+                        self._none_logged.add(name)
+                        ctx.decide(klass="assignment",
+                                   chosen=f"none_eligible:{name}",
+                                   basis="order", enabled_by=[self.goal_mid])
+                        # the task WAITS. comms are fine, authority is
+                        # fine — no candidate in reach DECLARES the cap,
+                        # or the ones that do have already REJECTED it
+                        # (the banned set). inventing a fallback hand
+                        # would be fiction, not graceful degradation.
+                    break
                 self.dispatched[name] = r
-                ctx.send(r, "TASK",
-                         {"site": name, "goal": self.goal,
-                          "pos": [round(v, 2) for v in s["pos"]],
-                          "work_ok": (name == self.target_site
-                                      and ctx.holds(self.name,
-                                                    "work_action", t)),
-                          "stamped_s": round(t, 4)}, t)
+                p = {"site": name, "goal": self.goal,
+                     "pos": [round(v, 2) for v in s["pos"]],
+                     "work_ok": (name == self.target_site
+                                 and ctx.holds(self.name,
+                                               "work_action", t)),
+                     "stamped_s": round(t, 4)}
+                if cap is not None:
+                    p["cap"] = cap         # rides the comms ledger —
+                                           # cap-free scenarios never see it
+                    mid = ctx.send(r, "TASK", p, t)
+                    self.delegate[mid] = {"site": name, "rover": r}
+                else:
+                    ctx.send(r, "TASK", p, t)
                 ctx.decide(klass="assignment", chosen=f"task:{r}:{name}",
                            basis="order", enabled_by=[self.goal_mid])
 
@@ -412,6 +482,35 @@ def _ask_twin(mission_s=120.0) -> dict:
                                        "tx_wh_per_msg": 0.02},
                             "radio": {"r_m": 1500, "hello_s": 1}},
             }}
+
+
+def _deleg_wreck(mission_s=220.0, declare_a=False) -> dict:
+    """_wreck PLUS a second rover and a capability-tagged site (step 3):
+    crash_w now carries task_cap push_debris — the eye that spots (or
+    is ORDERED to) a job it cannot do must ask a hand DECLARED for it.
+    rover_a starts NEARER the hovering UAV (54 m vs 140 m): shipped
+    nearest-first would task rover_a, cap-aware pick must skip it.
+    declare_a=False: rover_a declares NOTHING (plain wheels) — skipped
+    at SELECTION, rover_b tasked on the first try. declare_a=True:
+    rover_a DECLARES push_debris in its raw work block but has no lane
+    ARMED (no work_action) — selection filters DECLARED caps (armedness
+    is the executor's availability fact, invisible to the requester),
+    so rover_a gets the TASK and REJECTS it honestly ("unarmed"); the
+    UAV's retry law (banned set) moves the TASK to rover_b.
+    NOTE these gate stages hand the dict straight to Rollout, past
+    run_mission's loader, so the raw work block feeds the registry
+    without arm logic; rover_a never pushes and needs no push draw."""
+    base = _wreck(mission_s)
+    base["sites"][0]["task_cap"] = "push_debris"
+    ra = {"kind": "rover", "start": [-150.0, 130.0], "z_m": 2.0,
+          "tempo_s": 1, "speed_m_s": 2.5, "roe": 2,
+          "camera": dict(CAM_ROVER), "up": "uav", "battery_wh": 600,
+          "draw_w": {"idle": 15, "drive": 120, "tx_wh_per_msg": 0.02},
+          "radio": {"r_m": 250, "hello_s": 5}}
+    if declare_a:
+        ra["work"] = {"push_debris": {"secs": 40.0, "wh": 80.0}}
+    base["fleet"]["rover_a"] = ra
+    return base
 
 
 def _check() -> bool:
@@ -645,6 +744,84 @@ def _check() -> bool:
         "GRANTED), C2 holds zero assignment rows — yet BOTH arms finish "
         "the mission; the arms' digests DIFFER and the arm is "
         "byte-reproducible")
+
+    # 9) CAPABILITY-AWARE TASKING (DESIGN §12.5 step 3, 2026-11-20):
+    # one extra rover + one task_cap on the site; the ONLY difference
+    # between the two arms below is what the NEARER rover declares.
+    da = Rollout(_deleg_wreck()).run()          # rover_a: no declarations
+    dl = Rollout(_deleg_wreck(declare_a=True)).run()  # declares, unarmed
+    tsend = lambda r: [e for e in r.net.ledger if e["ev"] == "send"
+                       and e["kind"] == "TASK" and e["frm"] == "uav"]
+    d9 = lambda r, a: [d for d in r.decisions if d["agent"] == a]
+    say([e for e in da.net.ledger if e["ev"] == "deliver"
+         and e["kind"] == "HELLO" and e["frm"] == "rover_a"]
+        and tsend(da) and tsend(da)[0]["to"] == "rover_b"
+        and (tsend(da)[0].get("payload") or {}).get("cap") == "push_debris"
+        and not [e for e in tsend(da) if e["to"] == "rover_a"],
+        "cap-aware selection: rover_a HELLOed (a lawful fix — nearer the "
+        "hovering UAV, 54 m vs 140 m, so shipped nearest-first WOULD have "
+        "tasked it) but declares no hands, so the first TASK with "
+        "cap push_debris goes to rover_b and rover_a is never tasked — "
+        "selection is capability-aware, not just nearest (requirement 5)")
+    ab9 = [d for d in d9(da, "rover_b")
+           if d["chosen"].startswith("accept_task:")]
+    tw9 = [e for e in da.net.ledger if e["ev"] == "deliver"
+           and e["kind"] == "TASK" and e["to"] == "rover_b"]
+    ans9 = [e for e in da.net.ledger if e["ev"] == "send"
+            and e["kind"] == "ANSWER" and e["frm"] == "rover_b"]
+    ta9 = [d for d in d9(da, "uav") if d["chosen"].startswith("task_accepted:")]
+    say(ab9 and tw9 and ab9[0]["enabled_by"] == [tw9[0]["mid"]]
+        and ab9[0]["chosen"] == "accept_task:push_debris:crash_w"
+        and ans9 and (ans9[0].get("payload") or {}).get("q_mid") == tw9[0]["mid"]
+        and (ans9[0].get("payload") or {}).get("yes") is True
+        and ta9 and ta9[0]["enabled_by"]
+        and ta9[0]["enabled_by"][0] in {e["mid"] for e in da.net.ledger
+                                        if e["ev"] == "deliver"
+                                        and e["kind"] == "ANSWER"
+                                        and e["to"] == "uav"},
+        "the handshake is fully ledgered on both sides: rover_b ACCEPTs by "
+        "citing the TASK delivered to it, its ANSWER cites that TASK's "
+        "mid, and the UAV's task_accepted row cites an ANSWER delivered "
+        "to the UAV — accept/reject tracked as COMMS TRAFFIC, not vibes")
+    say(da.world_edits and da.agents["c2"].goal_met
+        and da.audit_decisions() == []
+        and Rollout(_deleg_wreck()).run().digest() == da.digest(),
+        "the capped mission still FINISHES (one push, confirm chain, "
+        "goal_met, audit clean) and the new mechanism is byte-reproducible")
+    tl9 = tsend(dl)
+    rej9 = [d for d in d9(dl, "rover_a")
+            if d["chosen"].startswith("reject_task:")]
+    say(tl9 and tl9[0]["to"] == "rover_a"
+        and any(e["to"] == "rover_b" for e in tl9)
+        and rej9 and rej9[0]["chosen"]
+        == "reject_task:unarmed:push_debris:crash_w",
+        "the DECLARED-but-UNARMED nearer rover IS selected (selection "
+        "filters declared caps; armedness is invisible to the requester) "
+        "and REJECTS honestly: reject_task:unarmed — never a fake accept "
+        "that would shove with no lane installed")
+    ar9 = [e for e in dl.net.ledger if e["ev"] == "send"
+           and e["kind"] == "ANSWER" and e["frm"] == "rover_a"]
+    tr9 = [d for d in d9(dl, "uav") if d["chosen"].startswith("task_rejected:")]
+    tb9 = [e for e in tl9 if e["to"] == "rover_b"]
+    ab9l = [d for d in d9(dl, "rover_b")
+            if d["chosen"].startswith("accept_task:")]
+    say(ar9 and (ar9[0].get("payload") or {}).get("yes") is False
+        and (ar9[0].get("payload") or {}).get("why") == "unarmed"
+        and tr9 and tr9[0]["chosen"] == "task_rejected:rover_a:crash_w"
+        and tb9 and tb9[0]["t_sent"] > tl9[0]["t_sent"]
+        and ab9l and ab9l[0]["chosen"] == "accept_task:push_debris:crash_w"
+        and not [d for d in d9(dl, "rover_a")
+                 if d["chosen"].startswith(("comply:", "work_start:"))],
+        "the retry law is the REQUESTER's and it works: the UAV takes the "
+        "NO (ANSWER yes False why unarmed), rows task_rejected, BANS "
+        "rover_a for this site, re-tasks the next capable rover — and "
+        "rover_a never moves (zero comply/work rows behind its reject)")
+    say(dl.world_edits and dl.agents["c2"].goal_met
+        and dl.audit_decisions() == []
+        and Rollout(_deleg_wreck(declare_a=True)).run().digest()
+        == dl.digest(),
+        "reject-and-retry does not break the mission: same single push, "
+        "goal_met, audit clean, byte-reproducible")
 
     print("UAV_CHECK_OK" if ok else "UAV_CHECK_FAILED")
     return ok

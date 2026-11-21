@@ -63,6 +63,24 @@ decider sites in c2.py/uav.py already enforce the map from the other
 end, and under the control map a TASK from the UAV passes the check
 exactly as before — the s2 digest is untouched.
 
+THE HANDSHAKE (DESIGN §12.5 step 3, 2026-11-20): a TASK may carry a
+`cap` — the capability its site needs (capability.py derives WHO HAS
+what from the fleet's own declarations; ctx.capset hands the fact to
+the executor). NO cap in the payload -> the rover obeys EXACTLY as
+before: the s1/s2 digests never see this branch. With one, the rover
+JUDGES before it obeys (capability.judge over its OWN three facts:
+declared? armed? busy?) and ANSWERS the TASK back the way an ANSWER
+answers a QUERY (q_mid = the TASK's mid): ACCEPT -> the task stands
+and an accept_task:<cap>:<site> row names the cap it took; REJECT ->
+the task is NOT set (a good task is never evicted by a bad request),
+a reject_task:<why>:<cap>:<site> row states the reason (no_cap /
+unarmed / busy) and the ANSWER carries it home to the requester.
+Acceptance is NOT authority: the parked rover still checks WHO ISSUED
+the work_ok flag against the map (the flag paragraph above) — a
+capable, armed, free rover that took a legitimate-looking TASK from
+an issuer the map unseats ACCEPTS and still REFUSES to shovel, both
+rows on the books. Capability answers CAN, the map answers MAY.
+
 registers AGENT_KINDS["rover"] (and the gate partner "director",
 imported by c2.py/uav.py gates too) at import.
 
@@ -76,6 +94,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from rollout import AGENT_KINDS, Rollout     # import = registration
+import capability
 
 
 class Clocked:
@@ -188,6 +207,20 @@ class Rover(Clocked):
     def _sees(self, ctx, site) -> bool:
         return site_visible(ctx.world, self.cam, self.pos, site["pos"])
 
+    def _accept_task(self, m, ctx):
+        """obey the order: the task PERSISTS (the wheels law) and the
+        comply row cites the delivered TASK. shipped law VERBATIM."""
+        self.task = {"site": m.payload["site"],
+                     "pos": tuple(m.payload.get("pos", ())),
+                     "mid": m.mid,
+                     "work_ok": bool(m.payload.get("work_ok")),
+                     "issuer": m.frm}
+        self.pursue = None
+        self.query = None
+        ctx.decide(klass="assignment",
+                   chosen=f"comply:{m.payload['site']}",
+                   basis="order", enabled_by=[m.mid])
+
     # ------------------------------------------------------------- act
 
     def act(self, t, ctx):
@@ -195,16 +228,35 @@ class Rover(Clocked):
         for m in ctx.inbox:
             if m.kind in ("TASK", "ORDER") and m.to == self.name \
                     and "site" in m.payload:
-                self.task = {"site": m.payload["site"],
-                             "pos": tuple(m.payload.get("pos", ())),
-                             "mid": m.mid,
-                             "work_ok": bool(m.payload.get("work_ok")),
-                             "issuer": m.frm}
-                self.pursue = None
-                self.query = None
-                ctx.decide(klass="assignment",
-                           chosen=f"comply:{m.payload['site']}",
-                           basis="order", enabled_by=[m.mid])
+                cap = m.payload.get("cap")
+                if cap is None:
+                    self._accept_task(m, ctx)   # shipped law VERBATIM
+                else:
+                    # the step-3 handshake: judge FIRST (my declarations,
+                    # my installed lane, my current job), answer back on
+                    # the ANSWER kind the fleet already speaks.
+                    yes, why = capability.judge(ctx.capset(self.name),
+                                                self.work_action,
+                                                self.work is not None, cap)
+                    ans = {"q_mid": m.mid, "yes": yes,
+                           "answered_s": round(t, 4)}
+                    if why:
+                        ans["why"] = why
+                    ctx.send(m.frm, "ANSWER", ans, t)
+                    if yes:
+                        self._accept_task(m, ctx)
+                        ctx.decide(klass="assignment",
+                                   chosen=f"accept_task:{cap}:"
+                                          f"{m.payload['site']}",
+                                   basis="order", enabled_by=[m.mid])
+                    else:
+                        # honest REJECT: no task is set (a good task is
+                        # never evicted by a doomed request); the why is
+                        # ledgered on BOTH sides — my row and the ANSWER.
+                        ctx.decide(klass="assignment",
+                                   chosen=f"reject_task:{why}:{cap}:"
+                                          f"{m.payload['site']}",
+                                   basis="order", enabled_by=[m.mid])
             elif m.kind == "ANSWER" and self.query and \
                     m.payload.get("q_mid") == self.query["mid"]:
                 site, self.query = self.query["site"], None
@@ -657,6 +709,73 @@ def _check() -> bool:
         and not _confirms(dn) and dn.audit_decisions() == [],
         "refused work: no shove, no edit, no joule, no confirm — and "
         "the refusal row itself audits clean")
+
+    # 8) THE CAP HANDSHAKE AT THE SHOVEL (DESIGN §12.5 step 3,
+    #    2026-11-20): the SAME planted world, the SAME task, the SAME
+    #    armed rover — only the TASK payload grows a cap. The rover
+    #    judges its own facts and ANSWERS the TASK back (q_mid = the
+    #    TASK's mid, the same cite law as a QUERY answer); the whole
+    #    work chain then runs EXACTLY on the item-6 clocks (work_start
+    #    t=10, edit t=50, CONFIRMED t=90): the handshake changes WHO
+    #    takes the job and on what basis, never how the laws run.
+    so = oscene(True)
+    so["fleet"]["uav"]["script"][0]["payload"]["cap"] = "push_debris"
+    oc = Rollout(so).run()
+    tmid8 = [e["mid"] for e in oc.net.ledger if e["ev"] == "deliver"
+             and e["kind"] == "TASK" and e["to"] == "rover"][0]
+    acc8 = [d for d in _decisions(oc)
+            if d["chosen"] == "accept_task:push_debris:crash_o"]
+    ans8 = [e for e in oc.net.ledger if e["ev"] == "send"
+            and e["frm"] == "rover" and e["kind"] == "ANSWER"]
+    say(acc8 and acc8[0]["enabled_by"] == [tmid8]
+        and ans8 and ans8[0]["payload"].get("q_mid") == tmid8
+        and ans8[0]["payload"].get("yes") is True,
+        "the rover ACCEPTS a capped TASK it is BUILT and ARMED for: an "
+        "accept_task row names the cap it took, and the ANSWER back "
+        "cites the TASK's own mid — accept/reject on the shipped "
+        "TASK/ANSWER kinds, no new msg letters")
+    w8 = [d for d in _decisions(oc) if d["klass"] == "work"]
+    say([d for d in w8 if d["chosen"].startswith("work_start:")]
+        and len(oc.world_edits) == 1 and len(_confirms(oc)) == 1
+        and abs(_confirms(oc)[0]["t_sent"] - 90.0) < 1e-6
+        and oc.audit_decisions() == [],
+        "a cap-accepted task completes on the EXACT item-6 clocks "
+        "(work_start t=10, one edit t=50, CONFIRMED t=90) — the "
+        "handshake adds facts, it does not bend laws")
+
+    # 9) an honest REJECT at the executor: this rover DECLARES nothing
+    #    (its only cap is the armed push_debris lane), so a request for
+    #    enter_gap is capability-blind. judge says no_cap; the task is
+    #    NOT set — a doomed task never displaces a good one — and the
+    #    why is ledgered on BOTH sides: my reject_task row AND the
+    #    ANSWER that carries it home to the requester.
+    sr = oscene(True)
+    sr["fleet"]["uav"]["script"][0]["payload"]["cap"] = "enter_gap"
+    orv = Rollout(sr).run()
+    tmid9 = [e["mid"] for e in orv.net.ledger if e["ev"] == "deliver"
+             and e["kind"] == "TASK" and e["to"] == "rover"][0]
+    rej9 = [d for d in _decisions(orv)
+            if d["chosen"] == "reject_task:no_cap:enter_gap:crash_o"]
+    ans9 = [e for e in orv.net.ledger if e["ev"] == "send"
+            and e["frm"] == "rover" and e["kind"] == "ANSWER"]
+    say(rej9 and rej9[0]["enabled_by"] == [tmid9]
+        and ans9 and ans9[0]["payload"].get("q_mid") == tmid9
+        and ans9[0]["payload"].get("yes") is False
+        and ans9[0]["payload"].get("why") == "no_cap",
+        "a request this robot was not BUILT for is REJECTED with its "
+        "reason in the ledger row AND in the ANSWER — the requester "
+        "learns WHY, it does not guess")
+    say(not [d for d in _decisions(orv)
+             if d["chosen"].startswith(("comply:", "accept_task:",
+                                        "work_start:"))]
+        and not [d for d in _decisions(orv) if d["klass"] == "work"]
+        and orv.world_edits == []
+        and not [r for r in orv.energy if r["mode"] == "push_debris"]
+        and not _confirms(orv),
+        "rejected task: never set, so nothing obeys it — zero work rows, "
+        "zero edits, zero joules, zero confirms (the work_ok flag rode "
+        "the payload, but capability closed the door before it reached "
+        "the shovel)")
 
     print("AGENT_CHECK_OK" if ok else "AGENT_CHECK_FAILED")
     return ok

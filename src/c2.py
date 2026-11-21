@@ -47,6 +47,14 @@ brain is three rules — plus a fourth that only the POLICY turns on
    c2->robot link is down the TASK simply QUEUES and waits
    (store-and-forward): waiting is the comms-law answer, no
    preauthorized fallback is invented.
+   STEP 3 (2026-11-20) makes THAT direct tasking CAPABILITY-AWARE: a
+   `task_cap` on the site routes the candidate list through the SAME
+   capability.pick the UAV dispatcher uses (nearest-to-site robot that
+   DECLARES the cap, minus the ones that already REJECTED it — the
+   retry law, mirrored), the accept/reject ANSWER comes back on the
+   radio C2 must hear, and a site nobody is built for WAITS with a
+   none_eligible row. cap None (every shipped site) reproduces the
+   shipped nearest-to-site law VERBATIM — digests untouched.
 
 v1 honesty: C2 cannot order a SECOND confirm (accept_confirms knob
 is there for the one-vs-two question, DESIGN §4 — default one); no
@@ -69,6 +77,7 @@ from rollout import AGENT_KINDS, Rollout
 from agent import Clocked          # noqa: E402
 import agent as _agentmod          # gate partner "director" + rover kind
 import authority as _auth          # the CENTRALIZED map, for the gate twin
+import capability                  # rule 4's selection filter (step 3)
 
 
 class C2(Clocked):
@@ -93,6 +102,12 @@ class C2(Clocked):
         self.fix: dict = {}                 # robot -> {pos, stamped_s, mid}
         self.tasked: dict = {}              # site -> robot tasked (rule 4)
         self.max_fix_age_s = float(spec.get("max_fix_age_s", 30.0))
+        # step 3 plumbing — the SAME accept/reject/retry state the UAV
+        # dispatcher keeps, mirrored so both tiers speak one handshake:
+        self.delegate: dict = {}            # TASK mid -> {site, rover}
+        self.accepted: dict = {}            # site -> rover that ACCEPTED
+        self.ineligible: dict = {}          # site -> rovers that REJECTED
+        self._none_logged: set = set()      # none_eligible row written once
 
     def act(self, t, ctx):
         # ---- rule 2: knowledge arrives stamped, first report wins
@@ -126,6 +141,30 @@ class C2(Clocked):
                 ctx.decide(klass="assignment",
                            chosen=f"answer_{'yes' if yes else 'no'}:{site}",
                            basis="own", enabled_by=[m.mid])
+                continue
+            if (m.kind == "ANSWER"
+                    and m.payload.get("q_mid") in self.delegate):
+                # step 3: the executor's verdict on a capped TASK rule 4
+                # sent DIRECTLY (only centralized ever sends one — under
+                # control this inbox branch is unreachable, so the
+                # digests cannot see it). The retry law is the
+                # REQUESTER's, exactly like the UAV's: NO -> un-task the
+                # site, BAN that rover for it, let the next tick re-pick
+                # (the fix is already in hand); YES -> the accept is
+                # ledgered and tracked. q_mid pins which TASK — the
+                # ANSWER kind is shared, the mid is not.
+                d = self.delegate.pop(m.payload["q_mid"])
+                if m.payload.get("yes"):
+                    self.accepted[d["site"]] = d["rover"]
+                    ctx.decide(klass="assignment",
+                               chosen=f"task_accepted:{d['rover']}:{d['site']}",
+                               basis="own", enabled_by=[m.mid])
+                else:
+                    self.tasked.pop(d["site"], None)
+                    self.ineligible.setdefault(d["site"], set()).add(d["rover"])
+                    ctx.decide(klass="assignment",
+                               chosen=f"task_rejected:{d['rover']}:{d['site']}",
+                               basis="own", enabled_by=[m.mid])
                 continue
             if m.kind != "REPORT":
                 continue
@@ -176,8 +215,9 @@ class C2(Clocked):
                 and self.target_site not in self.tasked):
             s = next((x for x in ctx.sites if x["name"] == self.target_site),
                      None)
-            best, bd = None, None
             if s is not None:
+                cap = s.get("task_cap")   # None on every shipped site
+                cands = []
                 for r in sorted(ctx.net.names):
                     if r == self.name or r == self.up_to:
                         continue        # the middle man is not a hand
@@ -186,21 +226,49 @@ class C2(Clocked):
                         continue        # never heard -> untaskable
                     d = ((s["pos"][0] - fx["pos"][0]) ** 2
                          + (s["pos"][1] - fx["pos"][1]) ** 2) ** 0.5
-                    if bd is None or d < bd:
-                        best, bd = r, d
-            if best is not None:
-                self.tasked[self.target_site] = best
-                ctx.send(best, "TASK",
-                         {"site": self.target_site, "goal": self.goal,
-                          "pos": [round(v, 2) for v in s["pos"]],
-                          # the tasked site IS target_site by
-                          # construction here, so work_ok rides purely
-                          # on who holds the work leg right now
-                          "work_ok": ctx.holds(self.name, "work_action", t),
-                          "stamped_s": round(t, 4)}, t)
-                ctx.decide(klass="assignment",
-                           chosen=f"task:{best}:{self.target_site}",
-                           basis="own", enabled_by=[self.fix[best]["mid"]])
+                    cands.append((r, d))
+                # the SAME selection law as the UAV dispatcher (step 3):
+                # cap None reproduces this loop's strict-< nearest
+                # VERBATIM; cap set filters by DECLARED capability,
+                # minus the rovers that already REJECTED this site.
+                best = capability.pick(cands, cap,
+                                       {n: ctx.capset(n) for n, _ in cands},
+                                       self.ineligible.get(self.target_site,
+                                                           ()))
+                if best is None:
+                    if (cap is not None
+                            and self.target_site not in self._none_logged):
+                        self._none_logged.add(self.target_site)
+                        ctx.decide(klass="assignment",
+                                   chosen=f"none_eligible:{self.target_site}",
+                                   basis="standing",
+                                   enabled_by=None)
+                        # the task WAITS — the tier with no eyes cannot
+                        # invent a hand either. no fallback, no re-row.
+                        # standing basis cites NOTHING: the goal here is
+                        # C2's own ORDER, and the audit law credits only
+                        # msgs that LANDED on the decider (the uav's twin
+                        # row cites its RECEIVED order; C2 sent this one,
+                        # so citing it would be citing itself).
+                else:
+                    self.tasked[self.target_site] = best
+                    p = {"site": self.target_site, "goal": self.goal,
+                         "pos": [round(v, 2) for v in s["pos"]],
+                         # the tasked site IS target_site by
+                         # construction here, so work_ok rides purely
+                         # on who holds the work leg right now
+                         "work_ok": ctx.holds(self.name, "work_action", t),
+                         "stamped_s": round(t, 4)}
+                    if cap is not None:
+                        p["cap"] = cap   # rides the comms ledger; cap-
+                        mid = ctx.send(best, "TASK", p, t)
+                        self.delegate[mid] = {"site": self.target_site,
+                                              "rover": best}
+                    else:
+                        ctx.send(best, "TASK", p, t)
+                    ctx.decide(klass="assignment",
+                               chosen=f"task:{best}:{self.target_site}",
+                               basis="own", enabled_by=[self.fix[best]["mid"]])
 
 
 AGENT_KINDS["c2"] = C2
@@ -256,11 +324,21 @@ def _wrecktwin(mission_s=260.0) -> dict:
     centralized arm on that geometry stalls (run_mission's gate scores
     exactly that stall). with the lifted radio, rover_b's HELLO beacon
     is the ONLY way C2 ever learns of a hand it is allowed to point —
-    and rule 4 tasks from that knowledge alone."""
+    and rule 4 tasks from that knowledge alone.
+
+    STEP 3 (2026-11-20) adds the capability test to the SAME shared
+    stage (one builder, both arms, drift impossible): crash_w carries
+    task_cap push_debris, and rover_a — roe 0, declaring NO work and
+    NO lane, a plain wheeled robot — parks 117 m from the site,
+    NEARER than rover_b's 152 m. nearest-to-site would point C2 at
+    rover_a; cap-aware selection must skip it. rover_a never moves
+    (roe 0, never tasked) but it does HELLO: its fix at C2 is what
+    makes skipping it a capability call, not a comms call."""
     slab = [[-10.0, -10.0, 0.0], [10.0, 10.0, 3.0]]
     return {"mission_s": mission_s, "dt_s": 0.1,
             "world": {"empty": True, "boxes": [slab]},
-            "sites": [{"name": "crash_w", "kind": "crash", "pos": [0.0, 0.0]}],
+            "sites": [{"name": "crash_w", "kind": "crash", "pos": [0.0, 0.0],
+                       "task_cap": "push_debris"}],
             "faults": [],
             "fleet": {
                 "c2": {"kind": "c2", "start": [-400.0, 150.0], "z_m": 5.0,
@@ -290,6 +368,16 @@ def _wrecktwin(mission_s=260.0) -> dict:
                             "radio": {"r_m": 1500, "hello_s": 5},
                             "work_action": {"kind": "push_debris",
                                             "secs": 40.0, "lane_r_m": 12.0}},
+                "rover_a": {"kind": "rover", "start": [60.0, 100.0],
+                            "z_m": 2.0, "tempo_s": 1, "speed_m_s": 2.5,
+                            "roe": 0,
+                            "camera": {"focal_mm": 8.0, "res_x": 960,
+                                       "apw_mm": 20.955, "min_px": 2.0,
+                                       "marker_size_m": 1.2},
+                            "up": "uav", "battery_wh": 600,
+                            "draw_w": {"idle": 15, "drive": 120,
+                                       "tx_wh_per_msg": 0.02},
+                            "radio": {"r_m": 1500, "hello_s": 5}},
             }}
 
 
@@ -408,6 +496,40 @@ def _check() -> bool:
         "confirm accepted over the air — audit clean, the arms' digests "
         "DIFFER (a different agent made the decision), and the arm itself "
         "is byte-reproducible")
+
+    # 9) CAPABILITY-AWARE direct tasking (DESIGN §12.5 step 3,
+    # 2026-11-20): same shared stage, now with task_cap on the site
+    # and rover_a nearer the site than rover_b (117 m vs 152 m).
+    zt9 = [e for e in zen.net.ledger if e["ev"] == "send"
+           and e["kind"] == "TASK" and e["frm"] == "c2"]
+    say(zt9 and all(e["to"] == "rover_b" for e in zt9)
+        and (zt9[0].get("payload") or {}).get("cap") == "push_debris"
+        and [e for e in zen.net.ledger if e["ev"] == "deliver"
+             and e["kind"] == "HELLO" and e["frm"] == "rover_a"
+             and e["to"] == "c2"],
+        "c2's DIRECT task skips the nearer hand: rover_a sits closer to "
+        "crash_w AND is lawfully heard (its HELLO landed at c2, a fix in "
+        "hand) — cap-aware nearest still tasks rover_b, the only rover "
+        "that DECLARES push_debris; the skip is capability, not comms")
+    zab9 = [d for d in zen.decisions if d["agent"] == "rover_b"
+            and d["chosen"].startswith("accept_task:")]
+    ztb9 = [e for e in zen.net.ledger if e["ev"] == "deliver"
+            and e["kind"] == "TASK" and e["to"] == "rover_b"]
+    zar9 = [e for e in zen.net.ledger if e["ev"] == "deliver"
+            and e["kind"] == "ANSWER" and e["to"] == "c2"]
+    zac9 = [d for d in zen.decisions if d["agent"] == "c2"
+            and d["chosen"].startswith("task_accepted:")]
+    say(zab9 and zab9[0]["chosen"] == "accept_task:push_debris:crash_w"
+        and zab9[0]["enabled_by"] == [ztb9[0]["mid"]]
+        and zar9 and zac9 and zac9[0]["enabled_by"]
+        and zac9[0]["enabled_by"][0] in {e["mid"] for e in zar9}
+        and zen.agents["c2"].goal_met and len(zen.world_edits) == 1
+        and zen.audit_decisions() == [],
+        "the handshake closes over c2's OWN radio: rover_b ACCEPTs citing "
+        "the TASK delivered to it, its ANSWER lands at c2, and c2's "
+        "task_accepted row cites THAT landing — the tier with no eyes now "
+        "tracks who accepted its work on radio evidence alone, and the "
+        "mission still finishes (one push, goal_met, audit clean)")
 
     print("C2_CHECK_OK" if ok else "C2_CHECK_FAILED")
     return ok

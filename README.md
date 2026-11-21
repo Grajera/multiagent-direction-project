@@ -44,12 +44,20 @@ what is SHIPPED vs PLANNED)
   a site: does clearing it support the mission? is it authorized?
   which agent HAS the capability? then delegate → accept → complete,
   the robot owning the local execution decisions. the s2 work law is
-  REAL; capability selection is the biggest gap (dispatch today is
-  nearest-with-fresh-fix, capability-blind). authority.py already
-  cuts the seam: `may_delegate` answers whether a class MAY be
-  passed down at all and never names an executor — the capability
-  registry that picks WHO is future work, deliberately on the far
-  side of that seam.
+  REAL, and since §12.5 step 3 (same day) the CAPABILITY half is
+  REAL behavior too: `src/capability.py` DERIVES each hand's capset
+  from the fleet's own work/work_action declarations (a simple
+  registry — no discovery service), a site tagged `task_cap` makes
+  BOTH tasking tiers pick by declared capability (a nearer
+  declaring-nothing rover is SKIPPED, capability not proximity),
+  the executor accepts or rejects a capped TASK over the existing
+  ANSWER kind (no_cap / unarmed / busy), a reject triggers
+  ban-and-retry, and no eligible hand means the site WAITS (one
+  none_eligible row) — while capability and authority stay
+  separate questions, proven in one trace (accept + refuse in the
+  same run). what stays PLANNED in C: "does clearing serve the
+  mission" as a decision class, rover→rover lateral proposals, an
+  ANSWER timeout, battery-aware judging.
 - **D communication-constrained autonomy** — range R, lost uplink,
   delays, reconnect, under EXPLICIT autonomy policies. the fault
   model is REAL in `src/comms.py` (s1/s2 run fault-free); the policy
@@ -125,8 +133,8 @@ monolith of a system — it needs to be documented so you can find them
 later."
 
     src/        one module per concern (world, comms, c2, uav, agent,
-                authority (LANDED 2026-11-20), rollout, check,
-                run_mission) —
+                authority + capability (both LANDED 2026-11-20),
+                rollout, check, run_mission) —
                 see DESIGN.md for what each owns and what each will
     viz/        one script per chart (mission map, who-decides,
                 message flow, energy, link health, scoreboard)
@@ -160,23 +168,28 @@ the realignment — DESIGN §12.5 step 1: the WHO-decides-WHAT map AS
 DATA, named policies control / delegated / centralized, adaptive
 grant windows obeying the comms law by construction, the
 `may_delegate` seam — and step 2 the same evening made the map
-EXECUTABLE: brains ask it, they no longer hardcode it), and
-`src/run_mission.py` — the yaml loader that RESOLVES the policy and
+EXECUTABLE: brains ask it, they no longer hardcode it; step 3 the
+same day landed `src/capability.py` on the far side of that seam —
+derived capsets, cap-aware selection at BOTH tasking tiers, and
+the accept / reject / retry / wait laws over the EXISTING msg
+kinds), and `src/run_mission.py` — the yaml loader that RESOLVES the policy and
 REFUSES every knob whose law has no code yet. s1 and s2 are
 MEASURED scenarios (SCENARIOS.md carries their chains, corrections
 and counterfactuals); canonical digests s1 f9c1cde0… / s2 056dce25…
 — RE-VERIFIED after the policies became executable: all twelve
 ledger files BYTE-IDENTICAL, the only scenario.json delta a
 digest-invisible key (`authority_grants`, for the replay); all
-eight law self-checks (rollout 13, agent 32, c2 18, uav 31,
-authority 26, run_mission 40), `src/check.py`'s five research gates
-plus its own 8-item self-check (on a fresh dir too) and the
-130-test pytest battery green — RUN.md's menu reproduces every
+nine law self-checks (rollout 15, capability 11, agent 36, uav 37,
+c2 20, authority 26, run_mission 42), `src/check.py`'s five
+research gates plus its own 10-check self-check (on a fresh dir
+too) and the 137-test pytest battery green — RUN.md's menu reproduces every
 claim, CPU-only, in seconds.
 
-what is STILL planned, said plainly: capability-based delegation and
-the capability registry (`may_delegate` already cuts that seam —
-authority answers permission, never an executor); the x1 sweep that
+what is STILL planned, said plainly: the delegation LOOSE ENDS
+(no ANSWER timeout — a lost answer leaves the delegate pending,
+pinned not retried on a timer; judging ignores battery headroom;
+rover→rover lateral proposals never run; "does clearing serve the
+mission" is still not a decision class); the x1 sweep that
 runs ONE scenario file under the three named arms and prints a
 scoreboard — the arms themselves EXECUTE now (tests show the TASK
 moving uav→c2 under centralized, delegated byte-identical to

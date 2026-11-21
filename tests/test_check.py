@@ -184,6 +184,7 @@ def test_authority_catches_self_decided_work(trace2):
 
 
 def test_gate_self_check_green():
-    """python3 -I src/check.py (no args): clean s1 + clean s2 + 5
-    tamper catches (incl. stealing and orphaning s2's world edit)."""
+    """python3 -I src/check.py (no args): clean s1 + clean s2 + 8
+    tamper catches (incl. stealing and orphaning s2's world edit, and
+    forging either leg of a capped TASK handshake)."""
     assert check._check() == 0

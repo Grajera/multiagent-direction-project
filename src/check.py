@@ -61,6 +61,10 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import capability                        # the same registry the brains
+                                         # consult — gate and brain can
+                                         # never disagree about who can
+                                         # do the work (step 3)
 import run_mission                       # registers brains; loader reuse
 from rollout import Rollout
 from world import World
@@ -128,6 +132,9 @@ def check_authority(d: dict):
     scen, auth = d["scen"], d["scen"]["authority"]
     fleet = scen["fleet"]
     grants = [tuple(g) for g in scen.get("authority_grants", ())]
+    caps = capability.registry(fleet)    # DECLARED capability sets, same
+                                         # rule the dispatcher and the
+                                         # rover judge use
 
     def seat(klass, t):
         """the tier holding klass at sim time t — base map plus any
@@ -187,11 +194,38 @@ def check_authority(d: dict):
             bad.append(f"{ag} started work on basis {dec['basis']!r} — "
                        f"work requires an order chain (map: "
                        f"work_action: {auth.get('work_action')})")
+        if dec["klass"] == "assignment" and \
+                dec["chosen"].startswith("accept_task:"):
+            # accept_task:<cap>:<site> — the executor's YES to a capped
+            # TASK (step 3). Saying yes to work the fleet data says this
+            # robot never DECLARED is a forged capability: the row names
+            # the cap, so the gate reads it and asks the fleet, never
+            # the row. reject_task: rows are deliberately NOT scored —
+            # declining work you cannot do is the honest answer, not a
+            # violation.
+            cap = dec["chosen"].split(":", 2)[1]
+            if cap not in caps.get(ag, frozenset()):
+                bad.append(f"{ag} accepted cap {cap!r} it never declared "
+                           f"(fleet says it does: "
+                           f"{sorted(caps.get(ag, frozenset())) or 'nothing'})")
+    for e in d["comms"]:
+        if (e.get("ev") == "send" and e.get("kind") == "TASK"
+                and (e.get("payload") or {}).get("cap")):
+            # the other leg: a TASK that ORDERS capped work must address
+            # a hand the fleet data says DECLARES that cap. cap-free
+            # shipped TASKs (s1/s2) never carry the key — this only
+            # bites on delegation traces.
+            cap, to = e["payload"]["cap"], e.get("to")
+            if cap not in caps.get(to, frozenset()):
+                bad.append(f"TASK cap {cap!r} sent to {to!r}, which the "
+                           f"fleet says does: "
+                           f"{sorted(caps.get(to, frozenset())) or 'nothing'}")
     if bad:
         return False, "; ".join(bad[:3])
     n = len(d["decisions"])
     return True, (f"{n} decisions: map owners match, bases legal, every "
-                  f"order cites a msg, no blind 'sight'")
+                  f"order cites a msg, no blind 'sight', every capped "
+                  f"TASK names a declaring hand")
 
 
 def _grid_samples(d: dict, name: str, tempo: float):
@@ -474,6 +508,42 @@ def _check() -> int:
         if ok:
             bad.append("CONFIRM_LAW did not catch an edit orphaned from "
                        "its work decision")
+
+        # FORGE a capability OVER THE AIR (step 3): a capped TASK
+        # addressed to a robot the fleet says declares nothing. The row
+        # is shaped like a real send; only the fleet data knows whether
+        # the addressed hand can do the work. c2 declares nothing.
+        def forge_cap_task(es):
+            es.append({"ev": "send", "t_sent": 20.0, "mid": "forged-task",
+                       "frm": "uav", "to": "c2", "kind": "TASK",
+                       "payload": {"site": "crash_w", "goal": "recover",
+                                   "pos": [0.0, 0.0], "cap": "push_debris",
+                                   "work_ok": True, "stamped_s": 20.0}})
+        t = tamper(td2, "comms", forge_cap_task)
+        ok, _ = check_authority(t)
+        ok_n += 1 if not ok else 0
+        if ok:
+            bad.append("AUTHORITY did not catch a capped TASK sent to a "
+                       "robot that declares nothing")
+
+        # FORGE the acceptance side: a decision row claiming YES to
+        # capped work by a robot that never declared it. Same cheat, the
+        # other leg of the handshake — the gate must read the cap out of
+        # the row and ask the FLEET, not believe the row's own story.
+        # agent forced to c2 (declares nothing) so the ONLY rule that
+        # can fire is the capability one — the catch fails for the right
+        # reason or not at all.
+        def forge_accept(ds):
+            src = next(x for x in ds if x["klass"] == "assignment"
+                       and x["chosen"].startswith("task:"))
+            ds.append(dict(src, agent="c2",
+                           chosen="accept_task:push_debris:crash_w"))
+        t = tamper(td2, "decisions", forge_accept)
+        ok, _ = check_authority(t)
+        ok_n += 1 if not ok else 0
+        if ok:
+            bad.append("AUTHORITY did not catch a forged accept_task row "
+                       "for an undeclared cap")
 
     if bad:
         print("CHECK_CHECK_FAILED")

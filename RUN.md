@@ -49,15 +49,16 @@ comms, world_edits) — so the canonical digests MOVED when the schema
 grew, not the behavior: s1_hier_control is f9c1cde0… and s2_confirm40
 056dce25… (captured twice in fresh processes; the old a75cc32a was
 the 4-ledger-era truth — superseded exactly as 77c0a327 was, don't
-chase it; BOTH survived the 2026-11-20 authority.py change AND the
-same-evening brains-execute-the-map change — re-run after each, all
-twelve ledger files diffed BYTE-IDENTICAL against the pre-change
-captures, the only scenario.json deltas being the digest-invisible
-`authority_policy` / `authority_grants` keys). all eight law layers
+chase it; BOTH survived the 2026-11-20 authority.py change, the
+same-evening brains-execute-the-map change AND the same-day
+capability-delegation change — re-run after each, all twelve ledger
+files diffed BYTE-IDENTICAL against the pre-change captures, the
+only scenario.json deltas being the digest-invisible
+`authority_policy` / `authority_grants` keys). all nine law layers
 pass their self-checks (items counted from the printed ok lines:
-world 17, comms 11, rollout 13, agent 32, c2 18, uav 31, authority
-26, run_mission 40), check.py passes its own
-(CHECK_CHECK_OK, 8 checks: clean s1 + clean s2 + 6 tamper catches),
+world 17, comms 11, rollout 15, capability 11, agent 36, uav 37,
+c2 20, authority 26, run_mission 42), check.py passes its own
+(CHECK_CHECK_OK, 10 checks: clean s1 + clean s2 + 8 tamper catches),
 `isaac/` now bridges out dirs to Isaac — `isaac/manifest.py` (claims
 -> evidence-frame CAPTURES + the 778 occluder boxes with their real
 obs_names) and `isaac/pixel_audit.py` (pixels vs ledger, independent
@@ -71,7 +72,7 @@ the 10 pre-shove controls show the map's own rocks where the law
 demands blindness. one more strata-down run is owed before the
 render is trusted — and per the 2026-11-20 realignment this is a
 VALIDATION track, NOT a research blocker (DESIGN §12.4),
-and the 130-test pytest battery is green, all CPU-only. s1 on the REAL
+and the 137-test pytest battery is green, all CPU-only. s1 on the REAL
 map: 720 s mission, ~2 s wall, goal_met at t=60, audit clean. s2:
 400 s — NO eye resolves crash_w while the pile stands (verified twice
 at load); rover_b drives 178.7 m and shoves 4 boxes for 40 s (ONE
@@ -90,9 +91,27 @@ the issuer mid-run at runtime, and the rover REFUSES a work_ok flag
 whose issuer the map unseats; on the SHIPPED s2 radios the
 centralized arm LOADS, RUNS and honest-STALLS (c2 r_m 1500 can
 never link the 250 m rovers — measured in the gate, not dodged).
-the comms law holds BY CONSTRUCTION (no Policy method even accepts
-comms state); may_delegate answers the PERMISSION half of
-delegation and never an executor (the capability seam). the flat
+STEP 3 LANDED THE SAME DAY (DESIGN §12.5): capability-based
+DELEGATION is BEHAVIOR — `src/capability.py` DERIVES each robot's
+capset from its existing work/work_action declarations (a simple
+registry, no discovery service, no new config key), BOTH tasking
+tiers pick THROUGH it — on a twin whose site is tagged
+task_cap=push_debris a NEARER HELLOed rover declaring nothing is
+SKIPPED (selection is capability, not proximity) — the executor
+JUDGES a capped TASK and answers over the existing ANSWER kind
+(yes, or no + why: no_cap / unarmed / busy), an honest NO makes
+the requester BAN and RETRY (the far ARMED hand gets the TASK),
+and no eligible hand — nobody declared, or the capable hand out of
+radio reach — means the site WAITS: one none_eligible row, zero
+TASKs, no doomed order invented. capability and authority stay
+different questions IN ONE TRACE: rover_b ACCEPTS a capped TASK
+and REFUSES the shove when a grant window unseats its issuer at
+the park instant (test_capability_is_not_authority). cap-free
+sites — every shipped s1/s2 site — keep the shipped nearest-first
+law VERBATIM; digests re-pinned unchanged. the comms law holds
+BY CONSTRUCTION (no Policy method even accepts comms state);
+may_delegate answers the PERMISSION half of delegation and never
+an executor. the flat
 yaml maps s1/s2 shipped are the default ("control"), the arms are
 CONFIGS — s2 under `policy: delegated` re-runs BYTE-IDENTICAL to
 056dce25…, proven in the run_mission gate and pytest. what is STILL
@@ -101,7 +120,10 @@ the x1 arms SWEEP + scoreboard (the three named arms EXECUTE now;
 no experiment has RUN one end-to-end yet), s3's own mechanisms
 (`--variant vote` etc. still refuse at load: their owners are not
 even tiers, and the mesh-vote/auto/comms-HOLD machinery is s3's
-work), capability-based delegation, s4/s3/s5, the enter_gap law
+work), the delegation LOOSE ENDS (no ANSWER timeout — a lost
+answer leaves the delegate pending, pinned not retried on a
+timer; judge never looks at battery headroom), s4/s3/s5, the
+enter_gap law
 (only push_debris is shipped), the sweep and charts, and the isaac
 render's FINAL verification (trap-4's fix is committed but NOT yet
 re-rendered; video only after the frames prove the law) — each gets
@@ -118,15 +140,31 @@ python3 -I src/comms.py      # COMMS_CHECK_OK (11 items): latency never bypassed
                              # exactly once, range/hold caps, uplink_cut,
                              # store-and-forward, one-shot beacons, fix_age truth,
                              # double run byte-identical
-python3 -I src/rollout.py    # ROLLOUT_CHECK_OK (13 items): double-run digest identical over
+python3 -I src/rollout.py    # ROLLOUT_CHECK_OK (15 items): double-run digest identical over
                              # SIX ledgers — positions, energy, decisions, shutdowns,
                              # comms, world_edits (DETERMINISM, even through the
                              # real map), fixed tick order, capped death draw (battery never
                              # negative), SHUTDOWN = frozen + silent, relay chain c2->uav->rover,
                              # tempo clocks, decision audit clean (no citing undelivered
                              # msgs), the AUTHORITY SEAM: no authority keys -> the CONTROL
-                             # map, and ctx.holds matches what the hardcoded brains assumed
-python3 -I src/agent.py      # AGENT_CHECK_OK (32 items): tier-3 rover — sees only what its
+                             # map, and ctx.holds matches what the hardcoded brains assumed;
+                             # the CAPABILITY SEAM: ctx.capable/capset come from ONE
+                             # capability.registry built from the scenario fleet — brains
+                             # never re-derive capsets themselves
+python3 -I src/capability.py # CAPABILITY_CHECK_OK (11 items): the SIMPLE registry the
+                             # directive asked for: capsets DERIVED from the work/
+                             # work_action blocks the fleet yaml ALREADY has (no new
+                             # config key, no discovery service, nothing to sync);
+                             # pick(cap=None) reproduces the shipped strict-< nearest
+                             # law VERBATIM (digest-safe); a cap SKIPS the nearer hand
+                             # not built for the job and NEVER silently falls back to
+                             # it; judge = the EXECUTOR's own availability facts
+                             # (no_cap / unarmed lane / busy hand); a malformed work
+                             # block refuses where the fact is BUILT; capability never
+                             # answers authority or comms — gate-proven by inspect:
+                             # no signature in the module names policy/authority/
+                             # holds/link/comms
+python3 -I src/agent.py      # AGENT_CHECK_OK (36 items): tier-3 rover — sees only what its
                              # geometry resolves (own pixels law), REPORT in the SAME act as the
                              # sight (stamped at SEND); ROE rungs 0/1/2 proven with the exact
                              # decision bases (rung 0 reports, never acts; rung 1 asks, grants
@@ -142,8 +180,15 @@ python3 -I src/agent.py      # AGENT_CHECK_OK (32 items): tier-3 rover — sees 
                              # checks WHO authorized the work, not just that a flag rode
                              # the payload), and refused work = no shove, no edit, no
                              # joule, no confirm, the refusal row itself audits clean;
+                             # the CAP-AWARE TASK half: a capped TASK is JUDGED at
+                             # arrival — YES: an accept_task row citing the DELIVERED
+                             # TASK (the rover ACCEPTED, not ordered blindly) and the
+                             # normal comply chain runs; NO: a reject_task row naming
+                             # WHY (no_cap / unarmed / busy) and zero work; accepting
+                             # and being-permitted stay SEPARATE: one trace can hold
+                             # accept_task AND refused_work_ok and nothing shoves;
                              # double-run digest
-python3 -I src/uav.py        # UAV_CHECK_OK (31 items): mini-hierarchy alive — order->task->
+python3 -I src/uav.py        # UAV_CHECK_OK (37 items): mini-hierarchy alive — order->task->
                              # comply cites land end-to-end (audit clean); no TASK before the
                              # rover's first HELLO reached the UAV, never to a robot with no fix
                              # (range-R discovery law); multihop is agent work (relays cite);
@@ -161,8 +206,20 @@ python3 -I src/uav.py        # UAV_CHECK_OK (31 items): mini-hierarchy alive —
                              # QUERY; the control twin is UNCHANGED (uav answers +
                              # dispatches locally) yet BOTH arms finish, their digests
                              # DIFFER, each arm byte-reproducible;
+                             # CAP-AWARE DISPATCH on a tagged twin (site task_cap + a
+                             # nearer HELLOed rover declaring NOTHING): the near hand
+                             # is SKIPPED for the job it was not built for (its fix IS
+                             # delivered — the skip is capability, not comms); cap
+                             # rides the TASK payload; a declared-but-unarmed hand's
+                             # honest NO triggers the retry law (ban, re-pick: the
+                             # second TASK lands on the far ARMED hand); accept/reject
+                             # are TRACKED (task_accepted:/task_rejected: rows cite
+                             # the ANSWER delivered to the UAV); NO eligible hand ->
+                             # the site WAITS: one none_eligible row, zero TASKs, no
+                             # doomed order invented; the cap-free control twin is
+                             # UNCHANGED;
                              # double-run digest
-python3 -I src/c2.py         # C2_CHECK_OK (18 items): exactly ONE order ever leaves tier 1;
+python3 -I src/c2.py         # C2_CHECK_OK (20 items): exactly ONE order ever leaves tier 1;
                              # the ORDER carries target_site (tier-1 work authorisation — the
                              # eyeless tier decides where shovels touch the world); beliefs
                              # keyed by the payload's stamped_s (25.0), never arrival
@@ -175,6 +232,16 @@ python3 -I src/c2.py         # C2_CHECK_OK (18 items): exactly ONE order ever le
                              # the centralized mission still COMPLETES (blind drive, one
                              # push, confirm over the air), the arms' digests DIFFER (a
                              # different agent decided), each arm byte-reproducible;
+                             # rule 4 carries the SAME capability law under
+                             # centralized: c2 SKIPS the nearer declaring-nothing
+                             # robot inside its OWN ring (its fix is delivered — the
+                             # skip is capability), the cap rides its TASK, and the
+                             # accept ANSWER is tracked where it LANDS AT C2; a no-
+                             # eligible-hand none_eligible row cites NOTHING — c2
+                             # may not cite its own outbound ORDER (the audit
+                             # credits only msgs that LANDED on the decider; the
+                             # self-cite was caught by an old authority-behavior
+                             # test and fixed to the legal standing shape);
                              # double-run digest
 python3 -I src/authority.py  # AUTHORITY_CHECK_OK (26 items): the who-decides-what
                              # MAP AS DATA — control pinned VERBATIM to the map the
@@ -196,7 +263,7 @@ python3 -I src/authority.py  # AUTHORITY_CHECK_OK (26 items): the who-decides-wh
                              # refuses (NotImplementedError = knob with no law,
                              # ValueError = lie: discrimination moved, overlapping
                              # windows, non-delegable grant)
-python3 -I src/run_mission.py # RUN_MISSION_CHECK_OK (40 items): loads the REAL s1 AND s2
+python3 -I src/run_mission.py # RUN_MISSION_CHECK_OK (42 items): loads the REAL s1 AND s2
                              # yamls — uplink->radio merge, confirm block injected on
                              # uav+rovers, work ARMS only with lane_r_m (80 Wh/40 s DERIVES
                              # 7200 W; a lane-less block stays inert-but-derived); the WRECK
@@ -223,7 +290,10 @@ python3 -I src/run_mission.py # RUN_MISSION_CHECK_OK (40 items): loads the REAL 
                              # confirmed->accept; s2 chain order->work_start(basis order)->
                              # ONE paired world edit->both eyes' own saw+40 confirms->accept;
                              # delete c2's target_site (s1 shape) and s2's goal_met is NO;
-                             # rover_a out of radio range all mission -> never tasked
+                             # rover_a out of radio range all mission -> never tasked;
+                             # sites[].task_cap rides the loader UNTOUCHED (digest-
+                             # invisible) and a non-str cap REFUSES (a silent
+                             # un-tasking)
 ```
 
 ## the missions (headless, CPU, seconds; never any GPU)
@@ -277,7 +347,7 @@ python3 -I tools/find_wreck_site.py  # REAL: searches the REAL cache for
 ## the gates (all CPU, deterministic, re-run after ANY change)
 
 ```bash
-python3 -I -m pytest tests/ -q      # REAL (130 tests): world LOS/camera law,
+python3 -I -m pytest tests/ -q      # REAL (137 tests): world LOS/camera law,
                                     # comms laws, rollout laws (capped energy,
                                     # death = frozen+silent, relay chain,
                                     # decision audit), the BRAINS battery
@@ -319,6 +389,22 @@ python3 -I -m pytest tests/ -q      # REAL (130 tests): world LOS/camera law,
                                     # work, mission waits); three maps yield
                                     # three distinct digests and each arm
                                     # replays byte-identical), the
+                                    # CAPABILITY-DELEGATION battery
+                                    # (test_capability_delegation.py: the NEARER
+                                    # silent rover SKIPPED though its HELLO fix
+                                    # is lawful; the accept handshake citable
+                                    # BOTH directions (accept cites the TASK, the
+                                    # ANSWER cites its q_mid, task_accepted cites
+                                    # an ANSWER delivered to the requester);
+                                    # declared-unarmed REJECTED ("unarmed") then
+                                    # the TASK retried onto the far armed hand;
+                                    # nobody eligible — DECLARED or REACHABLE —
+                                    # waits with ONE none_eligible row and zero
+                                    # TASKs; capability ACCEPTS while a grant
+                                    # window's refusal blocks the shove in ONE
+                                    # trace; the centralized arm delegates by
+                                    # capability too; every arm replays
+                                    # byte-identical), the
                                     # WRECK battery (test_s2.py:
                                     # wreck+shovel laws refuse a lying yaml;
                                     # the push is once, PAIRED and ledgered;
@@ -353,16 +439,20 @@ python3 -I isaac/pixel_audit.py     # REAL: gate — PIXEL_AUDIT_CHECK_OK (7 ite
                                     # blob/resolvable FAIL, blank/control ok, blob on a
                                     # control FAIL (that is the geometry-lying catch),
                                     # missing frame FAIL, the blob measurer, the px law.
-python3 -I src/check.py             # REAL: no args = CHECK_CHECK_OK (8 checks:
+python3 -I src/check.py             # REAL: no args = CHECK_CHECK_OK (10 checks:
                                     # clean s1 + clean s2 scored from their own
-                                    # dumps + 6 tamper catches — incl. a
+                                    # dumps + 8 tamper catches — incl. a
                                     # deleted world_edits row, a work_done
-                                    # decision stripped from its edit, and
-                                    # s2's task row RELABELED to c2: the
-                                    # AUTHORITY gate re-scores WHO decided
-                                    # against the map seated AT that t (grant
-                                    # windows replayed), so relabeling a
-                                    # ledger is CAUGHT, not believed).
+                                    # decision stripped from its edit, s2's
+                                    # task row RELABELED to c2 (the AUTHORITY
+                                    # gate re-scores WHO decided against the
+                                    # map seated AT that t — grant windows
+                                    # replayed — relabeling a ledger is CAUGHT,
+                                    # not believed), and FORGED capability
+                                    # rows: a capped TASK addressed to a robot
+                                    # the fleet says declares nothing, and an
+                                    # accept_task row naming a cap its agent
+                                    # never declared).
                                     # With an out dir: prints DETERMINISM /
                                     # COMMS_AUDIT / AUTHORITY / CONFIRM_LAW /
                                     # ENERGY _OK or _FAILED with the run's own
@@ -371,7 +461,15 @@ python3 -I src/check.py             # REAL: no args = CHECK_CHECK_OK (8 checks:
                                     # ACTS of assignment authority — against
                                     # the tier the map seats assignment on at
                                     # that row's t; asking/obeying/relaying is
-                                    # not deciding and is not scored); exit 1
+                                    # not deciding and is not scored; plus the
+                                    # capability check — a capped TASK's payload
+                                    # cap and every accept_task row must name a
+                                    # cap capability.registry — the SAME
+                                    # registry the brains consult, so gate and
+                                    # brain cannot disagree — says the hand
+                                    # DECLARED (reject/track/wait rows
+                                    # deliberately unscored: declining and
+                                    # waiting are not deciding)); exit 1
                                     # if any fails. Re-runs the
                                     # saved scenario, REPLAYS its world_edits,
                                     # re-detects the confirms by geometry on
