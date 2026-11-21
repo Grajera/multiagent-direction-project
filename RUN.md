@@ -51,14 +51,17 @@ grew, not the behavior: s1_hier_control is f9c1cde0… and s2_confirm40
 the 4-ledger-era truth — superseded exactly as 77c0a327 was, don't
 chase it; BOTH survived the 2026-11-20 authority.py change, the
 same-evening brains-execute-the-map change AND the same-day
-capability-delegation change — re-run after each, all twelve ledger
-files diffed BYTE-IDENTICAL against the pre-change captures, the
+capability-delegation change AND the 2026-11-21 discovery-law change
+— re-run after each, all twelve ledger files diffed BYTE-IDENTICAL
+against the pre-change captures (the 20261121_004640/004642 fresh
+runs diff CLEAN against the 20261120_170526/_170528 captures, whole
+dirs, scenario.json included), the
 only scenario.json deltas being the digest-invisible
 `authority_policy` / `authority_grants` keys). all nine law layers
 pass their self-checks (items counted from the printed ok lines:
-world 17, comms 11, rollout 15, capability 11, agent 36, uav 37,
+world 17, comms 11, rollout 15, capability 11, agent 36, uav 44,
 c2 20, authority 26, run_mission 42), check.py passes its own
-(CHECK_CHECK_OK, 10 checks: clean s1 + clean s2 + 8 tamper catches),
+(CHECK_CHECK_OK, 11 checks: clean s1 + clean s2 + 9 tamper catches),
 `isaac/` now bridges out dirs to Isaac — `isaac/manifest.py` (claims
 -> evidence-frame CAPTURES + the 778 occluder boxes with their real
 obs_names) and `isaac/pixel_audit.py` (pixels vs ledger, independent
@@ -72,7 +75,7 @@ the 10 pre-shove controls show the map's own rocks where the law
 demands blindness. one more strata-down run is owed before the
 render is trusted — and per the 2026-11-20 realignment this is a
 VALIDATION track, NOT a research blocker (DESIGN §12.4),
-and the 137-test pytest battery is green, all CPU-only. s1 on the REAL
+and the 143-test pytest battery is green, all CPU-only. s1 on the REAL
 map: 720 s mission, ~2 s wall, goal_met at t=60, audit clean. s2:
 400 s — NO eye resolves crash_w while the pile stands (verified twice
 at load); rover_b drives 178.7 m and shoves 4 boxes for 40 s (ONE
@@ -114,7 +117,38 @@ may_delegate answers the PERMISSION half of delegation and never
 an executor. the flat
 yaml maps s1/s2 shipped are the default ("control"), the arms are
 CONFIGS — s2 under `policy: delegated` re-runs BYTE-IDENTICAL to
-056dce25…, proven in the run_mission gate and pytest. what is STILL
+056dce25…, proven in the run_mission gate and pytest.
+STEP 4 LANDED 2026-11-21 (the SCENARIOS s4 queue item, DESIGN §12.5
+entry 5): DISCOVERY RESPONSE is BEHAVIOR —
+`scenarios/s4_adhoc_tasking.yaml` RUNS on the REAL map (digest
+8d73528fa79d…, double-run identical): rover_a is 210.7 m from a
+crash OUTSIDE any assigned area and SEES it (px 2.09, LOS clear),
+while the UAV is blind from home BY PINHOLE (px 1.93) and c2 is
+LOS-deaf to every rover AND uplink-cut to the UAV until t=110 — so
+the discovery reaches the top of the hierarchy ONLY through the UAV,
+and only when the cut ENDS. mid-mission the dispatcher GRADES the
+fix it would act on (the stale-fix law in uav.py — current /
+outdated / insufficient): the freshest HELLO fix is 32 s old,
+OUTSIDE max_fix_age_s 30, and with the scenario's stale_task_ok_s 60
+the TASK is STALE-FLAGGED (`task:rover_a:crash_y:stale`, stale_s
+rides the payload) — never silently fresh; with the knob UNSET the
+site WAITS (ONE none_fix row) and tasks FRESH after the next HELLO;
+a never-HELLOed hand gets NO invented order (one none_eligible, zero
+TASKs); a BUSY hand answers an honest busy NO and the requester bans
++ re-picks the SAME tick (the cites carry the causality). WHO stays
+capability-driven: the heard nearer rover_b declares no survey and
+is never tasked (step 3's law, riding s4's site). the survey order
+asks a LOOK (work_ok False): ZERO world edits, ZERO work joules.
+`time_to_first_command` is measured INCLUDING the no-command arms
+(command_s None + the wait row naming why). the stale flag is
+audited FROM THE DUMPS BOTH directions — every `:stale` row points
+at a TASK carrying stale_s inside ITS tasker's own window, every
+stale_s-carrying TASK has its row — and a forged `:stale` suffix is
+CAUGHT (check gate 10->11, incl. its forge_stale catch). s4's
+hello_s/R parameter SWEEP and its gap/enter_gap variant stay
+deferred. s1/s2 digests f9c1cde0…/056dce25… stand BYTE-IDENTICAL —
+no shipped site carries task_cap or a stale knob, so every new
+branch is UNREACHABLE on them. what is STILL
 planned (the 2026-11-20 realignment — DESIGN §12, SCENARIOS.md x1):
 the x1 arms SWEEP + scoreboard (the three named arms EXECUTE now;
 no experiment has RUN one end-to-end yet), s3's own mechanisms
@@ -122,7 +156,9 @@ no experiment has RUN one end-to-end yet), s3's own mechanisms
 even tiers, and the mesh-vote/auto/comms-HOLD machinery is s3's
 work), the delegation LOOSE ENDS (no ANSWER timeout — a lost
 answer leaves the delegate pending, pinned not retried on a
-timer; judge never looks at battery headroom), s4/s3/s5, the
+timer; judge never looks at battery headroom), s3/s5, s4's own
+hello_s/R parameter SWEEP + gap/enter_gap variant (the discovery
+LAW RUNS on the real map — the SWEEP never has), the
 enter_gap law
 (only push_debris is shipped), the sweep and charts, and the isaac
 render's FINAL verification (trap-4's fix is committed but NOT yet
@@ -188,7 +224,7 @@ python3 -I src/agent.py      # AGENT_CHECK_OK (36 items): tier-3 rover — sees 
                              # and being-permitted stay SEPARATE: one trace can hold
                              # accept_task AND refused_work_ok and nothing shoves;
                              # double-run digest
-python3 -I src/uav.py        # UAV_CHECK_OK (37 items): mini-hierarchy alive — order->task->
+python3 -I src/uav.py        # UAV_CHECK_OK (44 items): mini-hierarchy alive — order->task->
                              # comply cites land end-to-end (audit clean); no TASK before the
                              # rover's first HELLO reached the UAV, never to a robot with no fix
                              # (range-R discovery law); multihop is agent work (relays cite);
@@ -218,6 +254,19 @@ python3 -I src/uav.py        # UAV_CHECK_OK (37 items): mini-hierarchy alive —
                              # the site WAITS: one none_eligible row, zero TASKs, no
                              # doomed order invented; the cap-free control twin is
                              # UNCHANGED;
+                             # DISCOVERY GRADING on the s4 twin (a rover REPORTs contact at
+                             # a site the UAV cannot resolve; c2 uplink-cut; the dispatcher
+                             # fires only once the queued ORDER lands — by then the freshest
+                             # HELLO fix has AGED past max_fix_age_s): the grade is a
+                             # measured DECISION — knob set (stale_task_ok_s 60) ->
+                             # task:...:stale row + stale_s 32.0 in the payload (30 < 32
+                             # <= 60, the tasker's OWN window); knob unset -> ONE none_fix
+                             # wait, then a CLEAN task when the next HELLO refreshes the
+                             # fix (no stale_s); never-HELLOed hand -> one none_eligible,
+                             # zero TASKs; a BUSY hand's honest busy NO -> task_rejected
+                             # cites the delivered ANSWER, ban + re-pick onto the other
+                             # rover the same tick; time_to_first_command rows incl. the
+                             # command-never cases (command_s None + the wait row);
                              # double-run digest
 python3 -I src/c2.py         # C2_CHECK_OK (20 items): exactly ONE order ever leaves tier 1;
                              # the ORDER carries target_site (tier-1 work authorisation — the
@@ -310,6 +359,17 @@ python3 src/run_mission.py --scenario s2_confirm40   # REAL: the WRECK, 400 s: g
                              # (4 real boxes); both eyes re-detect within one poll of
                              # the shove and hold their OWN saw+40 locks; digest + the
                              # same printed summary
+python3 src/run_mission.py --scenario s4_adhoc_tasking  # REAL: the DISCOVERY, 720 s:
+                             # rover_a SEES a crash outside every assigned area (px 2.09)
+                             # while the UAV is blind from home (px 1.93) and c2 is
+                             # LOS-deaf to the rovers + uplink-cut until t=110 — the
+                             # contact REPORT lands on c2 EXACTLY when the cut ENDS; the
+                             # dispatcher grades its 32-s-old fix and tasks rover_a
+                             # STALE-flagged (survey LOOK: work_ok False, zero joules,
+                             # zero edits); rover_b declares no survey -> never tasked;
+                             # 40 s lock, two confirms relayed, goal ~t160; digest
+                             # 8d73528fa79d… (double-run); its out dir scores CLEAN
+                             # (AUTHORITY_OK incl. the stale-flag law)
 python3 -I src/check.py $(ls -td out/*/ | head -1)   # REAL: score the newest run's
                              # five gates from its own trace (six ledgers; CONFIRM_LAW
                              # pairs each edit with its work_done decision and REPLAYS
@@ -347,7 +407,7 @@ python3 -I tools/find_wreck_site.py  # REAL: searches the REAL cache for
 ## the gates (all CPU, deterministic, re-run after ANY change)
 
 ```bash
-python3 -I -m pytest tests/ -q      # REAL (137 tests): world LOS/camera law,
+python3 -I -m pytest tests/ -q      # REAL (143 tests): world LOS/camera law,
                                     # comms laws, rollout laws (capped energy,
                                     # death = frozen+silent, relay chain,
                                     # decision audit), the BRAINS battery
@@ -404,7 +464,23 @@ python3 -I -m pytest tests/ -q      # REAL (137 tests): world LOS/camera law,
                                     # window's refusal blocks the shove in ONE
                                     # trace; the centralized arm delegates by
                                     # capability too; every arm replays
-                                    # byte-identical), the
+                                    # byte-identical), the DISCOVERY-RESPONSE
+                                    # battery (test_discovery_response.py: the
+                                    # radio-first contact is TASKed AS the outdated
+                                    # fix it is — stale_s inside the tasker's own
+                                    # window, cap on the payload, the accepting hand
+                                    # cites the delivered TASK; knob off -> ONE
+                                    # none_fix wait then a CLEAN fresh task, no
+                                    # doomed order; a never-HELLOed hand gets ZERO
+                                    # orders on the air; a busy hand's honest NO ->
+                                    # the reject cites the delivered ANSWER, ban +
+                                    # same-tick re-pick, and the refused rover never
+                                    # complies the job it declined; ttf scored
+                                    # incl. the never-commanded arm (command_s
+                                    # None + the wait row naming why); the shipped
+                                    # s4 yaml on the REAL map: radio-first chain,
+                                    # c2 deaf until the cut ends, zero edits, the
+                                    # file double-runs to one digest), the
                                     # WRECK battery (test_s2.py:
                                     # wreck+shovel laws refuse a lying yaml;
                                     # the push is once, PAIRED and ledgered;
@@ -439,9 +515,9 @@ python3 -I isaac/pixel_audit.py     # REAL: gate — PIXEL_AUDIT_CHECK_OK (7 ite
                                     # blob/resolvable FAIL, blank/control ok, blob on a
                                     # control FAIL (that is the geometry-lying catch),
                                     # missing frame FAIL, the blob measurer, the px law.
-python3 -I src/check.py             # REAL: no args = CHECK_CHECK_OK (10 checks:
+python3 -I src/check.py             # REAL: no args = CHECK_CHECK_OK (11 checks:
                                     # clean s1 + clean s2 scored from their own
-                                    # dumps + 8 tamper catches — incl. a
+                                    # dumps + 9 tamper catches — incl. a
                                     # deleted world_edits row, a work_done
                                     # decision stripped from its edit, s2's
                                     # task row RELABELED to c2 (the AUTHORITY
@@ -452,7 +528,12 @@ python3 -I src/check.py             # REAL: no args = CHECK_CHECK_OK (10 checks:
                                     # rows: a capped TASK addressed to a robot
                                     # the fleet says declares nothing, and an
                                     # accept_task row naming a cap its agent
-                                    # never declared).
+                                    # never declared), and a FORGED :stale task
+                                    # row — the suffix stamped onto s2's cap-free
+                                    # trace, where NO TASK payload carries stale_s
+                                    # and no tasker declares a stale_task_ok_s
+                                    # knob: a stale claim with no fact behind it
+                                    # is CAUGHT, not believed).
                                     # With an out dir: prints DETERMINISM /
                                     # COMMS_AUDIT / AUTHORITY / CONFIRM_LAW /
                                     # ENERGY _OK or _FAILED with the run's own
@@ -469,7 +550,14 @@ python3 -I src/check.py             # REAL: no args = CHECK_CHECK_OK (10 checks:
                                     # brain cannot disagree — says the hand
                                     # DECLARED (reject/track/wait rows
                                     # deliberately unscored: declining and
-                                    # waiting are not deciding)); exit 1
+                                    # waiting are not deciding); plus the STALE
+                                    # law read BOTH ways from the dump — every
+                                    # `:stale` decision row must name a TASK send
+                                    # carrying stale_s INSIDE its tasker's own
+                                    # window (max_fix_age_s < stale_s <=
+                                    # stale_task_ok_s, knobs from that fleet
+                                    # spec), and every stale_s-carrying send
+                                    # needs its `:stale` row); exit 1
                                     # if any fails. Re-runs the
                                     # saved scenario, REPLAYS its world_edits,
                                     # re-detects the confirms by geometry on

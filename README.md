@@ -39,7 +39,20 @@ what is SHIPPED vs PLANNED)
   declared time windows only.
 - **B multi-agent coordination** — cooperative search, shared
   information, task reallocation. the shared-info plumbing is REAL
-  and audited; the coordination behaviors are PLANNED.
+  and audited, and SINCE 2026-11-21 (the s4 scenario) the
+  coordination BEHAVIORS are REAL: an agent that finds something
+  nobody tasked it to find REPORTs it; the receiver GRADES the
+  information it would act on (the stale-fix law — current /
+  outdated-behind-a-knob / insufficient) and either forms a NEW
+  tasking decision or waits honestly (a `:stale` row carrying the
+  age, or one wait row naming WHY); a redirect rule exists for a
+  hand already working (busy NO -> reject cited -> ban + re-pick);
+  and a discovery that reaches only a nearby agent + the UAV rides
+  the relay queue to c2 exactly when an outage ends (measured on
+  the REAL map with the fault injected). what stays PLANNED:
+  cooperative search as its own decision class, lateral
+  agent→agent proposals, and the hello_s/R sweep that would turn
+  the stale-tasking-vs-waiting trade into a measured curve.
 - **C capability-based task delegation** — a UAV finds debris blocking
   a site: does clearing it support the mission? is it authorized?
   which agent HAS the capability? then delegate → accept → complete,
@@ -60,7 +73,10 @@ what is SHIPPED vs PLANNED)
   ANSWER timeout, battery-aware judging.
 - **D communication-constrained autonomy** — range R, lost uplink,
   delays, reconnect, under EXPLICIT autonomy policies. the fault
-  model is REAL in `src/comms.py` (s1/s2 run fault-free); the policy
+  model is REAL in `src/comms.py` (s1/s2 run fault-free; s4's
+scheduled uplink_cut + reconnect RUNS and its mission completes
+through it — reconnect→next-lawful-command is on the ttf clock);
+the policy
   law the realignment adopts — **losing comms changes what an agent
   knows, never what it may decide** — is REAL by CONSTRUCTION since
   authority.py landed: no Policy method even accepts comms state,
@@ -141,8 +157,8 @@ later."
     tools/      scenario sweeps, comparisons — anything that drives
                 runs but is not the sim
     tests/      pytest battery, incl. the comms/authority wire audits
-    scenarios/  one yaml per test case (s1 + s2 shipped; s3-s5 stubs;
-                x1's yaml lands the day x1 builds)
+    scenarios/  one yaml per test case (s1 + s2 + s4 shipped; s3/s5
+                stubs; x1's yaml lands the day x1 builds)
     out/        runs land here, gitignored
     isaac/      the evidence-frame bridge — manifest + pixel audit are
                 CPU gates; render_playback + run.sh are author-run
@@ -153,7 +169,7 @@ later."
           newest first), PROGRESS.md (where we left off — written
           fresh each close)
 
-## status (2026-11-20 — every line re-measured the day it was written)
+## status (2026-11-21 — every line re-measured the day it was written)
 
 the sim is REAL end-to-end: `src/world.py` (real terrain + 778
 radio-cutting AABBs + the camera resolve law), `src/comms.py`
@@ -172,17 +188,28 @@ EXECUTABLE: brains ask it, they no longer hardcode it; step 3 the
 same day landed `src/capability.py` on the far side of that seam —
 derived capsets, cap-aware selection at BOTH tasking tiers, and
 the accept / reject / retry / wait laws over the EXISTING msg
-kinds), and `src/run_mission.py` — the yaml loader that RESOLVES the policy and
-REFUSES every knob whose law has no code yet. s1 and s2 are
-MEASURED scenarios (SCENARIOS.md carries their chains, corrections
-and counterfactuals); canonical digests s1 f9c1cde0… / s2 056dce25…
-— RE-VERIFIED after the policies became executable: all twelve
-ledger files BYTE-IDENTICAL, the only scenario.json delta a
-digest-invisible key (`authority_grants`, for the replay); all
-nine law self-checks (rollout 15, capability 11, agent 36, uav 37,
+kinds; step 4 LANDED 2026-11-21 — the DISCOVERY-RESPONSE law: a
+REPORT of a site nobody was tasked to find becomes a GRADED
+tasking decision at the dispatcher (CURRENT within max_fix_age_s /
+OUTDATED taskable only behind the scenario's stale_task_ok_s knob,
+with the age riding the TASK as stale_s / INSUFFICIENT = the site
+WAITS, one row, no doomed order), and `uav.time_to_first_command`
+measures contact→first-command INCLUDING the arms that never
+command); and `src/run_mission.py` — the yaml loader that RESOLVES
+the policy and REFUSES every knob whose law has no code yet. s1, s2
+and s4 are MEASURED scenarios (SCENARIOS.md carries their chains,
+corrections and counterfactuals); canonical digests s1 f9c1cde0… /
+s2 056dce25… — RE-VERIFIED after the policies became executable AND
+again after the discovery law: all twelve ledger files
+BYTE-IDENTICAL (whole fresh out dirs diff clean vs the 20261120
+captures), the only scenario.json deltas the digest-invisible
+`authority_policy` / `authority_grants` keys; s4 adhoc_tasking
+8d73528fa79d… double-run, its out dir scoring CLEAN incl. the
+stale-flag law audited from the dump; all
+nine law self-checks (rollout 15, capability 11, agent 36, uav 44,
 c2 20, authority 26, run_mission 42), `src/check.py`'s five
-research gates plus its own 10-check self-check (on a fresh dir
-too) and the 137-test pytest battery green — RUN.md's menu reproduces every
+research gates plus its own 11-check self-check (on a fresh dir
+too) and the 143-test pytest battery green — RUN.md's menu reproduces every
 claim, CPU-only, in seconds.
 
 what is STILL planned, said plainly: the delegation LOOSE ENDS
@@ -196,7 +223,9 @@ moving uav→c2 under centralized, delegated byte-identical to
 control by definition, and a grant window moving the issuer
 mid-mission; on the SHIPPED s1/s2 radios the centralized arm
 honest-STALLS because c2 can never reach a rover radio — that stall
-is measured, not hidden); s3/s4/s5; the
+is measured, not hidden); s3/s5 — and s4's own hello_s/R SWEEP +
+gap/enter_gap variant (the discovery LAW RUNS on the real map; the
+sweep never has); the
 enter_gap law (only push_debris is shipped); the sweep tool + charts;
 and the isaac render's final verification — the bridge and its CPU
 gates are real, 22 frames exist from the 2026-11-20 author renders,

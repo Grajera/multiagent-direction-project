@@ -208,6 +208,53 @@ def check_authority(d: dict):
                 bad.append(f"{ag} accepted cap {cap!r} it never declared "
                            f"(fleet says it does: "
                            f"{sorted(caps.get(ag, frozenset())) or 'nothing'})")
+    # s4 / DESIGN §12.5 step 4 — the STALE-FIX decision law, scored
+    # from the DUMPS only. The ":stale" flag on a task row and the
+    # stale_s on its TASK send are ONE fact stamped TWICE: the send
+    # must exist, carry stale_s, and that age must sit inside the
+    # TASKER's own declared window — max_fix_age_s < stale_s <=
+    # stale_task_ok_s, knobs on its fleet spec (max_fix_age_s absent
+    # means the shipped 30 s). Flag with no payload, payload with no
+    # flag, or an age the tasker's own knob forbids: all three are
+    # forgeries of the decision record that requirement 8's
+    # policy-comparison depends on. s1/s2 carry no knob and no
+    # stale_s, so every branch here is unreachable on shipped traces.
+    for dec in d["decisions"]:
+        if (dec["klass"] == "assignment"
+                and dec["chosen"].startswith("task:")
+                and dec["chosen"].endswith(":stale")):
+            r, site = dec["chosen"][len("task:"):-len(":stale")].split(
+                ":", 1)
+            spec = fleet.get(dec["agent"], {})
+            knob = spec.get("stale_task_ok_s")
+            age0 = float(spec.get("max_fix_age_s", 30.0))
+            ss = [float((e.get("payload") or {}).get("stale_s"))
+                  for e in d["comms"]
+                  if e.get("ev") == "send" and e.get("kind") == "TASK"
+                  and e.get("to") == r
+                  and (e.get("payload") or {}).get("site") == site
+                  and (e.get("payload") or {}).get("stale_s")
+                  is not None]
+            if not ss:
+                bad.append(f"{dec['chosen']!r} claims a tasking against "
+                           f"a STALE fix, but no TASK to {r} for {site} "
+                           f"carries a stale_s")
+            for s_ in ss:
+                if knob is None or not age0 < s_ <= float(knob):
+                    bad.append(
+                        f"stale tasking {dec['chosen']!r}: fix age {s_} s "
+                        f"outside the tasker's own window (> {age0} s, "
+                        f"knob {'unset' if knob is None else knob} s)")
+    for e in d["comms"]:
+        p = e.get("payload") or {}
+        if (e.get("ev") == "send" and e.get("kind") == "TASK"
+                and p.get("stale_s") is not None):
+            row = f"task:{e.get('to')}:{p.get('site')}:stale"
+            if not any(x["chosen"] == row for x in d["decisions"]):
+                bad.append(f"TASK to {e.get('to')!r} for {p.get('site')!r} "
+                           f"carries stale_s {p['stale_s']} with no "
+                           f"{row!r} decision row — the SEND knows the "
+                           f"fix is outdated; the record hides it")
     for e in d["comms"]:
         if (e.get("ev") == "send" and e.get("kind") == "TASK"
                 and (e.get("payload") or {}).get("cap")):
@@ -225,7 +272,8 @@ def check_authority(d: dict):
     n = len(d["decisions"])
     return True, (f"{n} decisions: map owners match, bases legal, every "
                   f"order cites a msg, no blind 'sight', every capped "
-                  f"TASK names a declaring hand")
+                  f"TASK names a declaring hand, every stale flag rides "
+                  f"a real fix age inside its tasker's own window")
 
 
 def _grid_samples(d: dict, name: str, tempo: float):
@@ -544,6 +592,24 @@ def _check() -> int:
         if ok:
             bad.append("AUTHORITY did not catch a forged accept_task row "
                        "for an undeclared cap")
+
+        # FORGE the stale FLAG (step 4): s2's task row gets the ":stale"
+        # suffix — the record would claim the UAV knowingly tasked an
+        # OUTDATED fix. No TASK payload carries stale_s and s2 sets no
+        # stale_task_ok_s knob, so the claim has no fact behind it: the
+        # gate must cross-check flag vs payload vs knob and refuse the
+        # row, never believe the suffix.
+        def forge_stale(ds):
+            src = next(x for x in ds if x["klass"] == "assignment"
+                       and x["chosen"].startswith("task:")
+                       and not x["chosen"].endswith(":stale"))
+            ds.append(dict(src, chosen=src["chosen"] + ":stale"))
+        t = tamper(td2, "decisions", forge_stale)
+        ok, _ = check_authority(t)
+        ok_n += 1 if not ok else 0
+        if ok:
+            bad.append("AUTHORITY did not catch a forged :stale task row "
+                       "with no stale_s payload behind it")
 
     if bad:
         print("CHECK_CHECK_FAILED")

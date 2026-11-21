@@ -32,7 +32,11 @@ adaptive grant windows move the issuer mid-run. what still gates
 s3/x1 is therefore NOT "brains for a non-control map" anymore — it
 is each scenario's own missing machinery: s4's discovery law, s3's
 `auto`/`vote` owners, x1's capability registry + fault injection +
-scoreboard. s4 stays next in the queue.
+scoreboard. **2026-11-21: s4 LANDED** — the discovery-response law
++ `time_to_first_command` RUN on the REAL map (its section below is
+now measured truth, not stub-era plan), and the capability registry
+landed alongside §12.5 step 3 the same realignment day. next in the
+queue: s3's own mechanisms, then x1.
 
 ---
 
@@ -126,18 +130,63 @@ the comms-loss HOLD behavior on a cut. no config can wish those
 into existence, and the loader won't pretend otherwise. the map
 machinery is done; s3's variants still need s3.
 
-## s4 — `adhoc_tasking` — "how does the UAV find that rover in range R?"
+## s4 — `adhoc_tasking` — "what does the fleet do with a discovery
+nobody was tasked to make?" — REAL 2026-11-21
 
-the UAV resolves something a rover must touch (the gap is too small
-even to push — only `enter_gap` gets the lock). it must discover and
-task a rover it holds no fresh fix on. the scenario tunes hello_s,
-R and rover speed so the UAV sometimes holds a 45 s STALE fix.
+the stub-era note above (a gap that only `enter_gap` unlocks, hello_s
+tuned so the UAV "sometimes" holds a 45 s stale fix) describes a
+scenario that was NEVER loadable — and `enter_gap` still has no code,
+and no sweep has ever run. what the 2026-11-21 s4 directive actually
+asked — agents RESPONDING to an unexpected discovery mid-mission —
+is what now runs, and this section describes the shipped law.
 
-metric: `time_to_first_command` — from UAV's contact to an order
-executed at the wreck — across hello rates and R values. the honest
-sub-question it answers: is a tasking against a stale fix better or
-worse than waiting for the next hello (the UAV must decide, and the
-ledger records `basis` for that too).
+scenario (`scenarios/s4_adhoc_tasking.yaml`, digest 8d73528fa79d…,
+double-run identical; the old stub's `inherit:`/`overrides:`/
+`tasking_law:`/`sweep:` keys were never loader contract — this file
+IS the law): a crash sits OUTSIDE every assigned area
+(`task_cap: survey`). rover_a is 210.7 m from the marker and
+RESOLVES it (px 2.09, LOS clear — cache-measured); it SEES the crash
+at t~1 and REPORTs contact. the UAV is blind from home BY PINHOLE
+(455.5 m → px 1.93 < min_px 2.0): the discovery reaches the UAV
+over the radio or not at all. c2 is LOS-deaf to the rover (the map's
+own occluders) AND uplink-cut to the UAV until t=110: the discovery
+reaches a NEARBY agent and the UAV but NOT C2 (requirement 6), and
+the UAV's relay queue delivers it to c2 exactly when the cut ENDS
+(t=110.3). c2's t=0-queued ORDER lands 110.6; the UAV's dispatcher —
+already seated by step 2 and capability-filtered by step 3 — then
+GRADES the fix it would act on: rover_a's freshest HELLO fix is
+32 s old, OUTSIDE max_fix_age_s 30, INSIDE stale_task_ok_s 60, so
+the TASK rides `task:rover_a:crash_y:stale` with stale_s 32.0 in
+the payload. rover_b is HELLOed, nearer the UAV at one point, but
+declares push_debris/enter_gap and NO survey — never tasked
+(capability, not availability). the order's work_ok is False: a
+LOOK ordered, not a joule — ZERO world edits, ZERO work energy.
+rover_a accepts (citing the delivered TASK), walks, holds a 40 s
+lock, confirms; the UAV relays both confirms; c2 accepts; goal
+~t160; the whole out dir scores CLEAN incl. the stale-flag law.
+
+the law (uav.py `_pick_rover` + dispatcher): CURRENT (fix age <=
+max_fix_age_s — the s1 law VERBATIM, cap-free sites unchanged) /
+OUTDATED (only when the scenario SETS stale_task_ok_s: the age
+rides the TASK, the decision row says `:stale`, never silently
+fresh) / INSUFFICIENT (no fix, or older than the knob: the site
+WAITS — exactly one none_fix/none_eligible row, zero doomed
+orders). RESPOND stays SEPARATE from WHO: the map seats the
+tasker, capability+availability answer, and a hand already working
+gets a clear redirect rule — its honest busy NO -> the requester's
+task_rejected cites the delivered ANSWER -> ban + re-pick the same
+tick (measured arm in the uav gate + pytest).
+
+metric: `time_to_first_command` (uav.time_to_first_command) —
+{site, contact_s, command_s, ttf_s, stale, wait} — INCLUDING the
+no-command cases: command_s None with the wait row naming WHY.
+measured on the twin arms: knob-set commands ON the stale fix
+(ttf ~110.7 s); knob-off WAITS once and commands ~10 s later on a
+fresh fix; never-HELLOed never commands at all. pairwise-distinct
+digests, every arm double-run byte-identical. the honest
+sub-question the stub asked — stale-tasking vs waiting, swept over
+hello_s and R — now has the LAW but no SWEEP: deferred with the
+gap/enter_gap variant to s4's own follow-up (and s5/x1 territory).
 
 ## s5 — `hider` — something that does not want to be found
 

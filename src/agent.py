@@ -230,14 +230,48 @@ class Rover(Clocked):
                     and "site" in m.payload:
                 cap = m.payload.get("cap")
                 if cap is None:
-                    self._accept_task(m, ctx)   # shipped law VERBATIM
+                    if self.work is not None:
+                        # s4 (2026-11-20): a rover MID-JOULE is not an
+                        # available hand. The shipped replace law would
+                        # evict a STARTED job — a half-pushed pile is
+                        # not graceful degradation — so an idle-at-
+                        # arrival requirement holds: answer the TASK
+                        # honestly on the ANSWER kind step 3 opened
+                        # (q_mid = the TASK's mid, why=busy), keep the
+                        # current task AND the current joule, and row
+                        # the refusal ONCE. Whether the requester then
+                        # re-picks is the REQUESTER's law (uav/c2 ANSWER
+                        # branch — one tracking path, cap or no cap).
+                        # Unreachable on s1/s2: no TASK ever lands while
+                        # a rover works (dispatch happens once, before
+                        # any work starts) — the digests never see it.
+                        ctx.send(m.frm, "ANSWER",
+                                 {"q_mid": m.mid, "yes": False,
+                                  "answered_s": round(t, 4),
+                                  "why": "busy"}, t)
+                        ctx.decide(klass="assignment",
+                                   chosen=f"reject_task:busy:none:"
+                                          f"{m.payload['site']}",
+                                   basis="order", enabled_by=[m.mid])
+                    else:
+                        self._accept_task(m, ctx)   # shipped law VERBATIM
                 else:
                     # the step-3 handshake: judge FIRST (my declarations,
                     # my installed lane, my current job), answer back on
-                    # the ANSWER kind the fleet already speaks.
+                    # the ANSWER kind the fleet already speaks. s4: the
+                    # work_required flag is the TASK's own work_ok claim
+                    # — a CAP-tagged look-around task (work_ok False,
+                    # e.g. the UAV tasking a survey for a discovery)
+                    # asks me to GO, not to JOULE: no installed lane is
+                    # demanded. Absent work_ok defaults True = shipped
+                    # step-3 semantics (every capped TASK there orders
+                    # work), so those traces are byte-identical.
                     yes, why = capability.judge(ctx.capset(self.name),
                                                 self.work_action,
-                                                self.work is not None, cap)
+                                                self.work is not None, cap,
+                                                work_required=bool(
+                                                    m.payload.get(
+                                                        "work_ok", True)))
                     ans = {"q_mid": m.mid, "yes": yes,
                            "answered_s": round(t, 4)}
                     if why:

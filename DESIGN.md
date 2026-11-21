@@ -278,7 +278,14 @@ rollout must be bit-identical across every ledger file. gates print
       comms.py      radios, hello/report/order/query/vote messages,
                     queues, latency, bandwidth, faults, partitions
       c2.py         tier-1 brain: slow planner; knowledge = radio only
-      uav.py        tier-2: relay law, dispatcher, its own eye
+      uav.py        tier-2: relay law, dispatcher, its own eye; the
+                    STALE-FIX GRADING law + time_to_first_command
+                    LANDED 2026-11-21 (§12.5 entry 5): a discovery
+                    decision graded current / outdated /
+                    insufficient from fix ages the comms ledger
+                    already carries — outdated is taskable ONLY
+                    behind the scenario's stale_task_ok_s knob, and
+                    the age rides the TASK as stale_s
       agent.py      tier-3: local loop, energy, belief, work hooks,
                     the SENSOR-PLANE law (§7's shovel law starts here)
       hider.py      (planned) the state machine of §6
@@ -593,7 +600,12 @@ map divergence), and recovery from communication interruptions
 ledgers — what does not exist is the extraction (tools/sweep.py +
 the scoreboard) and the arms themselves. no hypothesis here is
 claimed confirmed: x1 has never run, and the runs are allowed to
-disprove the orderings.
+disprove the orderings. 2026-11-21 landing note: x1's LEGS are
+mostly laws now — the discovery-response law incl. ttf (§12.5 entry
+5, LANDED 2026-11-21), the work law (s2) and the CAPABILITY law
+(§12.5 entry 3) are REAL, and the three named arms EXECUTE (§12.5
+entry 2); what is missing is x1's OWN scenario yaml choreographing
+them in one world, and the extraction.
 
 ### 12.4 what this does NOT move
 
@@ -606,7 +618,8 @@ the ground every arm gets scored on — unchanged. no zone/area system;
 CPU-first; the LLM brain stays parked.
 
 ### 12.5 the smallest architectural changes that unlock all of it
-(steps 1, 2 AND 3 LANDED 2026-11-20; the rest PLANNED — the code has
+(steps 1, 2 AND 3 LANDED 2026-11-20 and entry 5, the discovery-
+response law, LANDED 2026-11-21; the rest PLANNED — the code has
 been shaped for exactly these seams since scaffold)
 
 1. `authority.py` — LANDED 2026-11-20. the control map is OUT of
@@ -656,5 +669,30 @@ been shaped for exactly these seams since scaffold)
    as its own decision class (§12.1 C's "(1)"), agent-initiated
    lateral proposals, the ANSWER-timeout fallback, and the
    comms-loss policy knob as a scenario field the gate scores.
-5. tools/sweep.py + the scoreboard — x1's seven metrics as ROWS from
+5. the discovery-response law (the SCENARIOS s4 queue item) —
+   LANDED 2026-11-21. an unexpected discovery mid-mission becomes a
+   NEW tasking decision, GRADED by the stale-fix law at the
+   dispatcher that steps 1-3 already seated: CURRENT (fix age <=
+   max_fix_age_s — the shipped s1 law, VERBATIM), OUTDATED (only
+   behind the scenario's stale_task_ok_s knob: the decision row
+   says `:stale`, the age rides the TASK payload as stale_s, and
+   the gate verifies flag<->payload<->knob from the dump both
+   directions — a stale claim with no fact behind it is CAUGHT),
+   INSUFFICIENT (no fix, or older than the knob: the site WAITS —
+   one none_fix/none_eligible row, zero invented orders). the
+   RESPOND choice stays SEPARATE from the WHO: the map seats the
+   tasker (step 2), capability+availability answer (step 3), a
+   busy hand's honest NO triggers the ban+re-pick law.
+   time_to_first_command measures contact->first-order INCLUDING
+   the arms that never command (command_s None, the wait row names
+   why) — the same clock every policy arm will be compared on.
+   measured on the REAL map (scenarios/s4_adhoc_tasking.yaml,
+   digest 8d73528fa79d…): a contact c2 can hear ONLY through the
+   UAV once a scheduled cut ends; the freshest fix is 32 s old and
+   STALE-tasked onto the one declaring rover; the cap-silent nearer
+   rover is never tasked; the order asked a LOOK (work_ok False) —
+   ZERO world edits. no new msg kind, no new ledger, no new
+   physics. still OPEN: s4's own hello_s/R sweep, the gap/enter_gap
+   variant, and the §12.1-C "(1)" should-clear class (open under 4).
+6. tools/sweep.py + the scoreboard — x1's seven metrics as ROWS from
    the ledgers, then §10's charts.

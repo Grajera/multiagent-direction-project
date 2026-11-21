@@ -1,43 +1,111 @@
-# s4 — the broken-comms/range-R question: the UAV must discover and command a
-# rover it has no fresh fix on ("how does it find that rover in real life?").
-# PLANNED stub — same contract notes as s1.
+# s4 — DISCOVERY MEETS A MISSION (DESIGN §12.5 step 4, 2026-11-21): a rover
+# SEES a crash outside any assigned area and only the UAV hears it; the UAV
+# must recognize the discovery over the radio, judge the fix it would act on
+# (current / outdated / insufficient — the stale-fix law in uav.py), and task
+# the RIGHT hand (capability pick, step 3) — all while c2 is uplink-cut.
+# The old stub's keys (inherit:, overrides:, tasking_law:, sweep:) were never
+# loader-contract; this file is now the loadable law itself.
 scenario: adhoc_tasking
-variant: base                 # swept over hello_s and radio r_m below
+variant: base
 mission_s: 720
 dt_s: 0.1
 seed: null
 
-world:
-  inherit: s1_hier_control.yaml
+world:                          # the same real map as s1/s2 — no new terrain
+  terrain_heights_npy: /home/michael/projects/Class/FinalProject/environment_snapshot/world_v1_2026-11-02/assets/world_v1/environment/terrain_heights.npy
+  geom_npz: /home/michael/projects/Class/FinalProject/data/world_v1_geom.npz
+  bounds_m: [-500, -500, 500, 500]
 
 fleet:
-  inherit: s1_hier_control.yaml
-  overrides:
-    rover_a: {work: {push_debris: null, enter_gap: {secs: 15, wh: 25}}}  # ONLY enter_gap gets the lock
-    roe: {uav: 2, rover_a: 1, rover_b: 1}
+  c2:
+    pos: [-219.45, 445]         # chosen so the UAV is inside c2's uplink at
+                                # spawn AND parked over the crash (368 m) —
+                                # the relay chain cannot die at confirm time.
+                                # NOT target_site: this mission is locate-and-
+                                # confirm only; every TASK rides work_ok False.
+    tempo_s: 10
+    goal: locate_and_confirm_crash
+    uplink: {to: uav, r_m: 1500, bitrate_bps: 4800, latency_s: 0.5}
+  uav:
+    start: [-375, 435]          # blind from home BY PINHOLE: the marker sits
+                                # 455.5 m out -> px 1.93 < min_px 2.0. The UAV
+                                # NEVER sees crash_y from home; the discovery
+                                # reaches it over the radio or not at all.
+    speed_m_s: 15
+    move_mode: hover
+    max_fix_age_s: 30           # the CURRENT band (s1 law, verbatim)
+    stale_task_ok_s: 60         # s4 knob: OUTDATED fixes may be tasked, and
+                                # the age rides the TASK as stale_s. Unset =
+                                # the UAV WAITS (none_fix) — knob-off arm lives
+                                # in the uav gate + tests, not in this file.
+    battery_wh: 240
+    draw_w: {idle: 20, hover: 140, drive: 90, tx_wh_per_msg: 0.05}
+    tempo_s: 2
+    radio: {r_m: 450, bitrate_bps: 9600, latency_s: 0.2, hello_s: 10}
+    camera: {focal_mm: 8.0, res_x: 1920, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+  rover_a:
+    # THE EYE THAT FOUND IT: 210.7 m from the marker, px 2.09, LOS clear
+    # (cache-measured) — it SANS the crash at t~0 and REPORTs contact to
+    # the UAV; c2 hears nothing (rover_a<->c2 is LOS-BLOCKED on this map,
+    # so the discovery reaches the top of the hierarchy only THROUGH the
+    # UAV — which is then cut until t=110).
+    start: [-208, 268]
+    speed_m_s: 2.5
+    battery_wh: 600
+    draw_w: {idle: 15, drive: 120, tx_wh_per_msg: 0.02}
+    tempo_s: 1
+    radio: {r_m: 250, bitrate_bps: 9600, latency_s: 0.2, hello_s: 40}
+    #   hello_s 40 is the stale-fix arc: HELLO fixes land at t=40/80, the
+    #   dispatch fires only after the ORDER lands post-cut (~t=112) — the
+    #   freshest fix is 32 s old, OUTSIDE max_fix_age_s 30, INSIDE
+    #   stale_task_ok_s 60 -> the TASK is STALE-FLAGGED (task:...:stale,
+    #   stale_s 32.0), never silently "fresh".
+    camera: {focal_mm: 8.0, res_x: 960, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+    work: {survey: {secs: 20, wh: 30}}   # DECLARES survey (registry cap) but
+                                         # arms no lane_r_m: the site's
+                                         # task_cap survey matches the CAP;
+                                         # work_ok False orders a LOOK, not a
+                                         # joule, so judge's unarmed check
+                                         # does not fire (capability.py s4).
+    roe: 0                      # pure extension: it saw, it reported, it
+                                # does NOT self-task the find
+  rover_b:
+    start: [-450, 300]          # heard (HELLO every 10 s reaches the UAV at
+                                # 173.6 m), BLIND to the crash (px 1.02), and
+                                # declares push_debris/enter_gap — NOT survey,
+                                # so the cap filter SKIPS it: the discovery
+                                # task follows capability, not availability
+                                # proximity. c2-out-of-ring (272 m) too.
+    speed_m_s: 2.5
+    battery_wh: 600
+    draw_w: {idle: 15, drive: 120, tx_wh_per_msg: 0.02}
+    tempo_s: 1
+    radio: {r_m: 250, bitrate_bps: 9600, latency_s: 0.2, hello_s: 10}
+    camera: {focal_mm: 8.0, res_x: 960, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+    work: {push_debris: {secs: 40, wh: 80}, enter_gap: {secs: 15, wh: 25}}
+    roe: 0
 
-authority:
-  inherit: s1_hier_control.yaml
-  overrides:
-    assignment: uav           # the UAV must pick AND reach the rover — that's the test
+authority:                      # the s1 control map — s4 changes NO policy
+  mission_goal: c2
+  assignment: uav
+  route: agent
+  discrimination: agent
+  confirm_accept: c2
+  work_action: uav
 
-confirm: {lock_secs: 40, law: continuous, need: one}
+confirm:
+  lock_secs: 40
+  law: continuous
+  need: one
 
 sites:
-  - name: crash_a
-    kind: crash
-    beacon: false
-    wreck_footprint: true
-    gap_only: true            # no lane to push; small-space entry is the ONLY route to lock
+  - {name: crash_y, kind: crash, pos: [-60.0, 120.0], beacon: false,
+     task_cap: survey}         # the s4 discovery OUTSIDE any assigned area;
+                               # task_cap rides the TASK payload and the
+                               # capability registry decides WHO can answer
 
-faults: []
-
-tasking_law:                  # the audited rule this scenario exists to test
-  require_fresh_fix: true     # an order naming a robot must ride on a fix delivered within
-                              # max_fix_age_s of the send — tasking a stale position is ILLEGAL
-  max_fix_age_s: 30           # swept together with hello_s
-
-sweep:                        # tools/sweep.py drives this table
-  hello_s: [5, 10, 20, 45]
-  rover_a.radio.r_m: [150, 250, 400]
-  primary_metric: time_to_first_command_s   # UAV contact -> order executed at the wreck
+faults:
+  - {kind: uplink_cut, pair: [c2, uav], at_s: 0.0, until_s: 110.0}
+    # the discovery CANNOT reach c2 before t=110 (rover LOS-blocked from c2;
+    # the UAV's relay queue holds it). The ORDER c2 queued at t=0 lands when
+    # the cut ENDS -> the dispatcher only then grades its fixes and tasks.

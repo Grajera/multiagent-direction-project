@@ -67,6 +67,22 @@ battery instead); a TASK queue rides store-and-forward, so the UAV
 can task a rover it can reach *eventually* — the fix law only
 requires the robot was ever heard and recently, not linked now.
 
+s4 (2026-11-20) — DISCOVERY MEETS A MISSION: the dispatcher now grades
+fixes (CURRENT age <= max_fix_age_s / OUTDATED <= stale_task_ok_s, only
+when the scenario sets that knob / INSUFFICIENT = never heard or older
+than the knob) and tasking against an OUTDATED fix is a ledgered choice
+(task:<rover>:<site>:stale + the age on the air as stale_s). A pick
+that finds no hand rows the HONEST reason once — none_heard (no fix on
+anyone), none_fix (heard, but every fix outgrades the knob),
+none_eligible (step 3's cap stall) — and the task WAITS; no doomed
+order is invented. A dispatched TASK is tracked for an ANSWER either
+way now (cap or not): a rover mid-joule refuses cap-free too
+(agent.py busy law) and the reject ban+retry law is one code path.
+The cut story is physics, not new code: a queued message waits, the
+UAV's own authority never changes (comms law), and the site is believed
+at the first act AFTER the cut ends. time_to_first_command(ro) reads
+contact->order->stall straight out of the ledgers (requirement 7).
+
 registers AGENT_KINDS["uav"] at import.
 gate: python3 -I src/uav.py -> UAV_CHECK_OK / _FAILED
 """
@@ -95,6 +111,11 @@ class UAV(Clocked):
         self.cam = spec.get("camera")
         self.up_to = spec.get("up_to", "c2")
         self.max_fix_age_s = float(spec.get("max_fix_age_s", 30.0))
+        # s4: how old a fix may be when NO current hand exists. Unset =
+        # the shipped wait law: stale fixes are never taskable.
+        self.stale_task_ok_s = spec.get("stale_task_ok_s")
+        if self.stale_task_ok_s is not None:
+            self.stale_task_ok_s = float(self.stale_task_ok_s)
         self.lock_secs = float(spec.get("lock_secs", 40.0))
         self.lock_law = spec.get("lock_law", "continuous")
         # v1 tier discovery by name (the fleet is tiny); a scenario can
@@ -115,7 +136,7 @@ class UAV(Clocked):
                                          # completion trail's first leg)
         self.ineligible: dict = {}       # site -> rovers that REJECTED it
                                          # (the retry law's memory)
-        self._none_logged: set = set()   # sites whose no-capable stall is rown once
+        self._wait_logged: set = set()   # (reason:site) stalls rown ONCE (s4)
         self.fix: dict = {}              # rover -> {pos, stamped_s}
         self.dwell = Dwell(self.tempo_s, self.lock_law)
 
@@ -132,25 +153,69 @@ class UAV(Clocked):
 
     def _pick_rover(self, ctx, t, cap=None, banned=()):
         """nearest rover with a FIX: never heard = untaskable (that is
-        the HELLO-discovery law), too stale = untaskable too.
-        CAPABILITY-AWARE (step 3): with a task_cap on the site the
-        candidate list goes through capability.pick — nearest rover
-        that DECLARES the cap, minus the ones that already REJECTED
-        this site (the retry memory is a PARAMETER here; the law is
-        the dispatcher's). cap None reproduces the shipped strict-<
-        nearest law VERBATIM, so s1/s2 select byte-identically. None
-        result = nobody is eligible; the task WAITS (the dispatcher
-        ledgeres none_eligible), never a doomed order."""
-        cands = []
+        the HELLO-discovery law). CAPABILITY-AWARE (step 3): with a
+        task_cap on the site the candidate list goes through
+        capability.pick — nearest rover that DECLARES the cap, minus
+        the ones that already REJECTED this site (the retry memory is
+        a PARAMETER here; the law is the dispatcher's). cap None
+        reproduces the shipped strict-< nearest law VERBATIM, so
+        s1/s2 select byte-identically.
+
+        s4 GRADES the fix before it points a robot at it:
+        returns (rover, age) on a pick — age None = a CURRENT fix
+        (<= max_fix_age_s, the shipped tier), float = an OUTDATED one,
+        offered ONLY when the scenario set stale_task_ok_s AND no
+        current hand exists AND the age is inside the knob. Never
+        heard, or older than the knob, is INSUFFICIENT: always out.
+        On no pick, (None, why) with why in none_heard / none_fix /
+        none_eligible — the dispatcher rows the honest reason once and
+        the task WAITS; never a doomed order."""
+        fresh, outdated = [], []
         for r in self._rovers(ctx):
             age = ctx.net.fix_age(self.name, r, t)
-            if age is None or age > self.max_fix_age_s:
-                continue
+            if age is None:
+                continue                       # never heard: INSUFFICIENT
+            if age > self.max_fix_age_s and not (
+                    self.stale_task_ok_s is not None
+                    and age <= self.stale_task_ok_s):
+                continue                       # stale beyond what I'll act on
             d = ((self.pos[0] - self.fix[r]["pos"][0]) ** 2
                  + (self.pos[1] - self.fix[r]["pos"][1]) ** 2) ** 0.5
-            cands.append((r, d))
-        return capability.pick(cands, cap,
-                               {n: ctx.capset(n) for n, _ in cands}, banned)
+            (fresh if age <= self.max_fix_age_s else outdated).append((r, d))
+
+        def _pick(cands):
+            if not cands:
+                return None
+            return capability.pick(cands, cap,
+                                   {n: ctx.capset(n) for n, _ in cands},
+                                   banned)
+
+        r = _pick(fresh)
+        if r is not None:
+            return r, None                     # CURRENT fix
+        r = _pick(outdated)
+        if r is not None:
+            return r, round(ctx.net.fix_age(self.name, r, t), 4)
+        # no hand at all — name WHY, honestly (requirement 7's input).
+        # CAP-AWARE like the pick itself: a hand that cannot do THIS
+        # job does not make "no fix I'd act on" true — it makes the
+        # step-3 stall true. So none_fix only when a hand that COULD
+        # do the job is heard with a fix I refuse to act on (older
+        # than the tier, and past my knob or I keep no knob).
+        if not self.fix:
+            return None, "none_heard"          # no fix on anyone, ever
+        if any(
+                (cap is None or cap in ctx.capset(r))
+                and r not in banned
+                and (a := ctx.net.fix_age(self.name, r, t)) is not None
+                and a > self.max_fix_age_s
+                and (self.stale_task_ok_s is None
+                     or a > self.stale_task_ok_s)
+                for r in self._rovers(ctx)):
+            return None, "none_fix"            # heard, but every fix on
+                                               # a CAN-do hand is older
+                                               # than I will act on
+        return None, "none_eligible"           # step 3's cap/ban stall
 
     # -------------------------------------------------------------- act
 
@@ -283,18 +348,26 @@ class UAV(Clocked):
                 if s is None:
                     continue
                 cap = s.get("task_cap")     # None on every shipped site
-                r = self._pick_rover(ctx, t, cap, self.ineligible.get(name, ()))
+                r, age = self._pick_rover(ctx, t, cap,
+                                          self.ineligible.get(name, ()))
                 if r is None:
-                    if cap is not None and name not in self._none_logged:
-                        self._none_logged.add(name)
-                        ctx.decide(klass="assignment",
-                                   chosen=f"none_eligible:{name}",
+                    why = age              # (None, why) — the picker's honest reason
+                    key = f"{why}:{name}"
+                    if ((cap is not None or self.stale_task_ok_s is not None)
+                            and key not in self._wait_logged):
+                        self._wait_logged.add(key)
+                        ctx.decide(klass="assignment", chosen=key,
                                    basis="order", enabled_by=[self.goal_mid])
                         # the task WAITS. comms are fine, authority is
                         # fine — no candidate in reach DECLARES the cap,
                         # or the ones that do have already REJECTED it
-                        # (the banned set). inventing a fallback hand
-                        # would be fiction, not graceful degradation.
+                        # (the banned set), or the fixes I hold are all
+                        # too old to act on (none_fix), or I have never
+                        # met anyone (none_heard). inventing a fallback
+                        # hand would be fiction, not degradation.
+                        # (s1/s2: cap None AND knob unset — the row is
+                        # structurally unreachable, those waits stay
+                        # silent exactly as shipped.)
                     break
                 self.dispatched[name] = r
                 p = {"site": name, "goal": self.goal,
@@ -306,11 +379,21 @@ class UAV(Clocked):
                 if cap is not None:
                     p["cap"] = cap         # rides the comms ledger —
                                            # cap-free scenarios never see it
-                    mid = ctx.send(r, "TASK", p, t)
-                    self.delegate[mid] = {"site": name, "rover": r}
-                else:
-                    ctx.send(r, "TASK", p, t)
-                ctx.decide(klass="assignment", chosen=f"task:{r}:{name}",
+                if age is not None:
+                    p["stale_s"] = age     # s4: knowingly tasking an
+                                           # OUTDATED fix — the age rides
+                                           # the air; never on s1/s2
+                mid = ctx.send(r, "TASK", p, t)
+                self.delegate[mid] = {"site": name, "rover": r}
+                # s4: tracked with OR without a cap. A cap-free rover
+                # idle at arrival stays silent (the shipped comply
+                # needs no handshake); one mid-joule answers "busy"
+                # (agent.py) and THIS same ANSWER branch bans it and
+                # retries — one tracking law, not a competing one.
+                # A lingering entry costs memory, nothing else.
+                ctx.decide(klass="assignment",
+                           chosen=f"task:{r}:{name}"
+                                  + (":stale" if age is not None else ""),
                            basis="order", enabled_by=[self.goal_mid])
 
         # ---- with a goal in hand the UAV stares at the believed site
@@ -348,6 +431,67 @@ class UAV(Clocked):
 
 
 AGENT_KINDS["uav"] = UAV
+
+
+def time_to_first_command(ro):
+    """s4's metric (requirement 7), read OUT OF THE LEDGERS ONLY — a
+    pure function over a finished rollout, so any arm/scoreboard can
+    pull it without a live agent. Per site the UAV came to believe:
+
+      contact_s  first time the site reached me: my own saw row, or a
+                 rover REPORT(contact) DELIVERED to me, or the ORDER
+                 that NAMED it (tier-1 knowledge is a discovery too —
+                 s2's whole story).
+      command_s  first task:<rover>:<site>[:stale] decision I issued.
+      ttf_s      command - contact (None when no command exists).
+      wait       the honest no-command outcomes rowed for that site
+                 (none_heard / none_fix / none_eligible) — a site that
+                 could never be commanded is REPORTED, not hidden.
+      fix_age_s  the OUTDATED-fix age I knowingly tasked against, if any.
+    """
+    sites: dict = {}
+
+    def touch(name, key, t):
+        s = sites.setdefault(name, {})
+        prev = s.get(key)
+        if prev is None or t < prev:
+            s[key] = t
+
+    for d in ro.decisions:
+        if d["agent"] != "uav":
+            continue
+        ch = d["chosen"]
+        if d["klass"] == "local_distinction" and ch.startswith("saw:"):
+            touch(ch[4:], "contact_s", d["t"])
+        elif d["klass"] == "assignment" and ch.startswith("task:"):
+            touch(ch.split(":")[2], "command_s", d["t"])
+        elif (d["klass"] == "assignment"
+                and ch.split(":")[0] in ("none_heard", "none_fix",
+                                         "none_eligible")):
+            why, name = ch.split(":", 1)
+            touch(name, "wait_s", d["t"])
+            sites[name].setdefault("wait", why)
+    for e in ro.net.ledger:
+        if e["ev"] == "deliver":
+            p = e.get("payload") or {}
+            if (e["kind"] == "REPORT" and e["to"] == "uav"
+                    and p.get("note") == "contact" and p.get("site")):
+                touch(p["site"], "contact_s", e["t_delivered"])
+            elif (e["kind"] == "ORDER" and e["to"] == "uav"
+                    and p.get("target_site")):
+                touch(p["target_site"], "contact_s", e["t_delivered"])
+        elif (e["ev"] == "send" and e["kind"] == "TASK" and e["frm"] == "uav"
+                and (e.get("payload") or {}).get("stale_s") is not None):
+            touch(e["payload"]["site"], "stale_s", e["payload"]["stale_s"])
+    out = []
+    for name in sorted(sites):
+        s = sites[name]
+        c, o = s.get("contact_s"), s.get("command_s")
+        out.append({"site": name, "contact_s": c, "command_s": o,
+                    "ttf_s": round(o - c, 4)
+                            if (c is not None and o is not None) else None,
+                    "stale": s.get("stale_s"), "wait": s.get("wait")})
+    return out
 
 
 # ------------------------------------------------------------------ gate
@@ -510,6 +654,99 @@ def _deleg_wreck(mission_s=220.0, declare_a=False) -> dict:
     if declare_a:
         ra["work"] = {"push_debris": {"secs": 40.0, "wh": 80.0}}
     base["fleet"]["rover_a"] = ra
+    return base
+
+
+def _s4_twin(mission_s=300.0, hello_s=40.0, stale_task_ok_s=60.0,
+             roe_a=0, cap="survey", survey_a=True, cut_c2_uav=110.0,
+             cut_a=None) -> dict:
+    """s4's gate stage (DESIGN §12.5 step 4). The _deleg_wreck BACKDROP
+    UNTOUCHED (planted wreck slab, crash_w task_cap push_debris, the
+    armed shovel rover_b, c2's ORDER naming target_site) PLUS crash_y:
+    an OPEN discovery OUTSIDE the ordered area at (-190, 593) — 450.4 m
+    from the UAV's HOME, OUTSIDE the air eye's measured 439.8 m resolve
+    (the s2/s1 pinhole law): while the UAV holds its post-ORDER hover
+    over crash_w crash_y is 622 m off the lens, so the discovery lands
+    on the UAV FIRST as RADIO TRAFFIC from a rover that does resolve
+    it. rover_a spawns at (-190, 380), 213.0 m from the marker — INSIDE
+    the rover eye's 219.9 m resolve — and holds roe 0: its eye+REPORT
+    law runs regardless (contact REPORT rides to the UAV at t~1.4) but
+    it does NOT self-task. Requirement 3: the discovery must EARN a
+    tasking decision, not initiative.
+
+    WHO responds stays a capability question: crash_y carries cap
+    "survey", so rover_b (nearer the UAV's fix positions, fresh 5 s
+    beacons, capset {push_debris}) is FILTERED at selection — exactly
+    one lawful hand, rover_a. WHEN is then pure fix-age. cut_c2_uav
+    puts an uplink_cut [c2,uav] over [0, cut): requirement 6's story
+    in one fault — the discovery reaches the UAV at t~1.4 but C2
+    hears nothing until the cut ends, and the ORDER (the goal that
+    licenses tasking) lands at the cut's END, so the UAV's first
+    dispatch act is t~112, when rover_a's last beacon (hello_s 40 ->
+    t=80) sits ~32 s stale. stale_task_ok_s then decides the law:
+    set -> task:rover_a:crash_y:stale with stale_s riding the TASK
+    payload (knowingly tasking an OUTDATED fix); unset -> ONE
+    none_fix:crash_y row and the task WAITS for the next beacon —
+    the two arms measure SCENARIOS.md's honest sub-question directly.
+    hello_s=0 -> the only survey hand is NEVER met (rover_b IS met
+    and heard, but declares no survey — step 3's stall): one wait row
+    (none_eligible), zero crash_y TASKs, the mission completes on the
+    backdrop alone (requirement 7's no-command case).
+    The BUSY arm (requirement 5, redirect mid-work: cap None,
+    survey_a=False, cut_c2_uav=None, cut_a=90) silences rover_a's
+    RADIO instead (uplink_cut [uav,rover_a] [0, cut_a): HELLOs are
+    ONE-SHOT beacons — every beacon before cut_a is DROPPED, not
+    queued — and rover_a's queued contact REPORT only rides the first
+    post-cut LINK). The goal lands ~t=10 and the UAV CHASES crash_w
+    immediately, so when the discovery finally reaches it (~t=90) the
+    pick is nearest-to-UAV: rover_b, 152 m from the hovering UAV —
+    mid-joule on crash_w (~74-114). agent.py's busy law answers NO
+    exactly once (cap None never handshake-JUDGES; the busy ANSWER is
+    the redirect rule), the UAV's SAME ban-and-re-pick moves crash_y
+    to rover_a on its first post-cut beacon. The shove rover_b was
+    already doing is NOT cancelled — crash_w still lands its one edit.
+    cap None + knob unset keeps every s4 wait row structurally
+    unreachable on the busy arm (the shipped silent-wait law,
+    unchanged) — and on s1/s2 unchanged forever."""
+    base = _deleg_wreck(mission_s)
+    # 3-D pos ON PURPOSE: the empty planted world's terrain grid is
+    # centred on the wreck, so a 2-D pos would ride the ground_at
+    # SENTINEL (z ~ 1e6, off-grid) and be unseeable by every eye.
+    # 0.6 m is the same marker ride the rollout gives a real-map
+    # marker (rollout line: ground + 0.6).
+    site = {"name": "crash_y", "kind": "crash", "pos": [-190.0, 593.0, 0.6]}
+    if cap is not None:
+        site["task_cap"] = cap
+    base["sites"].append(site)
+    ra = base["fleet"]["rover_a"]
+    ra["start"] = [-190.0, 380.0]
+    ra["roe"] = roe_a
+    ra["radio"] = {"r_m": 1500.0, "hello_s": float(hello_s)}  # ring LIFT,
+    # the documented _ask_twin/_wrecktwin dependency: the UAV CHASES
+    # beliefs, so right after its first ORDER it hovers over crash_w
+    # ~433 m from this rover — under the shipped 250 m ring the
+    # min-radius law never lets a link REFORM after that, and the arms
+    # would measure radio REACH, not the decision law. What caps the
+    # pairs after the lift is the UAV's OWN 450 m ring — and it stays
+    # meaningful: rover_a spawning at 243 m (home) or 433 m (over the
+    # wreck) is inside it, but once the tasked rover DRIVES north
+    # toward crash_y it walks OUT of the ring (~y 401, measured
+    # link_down ~t=103 arm D), and its confirm REPORT then rides the
+    # first link the UAV's own chase re-forms (measured ~162 arm D) —
+    # honest comms physics, not missing law.
+    if survey_a:
+        ra["work"] = {"survey": {"secs": 40.0, "wh": 40.0}}   # DECLARED,
+        # never armed (no work_action): survey is a hand to SELECT, never
+        # a job to execute — confirming crash_y needs driving + eyes only.
+    if stale_task_ok_s is not None:
+        base["fleet"]["uav"]["stale_task_ok_s"] = float(stale_task_ok_s)
+    if cut_c2_uav is not None:
+        base["faults"].append({"kind": "uplink_cut", "pair": ["c2", "uav"],
+                               "at_s": 0.0, "until_s": float(cut_c2_uav)})
+    if cut_a is not None:
+        base["faults"].append({"kind": "uplink_cut",
+                               "pair": ["uav", "rover_a"],
+                               "at_s": 0.0, "until_s": float(cut_a)})
     return base
 
 
@@ -822,6 +1059,170 @@ def _check() -> bool:
         == dl.digest(),
         "reject-and-retry does not break the mission: same single push, "
         "goal_met, audit clean, byte-reproducible")
+
+    # 10) DISCOVERY -> DECISION (DESIGN §12.5 step 4 / s4, 2026-11-20):
+    # one stage, four ARMS over the _deleg_wreck backdrop plus crash_y.
+    # The ONLY differences are knobs: the stale knob, hello_s, cap, and
+    # which radio pair holds a cut. Every claim below is MEASURED.
+    s4a = Rollout(_s4_twin()).run()                    # knob 60: STALE task
+    s4b = Rollout(_s4_twin(stale_task_ok_s=None)).run()  # knob off: WAIT
+    s4c = Rollout(_s4_twin(hello_s=0.0)).run()          # hand never met
+    s4d = Rollout(_s4_twin(mission_s=240.0, cap=None, survey_a=False,
+                           hello_s=5.0, cut_c2_uav=None,
+                           cut_a=90.0, stale_task_ok_s=None)).run()  # busy
+    ts4 = lambda r, to=None: [
+        e for e in r.net.ledger if e["ev"] == "send" and e["kind"] == "TASK"
+        and (e.get("payload") or {}).get("site") == "crash_y"
+        and (to is None or e["to"] == to)]
+    d4 = lambda r, a: [d for d in r.decisions if d["agent"] == a]
+    rep_a = [e for e in s4a.net.ledger if e["ev"] == "deliver"
+             and e["kind"] == "REPORT" and e["to"] == "uav"
+             and (e.get("payload") or {}).get("note") == "contact"
+             and (e.get("payload") or {}).get("site") == "crash_y"]
+    saw4 = [d for d in d4(s4a, "uav") if d["chosen"] == "saw:crash_y"]
+    rel_c2 = [e for e in s4a.net.ledger if e["ev"] == "deliver"
+              and e["kind"] == "REPORT" and e["to"] == "c2"
+              and (e.get("payload") or {}).get("site") == "crash_y"]
+    say(rep_a and saw4 and rel_c2 and rep_a[0]["t"] < 2.0
+        and saw4[0]["t"] > ts4(s4a)[0]["t_sent"]
+        and min(e["t"] for e in rel_c2) >= 110.0,
+        "the discovery is RADIO, not pixels: rover_a's contact REPORT is "
+        "DELIVERED to the UAV at t<2 (rover eye 219.9 m resolve vs the "
+        "air eye's 439.8 — crash_y is 450.4 m off home), the UAV never "
+        "saw crash_y with its OWN lens until long AFTER tasking it, and "
+        "c2 heard NOTHING of it until the [c2,uav] cut ended — "
+        "requirement 6's story, a discovery at the net edge without C2")
+    st = [d for d in d4(s4a, "uav")
+          if d["chosen"].startswith("task:rover_a:crash_y")]
+    tk = ts4(s4a)[0]
+    pay = tk.get("payload") or {}
+    acc = [d for d in d4(s4a, "rover_a")
+           if d["chosen"] == "accept_task:survey:crash_y"]
+    tacc = [d for d in d4(s4a, "uav")
+            if d["chosen"] == "task_accepted:rover_a:crash_y"]
+    cf = [d for d in d4(s4a, "rover_a") if d["chosen"] == "confirmed:crash_y"]
+    say(len(st) == 1 and st[0]["chosen"] == "task:rover_a:crash_y:stale"
+        and pay.get("stale_s") == 32.0 and 30.0 < pay["stale_s"] <= 60.0
+        and pay.get("cap") == "survey" and pay.get("work_ok") is False
+        and acc and acc[0]["enabled_by"] == [tk["mid"]]
+        and tacc and len(cf) == 1
+        and not [d for d in d4(s4a, "uav")
+                 if d["chosen"].startswith("none_")],
+        "the STALE-FIX law RUNS: one task:rover_a:crash_y:stale with the "
+        "fix age riding the TASK payload (32 s — past the 30 s current "
+        "tier, inside the scenario's 60 s knob), work_ok False (a look "
+        "ordered, not a joule — a declared survey hand needs no armed "
+        "lane to GO), the capped hand ACCEPTs citing that TASK and the "
+        "UAV tracks the accept; rover_a then confirms crash_y on its own "
+        "pixels — zero wait rows in this arm")
+    nf = [d for d in d4(s4b, "uav") if d["chosen"] == "none_fix:crash_y"]
+    stb = [d for d in d4(s4b, "uav")
+           if d["chosen"].startswith("task:rover_a:crash_y")]
+    say(len(nf) == 1 and len(stb) == 1
+        and stb[0]["chosen"] == "task:rover_a:crash_y"
+        and (ts4(s4b)[0].get("payload") or {}).get("stale_s") is None
+        and stb[0]["t"] > nf[0]["t"]
+        and [d for d in d4(s4b, "rover_a")
+             if d["chosen"] == "confirmed:crash_y"]
+        and s4b.agents["c2"].goal_met,
+        "knob OFF flips the SAME facts into the other arm: exactly one "
+        "none_fix:crash_y row (the fix I hold is older than I will act "
+        "on — heard, but insufficient), the task WAITS, and the tasking "
+        "that follows is against a FRESH beacon (no stale_s on the TASK) "
+        "— the arms differ ONLY in the knob and both finish the mission: "
+        "SCENARIOS.md's honest sub-question, measured directly")
+    ne = [d for d in d4(s4c, "uav") if d["chosen"] == "none_eligible:crash_y"]
+    say(len(ne) == 1 and not ts4(s4c)
+        and s4c.agents["c2"].goal_met and len(s4c.world_edits) == 1
+        and not [d for d in d4(s4c, "rover_a")
+                 if d["chosen"] == "confirmed:crash_y"],
+        "never-met hand = no command, recorded honestly: one "
+        "none_eligible:crash_y row (rover_a is NEVER beaconing; rover_b "
+        "IS heard but declares no survey — step 3's eligibility stall, "
+        "not a comms excuse), ZERO crash_y TASKs, crash_y stays "
+        "unconfirmed, and the mission still completes on the backdrop — "
+        "requirement 7's no-command case")
+    rb_tk, ra_tk = ts4(s4d, "rover_b"), ts4(s4d, "rover_a")
+    rej = [d for d in d4(s4d, "rover_b")
+           if d["chosen"] == "reject_task:busy:none:crash_y"]
+    ansd = [e for e in s4d.net.ledger if e["ev"] == "send"
+            and e["kind"] == "ANSWER" and e["frm"] == "rover_b"
+            and (e.get("payload") or {}).get("why") == "busy"]
+    trj = [d for d in d4(s4d, "uav")
+           if d["chosen"] == "task_rejected:rover_b:crash_y"]
+    w0 = next(d for d in d4(s4d, "rover_b")
+              if d["chosen"].startswith("work_start"))
+    w1 = next(d for d in d4(s4d, "rover_b")
+              if d["chosen"].startswith("work_done"))
+    dtask = next(e for e in s4d.net.ledger if e["ev"] == "deliver"
+                 and e["kind"] == "TASK" and e["to"] == "rover_b"
+                 and (e.get("payload") or {}).get("site") == "crash_y")
+    ansu = next(e for e in s4d.net.ledger if e["ev"] == "deliver"
+                and e["kind"] == "ANSWER" and e["to"] == "uav"
+                and (e.get("payload") or {}).get("why") == "busy")
+    say(rb_tk and len(rb_tk) == 1 and len(rej) == 1
+        and rb_tk[0]["t_sent"] > w0["t"] and rb_tk[0]["t_sent"] < w1["t"]
+        and len(ansd) == 1
+        and (ansd[0].get("payload") or {}).get("yes") is False
+        and (ansd[0].get("payload") or {}).get("q_mid") == dtask["mid"]
+        and trj and trj[0]["enabled_by"] == [ansu["mid"]]
+        and ra_tk and ra_tk[0]["t_sent"] >= trj[0]["t"]
+        and len([d for d in d4(s4d, "rover_a")
+                 if d["chosen"] == "confirmed:crash_y"]) == 1
+        and len(s4d.world_edits) == 1 and s4d.agents["c2"].goal_met
+        and not [d for d in d4(s4d, "rover_b")
+                 if d["chosen"].startswith(("comply:crash_y",
+                                            "confirmed:crash_y"))],
+        "the BUSY redirect: the queued discovery finally reaches the UAV "
+        "at ~90 (HELLOs are one-shot, the REPORT rides the first post-cut "
+        "link), the nearest-hand pick lands on rover_b MID-JOULE (its "
+        "crash_w push spans the TASK send), the busy law answers NO "
+        "EXACTLY ONCE citing the delivered TASK, the UAV rows "
+        "task_rejected CITING that delivered busy NO and re-picks onto "
+        "rover_a the SAME tick (the reject row carries the ban; the "
+        "re-task cites the discovery REPORT, the belief's real basis) — "
+        "rover_a confirms crash_y while rover_b's ALREADY-RUNNING "
+        "shove still lands its one edit. cap None: the busy ANSWER is the "
+        "whole redirect rule, no handshake, no cancelled joule")
+    m4 = {x["site"]: x for x in time_to_first_command(s4a)}
+    m4b = {x["site"]: x for x in time_to_first_command(s4b)}
+    m4c = {x["site"]: x for x in time_to_first_command(s4c)}
+    m4d = {x["site"]: x for x in time_to_first_command(s4d)}
+    say(m4["crash_y"]["command_s"] == 112.0
+        and m4["crash_y"]["stale"] == 32.0
+        and m4["crash_y"]["contact_s"] < 2.0
+        and m4["crash_y"]["wait"] is None
+        and m4b["crash_y"]["command_s"] == 122.0
+        and m4b["crash_y"]["wait"] == "none_fix"
+        and m4["crash_y"]["ttf_s"] < m4b["crash_y"]["ttf_s"]
+        and m4c["crash_y"]["command_s"] is None
+        and m4c["crash_y"]["ttf_s"] is None
+        and m4c["crash_y"]["wait"] == "none_eligible"
+        and 90.0 < m4d["crash_y"]["contact_s"] < 91.0
+        and m4d["crash_y"]["command_s"] == 92.0,
+        "time_to_first_command reads requirement 7 OUT OF THE LEDGERS "
+        "only: contact = first radio delivery of the discovery to the "
+        "UAV, command = first task row for that site — the stale arm "
+        "commands at 112 (ttf strictly beats the knob-off arm's 122), the "
+        "never-met arm reports command None WITH its wait reason, and the "
+        "busy arm's contact is the queued REPORT finally delivered at ~90")
+    say(len({s4a.digest(), s4b.digest(), s4c.digest(), s4d.digest()}) == 4
+        and Rollout(_s4_twin()).run().digest() == s4a.digest()
+        and Rollout(_s4_twin(stale_task_ok_s=None)).run().digest()
+            == s4b.digest()
+        and Rollout(_s4_twin(hello_s=0.0)).run().digest() == s4c.digest()
+        and Rollout(_s4_twin(mission_s=240.0, cap=None, survey_a=False,
+                             hello_s=5.0, cut_c2_uav=None, cut_a=90.0,
+                             stale_task_ok_s=None)).run().digest()
+            == s4d.digest()
+        and s4a.audit_decisions() == s4b.audit_decisions()
+        == s4c.audit_decisions() == s4d.audit_decisions() == [],
+        "four arms, four pairwise-DISTINCT digests, each byte-"
+        "reproducible, every decision audit clean: the response to a "
+        "discovery is a SCENARIO KNOB (stale_task_ok_s / hello_s / which "
+        "pair is cut), every arm's outcome differs for a LEDGERED reason, "
+        "and none of it is reachable on s1/s2 (no cap, no knob, no such "
+        "fault there)")
 
     print("UAV_CHECK_OK" if ok else "UAV_CHECK_FAILED")
     return ok

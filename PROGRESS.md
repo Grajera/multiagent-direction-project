@@ -1,106 +1,122 @@
 # PROGRESS.md — where we left off (write this file fresh each close)
 
-written 2026-11-20, closing the CAPABILITY-DELEGATION session —
-DESIGN §12.5 step 3, landed the SAME DAY as steps 1+2: delegation
-now has its other half — capability picks the hand, the executor
-accepts or declines honestly, and the wait is rowed when no hand is
-eligible. one commit: `src/capability.py` NEW + `src/agent.py`
-`src/c2.py` `src/check.py` `src/rollout.py` `src/run_mission.py`
-`src/uav.py` edited + `tests/test_capability_delegation.py` NEW
-(+7 tests) + `tests/test_check.py` docstring + the six docs.
-scenarios/, isaac/ and the physics laws untouched.
+written 2026-11-21, closing the DISCOVERY-RESPONSE session — the
+s4 item, DESIGN §12.5 entry 5: a REPORT of a site nobody was tasked
+to find now becomes a GRADED tasking decision at the dispatcher —
+current / outdated-behind-a-knob / insufficient — and the arms that
+never command get a ROW naming why. ZERO new modules, ZERO new msg
+kinds, ZERO new ledgers: the law lives inside the dispatcher steps
+2+3 seated. one commit: `src/uav.py` `src/check.py` `src/
+capability.py` edited + `scenarios/s4_adhoc_tasking.yaml` REWRITTEN
+as the loadable law + `tests/test_discovery_response.py` NEW (+6
+tests) + the six docs. isaac/ and the physics laws untouched.
 
 ## the one-line state
 
-CAPABILITY-BASED DELEGATION IS NOW BEHAVIOR: on one tagged twin
-stage the UAV skips a NEARER lawful-fixed rover that declares
-nothing for the job, tasks the far declaring hand with the cap on
-the payload, gets a citable accept (or an honest NO — then bans,
-re-picks and retries), and when NO hand is eligible (nobody
-declared, or the capable hand is out of radio reach) the task
-WAITS with one none_eligible row. capability and authority stay
-separate IN ONE TRACE: rover_b accepts a capped TASK and refuses
-the shove when a grant window unseats its issuer at the park
-instant. s1/s2 under the control map stay BYTE-IDENTICAL
-(f9c1cde0… / 056dce25…). what x1 still lacks: its own yaml, FAULT
-injection, and the sweep + scoreboard.
+THE FLEET RESPONDS TO A DISCOVERY IT WAS NEVER TASKED TO MAKE, on
+the REAL map, with a fault injected: rover_a sees an unassigned
+crash at t~1 and REPORTs; the UAV — blind from home by pinhole —
+learns over the radio; the discovery cannot reach c2 (LOS-blocked)
+and the uplink is cut until t=110, so the relay delivers it exactly
+when the cut ENDS; the dispatcher then GRADES the fix it would act
+on — 32 s old, outside max_fix_age_s 30, inside stale_task_ok_s 60 —
+and tasks with the age on the payload (`:stale`, stale_s 32.0) to
+the hand that DECLARES survey (the nearer rover_b declaring only
+push/enter is never touched); goal t=160, ZERO edits, ZERO work
+joules (the survey was a LOOK), whole out dir CLEAN. The knob-UNSET
+arm WAITS once (none_fix) and commands on a fresh fix instead; the
+never-HELLOed arm never commands at all (one none_eligible, zero
+TASKs); the busy arm's honest NO -> cited reject -> ban + re-pick
+the same tick. time_to_first_command measures all of it INCLUDING
+the never-command cases. s1/s2 stay BYTE-IDENTICAL (f9c1cde0… /
+056dce25…) — whole fresh out dirs diff clean vs the 20261120
+captures. what x1 still lacks: its own yaml and the sweep +
+scoreboard (fault injection is REAL now — s4 ships one).
 
 ## HEAD
 
-this commit (capability delegation) sits on `1acc702` (brains
-execute the map, step 2), `bdf2f43` (authority.py, step 1),
-`a74bc65` (the realignment, docs only), `0b13cb3` (isaac trap 4,
-the occluder 1:1 swap), `f4f60b0`, `c84f1d4`, `ef798ce`, `ec2a198`.
-KNOWN-GOOD tag `checkpoint-2026-11-04` still untouched.
+this commit (s4 discovery response) sits on `d3c1088` (capability
+selection, step 3), `1acc702` (brains execute the map, step 2),
+`bdf2f43` (authority.py, step 1), `a74bc65` (the realignment, docs
+only), `0b13cb3` (isaac trap 4, the occluder 1:1 swap), `f4f60b0`,
+`c84f1d4`, `ef798ce`, `ec2a198`. KNOWN-GOOD tag
+`checkpoint-2026-11-04` still untouched.
 
-## what step 3 is (one paragraph — capability is a FACT, never a
-permission)
+## what s4 is (one paragraph — the decision to RESPOND is graded,
+the choice of WHO is a separate one)
 
-`src/capability.py` (NEW) is the SIMPLE registry the directive
-asked for — capsets DERIVED from the work/work_action blocks the
-fleet yaml already has (the work block IS the declaration;
-work_action ARMS it; no parallel config to rot, no discovery
-service). `pick`: cap=None reproduces the shipped strict-< nearest
-law VERBATIM; a site's `task_cap` filters, and a filtered field
-NEVER silently falls back. `judge`: the EXECUTOR's availability
-facts — no_cap / unarmed / busy. rollout builds the registry ONCE
-from the scenario and hands every brain ctx.capable/capset. at
-BOTH tasking tiers (uav + c2) the nearest law is replaced by
-cap-aware pick; the cap rides the TASK payload; the tasker
-TRACKS (task_accepted:/task_rejected: rows cite ANSWERs delivered
-to it) and after a reject it BANS + re-picks; with no eligible
-hand it rows none_eligible: EXACTLY ONCE and waits — no doomed
-order invented. the rover JUDGES a capped TASK at arrival: YES ->
-accept_task row citing the DELIVERED TASK, then the normal comply
-chain; NO -> reject_task naming why, zero work. check.py's
-AUTHORITY gate now also scores capability from DUMPS against the
-SAME registry the brains consult (forged legs caught: a capped
-TASK to a non-declarer, an accept naming an undeclared cap;
-reject/track/wait rows deliberately unscored — declining and
-waiting are not deciding). no signature in capability.py names
-policy/authority/holds/link/comms (inspect-pinned): WHO CAN never
-answers WHO MAY, and authority still rules at the joule instant —
-which is why accept_task and refused_work_ok can COEXIST in one
-trace. cap-free sites — every shipped s1/s2 site — take the
-shipped path verbatim; that is why the digests survived.
+the s4 directive: "how agents respond to unexpected discoveries
+while carrying out their existing missions … a UAV is coordinating
+a search when another agent reports a possible crash site outside
+its assigned area. The system should evaluate that discovery and
+determine whether to investigate, reassign an agent, or continue
+the current mission", with "don't force s4 to succeed" as law.
+`uav.py`'s `_pick_rover` — the shipped fresh-fix nearest law —
+becomes a three-grade law: CURRENT (fix age <= max_fix_age_s — the
+s1 law VERBATIM, cap-free sites byte-identical); OUTDATED (taskable
+ONLY when the scenario SETS stale_task_ok_s: the decision row gets
+the `:stale` suffix and the age rides the TASK payload as stale_s —
+never silently "fresh"); INSUFFICIENT (no fix, or older than the
+knob: the site WAITS — exactly ONE none_fix/none_eligible row, zero
+doomed orders; the step-2 wait law again). RESPOND stays SEPARATE
+from WHO: the map seats the tasker (step 2's holds), the registry
+answers who can execute (step 3's cap), availability answers at
+arrival — the step-3 accept/reject IS the redirect rule for a hand
+already working (busy NO -> the requester's task_rejected cites the
+DELIVERED ANSWER -> ban + re-pick the SAME tick; causality in the
+cites, not the clock). `uav.time_to_first_command(r)` returns
+{site, contact_s, command_s, ttf_s, stale, wait} — the never-
+commanded arm is a ROW with command_s None + the wait reason, never
+an absence. capability.py's judge gains work_required (default
+True — old traces byte-identical): a LOOK task (work_ok False) is
+judged without the armed-lane fact, so a declared-but-unarmed hand
+accepts a survey with zero joules behind it. check.py's AUTHORITY
+gate scores the stale law FROM THE DUMPS BOTH DIRECTIONS (`:stale`
+row <-> a TASK send carrying stale_s INSIDE its own tasker's window
+read from its fleet spec), and a 9th tamper catch FORGES a `:stale`
+suffix onto s2's cap-free trace — CAUGHT, not believed (gate
+10->11).
 
 ## measured TODAY (printed not promised)
 
-uav._deleg_wreck(): the mini-wreck, crash_w tagged
-task_cap=push_debris, rover_a parked NEARER the hovering UAV
-(54 m vs rover_b's 140) — shipped nearest-first would task
-rover_a; every test reads TRACES, never config labels.
-  * rover_a's HELLO LANDS on the UAV (lawful fix exists — the skip
-    is capability, not comms) yet every TASK rides its cap to
-    rover_b. the handshake is citable BOTH directions: rover_b's
-    accept cites the delivered TASK's mid, the ANSWER cites that
-    mid as q_mid, the UAV's task_accepted cites an ANSWER
-    delivered to IT. mission completes, audit clean.
-  * declared-but-UNARMED rover_a gets asked and answers NO
-    ("unarmed"); the UAV bans + re-picks: the second TASK lands
-    on rover_b, accept, shove, done. rover_a never obeys what it
-    refused.
-  * nobody declares -> ZERO TASKs, exactly ONE none_eligible row;
-    capable hand out of radio reach (r_m 100 < 140 m) -> the SAME
-    wait, no tier self-grants across the silence (step 2's law).
-  * capability is NOT authority, one trace: TASK stamps work_ok
-    True under the live map (dispatch ~t=12); a grant window
-    seats work_action on c2 from t=30, before the rover parks
-    (~t=74); rover_b ACCEPTS (capability) then REFUSES the shove
-    EXACTLY ONCE citing the TASK (the MAP at the instant); no
-    edit, no joule, mission waits.
-  * CENTRALIZED delegates too: on c2._wrecktwin, c2 SKIPS the
-    nearer declaring-nothing rover INSIDE its own ring, tasks
-    rover_b with the cap, tracks the ANSWER landing back at c2,
-    mission completes — the capability law rides the authority
-    knob, not one map.
-  * a REAL bug caught by an OLD test: c2's none_eligible cited
-    its own outbound ORDER (enabled_by=[order_mid]) — the audit
-    credits only msgs LANDED on the decider; test_authority_
-    behavior's audit assert caught it same-day; fixed to the
-    legal standing basis (cites NOTHING).
-  * zero-RNG: all three delegation arms double-run identical,
-    pairwise DIFFERENT digests.
+s4 on the REAL map (`scenarios/s4_adhoc_tasking.yaml`, digest
+8d73528fa79def5a78bbe7a7a2fbc8992567ad0a9475c4f1301c492abd7c956f,
+double-run byte-identical). the geometry was SOLVED by a full-map
+sweep against the real cache, not guessed: crash_y at (-60,120);
+rover_a at (-208,268) resolves it at 210.7 m (px 2.09, LOS clear);
+the UAV from home (-375,435) is 455.5 m = px 1.93 — BLIND BY
+PINHOLE; rover_b (-450,300) px 1.02 blind; rover_a<->c2 LOS FALSE
+(the map's own occluders — the discovery CANNOT reach c2 directly);
+uav@site<->c2 367.6 <= 450 so the RELAY survives the block. the
+chain: rover_a saw:crash_y t=1.0 -> its contact REPORT lands on the
+UAV t=1.4 (RADIO-FIRST: the UAV never had the pixels) -> the relay
+queues behind the uplink_cut and reaches c2 t=110.3, EXACTLY when
+the cut ends -> c2's ORDER lands on the UAV t=110.6 -> the
+dispatcher grades its fix (freshest HELLO fix 32 s old, hello_s 40,
+max_fix_age_s 30, knob 60) -> `task:rover_a:crash_y:stale` t=112.0,
+stale_s 32.0, cap survey, work_ok False -> rover_a accepts citing
+the delivered TASK, walks, holds its 40 s lock, confirms t=153; the
+UAV — having chased into resolution range, its own saw row TRAILING
+the tasking — confirms too; c2 accepts; goal t=160. rover_b —
+HELLOed and NEARER the UAV at spawn (173.6 m vs 246.5) — is never
+tasked: capability, not proximity. ZERO world edits, ZERO work
+joules; energy left rover_a 593.42 / rover_b 592.68 / uav 223.96 Wh
+(drive + radio only); comms 995 rows, 3 partition events. the out
+dir scores CLEAN from the dump: COMMS_AUDIT_OK 15 decisions every
+cite landed first, AUTHORITY_OK 15 incl. the stale-flag law,
+CONFIRM_LAW_OK (2 confirms, 0 edits replayed), ENERGY_OK. ttf =
+{contact_s 1.3090625, command_s 112.0, ttf_s 110.6909, stale 32.0,
+wait None}.
+
+the "don't force s4 to succeed" arms (uav gate's `_s4_twin` twin
+stage + the new pytest; pairwise-distinct digests, every arm
+double-run identical): knob-UNSET -> exactly ONE none_fix wait row,
+zero stale_s payloads anywhere, the TASK rides the NEXT HELLO
+refresh (~10 s later on the twin); never-HELLOed hand -> exactly
+ONE none_eligible row and ZERO TASKs on the air; BUSY hand -> one
+honest busy NO citing the TASK, the requester's task_rejected
+citing the delivered ANSWER, the re-pick onto the OTHER rover the
+SAME tick, and the refused rover never comply:/confirmed: that job.
 
 ## verified TODAY (all CPU, safe while strata runs) — the exact lines
 
@@ -108,60 +124,56 @@ rover_a; every test reads TRACES, never config labels.
 cd ~/projects/direction-2-agent-sim
 python3 -I src/world.py       # WORLD_CHECK_OK (17)
 python3 -I src/comms.py       # COMMS_CHECK_OK (11)
-python3 -I src/rollout.py     # ROLLOUT_CHECK_OK (15)     was 13
-python3 -I src/capability.py  # CAPABILITY_CHECK_OK (11)  NEW
-python3 -I src/agent.py       # AGENT_CHECK_OK (36)       was 32
-python3 -I src/uav.py         # UAV_CHECK_OK (37)         was 31
-python3 -I src/c2.py          # C2_CHECK_OK (20)          was 18
+python3 -I src/rollout.py     # ROLLOUT_CHECK_OK (15)
+python3 -I src/capability.py  # CAPABILITY_CHECK_OK (11)
+python3 -I src/agent.py       # AGENT_CHECK_OK (36)
+python3 -I src/uav.py         # UAV_CHECK_OK (44)         was 37
+python3 -I src/c2.py          # C2_CHECK_OK (20)
 python3 -I src/authority.py   # AUTHORITY_CHECK_OK (26)
-python3 -I src/run_mission.py # RUN_MISSION_CHECK_OK (42) was 40
-                              # (capability + run_mission print their
-                              #  *_CHECK_OK line BEFORE the item list)
-python3 -I src/check.py       # CHECK_CHECK_OK (10)       was 8
+python3 -I src/run_mission.py # RUN_MISSION_CHECK_OK (42)
+python3 -I src/check.py       # CHECK_CHECK_OK (11)       was 10
 python3 -I isaac/manifest.py  # ISAAC_MANIFEST_CHECK_OK (13)
 python3 -I isaac/pixel_audit.py  # PIXEL_AUDIT_CHECK_OK (7)
-PYTHONHASHSEED=0 python3 -I -m pytest tests/ -q   # 137 passed (was 130)
+PYTHONHASHSEED=0 python3 -I -m pytest tests/ -q   # 143 passed (was 137)
+python3 -I src/run_mission.py --scenario s1_hier_control
+    # digest f9c1cde0… — UNCHANGED
 python3 -I src/run_mission.py --scenario s2_confirm40
     # digest 056dce251d0fdaba…  goal_met YES accepted by c2 at t=170
-    # audit clean — UNCHANGED by the delegation work
+    # — UNCHANGED by the discovery work
+python3 -I src/run_mission.py --scenario s4_adhoc_tasking
+    # digest 8d73528fa79def5a…  goal_met YES accepted by c2 at t=160
+    # out dir scores CLEAN incl. the stale-flag law
 ```
 
-reproducibility PROVEN, not hoped: all twelve ledger files (s1 x6 +
-s2 x6) re-run post-change diff BYTE-IDENTICAL against the
-pre-change captures (out/s1_hier_control_base_20261120_122545,
-out/s2_confirm40_base_20261120_122547; fresh re-verify dirs
-_170526/_170509 and _170528/_170511); digests s1 f9c1cde0… /
-s2 056dce25… stand; the only scenario.json delta remains the
-digest-invisible `authority_grants: []` passthrough — no shipped
-site carries task_cap, so every cap-aware branch is UNREACHABLE on
-s1/s2. s3's stub still refuses at load, honestly.
+reproducibility PROVEN, not hoped: fresh s1/s2 out dirs
+(20261121_004640/_004642) diff BYTE-IDENTICAL, WHOLE directories
+scenario.json included, against the 20261120_170526/_170528
+captures; digests s1 f9c1cde0… / s2 056dce25… stand; no shipped
+s1/s2 site carries `task_cap` or a stale knob, so EVERY new branch
+is UNREACHABLE there. s3's stub still refuses at load, honestly.
 
 ## the isaac track (NOT blocking anything — state unchanged since
 the realignment commit)
 
 the renderer HAS run — four strata-down author sessions on
-2026-11-20, four traps fixed (dotted shader prim name -> child
-prim; Usd.Stage.Open -> the kit SESSION stage; the law's 778 AABB
-cubes invisible while the map's porous rubble drew + an INVERTED
-law_visible(t); trap 4 = the 1:1 swap: hide each occluder's real
-mesh prim by obs_name, stand the law cube in its AABB). trap 4's
-fix is COMMITTED BUT NOT YET RE-RENDERED: the 22 frames on disk
-(out/s2_confirm40_base_20261109_175734/isaac/frames/, mtime
-2026-11-20 11:26) predate it, and the audit on them is
-PIXEL_AUDIT_FAILED — 10 of 22 disagree: all 10 window captures
-PASS while all 10 pre-shove controls FAIL with 5-131 px blobs that
-are the map's own rocks, exactly the trap-4 diagnosis. the audit
-is RIGHT; the frames are OLD. the verification ritual (manifest
-CPU, then run.sh in a strata-down window, then the audit) is in
-RUN.md's isaac section; acceptance is PIXEL_AUDIT_OK.
+2026-11-20, four traps fixed (trap 4 = the 1:1 swap: hide each
+occluder's real mesh prim by obs_name, stand the law cube in its
+AABB). trap 4's fix is COMMITTED BUT NOT YET RE-RENDERED: the 22
+frames on disk predate it, and the audit on them is
+PIXEL_AUDIT_FAILED — 10 of 22 disagree (all 10 window captures
+PASS, all 10 pre-shove controls fail on the map's own rocks —
+exactly the trap-4 diagnosis). the audit is RIGHT; the frames are
+OLD. the verification ritual (manifest CPU, then run.sh in a
+strata-down window, then the audit) is in RUN.md's isaac section;
+acceptance is PIXEL_AUDIT_OK.
 
 ## standing constraints (do not relearn the hard way)
 
 - Strata stays UNTOUCHED by the assistant (~15.2/16.3 GB VRAM); the
   assistant works CPU/API only; isaac launches are AUTHOR-run only.
 - never set/accept the EULA outside isaac/run.sh.
-- determinism religion: digests s1 f9c1cde0… / s2 056dce25…; six
-  ledgers; zero RNG; PYTHONHASHSEED-tested.
+- determinism religion: digests s1 f9c1cde0… / s2 056dce25… /
+  s4 8d73528fa79d…; six ledgers; zero RNG; PYTHONHASHSEED-tested.
 - RUN.md is the copy-paste menu — edit it in the SAME commit whenever
   how-to-run changes. NEXT_SESSION.md is the journal: APPEND-ONLY,
   newest first — history is never rewritten, only corrected forward
@@ -173,12 +185,11 @@ RUN.md's isaac section; acceptance is PIXEL_AUDIT_OK.
   PR bodies end the 🤖 line. KNOWN-GOOD checkpoint = tag
   `checkpoint-2026-11-04` (don't touch that memory note or tag).
 - Bash cwd resets to /home/michael/projects/direction-2-agent-sim
-  every call — absolute paths; (the old note in this file named the
-  sibling repo — corrected forward).
+  every call — absolute paths.
 - the isaac pixel audit is NOT a blocking dependency — validation
   track only; never spend a session chasing frames while DESIGN §12's
   gaps stand. no research claim without a run that printed it;
-  s1/s2's measured chains and corrections are preserved data, not
+  s1/s2/s4's measured chains and corrections are preserved data, not
   prose.
 - authority NEVER reads comms state — the comms law is STRUCTURAL in
   authority.py (no method signature takes it; grants are scenario-
@@ -188,28 +199,38 @@ RUN.md's isaac section; acceptance is PIXEL_AUDIT_OK.
   mechanism routes through that ONE seam, never re-hardcode a tier;
   do not fake behavior to satisfy a test — a stall a map causes is
   pinned as a stall.
-- NEW (2026-11-20, step 3): capability NEVER answers authority —
-  no signature in capability.py names policy/authority/holds/
-  link/comms (inspect-pinned); caps gate SELECTION only, authority
-  still rules at the joule instant; an enabled_by cite may ONLY
-  name msgs that LANDED on the deciding agent (never your own
-  outbound msg — the audit law that caught c2's self-cite);
-  reject/none_eligible rows are never authority-scored.
+- capability NEVER answers authority — no signature in capability.py
+  names policy/authority/holds/link/comms (inspect-pinned); caps
+  gate SELECTION only, authority still rules at the joule instant;
+  an enabled_by cite may ONLY name msgs that LANDED on the deciding
+  agent (never your own outbound msg — the audit law that caught
+  c2's self-cite); reject/none_eligible rows are never authority-
+  scored.
+- NEW (2026-11-21, s4): the `:stale` suffix exists ONLY behind the
+  scenario's stale_task_ok_s knob and the age MUST ride the TASK
+  payload (stale_s) — check.py scores the pairing BOTH directions
+  and a forged suffix is a tamper catch; a WAIT is one honest row
+  (none_fix/none_eligible), never a doomed order and never a silent
+  degradation; a discovery's ttf row exists even when no command
+  ever lands; relay-through-outage is COMMS law, not authority — the
+  cut changed what c2 KNEW, never who may decide.
 
 ## next queue (the realigned order — design one module BEFORE coding it)
 
-1. s4 adhoc_tasking — the stale-fix decision law in uav.py +
-   time_to_first_command (pure discovery, NO authority change) —
-   still first in the agreed build order.
-2. a real scenario with FAULTS — comms.py already implements
-   uplink_cut/node_down/partitions; s1/s2 ship faults: [].
-3. x1 — the three arms on one world + `tools/sweep.py` + the
-   scoreboard: the seven metrics read OUT of the ledgers. capability-
-   aware selection is FREE for every arm since step 3; what x1 must
-   still author is the fault + the yaml. NOTE for x1's author: the
-   arms EXECUTE, but on shipped radio geometry the centralized arm
-   STALLS (no c2<->rover link can form) — x1 must give c2 real
-   reach or score the stall as arm 1's result.
+1. s3 uplink_cut — s3's OWN mechanisms: a mesh `vote`, an `auto`
+   that decides for itself, and the comms-loss HOLD behavior on a
+   cut (two candidate sites, decoy scoring). the authority map
+   machinery is DONE and FAULT INJECTION now runs (s4 ships
+   uplink_cut + reconnect); what s3 still needs is s3.
+2. x1 — the three arms on one world + `tools/sweep.py` + the
+   scoreboard: the seven metrics read OUT of the ledgers. legs
+   landed: s2's work law, step-3 capability, s4's discovery + ttf,
+   faults for real. NOTE for x1's author: on shipped radio geometry
+   the centralized arm STALLS (no c2<->rover link can form) — x1
+   must give c2 real reach or score the stall as arm 1's result.
+3. s4's OWN follow-ups, deliberately deferred: the hello_s/R SWEEP
+   that turns stale-tasking-vs-waiting into a measured curve, and
+   the gap/enter_gap variant (enter_gap still has no code).
 4. the delegation LOOSE ENDS when a run needs them: ANSWER timeout,
    battery-aware judging, should-clear as a decision class,
    rover→rover lateral proposals. un-mark each in the commit that
@@ -223,9 +244,10 @@ RUN.md's isaac section; acceptance is PIXEL_AUDIT_OK.
 to start the next build per the queue above:
 
 ```
-yea go ahead with s4
+go ahead with s3
 ```
 
-(or paste the output of the isaac verification run whenever you get
-the strata-down window — it is not required before the next research
-build.)
+(or `go ahead with x1` if the sweep+scoreboard is wanted before
+s3's mesh machinery — both are unblocked now; and pasting the isaac
+verification output whenever the strata-down window comes is
+welcome but never required before the next research build.)

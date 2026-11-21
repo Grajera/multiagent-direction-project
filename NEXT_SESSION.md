@@ -1,6 +1,134 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-20 (latest) — delegation gets its other half: capability
+## 2026-11-21 (latest) — discovery response: the fleet's first
+mid-mission "something changed" decision (the SCENARIOS s4 item,
+DESIGN §12.5 entry 5)
+
+what happened: the user's s4 directive — "Let's move on to s4. The
+authority and capability systems are in place. Now I want to focus on
+how agents respond to unexpected discoveries while carrying out their
+existing missions. The goal is to make agents capable of recognizing
+new information, deciding whether it matters to their mission, and
+coordinating an appropriate response. For example, a UAV is
+coordinating a search when another agent reports a possible crash
+site outside its assigned area. The system should evaluate that
+discovery and determine whether to investigate, reassign an agent, or
+continue the current mission." Ten requirements: reuse the existing
+hierarchy/comms/authority/capability machinery; the stale-fix grading
+(current / outdated / insufficient); discoveries create NEW tasking
+decisions, not fixed-time scripted tasking; the RESPOND decision
+stays separate from the WHO (authority = who can task,
+capability+availability = who can execute); a clear redirect rule for
+agents already working; a discovery that reaches a nearby agent and
+the UAV but NOT C2; time_to_first_command INCLUDING no-command cases;
+deterministic + auditable decision records so authority policies can
+be compared; s1/s2 behavior and tests preserved; six docs + commit.
+Guardrails verbatim: "Keep the implementation focused. Don't
+introduce a full planning framework, complex negotiation, or
+reinforcement learning yet." "Before changing anything, inspect the
+existing discovery, fresh-fix, TASK, QUERY, ANSWER, and reassignment
+logic. Reuse what's already there." "don't force s4 to succeed. If an
+agent cannot act because of missing information, insufficient
+authority, unavailable capabilities, or communication failures,
+record that outcome accurately."
+
+what landed — ZERO new modules, ZERO new msg kinds, ZERO new
+ledgers: the law lives INSIDE the dispatcher steps 2+3 already
+seated:
+  * uav.py `_pick_rover`: the shipped fresh-fix law becomes a
+    three-grade STALE-FIX GRADING law — CURRENT (fix age <=
+    max_fix_age_s; the s1 law VERBATIM), OUTDATED (taskable ONLY
+    when the scenario sets stale_task_ok_s: the decision row gets
+    the `:stale` suffix and the age rides the TASK payload as
+    stale_s — never silently "fresh"), INSUFFICIENT (no fix, or
+    older than the knob: the site WAITS — exactly ONE
+    none_fix/none_eligible row, zero doomed orders; the step-2
+    wait law again). the step-3 accept/reject judges the capped
+    TASK at arrival, so the BUSY branch is a redirect law: busy NO
+    -> the requester's task_rejected cites the delivered ANSWER ->
+    ban + re-pick the SAME tick (causality in the cites, not the
+    clock). uav.time_to_first_command(r) returns {site, contact_s,
+    command_s, ttf_s, stale, wait} — the never-commanded arm is a
+    ROW with command_s None + the wait reason, never an absence.
+  * capability.py's judge takes work_required (default True — old
+    traces byte-identical): a LOOK task (work_ok False) is judged
+    without the armed-lane fact, so a declared-but-unarmed hand can
+    accept a survey without any joule behind it.
+  * scenarios/s4_adhoc_tasking.yaml REWRITTEN as the loadable law
+    (the stub's inherit:/overrides:/tasking_law:/sweep: keys were
+    never loader contract). Geometry was SOLVED by a full-map sweep
+    against the real cache, not guessed: crash_y at (-60,120);
+    rover_a resolves it at 210.7 m (px 2.09, LOS clear); the UAV is
+    455.5 m from home = px 1.93, BLIND BY PINHOLE; rover_a<->c2 is
+    LOS-BLOCKED by the map's own occluders; c2<->uav uplink_cut
+    until t=110; hello_s 40 + max_fix_age_s 30 + stale_task_ok_s 60
+    put the fix at exactly 32 s old when the t=0-queued ORDER lands
+    post-cut (t=112) — the stale band ON PURPOSE, measured. the
+    site carries task_cap survey; rover_b declares only
+    push_debris/enter_gap.
+  * check.py: the AUTHORITY gate scores the stale law FROM THE
+    DUMPS BOTH DIRECTIONS — every `:stale` row must name a TASK
+    send carrying stale_s INSIDE its tasker's own window
+    (max_fix_age_s < stale_s <= stale_task_ok_s, knobs read from
+    that fleet spec), and every stale_s-carrying send needs its
+    row — plus a 9th tamper catch: a FORGED `:stale` suffix on s2's
+    cap-free trace (no payload carries stale_s, no knob exists) is
+    CAUGHT. gate 10->11.
+
+measured (the shipped yaml, REAL map, double-run identical): digest
+8d73528fa79d…956f. rover_a saw:crash_y t=1.0, its contact REPORT
+lands on the UAV t=1.4 — RADIO-FIRST, the UAV never had the pixels;
+the relay queues behind the cut and reaches c2 at t=110.3, exactly
+when the cut ENDS (requirement 6: the discovery reached the nearby
+agent and the UAV, never C2, until the link returned); the ORDER
+lands on the UAV t=110.6; the dispatcher grades its 32-s fix ->
+task:rover_a:crash_y:stale at t=112.0, stale_s 32.0, cap survey,
+work_ok False. rover_b — HELLOed and NEARER the UAV at spawn (173.6
+m vs 246.5) — is never tasked: capability, not proximity. rover_a
+accepts citing the delivered TASK, walks, holds its 40 s lock,
+confirms t=153; the UAV, having chased into resolution range (its
+own saw row TRAILS the tasking), confirms too; both confirms relay
+up; c2 accepts; goal t=160. ZERO world edits, ZERO work joules (the
+survey was a LOOK), and the out dir scores CLEAN from the dump —
+COMMS_AUDIT_OK 15/15 decisions cite landed-first, AUTHORITY_OK incl.
+the stale-flag law. ttf {contact 1.31, command 112.0, ttf 110.69,
+stale 32.0}.
+
+measured arms (uav gate's _s4_twin twin stage + the new pytest, the
+"don't force s4 to succeed" arms): A knob-set -> the outdated fix IS
+tasked, flagged. B knob-UNSET -> exactly ONE none_fix wait row, then
+a CLEAN task when the next HELLO refreshes the fix (~t=122, zero
+stale_s anywhere) — waiting is recorded once, not degraded silently.
+C never-HELLOed hand -> one none_eligible row and ZERO TASKs on the
+air — no order invented to a robot the radio never proved. D busy
+hand -> honest busy NO citing the TASK, task_rejected citing the
+delivered ANSWER, re-pick onto the other rover the same tick, and
+the refused rover NEVER complies the job it declined. pairwise-
+distinct digests across arms; every arm double-run byte-identical.
+
+gates re-measured today: uav 37->44, check 10->11; rollout 15,
+capability 11, agent 36, c2 20, authority 26, world 17, comms 11,
+run_mission 42, isaac manifest 13 + pixel audit 7 UNCHANGED;
+pytest 137->143 (tests/test_discovery_response.py NEW — 6 tests
+reading TRACES, incl. the whole real-map yaml run + double-run
+digest equality). s1 f9c1cde0…/s2 056dce25… re-run today: fresh out
+dirs diff BYTE-IDENTICAL against the 20261120_170526/_170528
+captures, whole directories incl. scenario.json — no shipped site
+carries task_cap or a stale knob, so every new branch is
+UNREACHABLE on them.
+
+next: per the revised queue it is s3's own mechanisms (the mesh
+`vote`/`auto` owners must exist before their variants load; the
+comms-loss HOLD behavior) or x1's scenario yaml — x1's legs are now
+three REAL laws (s2 work, step-3 capability, s4 discovery+ttf) and
+three EXECUTING arms; what x1 lacks is its own choreography + the
+extraction (sweep/scoreboard). Deliberately NOT done, pinned: s4's
+hello_s/R sweep and the gap/enter_gap variant (the law measures the
+arms; the SWEEP never ran), step-3's loose ends (ANSWER timeout,
+lateral proposals, should-clear class, battery-aware judging), the
+x1 arms never having run end-to-end.
+
+## 2026-11-20 — delegation gets its other half: capability
 becomes the SELECTION law (DESIGN §12.5 step 3 — landed the SAME DAY
 as steps 1+2)
 

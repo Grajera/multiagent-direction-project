@@ -104,27 +104,39 @@ def pick(candidates, cap, declares, banned=()):
     return best
 
 
-def judge(caps, work_action, busy, cap):
+def judge(caps, work_action, busy, cap, work_required=True):
     """the EXECUTOR's reusable accept/reject law — three facts the
     agent already has, zero new state:
 
-      caps         the executor's declared capabilities (registry);
-      work_action  its installed lane, or None (armed == has kind);
-      busy         a work is already running (one hand, one job);
-      cap          what the request asks for.
+      caps           the executor's declared capabilities (registry);
+      work_action    its installed lane, or None (armed == has kind);
+      busy           a work is already running (one hand, one job);
+      cap            what the request asks for;
+      work_required  whether the TASK ORDERS the work (the payload's
+                     work_ok flag, s4). A CAP-tagged TASK with
+                     work_ok False asks the hand to GO LOOK (a
+                     survey): the cap says WHO can do the kind, but
+                     no joule is ordered, so no lane needs to be
+                     INSTALLED — cap and availability still judge.
 
     -> (yes, why) with why in "" | "no_cap" | "unarmed" | "busy".
     "no_cap": this robot was BUILT without the capability — the
     request itself was capability-blind. "unarmed": it COULD carry
     the lane but has not installed it (s2's rover_a: the work block
     declares push_debris, no lane_r_m armed it) — an honest reject,
-    never an accept that shoves with no lane. "busy": capable and
-    armed, but already working. This same judge serves any future
-    specialized task — the decision logic is reusable, the debris
-    sequence is not hardcoded."""
+    never an accept that shoves with no lane. Checked ONLY when work
+    is ordered (s4): demanding an installed lane for a look-around
+    task would reject a hand perfectly able to go and see. "busy":
+    capable and available-but-working — unconditional either way,
+    one hand one job. This same judge serves any future specialized
+    task — the decision logic is reusable, the debris sequence is
+    not hardcoded. work_required DEFAULTS True: every shipped trace
+    (step 3) rides work_ok True, so s1/s2 and the step-3 digests
+    judge byte-identically."""
     if cap not in caps:
         return False, "no_cap"
-    if not work_action or work_action.get("kind") != cap:
+    if work_required and (not work_action
+                          or work_action.get("kind") != cap):
         return False, "unarmed"
     if busy:
         return False, "busy"
