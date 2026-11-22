@@ -1,6 +1,143 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-22 (latest) — isaac becomes an OFFLINE INSTRUMENT: the
+## 2026-11-22 (latest) — the PLAYBACK track gets its EYES: isaac
+visual mode — watch, scrub, inspect, RECORD the replayed mission
+(DESIGN §12.5 entry 8; a visualization/inspection step — physics,
+src/, scenarios/ and the offline batch all untouched)
+
+what the user asked: "I want to be able to watch our Isaac Sim
+experiments in real time, like we could with the original
+environment." Keep the offline batch renderer; ADD an optional
+visual mode: live 3D overview + per-agent camera views + agents
+moving as the mission progresses + basic info showing WHICH agent
+is acting, WHAT task it has and WHO authorized it + pause/resume/
+inspect + optional recording + overhead<->agent-cam switching
+"when performance allows". The honesty demand, kept verbatim in
+the code: "We currently have a playback bridge, so start by making
+that visible and interactive. Don't describe it as live agent
+decision-making until the policies are actually running against
+Isaac Sim observations." Two execution modes both required to run
+WITHOUT Claude or the local model; the GPU law stands (Isaac and
+the model cannot share the GPU) so the work is PREP + CPU tests now
+and ONE command for the author after Strata stops. "Don't rebuild
+the renderer or introduce a separate visualization framework." And:
+"Prioritize getting a visible mission running over building an
+elaborate interface."
+
+inventory FIRST: what the bridge had — manifest.py (pinned render
+world: markers, trap-4 occluder SWAP, timed edits, rigs, per-capture
+poses), render_playback.py (the proven stage/camera/material law —
+but its stage build lived ENTIRELY inside main(), unshareable),
+pixel_audit + offline_batch + batch_check (the validation cycle);
+what ANY mode lacked — anything visible, and anything that could
+say "what is happening RIGHT NOW in this mission" (the ledgers
+held the story; no code derived a time-indexed state from them).
+the empty `viz/` folder was DESIGN §10 CHARTS, not this — left
+untouched.
+
+what landed:
+  * isaac/replay_law.py — the CPU PLAYBACK law. Mission(out_dir)
+    loads manifest + scenario.json's resolved scen + positions +
+    decisions + comms; state_at(t) answers "who acts, what task,
+    who authorized" from LEDGER FACTS ONLY: task chains rebuilt
+    through the audit's own links (TASK send by tier+t+site+hand ->
+    deliver row -> ANSWER citing q_mid -> the hand's accept/reject
+    CITING the TASK mid), bound to HANDOFF WINDOWS (x1's adaptive
+    arm tasks rover_b:crash_w TWICE — uav@132, c2@240 — and the
+    cite/window laws keep one handoff's rows off the other; the
+    first draft bled exactly this way and the real traces caught
+    it, pinned by test now); who-authorized = authority.Policy.
+    map_at over the run's OWN dumped map + grant windows — the
+    same keys check.py scores, so HUD and auditor cannot disagree;
+    faults/mode/wh_left/edits/goal ride their own rows; a missing
+    link says NONE (never an invented answer); nothing after t
+    shows early; yaw is manifest._yaw_stream (one yaw law for the
+    whole repo). 21-item self-check + a real-dir pytest pin: the
+    HUD on the PINNED x1 dirs reproduces the story the scoreboard
+    printed (centralized: issuer c2@20, m000020 delivered 20.7,
+    YES 21.4, shove 133, goal 180; adaptive: the doomed rover_a
+    task TIMED OUT with ANSWER never back, the re-seat's TASK
+    delivered 245.7 ONLY after the shove, goal 290).
+  * isaac/render_playback.py — MINIMAL surgical split: law_world()
+    (units, fill light, marker cubes, trap-4 SWAP, removed_at) and
+    law_visible() became module-level (pxr types passed IN as
+    arguments — still py_compiles anywhere), main() calls them in
+    the exact pre-split sequence. the OFFLINE batch path is
+    behavior-identical by construction, digests untouched.
+  * isaac/visual_playback.py — the window (venv-only, imports
+    inside main() like the renderer). CPU preflight BEFORE any GPU
+    boot (Mission load fails -> REFUSED, no window on a broken
+    story); stage = KIT SESSION stage open + rpmod.law_world (the
+    SAME law the evidence renders run — test-pinned import reuse,
+    no redefined camera/material math); fleet bodies (colored
+    spheres) on the RECORDED rows; overhead cam + one cam per EYE
+    agent at the manifest's rig; agent cams aim ALONG THE MOTION
+    (yaw from motion — the window never re-stages the marker-aim);
+    viewport cam switch via omni.kit.viewport.utility; keyboard
+    via omni.appwindow (SPACE pause, C next cam, , . step one
+    LEDGER row, [ ] seek +-10 s, - = speed, R record, I inspect,
+    L log, Q quit; autorepeat killed); omni.ui overlay IF present
+    + always the console ticker on ledger-change signatures;
+    rep.orchestrator.step + rgb annotator recording to
+    <out>/isaac/visual_recording/<stamp>/ PNGs with the first 4
+    HUD lines BURNED into every frame + meta.json naming the
+    manifest digest replayed. 6-item CPU self-check (reuse is a
+    dependency not a copy; honesty line in code; caption law).
+  * isaac/visual.sh — the ONE command for the author's strata-down
+    window (EULA here, third author-side launcher; set -uo
+    pipefail: one process, no batch semantics).
+  * tests/test_isaac.py 11->16: replay_law self-check in-suite;
+    HUD == the real measured x1 story on the PINNED dirs;
+    visual_playback compiles CPU-side + holds its reuse/honesty
+    laws; BOTH modes share ONE stage law (law_world def+call
+    pins; session-stage law; Usd.Stage.Open never CALLED — the
+    import-pin's regex got word-boundaries so `import
+    replay_law`/`import render_playback` no longer false-flag as
+    `import rep`); visual launcher EULA author-side + never-from-
+    chat.
+
+what was LEARNED (said plainly): the hard part of "make playback
+visible" is NOT isaac — it's the LEDGERS. the ledgers say WHAT
+happened; "what is the state at t" had to be DERIVED, and every
+shortcut invents fiction: work rows are `work_start:<kind>:<site>`
+(site LAST, a `:stale` suffix rides after), the tasker's
+retry/timeout rows cite the HELLO fix the dispatch rode (not the
+TASK mid) so they bind by hand+site+window, re-tasking the same
+hand+site (x1 adaptive DOES) needs cite-bounding or one handoff's
+work shows up on another's HUD, and rover_a's x1 task shows the
+truth comms-blindness hides: the TASK LANDED (delivered 100.3),
+the hand accepted, and the ANSWER never made it back — so the
+tasker's timed_out row is the ONLY visible rescue. the HUD makes
+that story watchable, and the 21-item law + the real-dir pins
+make sure watching never becomes storytelling.
+
+state: visual mode is BUILT and CPU-pinned, the window itself
+UNRUN (author's window — first `./isaac/visual.sh
+out/x1_centralized_base_20261122_134043` is the smoke test);
+the offline batch GPU session is STILL PENDING (unchanged by this
+step, still the only path to evidence). gates: REPLAY_LAW_CHECK_OK
+(21 NEW) + VISUAL_PLAYBACK_CHECK_OK (6 NEW) + manifest 13 +
+pixel_audit 7 + offline_batch 9 + batch_check 7 UNCHANGED + all
+ten src gates UNCHANGED (src/ untouched) + pytest 154->159
+(PYTHONHASHSEED=0 green). docs: RUN.md gains the TWO-EXECUTION-
+MODES block + the visual procedure + the honest "what the window
+shows / what it is NOT / what level 3 would need" inventory, and
+the gates menu the two new self-checks; README (folder map +
+status); DESIGN §12.4/§12.5 entry 8 + file map; PROGRESS rewritten
+fresh; SCENARIOS untouched (no scenario changed).
+
+NOT this step (pinned, not silently skipped): the FIRST real
+window run (author's window — viewport API/keyboard/overlay are
+pinned by code, never yet exercised on this box); the REAL
+offline batch run (still owed, entry 7); multi-camera SIM-
+ULTANEOUS feeds (v1 = one active viewport + instant switching,
+as the directive's "when performance allows" allows); the three
+testing levels unchanged: LEVEL 3 interactive isaac (isaac feeds
+observations, agents decide) — NOT built; video encoding
+(ffmpeg-left-to-the-author); x1's PARAMETER SWEEP, still the next
+RESEARCH milestone regardless.
+
+## 2026-11-22 — isaac becomes an OFFLINE INSTRUMENT: the
 GPU cycle is two commands the author can run without the model
 (DESIGN §12.5 entry 7 — a workflow step, no physics touched)
 

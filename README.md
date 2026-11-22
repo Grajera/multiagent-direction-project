@@ -179,9 +179,12 @@ later."
                 CPU gates; render_playback + run.sh are author-run;
                 offline_batch.{py,sh,json} + batch_check.py run the
                 whole GPU session as ONE pinned offline command and
-                check the saved results after (a validation track,
-                not the critical path; the offline procedure is in
-                RUN.md)
+                check the saved results after; replay_law.py (CPU)
+                + visual_playback.py + visual.sh (author-run, NEW
+                2026-11-22) make the SAME law's world VISIBLE —
+                watchable, pausable, inspectable, recordable PLAY-
+                BACK, never live control (a validation track, not
+                the critical path; both execution modes are in RUN.md)
     docs: README.md (this), DESIGN.md (the brainstorm + §12 the
           realignment), SCENARIOS.md (the test cases + x1), RUN.md
           (the menu — must stay honest), NEXT_SESSION.md (journal,
@@ -275,8 +278,17 @@ the research track does not wait on it. AS OF THE 2026-11-22 CLOSE
 the isaac cycle is an OFFLINE INSTRUMENT the author can run without
 the model: isaac/offline_batch.sh (one pinned command — s2's trap-4
 re-render + the three x1 arms) then isaac/batch_check.py latest on
-the CPU; prepared, CPU-rehearsed, GPU session PENDING. the three
+the CPU; prepared, CPU-rehearsed, GPU session PENDING. LATER THE
+SAME DAY (2026-11-22) the playback track got its VISIBLE mode:
+`./isaac/visual.sh out/<prepped-dir>` opens an interactive isaac
+window — 3D overview + agent-pov cams, pause/step/seek, a HUD that
+names which agent acts, what task it has and WHO AUTHORIZED it (the
+run's own dumped authority map at each decision's t), and optional
+recording whose every frame carries the HUD burned in. Two execution
+modes coexist — headless batch for automated validation, visual for
+watching — and NEITHER needs Claude or the local model. the three
 testing levels stay separate: pytest (never needs Isaac), isaac
-PLAYBACK+validation (this), interactive isaac experiments (NOT
-built — isaac feeding observations to deciding agents is level 3
-and nothing pretends playback is it).
+PLAYBACK+validation (both modes above), interactive isaac
+experiments (NOT built — isaac feeding observations to deciding
+agents is level 3 and nothing pretends playback is it; the window's
+own HUD shouts PLAYBACK, in-window and in every recorded frame).

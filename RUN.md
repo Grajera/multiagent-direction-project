@@ -76,7 +76,7 @@ the 10 pre-shove controls show the map's own rocks where the law
 demands blindness. one more strata-down run is owed before the
 render is trusted — and per the 2026-11-20 realignment this is a
 VALIDATION track, NOT a research blocker (DESIGN §12.4),
-and the 154-test pytest battery is green, all CPU-only. SINCE
+and the 159-test pytest battery is green, all CPU-only. SINCE
 2026-11-22 CLOSE that owed run IS a pinned offline batch:
 `./isaac/offline_batch.sh` (one command, no Claude, no local model)
 renders the dirs pinned in `isaac/offline_batch.json` — digests
@@ -87,7 +87,12 @@ status + pixel audit per dir + the x1 ENV-AGREEMENT proof + the
 known py-vs-isaac differences. the first pinned batch = s2 (the
 trap-4 re-render) + the three x1 arms (22 captures each); the GPU
 session itself is PENDING (levels: 1 Python sim tests = pytest,
-always CPU; 2 isaac PLAYBACK+validation = this batch; 3 INTERACTIVE
+always CPU; 2 isaac PLAYBACK+validation = this batch, and since the
+SAME DAY also a VISIBLE window — `./isaac/visual.sh out/<dir>`:
+watch/scrub/inspect/record the replayed mission, TWO model-free
+execution modes (headless batch for validation, visual for
+watching) — the window makes NO claims and its HUD shouts PLAYBACK
+on every frame; 3 INTERACTIVE
 isaac — NOT built, don't confuse it with 2). s1 on the REAL
 map: 720 s mission, ~2 s wall, goal_met at t=60, audit clean. s2:
 400 s — NO eye resolves crash_w while the pile stands (verified twice
@@ -216,7 +221,10 @@ enter_gap law
 render's FINAL verification — now a PINNED offline batch (trap-4's
 fix is committed but NOT yet re-rendered; the first offline GPU
 session, `./isaac/offline_batch.sh`, is PREPPED and PENDING —
-procedure above; video only after the frames prove the law) —
+procedure above; video only after the frames prove the law; the
+VISUAL window (isaac/visual.sh) is built and CPU-pinned but
+UNRUN — it is for watching and adds NO evidence, and its first
+real run rides the same author window as the batch) —
 each gets un-marked as-stated, in the commit that makes it work.
 the isaac pixel audit is NOT a blocking dependency for the
 research track.
@@ -529,7 +537,7 @@ python3 -I tools/x1_scoreboard.py  # REAL: the x1 comparison table, READ FROM TH
 ## the gates (all CPU, deterministic, re-run after ANY change)
 
 ```bash
-python3 -I -m pytest tests/ -q      # REAL (149 tests): world LOS/camera law,
+python3 -I -m pytest tests/ -q      # REAL (159 tests): world LOS/camera law,
                                     # comms laws, rollout laws (capped energy,
                                     # death = frozen+silent, relay chain,
                                     # decision audit), the BRAINS battery
@@ -666,9 +674,27 @@ python3 -I isaac/offline_batch.py --self-check
 python3 -I isaac/batch_check.py --self-check
                                     # REAL: gate — BATCH_CHECK_CHECK_OK (7 items): the after-the-GPU
                                     # checker on a synthetic honest batch: passes clean; a FORGED
-                                    # control blob, a deleted frame and an x1 env-section drift all
+                                    # control blob, a deleted frame and an x1 env-drift all
                                     # FAIL it — the cross-arm blob probe on identical capture lists
                                     # catches the one-sided forgery too.
+python3 -I isaac/replay_law.py      # REAL: gate — REPLAY_LAW_CHECK_OK (21 items) NEW 2026-11-22:
+                                    # the VISUAL mode's HUD law (CPU): task chains rebuilt ONLY from
+                                    # msg facts (TASK send -> deliver -> ANSWER citing q_mid -> the
+                                    # hand's accept/reject CITING the mid) with handoff windows so a
+                                    # re-tasked hand+site never bleeds rows across handoffs; missing
+                                    # links say NONE; nothing after t shows early; the authority
+                                    # seat named is the run's OWN dumped map's map_at(t); faults,
+                                    # edits, goal, mode+wh ride their own rows; HUD text
+                                    # deterministic; the PLAYBACK honesty line rides every render.
+python3 isaac/visual_playback.py --self-check
+                                    # REAL: gate — VISUAL_PLAYBACK_CHECK_OK (6 items) NEW: the
+                                    # window file's CPU laws WITHOUT a GPU: the stage/camera/material
+                                    # math is IMPORTED from render_playback (law_world/law_visible/
+                                    # look_at_orient/preview_material — never redefined here), the
+                                    # mission truth comes from isaac/replay_law only, the honesty
+                                    # line is in the code, and a burned caption can never escape
+                                    # saying PLAYBACK. (The painting itself — viewport/keyboard/RTX
+                                    # — runs ONLY author-side in the venv, same law as the renderer.)
 python3 -I src/check.py             # REAL: no args = CHECK_CHECK_OK (12 checks:
                                     # clean s1 + clean s2 scored from their own
                                     # dumps + 10 tamper catches — incl. a
@@ -765,6 +791,11 @@ and the agents decide what to do in the loop: NOT BUILT. level 2
 re-proves GEOMETRY; it NEVER validates comms, authority or decision
 behavior (those live in the ledgers, and the scoreboard reads THOSE)
 — playback is not an experiment, and nothing here pretends it is.
+since 2026-11-22 level 2 ALSO has a VISIBLE interactive window
+(./isaac/visual.sh, below) — watching, scrubbing, inspecting the same
+law's world with the HUD the ledgers dictate — but a window is not a
+new level: it makes NO claims, validates nothing, and its HUD says
+PLAYBACK on every frame, recorded or not.
 
 for x1 specifically, level 2 CAN validate all four physical claims
 the arms make (the uav's discovery of crash_w = its resolvable
@@ -842,6 +873,65 @@ tmux new -s strata -d ~/Strata/run-iq3_s.sh
 python3 -I isaac/pixel_audit.py $(ls -td out/*/ | head -1)  # ...then THIS must go green
 ```
 
+# ---- the TWO EXECUTION MODES (2026-11-22): headless batch vs VISUAL.
+# both run with NO Claude and NO local model in the loop; both are
+# AUTHOR-run in a strata-down window (the GPU law is unchanged).
+#   MODE 1 — HEADLESS BATCH (automated validation): offline_batch.sh
+#     -> batch_check.py. unchanged above; that is what makes claims.
+#   MODE 2 — VISUAL (watching + inspecting), added 2026-11-22:
+tmux kill-session -t strata          # free the GPU (author's hands)
+./isaac/visual.sh $(ls -td out/*/ | head -1)   # ONE command, a WINDOW opens:
+                             # preflight runs BEFORE any GPU boot (no
+                             # isaac_manifest.json in the dir -> REFUSED,
+                             # no window on a broken story; PREP it CPU-
+                             # side with isaac/manifest.py first).
+                             # options: --speed 40 (sim s per real s),
+                             # --view rover_b (start in an agent's eyes),
+                             # --record (start recording; also R),
+                             # --rec-res 640, --no-hud-window.
+                             # keys: SPACE pause/resume, C next cam
+                             # (overhead -> each agent's eyes), , / .
+                             # step one LEDGER row back/fwd, [ / ] seek
+                             # +-10 sim s, - / = half/double speed, R
+                             # record on/off, I inspect (state + chain
+                             # dump now), L mission log to t, Q quit.
+                             # The viewport is an ordinary isaac viewport:
+                             # drag-orbit / wheel-zoom anytime.
+                             # recording -> <out>/isaac/visual_recording/
+                             # <stamp>/ PNG sequence + meta.json; every
+                             # frame carries the first 4 HUD lines burned
+                             # top-left (a clip can never hide that it is
+                             # playback); encode to mp4 with ffmpeg if
+                             # wanted — no dependency added.
+tmux new -s strata -d ~/Strata/run-iq3_s.sh   # model back when done
+
+# WHAT THE WINDOW ACTUALLY SHOWS (said plainly, level 2 — PLAYBACK):
+#   the SAME law's world the evidence frames render into (law_world is
+#   IMPORTED from render_playback, not re-faked: trap-4 occluder SWAP +
+#   timed clears at each world_edits t), marker cubes on the loader's
+#   z law, EVERY fleet body moving on the RECORDED positions.jsonl rows,
+#   overhead + agent-pov cams (an agent's eyes look ALONG THE MOTION —
+#   yaw is derived from motion; the ledgers hold no heading, so the
+#   camera NEVER re-stages a look at the marker; aiming at the marker
+#   belongs to evidence frames, where the aim IS the claim), and the
+#   HUD: t, active faults, per agent mode+battery+last decision row,
+#   the task chains (issuer tier, delivery, YES/NO or TIMED OUT, work
+#   start/done) and WHO AUTHORIZED = the tier the run's OWN dumped map
+#   seats the class on at that row's t (map_at, grant windows included
+#   — the same keys check.py scores). HUD text is built by
+#   isaac/replay_law.py; overlay, console ticker and burned recording
+#   captions print THAT ONE text.
+# WHAT IT IS NOT: live simulation of agent DECISIONS. The brains ran
+#   headless BEFORE the window; the ledgers replay. The header of every
+#   HUD render, in-window and burned, says so. For live agent control
+#   (level 3) what is needed: isaac observations as the brains' INPUT
+#   (isaac sensing replacing world.py's resolve law — and the resolve-
+#   law-vs-pixel gap the KNOWN DIFFERENCES list names would become the
+#   actual research subject), isaac-side action EXECUTION replacing the
+#   scripted shove/AABB clears, a clock that lets brains act on isaac
+#   time, and new digests/audits for THAT loop. NOT built, not hinted
+#   at by this window.
+
 honesty line (corrected 2026-11-20): render_playback.py mirrors the
 baseline's PROVEN Replicator mechanics (SimulationApp first;
 rep.orchestrator.step not app.update; look_at_orient quat with
@@ -873,7 +963,14 @@ refused, failures recorded, forgeries caught). the REAL GPU session
 is PENDING — no frame from the swapped-law stage exists yet, and no
 cross-arm claim of ANY kind stands until batch_check reports over
 real renders. Video stays PLANNED: the capture list is the contract;
-a clip writer is a later consumer of the same manifest.
+a clip writer is a later consumer of the same manifest. 2026-11-22
+SAME DAY: the visual window (./isaac/visual.sh) makes the SAME
+level-2 stage WATCHABLE — but it is not evidence: the pinned offline
+batch remains the ONLY way this repo asks for GPU evidence, a visual
+recording is for REVIEW (burned PLAYBACK caption, meta.json naming
+the manifest digest it replayed), and no isaac pixel or frame from
+ANY mode stands as research evidence until batch_check reports over
+real renders.
 
 ## keep this menu honest
 

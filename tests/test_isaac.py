@@ -21,9 +21,21 @@ isaacsim prompts the EULA). What these tests DO hold to law:
     share ONE render environment (the equivalence proof); the launcher
     carries no set -e on purpose (one dead render must not strand the
     batch) and the EULA stays author-side there too.
+  * the VISUAL MODE (level 2 made visible — isaac/visual_playback.py +
+    visual.sh, added 2026-11-22): the replay law (isaac/replay_law.py)
+    builds HUD state ONLY from the ledgers/manifest — task chains are
+    msg-cite/window bound, missing links say NONE, HUD text is
+    deterministic, and on the REAL pinned x1 dirs it reproduces the
+    measured story (who issued, who delivered, YES/NO/timed-out, the
+    shove clears, the goal t, the authority seat at each t); the
+    window file reuses render_playback's stage law by IMPORT (no
+    redefined camera/material math), carries its honesty line in code,
+    preflights before any GPU boot, and its launcher keeps the EULA
+    author-side. The painting itself stays AUTHOR-run in the venv.
 """
 import json
 import py_compile
+import re
 from pathlib import Path
 
 import numpy as np
@@ -37,6 +49,8 @@ import manifest as imod          # noqa: E402
 import pixel_audit as pmod       # noqa: E402
 import offline_batch as obmod    # noqa: E402
 import batch_check as bcmod      # noqa: E402
+import replay_law as rlmod       # noqa: E402
+import visual_playback as vpmod  # noqa: E402  (module level is CPU-safe)
 
 
 def _mini_out(tmp_path):
@@ -154,15 +168,22 @@ def test_render_playback_compiles_without_pxr():
                        doraise=True)
 
 
-BAD_TOP = ("import pxr", "from pxr", "import isaacsim", "from isaacsim",
-           "import omni", "from omni", "import rep", "from rep")
+BAD_TOP = (r"^import pxr\b", r"^from pxr\b", r"^import isaacsim\b",
+           r"^from isaacsim\b", r"^import omni\b", r"^from omni\b",
+           r"^import rep\b", r"^from rep\b")
+# word boundaries on purpose (2026-11-22): the old startswith() list false-
+# flagged isaac/visual_playback.py's legitimate module-level
+# `import replay_law` / `import render_playback` (both start "import rep").
+# the pin is about the KIT modules (pxr/isaacsim/omni/rep-alias), and \b
+# keeps that meaning without banning sibling-module reuse — which IS the
+# reuse law: the window must IMPORT render_playback, never re-fake it.
 
 
 def _top_level_imports(src):
     """import lines at column 0 — module scope, i.e. what system python3
     would execute on a bare import (pxr inside main() is indented)."""
     return [ln for ln in src.splitlines()
-            if ln.startswith(BAD_TOP)]
+            if any(re.match(p, ln) for p in BAD_TOP)]
 
 
 def test_launcher_keeps_the_eula_author_side():
@@ -237,3 +258,96 @@ def test_x1_arms_share_ONE_render_environment():
     assert len(boxes) == 1
     ts = {tuple(x["t"] for x in m["edits"]) for m in ms}
     assert len(ts) == 2, "the arms must NOT script identical shove times"
+
+
+# ------------------------------------------------- the replay law (CPU)
+
+def test_replay_law_self_check():
+    # HUD state comes ONLY from the ledgers: chains bound by msg cites
+    # and handoff windows, missing links say NONE, no future event shown
+    # early, grant windows seat per map_at, HUD deterministic, and the
+    # honesty line rides the HUD text itself. synthetic dir, REAL cache.
+    assert rlmod._self_check() == 0
+
+
+def test_replay_reads_the_real_x1_dirs():
+    # the HUD on the PINNED real dirs must reproduce the story the
+    # scoreboard printed (SCENARIOS x1 / PROGRESS) — the window shows
+    # exactly what was ledged, and this pins that against real traces.
+    cfg = json.loads((ROOT / "isaac" / "offline_batch.json").read_text())
+    dirs = {e["arm"]: ROOT / e["dir"] for e in cfg["dirs"]}
+
+    cen = rlmod.Mission(dirs["centralized"])
+    st = cen.state_at(250.0)
+    assert cen.policy.name == "centralized"
+    assert [tk["issuer"] for tk in st["tasks"]] == ["c2"]
+    tk = st["tasks"][0]
+    assert tk["t_issue"] == 20.0 and tk["mid"] == "m000020"
+    assert tk["answer_yes"] is True and tk["delivered_at"] == 20.7
+    assert st["goal"] == 180.0 and st["edits_cleared"] == [133.0]
+    assert cen.policy.map_at(20.0)["assignment"] == "c2"
+    hud = "\n".join(cen.hud_lines(250.0))
+    assert "radio dead: rover_a since t=75.0" in hud        # fault shown
+    assert "work DONE" in hud and "goal: MET @ 180.0" in hud
+
+    adp = rlmod.Mission(dirs["adaptive"])
+    assert adp.policy.map_at(20.0)["assignment"] == "uav"   # window active
+    assert adp.policy.map_at(240.0)["assignment"] == "c2"   # re-seated
+    st = adp.state_at(250.0)
+    chains = {(tk["issuer"], tk["t_issue"]) for tk in st["tasks"]}
+    assert chains == {("uav", 92.0), ("uav", 132.0), ("c2", 240.0)}
+    doomed = [tk for tk in st["tasks"] if tk["hand"] == "rover_a"][0]
+    assert doomed["answer_yes"] is None                      # ANSWER never
+    assert [d["chosen"] for d in doomed["track_rows"]][-1] \
+        == "task_timed_out:rover_a:crash_w"                  # the law rescued
+    assert adp.state_at(300.0)["goal"] == 290.0
+    hud = "\n".join(adp.hud_lines(250.0))
+    assert "TIMED OUT" in hud and "PLAYBACK" in hud
+
+    # the re-seat's own artifact: c2's 240 task is delivered ONLY after
+    # the shove cleared the occluder hiding the parked rover's radio.
+    tk240 = [tk for tk in adp.state_at(250.0)["tasks"]
+             if tk["t_issue"] == 240.0][0]
+    assert tk240["delivered_at"] > 245.0
+    # handoff windowing on real data: the uav@132 chain must NOT carry
+    # the c2@240 chain's cite-cited work rows.
+    tk132 = [tk for tk in adp.state_at(260.0)["tasks"]
+             if tk["t_issue"] == 132.0][0]
+    if tk132["work"]:
+        assert tk132["work"]["start"] < 240.0
+
+
+def test_visual_playback_compiles_and_holds_its_laws():
+    # compiles on system python3 (paints only in the venv); NO forbidden
+    # module-level imports; its own CPU self-check pins the reuse of
+    # render_playback (law_world/law_visible/look_at_orient/
+    # preview_material IMPORTED, never redefined) and the honesty text.
+    py_compile.compile(str(ROOT / "isaac" / "visual_playback.py"),
+                       doraise=True)
+    src = (ROOT / "isaac" / "visual_playback.py").read_text()
+    assert not _top_level_imports(src)
+    assert vpmod._self_check() == 0
+
+
+def test_visual_and_batch_share_ONE_stage_law():
+    # the user's reuse demand, pinned structurally: the window file and
+    # the batch renderer call the SAME law_world/law_visible, and the
+    # renderer's offline path keeps its exact pre-split sequence.
+    rp = (ROOT / "isaac" / "render_playback.py").read_text()
+    vp = (ROOT / "isaac" / "visual_playback.py").read_text()
+    assert "def law_world(" in rp and "def law_visible(" in rp
+    # main() keeps ONE call into the shared law (indented call site,
+    # distinct from the module-level def):
+    assert "\n    oc_prims, removed_at = law_world(stage, man," in rp
+    assert "rpmod.law_world(" in vp and "rpmod.law_visible(" in vp
+    assert "Usd.Stage.Open(" not in vp                    # session stage law
+    assert "omni.usd.get_context" in vp                   # (docstring may
+                                                          #  name the trap)
+
+
+def test_visual_launcher_is_author_side():
+    txt = (ROOT / "isaac" / "visual.sh").read_text()
+    assert "OMNI_KIT_ACCEPT_EULA=YES" in txt              # EULA author-side
+    assert "isaac/visual_playback.py" in txt
+    assert "NEVER from chat" in txt and "Strata-down" in txt
+    assert "isaaclab" in txt                              # same venv as run.sh

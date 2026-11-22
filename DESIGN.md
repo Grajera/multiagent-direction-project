@@ -332,12 +332,21 @@ rollout must be bit-identical across every ledger file. gates print
     scenarios/      s1..s5 yaml (s1 + s2 shipped)
     isaac/          manifest.py (claims -> evidence-frame CAPTURES) +
                     pixel_audit.py (pixels vs ledger, INDEPENDENT law
-                    mirror) — CPU gates, testable today;
-                    render_playback.py + run.sh — AUTHOR-run renderer
-                    (strata-down windows; the EULA lives in run.sh and
-                    nowhere else; pxr/isaacsim imports sit inside
-                    main() so the CPU side never touches the Kit
-                    kernel). UNVERIFIED until the first author run.
+                    mirror) — CPU gates, testable today; replay_law.py
+                    (what a PLAYBACK shows: HUD state + task chains
+                    rebuilt ONLY from the ledgers — CPU law,
+                    2026-11-22); render_playback.py + run.sh —
+                    AUTHOR-run renderer (strata-down windows; the EULA
+                    lives in run.sh and nowhere else; pxr/isaacsim
+                    imports sit inside main() so the CPU side never
+                    touches the Kit kernel); offline_batch.{py,sh,json}
+                    + batch_check.py — the ONE pinned GPU command +
+                    the CPU checker (§12.5 entry 7);
+                    visual_playback.py + visual.sh — the AUTHOR-run
+                    VISUAL mode (§12.5 entry 8: watch / scrub /
+                    inspect / record the SAME law's world; PLAYBACK,
+                    never live control). UNVERIFIED until the first
+                    author run.
 
 ## 10. visualization — "what charts to show what is happening"
 
@@ -636,7 +645,10 @@ next half.
 isaac is UNHOOKED from the critical path: a validation +
 visualization track (author-run, strata-down windows — since
 §12.5 entry 7, 2026-11-22, the cycle is ONE pinned offline command +
-one CPU checker, but it STILL never gates research); RUN.md carries
+one CPU checker, and since entry 8 the SAME day the playback track
+has a VISIBLE window (isaac/visual.sh) for watching and inspecting —
+but it STILL never gates research, the window makes NO claims and
+its HUD shouts PLAYBACK on every frame); RUN.md carries
 its honest state (frames exist, trap-4 un-rendered, audit 10/22 on
 the old frames; the pinned offline batch that re-renders s2 + the
 x1 arms is PREPPED, its GPU session PENDING). determinism religion,
@@ -650,8 +662,10 @@ CPU-first; the LLM brain stays parked.
 response law, LANDED 2026-11-21, and entry 6 — the scoreboard +
 THE FIRST COMPARISON, x1 RAN — LANDED 2026-11-22; entry 7 (the
 isaac OFFLINE cycle) LANDED the same day — a workflow step, not
-architecture; the rest PLANNED — the code has been shaped for
-exactly these seams since scaffold)
+architecture — and entry 8 (the isaac VISUAL mode), ALSO
+2026-11-22: a visualization/inspection step, no physics; the rest
+PLANNED — the code has been shaped for exactly these seams since
+scaffold)
 
 1. `authority.py` — LANDED 2026-11-20. the control map is OUT of
    run_mission (was a literal + an equality refusal) and INTO data:
@@ -799,3 +813,45 @@ exactly these seams since scaffold)
    drift refused, failures recorded, forgeries and env drift
    caught); the REAL GPU session is PENDING — until it runs,
    nothing from the swapped-law stage counts as evidence.
+8. the isaac VISUAL MODE — LANDED 2026-11-22, same day as entry 7
+   (a visualization/inspection step: src/, scenarios/, the physics
+   laws, the pinned batch and the proven renderer's OFFLINE path all
+   UNTOUCHED — the offline batch stays the ONLY path to GPU
+   evidence). the user's words: "I want to be able to watch our
+   Isaac Sim experiments in real time, like we could with the
+   original environment" — 3D overview, agent camera views, agents
+   moving/completing tasks, an HUD naming WHICH agent acts, WHAT
+   task it has and WHO authorized it, pause/resume/inspect, optional
+   recording, overhead<->agent-cam switching — together with the
+   honesty demand, honored verbatim in the code: "start by making
+   that [the playback bridge] visible and interactive. Don't
+   describe it as live agent decision-making until the policies are
+   actually running against Isaac Sim observations." TWO execution
+   modes now coexist, both with no Claude/no local model in the
+   loop, both author-run in strata-down windows: HEADLESS BATCH
+   (entry 7 — validation) and VISUAL (`./isaac/visual.sh
+   out/<dir>` — watching). the window opens ONLY after a CPU
+   preflight of the dir's pinned manifest (no manifest, no window);
+   it shows the SAME law's world because render_playback's
+   law_world/law_visible + look_at_orient + preview_material are
+   IMPORTED, never re-faked (test-pinned); fleet bodies move on the
+   RECORDED positions.jsonl rows; agent cams look ALONG THE MOTION
+   (yaw derived from motion — the ledgers hold no heading, and the
+   window must never re-stage the marker-aim, which belongs to
+   EVIDENCE frames where the aim IS the claim); the HUD — active
+   faults, per-agent mode+battery+last decision row, task chains
+   (issuer tier, msg delivered, YES/NO/TIMED OUT, work start/done)
+   and WHO AUTHORIZED = the tier the run's OWN dumped authority map
+   seats the class on at that row's t (map_at incl. grant windows,
+   the same keys check.py scores) — is built by isaac/replay_law.py,
+   a CPU module with a 21-item self-check, and the SAME text feeds
+   the overlay, the console ticker and the captions BURNED into
+   recorded PNG frames, whose first line shouts PLAYBACK. recording
+   = PNG sequence + meta.json naming the manifest digest it
+   replayed (no mp4 dependency). LEVEL 3 stays NOT BUILT and the
+   window sells nothing: for live agent control what would be needed
+   — isaac observations as the brains' INPUT (the KNOWN
+   py-vs-isaac DIFFERENCES then become the actual research subject),
+   isaac-side action EXECUTION replacing the scripted AABB clears, a
+   brain clock on isaac time, and fresh digests/audits for that
+   loop — is listed in RUN.md, not pretended at.

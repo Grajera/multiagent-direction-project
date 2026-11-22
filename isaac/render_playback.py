@@ -58,6 +58,15 @@ proven through the camera era, trap-for-trap:
     on: edit t belongs to the CLEAR side (uav.py's self-check pins
     every saw to t_edit EXACTLY). after the swap there is ONE world:
     terrain + law cubes + marker, and pixels can actually agree.
+  * law_world() and law_visible() are MODULE-LEVEL on purpose (pxr
+    types passed IN as arguments — the file still py_compiles
+    anywhere): isaac/visual_playback.py (the VISIBLE level-2 mode,
+    launched by isaac/visual.sh) builds its stage by calling THESE
+    SAME two functions, plus look_at_orient + preview_material below.
+    ONE stage law — the playback window and the evidence renders
+    cannot drift into two worlds pretending to match. The offline
+    batch path through main() is behavior-identical to before the
+    split: same calls, same order, evidence digests untouched.
 """
 from __future__ import annotations
 
@@ -125,38 +134,21 @@ def preview_material(UsdShade, Sdf, Gf, stage, path, color01,
     return mat
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("out_dir")
-    ap.add_argument("--gui", action="store_true")
-    args = ap.parse_args()
-    man_path = Path(args.out_dir) / "isaac_manifest.json"
-    if not man_path.exists():
-        print(f"no manifest at {man_path} — run: "
-              f"python3 -I isaac/manifest.py {args.out_dir}")
-        return 1
-    man = json.loads(man_path.read_text())
-    if not man["captures"]:
-        print("manifest has zero captures; nothing to render")
-        return 1
-
-    from isaacsim import SimulationApp            # EULA gate: venv only
-    app = SimulationApp({"headless": not args.gui})
-    import omni.usd                               # the SESSION stage API
-    from pxr import UsdGeom, UsdLux, UsdShade, Sdf, Gf
-    import omni.replicator.core as rep
-
-    ctx = omni.usd.get_context()                  # NOT Usd.Stage.Open —
-    if not ctx.open_stage(man["world"]["usd"]):   # a disconnected stage
-        print(f"open_stage failed: {man['world']['usd']}")
-        app.close()
-        return 1
-    stage = ctx.get_stage()
-    if stage is None:
-        print("session stage is None after open_stage")
-        app.close()
-        return 1
-    print(f"stage loaded: {sum(1 for _ in stage.Traverse())} traversed prims")
+def law_world(stage, man, UsdGeom, UsdLux, UsdShade, Sdf, Gf):
+    """THE stage law, in one place: units, the fill light (a bare stage
+    is pitch black), one emissive cube per marker (the loader's z is
+    already on the manifest — the loader is the law), and the trap-4
+    1:1 occluder SWAP: hide the map prim each geom_npz AABB was
+    measured from, stand the law's cube in its AABB (scale op BEFORE
+    translate — pxr composes ops in the LISTED order), and the
+    world_edits shoves clear their boxes from their own t (the CLEAR
+    side). returns (oc_prims {i: prim}, removed_at {i: earliest t}).
+    pxr types are PASSED IN so this module stays importable by system
+    python3 (no pxr there); isaac/visual_playback.py calls THIS and
+    gets byte-for-byte the same world the evidence frames were
+    rendered into. call sites in main() are the pre-split sequence,
+    verbatim — the offline batch and its pinned digests are untouched
+    by construction, not by trust."""
     UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
     UsdGeom.SetStageMetersPerUnit(stage, 1.0)
 
@@ -204,22 +196,64 @@ def main() -> int:
     for e in man["edits"]:                        # shove times per box
         for bi in e["boxes"]:                     # (min wins if a box is
             removed_at[bi] = min(removed_at.get(bi, math.inf), float(e["t"]))
+    return oc_prims, removed_at
 
-    def law_visible(t):
-        """A box STANDS (visible) until a ledgered edit clears it, and
-        the edit's OWN t is already the clear side — the ledgers land
-        the saw at t_edit, so a capture AT t_edit must see through.
-        (first paste's trap: the condition read backward — boxes hidden
-        while standing, popping up after the shove; invisible either
-        way because the map mesh outranked them, see the swap above.)
-        captures are NOT in time order (windows first, then controls)
-        -> this runs per capture, right before its step."""
-        for bi, prim in oc_prims.items():
-            img = UsdGeom.Imageable(prim)
-            if removed_at.get(bi, math.inf) <= t:
-                img.MakeInvisible()
-            else:
-                img.MakeVisible()
+
+def law_visible(t, oc_prims, removed_at, UsdGeom):
+    """A box STANDS (visible) until a ledgered edit clears it, and
+    the edit's OWN t is already the clear side — the ledgers land
+    the saw at t_edit, so a view AT t_edit must see through. (first
+    paste's trap: the condition read backward — boxes hidden while
+    standing, popping up after the shove; invisible either way
+    because the map mesh outranked them, see the swap above.)
+    module-level so the VISIBLE mode (visual_playback) and this
+    renderer share the ONE clear-at-t law; capture lists are NOT in
+    time order, so this runs per frame right before its render."""
+    for bi, prim in oc_prims.items():
+        img = UsdGeom.Imageable(prim)
+        if removed_at.get(bi, math.inf) <= t:
+            img.MakeInvisible()
+        else:
+            img.MakeVisible()
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("out_dir")
+    ap.add_argument("--gui", action="store_true")
+    args = ap.parse_args()
+    man_path = Path(args.out_dir) / "isaac_manifest.json"
+    if not man_path.exists():
+        print(f"no manifest at {man_path} — run: "
+              f"python3 -I isaac/manifest.py {args.out_dir}")
+        return 1
+    man = json.loads(man_path.read_text())
+    if not man["captures"]:
+        print("manifest has zero captures; nothing to render")
+        return 1
+
+    from isaacsim import SimulationApp            # EULA gate: venv only
+    app = SimulationApp({"headless": not args.gui})
+    import omni.usd                               # the SESSION stage API
+    from pxr import UsdGeom, UsdLux, UsdShade, Sdf, Gf
+    import omni.replicator.core as rep
+
+    ctx = omni.usd.get_context()                  # NOT Usd.Stage.Open —
+    if not ctx.open_stage(man["world"]["usd"]):   # a disconnected stage
+        print(f"open_stage failed: {man['world']['usd']}")
+        app.close()
+        return 1
+    stage = ctx.get_stage()
+    if stage is None:
+        print("session stage is None after open_stage")
+        app.close()
+        return 1
+    print(f"stage loaded: {sum(1 for _ in stage.Traverse())} traversed prims")
+    # the whole law's-world build is ONE shared call (see law_world:
+    # units, fill light, marker cubes, trap-4 SWAP) — the exact
+    # sequence that lived here before the split, moved verbatim.
+    oc_prims, removed_at = law_world(stage, man, UsdGeom, UsdLux,
+                                     UsdShade, Sdf, Gf)
 
     cams, anns, ops = {}, {}, {}
     for a, av in man["agents"].items():
@@ -249,7 +283,8 @@ def main() -> int:
     # (0,0,0) -> false black-but-data RENDER_FAIL, baseline trap #4)
     c0 = man["captures"][0]
     put(c0["agent"], c0["t"], c0["pose"], c0["aim_at"])
-    law_visible(c0["t"])                          # probe must see the
+    law_visible(c0["t"], oc_prims, removed_at,    # probe must see the
+                UsdGeom)                          # law's world at c0's t
     probe_ok = False                              # law's world at c0's t
     for _ in range(30):
         rep.orchestrator.step()
@@ -267,7 +302,9 @@ def main() -> int:
     n = 0
     for c in man["captures"]:
         put(c["agent"], c["t"], c["pose"], c["aim_at"])
-        law_visible(c["t"])                       # per capture: the frame
+        law_visible(c["t"], oc_prims, removed_at,  # per capture: the frame
+                    UsdGeom)                       # must hold its OWN t's
+                                                   # world (edits included)
         rep.orchestrator.step()                   # must hold its OWN t's
                                                   # world (edits included)
         arr = np.asarray(anns[c["agent"]].get_data(do_array_copy=True))
