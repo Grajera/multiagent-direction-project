@@ -102,6 +102,11 @@ class C2(Clocked):
         self.fix: dict = {}                 # robot -> {pos, stamped_s, mid}
         self.tasked: dict = {}              # site -> robot tasked (rule 4)
         self.max_fix_age_s = float(spec.get("max_fix_age_s", 30.0))
+        # x1: the SAME answer-timeout knob the UAV dispatcher obeys —
+        # one law, one number, both tiers. Unset = shipped behavior.
+        self.answer_timeout_s = spec.get("answer_timeout_s")
+        if self.answer_timeout_s is not None:
+            self.answer_timeout_s = float(self.answer_timeout_s)
         # step 3 plumbing — the SAME accept/reject/retry state the UAV
         # dispatcher keeps, mirrored so both tiers speak one handshake:
         self.delegate: dict = {}            # TASK mid -> {site, rover}
@@ -199,6 +204,40 @@ class C2(Clocked):
             ctx.decide(klass="mission_goal", chosen="goal_met",
                        basis="standing", enabled_by=None)
 
+        # ---- the ANSWER TIMEOUT law, MIRRORED from the UAV (x1): a
+        # capped TASK that never got an ANSWER is re-sent ONCE, then
+        # the hand is BANNED for the site and rule 4 below re-picks
+        # THIS step (the site leaves `tasked`). Cited the HELLO fix
+        # the dispatch rode — the same basis rule 4's task row cites.
+        # Same holds() seam: an unseated C2 issues no retry either.
+        # Unset knob = unreachable, exactly as on the UAV.
+        if (self.delegate and self.answer_timeout_s is not None
+                and ctx.holds(self.name, "assignment", t)):
+            for mid in sorted(self.delegate):
+                d = self.delegate[mid]
+                if t - d["t_sent"] < self.answer_timeout_s:
+                    continue
+                sfx = ":stale" if "stale_s" in d["p"] else ""
+                self.delegate.pop(mid)
+                cite = self.fix[d["rover"]]["mid"]
+                if d["tries"] == 0:
+                    d["tries"] += 1
+                    d["t_sent"] = t
+                    self.delegate[ctx.send(d["rover"], "TASK",
+                                           d["p"], t)] = d
+                    ctx.decide(klass="assignment",
+                               chosen=f"task_retry:{d['rover']}"
+                                      f":{d['site']}{sfx}",
+                               basis="own", enabled_by=[cite])
+                else:
+                    self.tasked.pop(d["site"], None)
+                    self.ineligible.setdefault(
+                        d["site"], set()).add(d["rover"])
+                    ctx.decide(klass="assignment",
+                               chosen=f"task_timed_out:{d['rover']}"
+                                      f":{d['site']}{sfx}",
+                               basis="own", enabled_by=[cite])
+
         # ---- rule 4: DIRECT tasking, only when the POLICY grants C2
         # the assignment leg (policy: centralized). the SAME discovery
         # law the UAV dispatcher obeys: never heard via HELLO =
@@ -263,7 +302,8 @@ class C2(Clocked):
                         p["cap"] = cap   # rides the comms ledger; cap-
                         mid = ctx.send(best, "TASK", p, t)
                         self.delegate[mid] = {"site": self.target_site,
-                                              "rover": best}
+                                              "rover": best, "t_sent": t,
+                                              "tries": 0, "p": p}
                     else:
                         ctx.send(best, "TASK", p, t)
                     ctx.decide(klass="assignment",
@@ -530,6 +570,84 @@ def _check() -> bool:
         "task_accepted row cites THAT landing — the tier with no eyes now "
         "tracks who accepted its work on radio evidence alone, and the "
         "mission still finishes (one push, goal_met, audit clean)")
+
+    # 10) the ANSWER TIMEOUT at C2's OWN tier (x1, 2026-11-22). The
+    # law at the top of step() mirrors the UAV dispatcher's, and the
+    # real x1 map never starves c2 this way (its centralized arm's
+    # rover_b ANSWERS, and the arms that DO time out — delegated/
+    # adaptive — have no assignment seat at c2 at all), so c2's copy
+    # of the law was graded NOWHERE until this arm. Same shared
+    # builder, same rules: rover_b's radio dies at t=8 — AFTER its
+    # last lawful HELLO (beacon t=5, delivered ~5.5) and BEFORE c2's
+    # t=10 TASK can reach it. c2 still tasks it: the fix was CURRENT
+    # when the hand was chosen. authority + the fresh-fix law decide;
+    # nobody peeks at comms state (authority.py law, structural).
+    def _deadhand(tmo):
+        sc = _wrecktwin() | {"authority_policy": "centralized",
+                             "authority": dict(_auth.CENTRALIZED),
+                             "faults": [{"kind": "node_down",
+                                         "radio": "rover_b",
+                                         "at_s": 8.0}]}
+        if tmo is not None:
+            sc["fleet"]["c2"]["answer_timeout_s"] = tmo
+        return sc
+
+    k10 = Rollout(_deadhand(20.0)).run()
+    kr = [d for d in k10.decisions if d["agent"] == "c2"]
+    krow = lambda pfx: [d for d in kr if d["chosen"].startswith(pfx)]
+    ktk = [e for e in k10.net.ledger if e["ev"] == "send"
+           and e["kind"] == "TASK" and e["frm"] == "c2"]
+    say([d["chosen"] for d in krow("task:")] == ["task:rover_b:crash_w"]
+        and krow("task:")[0]["t"] == 10.0
+        and [d["t"] for d in krow("task_retry:")] == [30.0]
+        and [d["t"] for d in krow("task_timed_out:")] == [50.0]
+        and [d["chosen"] for d in krow("none_eligible")] == \
+            ["none_eligible:crash_w"]
+        and [d["t"] for d in krow("none_eligible")] == [50.0]
+        and len(ktk) == 2 and ktk[0]["payload"] == ktk[1]["payload"]
+        and ktk[0]["mid"] != ktk[1]["mid"]
+        and not [e for e in k10.net.ledger if e["ev"] == "deliver"
+                 and e["kind"] == "TASK"],
+        "c2's OWN timeout law, on its own radio: ONE task to the dead "
+        "hand (its fix was CURRENT when chosen), ONE retry at +20 s — "
+        "identical payload, fresh mid — then timed_out + ban at +40 s; "
+        "the SAME step re-picks and the cap-silent rover_a never "
+        "inherits the job: one honest none_eligible wait (t=50, the "
+        "timed-out row's own step), and ZERO TASKs delivered to a dead "
+        "radio")
+    say(krow("task_retry:")[0]["enabled_by"]
+        and krow("task_timed_out:")[0]["enabled_by"]
+        and krow("task_retry:")[0]["enabled_by"][0]
+        == krow("task:")[0]["enabled_by"][0]
+        and not krow("none_eligible")[0]["enabled_by"]
+        and k10.audit_decisions() == []
+        and not k10.agents["c2"].goal_met
+        and Rollout(_deadhand(20.0)).run().digest() == k10.digest()
+        and Rollout(_deadhand(None)).run().digest() != k10.digest(),
+        "the rescue cites only msgs that LANDED at c2 — both timeout "
+        "rows cite the SAME HELLO fix the dispatch rode (c2's fix law, "
+        "no self-cites), the wait cites nothing (standing basis) — "
+        "audit clean, and the mission STALLS honestly: the only hand "
+        "declaring the cap is radio-dead, the other is cap-silent, so "
+        "no fallback is invented — knob arm byte-reproducible, and the "
+        "knob ON/OFF digests DIFFER (the law changed the trace)")
+    n10 = Rollout(_deadhand(None)).run()
+    nr = [d for d in n10.decisions if d["agent"] == "c2"]
+    say([d["chosen"] for d in nr if d["chosen"].startswith("task:")]
+        == ["task:rover_b:crash_w"]
+        and not [d for d in nr if d["chosen"].startswith(
+            ("task_retry:", "task_timed_out:", "none_eligible"))]
+        and len([e for e in n10.net.ledger if e["ev"] == "send"
+                 and e["kind"] == "TASK" and e["frm"] == "c2"]) == 1
+        and not n10.agents["c2"].goal_met
+        and n10.audit_decisions() == []
+        and Rollout(_deadhand(None)).run().digest() == n10.digest(),
+        "knob OFF on the SAME dead-hand stage: the task simply PENDS — "
+        "one TASK send, zero retry/timeout rows, no re-pick row at all "
+        "(the site stays tasked forever), mission stalls, audit clean, "
+        "byte-reproducible: the ENTIRE rescue branch is UNREACHABLE "
+        "without answer_timeout_s — which is exactly why the s1/s2/s4 "
+        "digests don't move when the law exists")
 
     print("C2_CHECK_OK" if ok else "C2_CHECK_FAILED")
     return ok

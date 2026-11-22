@@ -9,7 +9,9 @@ allowed to disprove it.
 
 added by the **2026-11-20 research realignment**: **x1** (section
 below) — the first INTEGRATED experiment, three policy arms on one
-world. PLANNED, no yaml yet. DESIGN §12 is its map.
+world. **RAN + MEASURED 2026-11-22** (three yamls
+`x1_centralized` / `x1_delegated` / `x1_adaptive`; the section
+below is measured truth). DESIGN §12 is its map.
 
 build order agreed at kickoff: **s1 → s2 → s4 → s3 → s5** — s1 and s2
 shipped on 2026-11-09, so the front of that line is history. REVISED
@@ -35,8 +37,12 @@ is each scenario's own missing machinery: s4's discovery law, s3's
 scoreboard. **2026-11-21: s4 LANDED** — the discovery-response law
 + `time_to_first_command` RUN on the REAL map (its section below is
 now measured truth, not stub-era plan), and the capability registry
-landed alongside §12.5 step 3 the same realignment day. next in the
-queue: s3's own mechanisms, then x1.
+landed alongside §12.5 step 3 the same realignment day. **2026-11-22:
+x1 RAN** — its three arms shipped, its faults injected for the first
+time in a real scenario, and the ANSWER timeout (`answer_timeout_s`)
+landed as the last missing leg (§12.5 entry 6). What remains on the
+old list: s3's own mechanisms, and x1's PARAMETER SWEEP (the arms
+each ran once — the curves are the experiment's next half).
 
 ---
 
@@ -200,85 +206,115 @@ runner needs the hierarchy working — UAV marks, rover chases, C2
 re-tasks from reports. the primacy chart here should show WHEN the
 hider's behavior changes who's in charge of the decision.
 
-## x1 — `search_delegate` — the integrated experiment (PLANNED —
-added by the 2026-11-20 realignment; DESIGN §12)
+## x1 — the FIRST RESEARCH COMPARISON — three ARMS on ONE map
+(SHIPPED + MEASURED 2026-11-22; DESIGN §12, §12.5 entry 6)
 
-one world, one mission, three policy ARMS. the fleet searches for a
-crash site; discovers it is blocked by debris; a specialized task
-(push_debris, s2's law) that only a CAPABILITY-armed rover can
-execute; and a scheduled uplink cut + reconnect mid-mission. x1 is
-s4's discovery law + s2's work law + s3's fault/authority machinery
-in ONE scenario — and the first place the realignment's research
-question gets a measured answer.
+One world, one mission, three policy arms:
+`x1_centralized` / `x1_delegated` / `x1_adaptive`. The three yamls
+are BYTE-IDENTICAL bodies except the `authority:` block (pinned by
+`tests/test_x1.py` on the parsed dicts). Same real s2 map, same
+fleet, same objective, SAME faults: the [c2,uav] uplink CUT for
+[10,90) and rover_a's radio PERMANENTLY DOWN at t=75
+(`node_down`). The first line of the realignment named the scenario
+`x1_search_delegate` — that name was never built; the trio is what
+shipped.
 
-    arm 1  CENTRALIZED CONTROL   every tasking decision rides the
-             uplink: C2 names sites AND tasks; rovers rung 0/1; on
-             the cut they HOLD and log, resuming only when the
-             uplink returns.
-    arm 2  DELEGATED AUTONOMY    authority fixed at the tier best
-             placed to use it — essentially the shipped control map
-             (mission_goal c2 / assignment uav / route +
-             local_distinction agent / confirm_accept c2 /
-             work_action uav); the delegation is STATIC: never
-             adapts to the cut (it DOES ask who is capable —
-             picking by declared cap has been law for EVERY arm
-             since §12.5 step 3, 2026-11-20).
-    arm 3  ADAPTIVE HIERARCHY    authority + ROE as an explicit
-             POLICY over mission rules, comms state and task risk:
-             the scenario GRANTS the UAV assignment authority for
-             named cut windows; rovers act only inside a named band;
-             every deviation is a ledger row the AUTHORITY gate
-             scores. the law arm 3 must obey (and arms 1–2 are
-             measured against): LOSING COMMS CHANGES WHAT YOU KNOW,
-             NEVER WHAT YOU MAY DECIDE.
+The stage (measured with `tools/x1_probe.py` against the real
+cache, the loader re-asserts at load):
+- `crash_w` — s2's buried marker unchanged: the pile occludes every
+  spawn's sensor line, so NO lock opens before a shove — the
+  mission cannot end early.
+- rover_a at (90,235): the NEAREST shovel (42.7 m), inside the
+  UAV's ring (139.5 m, LOS clear), c2-INVISIBLE (374 m > min(1500,
+  250) AND LOS FALSE). Its radio dies at t=75; its last HELLO fix
+  lands on the UAV ~70.
+- rover_b keeps s2's spot (130,105): r_m 550 makes it the ONE
+  rover c2 hears DIRECTLY — 487.8 m, LOS clear. The cut only
+  severs the [c2,uav] PAIR, never this leg.
+- `crash_w` carries `task_cap: push_debris`; BOTH rovers declare
+  it, so the registry admits either — selection stays nearest-
+  first. The doomed tasking below is comms-blindness, NOT a
+  capability mismatch.
 
-scored on the seven metrics the realignment names: mission completion
-time; decision latency (t(decision) − t(delivery of its enabling
-msg — both already in the ledgers); communication overhead (bytes in
-the comms ledger); task completion success; resource consumption
-(Wh per agent — already honest); authority compliance (AUTHORITY
-gate + decided_by-vs-map divergence rows); recovery from
-communication interruptions (reconnect → next lawful command).
+What the arms ARE (as shipped — the 2026-11-20 plan's arm-sketches
+simplified honestly): all three keep s2's ROE rungs (rovers roe 2;
+no arm ships a comms-triggered hold — the faults change what
+agents KNOW, never what they MAY decide, authority.py law). The
+arms differ ONLY in where the map seats assignment/work_action:
 
-what x1 NEEDS before it can run (status 2026-11-20, per item):
-`src/authority.py` — **LANDED 2026-11-20 AND EXECUTED THE SAME
-EVENING** (DESIGN §12.5 steps 1+2): arms' maps are named policies
-that VALIDATE *and RUN* — centralized = control + the middleman's
-legs to c2, adaptive = base + named [t0,t1) grant windows obeying
-the comms law by construction — and every decision site in
-c2/uav/agent asks its scenario's map before acting, so arm 1
-genuinely differs from arm 2 in WHO issues orders and arm 3's
-windows move the issuer mid-run. the measured catch for x1's
-author: on the SHIPPED radio geometry (rovers r_m 250, c2 r_m 1500,
-min-radius link law) arm 1 STALLS — c2 can never hold a fresh fix
-on a hand it is allowed to point — so x1 must either give c2 real
-reach or accept the stall as arm 1's score; the loader refuses no
-named policy anymore. a capability
-registry + the delegation law — **LANDED 2026-11-20 (DESIGN
-§12.5 step 3)**: capsets DERIVED from the fleet's existing work/
-work_action blocks, sites tagged `task_cap`, BOTH tasking tiers
-pick THROUGH the registry (a nearer declaring-nothing rover is
-SKIPPED — capability, not proximity), the executor answers a
-capped TASK over the existing ANSWER kind (yes, or an honest no:
-no_cap / unarmed / busy), a reject triggers ban-and-retry onto
-the next eligible hand, and no eligible hand means the site
-WAITS (one none_eligible row, no doomed order invented) — arms
-2/3 get capability-aware selection for FREE. still OPEN for x1:
-fault injection in a real scenario (s1/s2 ship `faults: []` —
-comms.py already implements the whole model, unused);
-`tools/sweep.py` + the scoreboard to pull the seven metrics OUT
-of the ledgers; and "does this task serve the mission?" is STILL
-not a decision class — it remains C2 naming the site.
+    centralized  both klass on c2 — the UAV issues ZERO assignment
+                 acts (authority, not ability: its relay law runs).
+    delegated    the shipped CONTROL map (assignment+work_action
+                 on the UAV) — static, never adapts to the cut.
+    adaptive     base centralized + ONE scenario-declared TIME
+                 window [10,235) handing both klass to the UAV,
+                 then the map re-seats c2 — the re-seat landing
+                 mid-drive was the designed collision (below,
+                 absorbed by the map).
 
-hypothesis, stated honestly for the runs to disprove (reworded
-after §12.5 step 3 landed): the adaptive arm should survive the
-cut without the centralized arm's REACH stall — the capability-
-blind taskings the old hypothesis priced in are GONE for every
-arm (selection is cap-aware everywhere, measured), so what x1
-now measures is WHO ISSUES and WHAT HOLDS on the cut, not who
-gets the wrong robot sent — and the adaptive arm may well do
-WORSE; that is the experiment. NOTHING is claimed until x1 runs
-and the scoreboard prints it.
+    MEASURED 2026-11-22 (`tools/x1_scoreboard.py`, straight off the
+    dumps; every out dir ALL GATES OK — DETERMINISM/COMMS_AUDIT/
+    AUTHORITY/CONFIRM_LAW/ENERGY; double-run whole-dir BYTE-
+    IDENTICAL; digests pairwise distinct):
+
+    metric                centralized  delegated    adaptive
+    completion t          180.0        290.0        290.0
+    first command t       20.0         92.0         92.0
+    latency min/med/max s 9.7/9.7/9.7  1.4/41.4/41.4 1.4/41.4/59.7
+    sends/delivers        204/165      206/164      208/166
+    bytes                 13644        13950        14147
+    task: rows            1            2            3
+    task_retry: / timed_out 0/0        1/1          1/1
+    accepted/rejected     1/0          1/0          2/0
+    none_eligible / none_fix 1/0       0/0          0/0
+    world_edits           1            1            1
+    Wh used uav           7.1          7.2          7.2
+    Wh used rover_a       2.1          2.1          2.1
+    Wh used rover_b       85.4         85.4         85.4
+    digests               2d091e6918e2… 87173d8e68a8… cf50e65936ef…
+
+    The chain each number hides: centralized's c2 holds a fresh
+    HELLO fix on rover_b directly (t~10) and tasks the far-but-
+    reachable hand at t=20 — 70 s before the cut-starved delegated
+    tier's ORDER even lands (~90.2). delegated/adaptive first task
+    the nearest hand — rover_a — riding a fix that was CURRENT
+    when chosen; its radio has been dead since t=75, and the
+    tasker cannot know that (its only belief is the HELLO fix).
+    The ANSWER-timeout law (`answer_timeout_s: 20`) is the ONLY
+    rescue: retry t=112, timed_out t=132, ban + same-step re-pick
+    onto rover_b. Strip the knob (pytest twin, same map) and the
+    task pends forever: goal None — pinned as a stall, not hidden.
+    adaptive's designed collision: the pile that hid the marker
+    ALSO hid the parked rover's radio, so c2's t=240 TASK delivers
+    only at 245.6, after the shove reopens LOS; rover_b accepts on
+    being free and does ZERO extra work (one work_start, one
+    edit). The predicted busy-NO never ran — the MAP absorbed it.
+
+    What x1 ALREADY had vs what this step shipped: authority.py
+    (steps 1+2), the capability registry + delegation law (step
+    3) and the discovery/stale-fix law (s4) ran UNCHANGED; NEW
+    this step: the ANSWER timeout (`answer_timeout_s` — both
+    tiers, one law: identical payload + fresh mid on retry, then
+    timed_out + ban + same-step re-pick), fault injection in real
+    scenarios, `tools/x1_probe.py` + `tools/x1_scoreboard.py`,
+    and the c2 gate arm grading the mirror law (20->23) plus
+    check.py scoring retry/timeout rows behind their knob (10th
+    tamper catch; self-check 11->12). STILL open: "does this task
+    serve the mission?" is STILL not a decision class — it remains
+    c2 naming the site.
+
+Honest scorecard against the 2026-11-20 hypothesis: the adaptive
+arm did NOT win. On this stage CENTRALIZED won by 110 s, and it
+won on a single leg — c2's direct HELLO fix on rover_b — not on
+policy wisdom; the low tiers' 40 s-ago fix + nearest-first roster
+law sent a doomed TASK the timeout law then had to rescue. One
+run per arm at ONE knob setting: the table is a DATA POINT, not
+the curve. The hypothesis's surviving half — that the adaptive arm
+may well do WORSE — stands confirmed; its winning half is dead on
+this stage. The experiment's next half is the PARAMETER SWEEP
+(window/fault settings, hello_s vs these seven metrics) and the
+charts: the arms' ranking may well invert at other settings, and
+nothing here is claimed beyond the three digests above.
 
 ---
 

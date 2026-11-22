@@ -277,7 +277,11 @@ rollout must be bit-identical across every ledger file. gates print
                     (focal/min_px — the baseline's resolve math), LOS
       comms.py      radios, hello/report/order/query/vote messages,
                     queues, latency, bandwidth, faults, partitions
-      c2.py         tier-1 brain: slow planner; knowledge = radio only
+      c2.py         tier-1 brain: slow planner; knowledge = radio
+                    only; the ANSWER-TIMEOUT law mirrored at THIS
+                    tier LANDED 2026-11-22 (§12.5 entry 6) — behind
+                    the fleet's answer_timeout_s knob only, graded
+                    by the c2 gate's dead-hand twin
       uav.py        tier-2: relay law, dispatcher, its own eye; the
                     STALE-FIX GRADING law + time_to_first_command
                     LANDED 2026-11-21 (§12.5 entry 5): a discovery
@@ -285,7 +289,13 @@ rollout must be bit-identical across every ledger file. gates print
                     insufficient from fix ages the comms ledger
                     already carries — outdated is taskable ONLY
                     behind the scenario's stale_task_ok_s knob, and
-                    the age rides the TASK as stale_s
+                    the age rides the TASK as stale_s; the ANSWER-
+                    TIMEOUT law LANDED 2026-11-22 (§12.5 entry 6):
+                    a TASK unanswered for answer_timeout_s gets ONE
+                    retry (identical payload, fresh mid) + a
+                    task_retry row, then a timed_out row + BAN +
+                    same-step re-pick — unset knob = unreachable
+                    branch, s1/s2/s4 digests stand
       agent.py      tier-3: local loop, energy, belief, work hooks,
                     the SENSOR-PLANE law (§7's shovel law starts here)
       hider.py      (planned) the state machine of §6
@@ -445,7 +455,9 @@ ever picks obey-vs-independent-vs-delegate per regime, comms state or
 task risk — adaptive EXECUTES its declared time windows, but a map
 that re-seats authority when comms actually DROP is refused by the
 comms law (§12.4), so adaptive stays base-map + windows; the ARMS
-SWEEP itself (x1's scoreboard over one scenario file) has never run;
+RAN 2026-11-22 on x1's own trio of yamls (§12.3 / §12.5 entry 6 —
+the scoreboard PRINTED the seven metrics off the dumps), but the
+SWEEP over settings still has never run;
 and the comms-loss HOLD behavior under a real fault (rovers rung 0/1
 holding on a cut) is s3, not built.
 
@@ -576,8 +588,9 @@ radios (rover r_m 250 < c2 1500 — min-radius link law) the arm
 honest-STALLS, zero TASKs, zero edits, measured in the run_mission
 gate and pytest rather than dodged; ADAPTIVE = base map + named
 [t0,t1) grants, and the windows change WHO acts mid-run in a test
-twin. what is still NOT built: the SWEEP — one x1 scenario file run
-under all three arms with the seven-metric scoreboard (§12.3) — and
+twin. what is still NOT built: the PARAMETER SWEEP — x1's arms ran
+ONCE each under the scoreboard (2026-11-22, §12.5 entry 6), but the
+CURVE over window/fault/hello_s settings is the missing half — and
 the comms-loss HOLD behavior a fault scenario (s3) would show;
 neither is faked by the arms' maps validating. the CAPABILITY law
 rides all three arms (tasking tiers pick by declared cap under
@@ -597,15 +610,26 @@ task completion success, resource consumption (Wh, already honest to
 the 0.1 Wh), authority compliance (AUTHORITY gate + decided_by-vs-
 map divergence), and recovery from communication interruptions
 (reconnect → next lawful command). all seven READ OUT of the six
-ledgers — what does not exist is the extraction (tools/sweep.py +
-the scoreboard) and the arms themselves. no hypothesis here is
-claimed confirmed: x1 has never run, and the runs are allowed to
-disprove the orderings. 2026-11-21 landing note: x1's LEGS are
-mostly laws now — the discovery-response law incl. ttf (§12.5 entry
-5, LANDED 2026-11-21), the work law (s2) and the CAPABILITY law
-(§12.5 entry 3) are REAL, and the three named arms EXECUTE (§12.5
-entry 2); what is missing is x1's OWN scenario yaml choreographing
-them in one world, and the extraction.
+ledgers — tools/x1_scoreboard.py pulls them off the dumps with NO
+re-simulation, and imports check.py, so the table cannot disagree
+with the auditor.
+2026-11-21 landing note: x1's LEGS were mostly laws then — the
+discovery-response law incl. ttf (§12.5 entry 5), the work law (s2)
+and the CAPABILITY law (§12.5 entry 3) REAL, the three named arms
+EXECUTING (§12.5 entry 2); what was missing was x1's OWN scenario
+yaml and the extraction. **2026-11-22: x1 RAN (entry 6) and the
+scoreboard PRINTED.** The orderings got their first measured
+answer, and the hypothesis got HALF killed: on this stage
+CENTRALIZED won by 110 s (completion 180 vs 290/290; first
+command 20 vs 92/92) on ONE leg — c2's direct HELLO fix on
+rover_b (487.8 m, LOS clear) — while the cut-starved low tiers
+first tasked the radio-dead nearest hand (a fix CURRENT when
+chosen; comms-blindness, not capability) and were rescued ONLY by
+the ANSWER-timeout law. The hypothesis's surviving half — the
+adaptive arm may well do WORSE — stands; its winning half is dead
+ON THIS STAGE: one run per arm at one knob setting is a data
+point, not a curve, and the parameter sweep is the experiment's
+next half.
 
 ### 12.4 what this does NOT move
 
@@ -618,9 +642,11 @@ the ground every arm gets scored on — unchanged. no zone/area system;
 CPU-first; the LLM brain stays parked.
 
 ### 12.5 the smallest architectural changes that unlock all of it
-(steps 1, 2 AND 3 LANDED 2026-11-20 and entry 5, the discovery-
-response law, LANDED 2026-11-21; the rest PLANNED — the code has
-been shaped for exactly these seams since scaffold)
+(steps 1, 2 AND 3 LANDED 2026-11-20, entry 5, the discovery-
+response law, LANDED 2026-11-21, and entry 6 — the scoreboard +
+THE FIRST COMPARISON, x1 RAN — LANDED 2026-11-22; the rest
+PLANNED — the code has been shaped for exactly these seams since
+scaffold)
 
 1. `authority.py` — LANDED 2026-11-20. the control map is OUT of
    run_mission (was a literal + an equality refusal) and INTO data:
@@ -665,10 +691,20 @@ been shaped for exactly these seams since scaffold)
    none_eligible ride the EXISTING basis+enabled_by schema and the
    EXISTING TASK/ANSWER kinds (no auction, no negotiation, no new
    kind), and the AUTHORITY gate now also catches FORGED
-   capability legs from the dump. still OPEN here: should-clear
-   as its own decision class (§12.1 C's "(1)"), agent-initiated
-   lateral proposals, the ANSWER-timeout fallback, and the
-   comms-loss policy knob as a scenario field the gate scores.
+   capability legs from the dump. the ANSWER-TIMEOUT fallback —
+   the loose end step 3 pinned ("a lost answer leaves the
+   delegate pending") — CLOSED 2026-11-22 behind the tasker's
+   fleet-spec knob `answer_timeout_s`, ONE law at BOTH tiers:
+   first expiry re-sends the IDENTICAL payload (a fresh mid —
+   delegates re-key) + a task_retry row citing the HELLO fix the
+   dispatch rode; second expiry rows task_timed_out, BANs the
+   hand and re-picks the SAME step. Unset knob = the branch is
+   UNREACHABLE (s1/s2/s4 digests stand), check.py scores every
+   retry/timeout row against its tasker's OWN knob, and a forged
+   timeout on a knob-free fleet is the 10th tamper catch. still
+   OPEN here: should-clear as its own decision class (§12.1 C's
+   "(1)"), agent-initiated lateral proposals, and the comms-loss
+   policy knob as a scenario field the gate scores.
 5. the discovery-response law (the SCENARIOS s4 queue item) —
    LANDED 2026-11-21. an unexpected discovery mid-mission becomes a
    NEW tasking decision, GRADED by the stale-fix law at the
@@ -694,5 +730,31 @@ been shaped for exactly these seams since scaffold)
    ZERO world edits. no new msg kind, no new ledger, no new
    physics. still OPEN: s4's own hello_s/R sweep, the gap/enter_gap
    variant, and the §12.1-C "(1)" should-clear class (open under 4).
-6. tools/sweep.py + the scoreboard — x1's seven metrics as ROWS from
-   the ledgers, then §10's charts.
+6. the scoreboard + THE FIRST COMPARISON — LANDED 2026-11-22, and
+   the scoreboard item got reshaped one notch smaller than the
+   2026-11-20 plan: no generic `tools/sweep.py` yet — what shipped
+   is `tools/x1_scoreboard.py` (the seven x1 metrics as ROWS off
+   the DUMPS, failures and timeouts COUNTED not hidden, plus
+   check.py's five verdicts per dir verbatim — the tool IMPORTS
+   check.py) and `tools/x1_probe.py` (the geometry search against
+   the real cache). the arms are three yamls — x1_centralized /
+   x1_delegated / x1_adaptive — BYTE-IDENTICAL bodies except the
+   authority: block (pinned on the parsed dicts), and the FIRST
+   real-scenario FAULTS: [c2,uav] uplink_cut [10,90) + rover_a
+   node_down @75. measured (double-run whole-dir byte-identical,
+   pairwise-distinct digests 2d091e69…/87173d8e…/cf50e659…):
+   centralized WINS this stage — completion 180 vs 290/290, first
+   command 20 vs 92/92 — because c2 hears rover_b DIRECTLY while
+   the cut starves the low tiers' ORDER 80 s; the low tiers'
+   doomed nearest-first tasking of the radio-dead rover_a is
+   rescued ONLY by the timeout law (entry 4's CLOSED leg), and
+   the knob-stripped twin pends forever (goal None, pinned);
+   adaptive's designed busy-collision was ABSORBED by the map
+   (the occluder that hid the marker hid the rover's radio too —
+   c2's t=240 TASK delivers 245.6 after the shove, zero extra
+   work). loose end PINNED, not fixed: comms.py's mid-collision
+   quirk (point send() pre-increments, HELLO beacons take the
+   current value — a HELLO right after a point-send REUSES that
+   mid; inside every shipped digest, fixing means re-baselining
+   all of them). STILL PLANNED: the generic sweep (the metric
+   CURVE over settings) and §10's charts.

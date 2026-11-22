@@ -34,9 +34,13 @@ what is SHIPPED vs PLANNED)
   different maps genuinely changes WHO decides (the TASK moves
   uav→c2 under centralized; the rover REFUSES a work_ok flag whose
   issuer the map unseats; grant windows move the issuer mid-run at
-  runtime). what stays PLANNED: the x1 arms-sweep itself, and a
-  comms-TRIGGERED adaptive arm stays forbidden by law — grants are
-  declared time windows only.
+  runtime). what RAN 2026-11-22: **x1 itself** — the three arms
+  on one map, scoreboard printed (SCENARIOS x1: centralized WON
+  that stage by 110 s; DESIGN §12.5 entry 6). what stays PLANNED:
+  the arms' PARAMETER SWEEP (the metric curves over settings —
+  each arm ran ONCE at ONE knob setting), and a comms-TRIGGERED
+  adaptive arm stays forbidden by law — grants are declared time
+  windows only.
 - **B multi-agent coordination** — cooperative search, shared
   information, task reallocation. the shared-info plumbing is REAL
   and audited, and SINCE 2026-11-21 (the s4 scenario) the
@@ -68,9 +72,13 @@ what is SHIPPED vs PLANNED)
   ban-and-retry, and no eligible hand means the site WAITS (one
   none_eligible row) — while capability and authority stay
   separate questions, proven in one trace (accept + refuse in the
-  same run). what stays PLANNED in C: "does clearing serve the
-  mission" as a decision class, rover→rover lateral proposals, an
-  ANSWER timeout, battery-aware judging.
+  same run). CLOSED 2026-11-22 in C: the ANSWER timeout —
+  `answer_timeout_s` on the tasker's fleet spec, ONE law at BOTH
+  tiers: ONE retry (identical payload, fresh mid), then a
+  timed_out row + ban + same-step re-pick; no shipped s1/s2/s4
+  fleet sets the knob, so those digests stand. what stays PLANNED
+  in C: "does clearing serve the mission" as a decision class,
+  rover→rover lateral proposals, battery-aware judging.
 - **D communication-constrained autonomy** — range R, lost uplink,
   delays, reconnect, under EXPLICIT autonomy policies. the fault
   model is REAL in `src/comms.py` (s1/s2 run fault-free; s4's
@@ -81,8 +89,14 @@ the policy
   knows, never what it may decide** — is REAL by CONSTRUCTION since
   authority.py landed: no Policy method even accepts comms state,
   grants are scenario-declared `[t0,t1)` windows only, and a grant
-  row naming a comms trigger refuses. what stays PLANNED is an
-  adaptive ARM ever exercising a window.
+  row naming a comms trigger refuses. an adaptive ARM HAS
+  exercised a window now: x1's adaptive arm ran a real [10,235)
+  grant on the real map 2026-11-22 and the re-seat landed mid-
+  drive — the TASK queued behind the occluder that hid the
+  rover's radio and delivered only after the shove reopened LOS
+  (the MAP absorbed the predicted collision, zero extra work).
+  what stays PLANNED here: s3's own fault variants and the arms'
+  parameter sweep.
 
 ## the questions that started it (the user's words, kept verbatim
 where possible — the realignment re-forges them as area lines above,
@@ -157,8 +171,9 @@ later."
     tools/      scenario sweeps, comparisons — anything that drives
                 runs but is not the sim
     tests/      pytest battery, incl. the comms/authority wire audits
-    scenarios/  one yaml per test case (s1 + s2 + s4 shipped; s3/s5
-                stubs; x1's yaml lands the day x1 builds)
+    scenarios/  one yaml per test case (s1 + s2 + s4 + THE x1 TRIO
+                shipped — x1_centralized / x1_delegated /
+                x1_adaptive; s3/s5 stubs)
     out/        runs land here, gitignored
     isaac/      the evidence-frame bridge — manifest + pixel audit are
                 CPU gates; render_playback + run.sh are author-run
@@ -169,7 +184,7 @@ later."
           newest first), PROGRESS.md (where we left off — written
           fresh each close)
 
-## status (2026-11-21 — every line re-measured the day it was written)
+## status (2026-11-22 — every line re-measured the day it was written)
 
 the sim is REAL end-to-end: `src/world.py` (real terrain + 778
 radio-cutting AABBs + the camera resolve law), `src/comms.py`
@@ -196,37 +211,58 @@ with the age riding the TASK as stale_s / INSUFFICIENT = the site
 WAITS, one row, no doomed order), and `uav.time_to_first_command`
 measures contact→first-command INCLUDING the arms that never
 command); and `src/run_mission.py` — the yaml loader that RESOLVES
-the policy and REFUSES every knob whose law has no code yet. s1, s2
-and s4 are MEASURED scenarios (SCENARIOS.md carries their chains,
-corrections and counterfactuals); canonical digests s1 f9c1cde0… /
-s2 056dce25… — RE-VERIFIED after the policies became executable AND
-again after the discovery law: all twelve ledger files
-BYTE-IDENTICAL (whole fresh out dirs diff clean vs the 20261120
-captures), the only scenario.json deltas the digest-invisible
-`authority_policy` / `authority_grants` keys; s4 adhoc_tasking
-8d73528fa79d… double-run, its out dir scoring CLEAN incl. the
-stale-flag law audited from the dump; all
+the policy and REFUSES every knob whose law has no code yet. s1, s2,
+s4 and THE x1 TRIO are MEASURED scenarios (SCENARIOS.md carries
+their chains, corrections and counterfactuals); canonical digests
+s1 f9c1cde0… / s2 056dce25… — RE-VERIFIED after the policies became
+executable, after the discovery law AND again after x1: all twelve
+ledger files BYTE-IDENTICAL (whole fresh out dirs diff clean vs the
+20261120 captures), the only scenario.json deltas the digest-
+invisible `authority_policy` / `authority_grants` keys; s4
+adhoc_tasking 8d73528fa79d… double-run, its out dir scoring CLEAN
+incl. the stale-flag law audited from the dump; **x1 ran 2026-11-22
+— the first research comparison**: three yamls byte-identical
+except the `authority:` block, first REAL fault injection
+(uplink_cut [c2,uav] [10,90) + rover_a node_down @75), digests
+centralized 2d091e6918e2… / delegated 87173d8e68a8… (== the
+control map) / adaptive cf50e65936ef… — double-run whole-dir
+BYTE-IDENTICAL, pairwise distinct, every out dir ALL GATES OK; the
+new ANSWER-timeout law (`answer_timeout_s`, both tiers) rides the
+x1 arms ONLY — no shipped s1/s2/s4 fleet sets it, so every new
+branch stays unreachable there; all
 nine law self-checks (rollout 15, capability 11, agent 36, uav 44,
-c2 20, authority 26, run_mission 42), `src/check.py`'s five
-research gates plus its own 11-check self-check (on a fresh dir
-too) and the 143-test pytest battery green — RUN.md's menu reproduces every
+c2 23 — +3 this step, the mirror timeout law now GRADED at c2's
+own tier, authority 26, run_mission 42), `src/check.py`'s five
+research gates (its AUTHORITY gate now also scores retry/timeout
+rows behind their knob, and its forged-timeout catch is the 10th)
+plus its own 12-check self-check (on a fresh dir
+too) and the 149-test pytest battery green — RUN.md's menu reproduces every
 claim, CPU-only, in seconds.
 
 what is STILL planned, said plainly: the delegation LOOSE ENDS
-(no ANSWER timeout — a lost answer leaves the delegate pending,
-pinned not retried on a timer; judging ignores battery headroom;
-rover→rover lateral proposals never run; "does clearing serve the
-mission" is still not a decision class); the x1 sweep that
-runs ONE scenario file under the three named arms and prints a
-scoreboard — the arms themselves EXECUTE now (tests show the TASK
-moving uav→c2 under centralized, delegated byte-identical to
-control by definition, and a grant window moving the issuer
-mid-mission; on the SHIPPED s1/s2 radios the centralized arm
-honest-STALLS because c2 can never reach a rover radio — that stall
-is measured, not hidden); s3/s5 — and s4's own hello_s/R SWEEP +
-gap/enter_gap variant (the discovery LAW RUNS on the real map; the
-sweep never has); the
-enter_gap law (only push_debris is shipped); the sweep tool + charts;
+(the ANSWER timeout LANDED 2026-11-22 — behind the tasker's
+`answer_timeout_s`: ONE retry, then timed_out + ban + same-step
+re-pick, both tiers, gate-scored; still open: judging ignores
+battery headroom; rover→rover lateral proposals never run; "does
+clearing serve the mission" is still not a decision class; and a
+pinned comms QUIRK not fixed — a HELLO beacon right after a
+point-send REUSES that mid (comms.py's increment order; inside
+EVERY shipped digest, so fixing it means re-baselining them all));
+the x1 arms RAN 2026-11-22 and `tools/x1_scoreboard.py` PRINTED the
+seven metrics off the dumps (goals 180/290/290, first command
+20/92/92 — centralized WON this stage on its DIRECT fix on
+rover_b; the low tiers' doomed nearest-first tasking of the
+radio-dead hand was rescued ONLY by the timeout law; the knob-
+stripped twin pends forever, pinned; adaptive did NOT win); what
+x1 still needs is the PARAMETER SWEEP — each arm ran ONCE at ONE
+knob setting, and the CURVES over window/fault/hello_s settings
+are the experiment's other half; on the SHIPPED s1/s2 radios the
+centralized arm still honest-STALLS because c2 can never reach a
+rover radio — measured, not hidden; s3/s5 — and s4's own hello_s/R
+SWEEP + gap/enter_gap variant (the discovery LAW RUNS on the real
+map; the sweep never has); the
+enter_gap law (only push_debris is shipped); the generic sweep tool
++ charts;
 and the isaac render's final verification — the bridge and its CPU
 gates are real, 22 frames exist from the 2026-11-20 author renders,
 but they predate the last renderer fix and the audit currently fails

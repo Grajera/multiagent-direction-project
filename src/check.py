@@ -167,7 +167,11 @@ def check_authority(d: dict):
                            f"(map says {want})")
         if (dec["klass"] == "assignment"
                 and dec["chosen"].startswith(
-                    ("task:", "answer_yes:", "answer_no:"))):
+                    ("task:", "answer_yes:", "answer_no:",
+                     "task_retry:", "task_timed_out:"))):
+            # (x1: a retry RE-ISSUES the order and a timeout CANCELS
+            # the tasking — both are assignment acts, both must match
+            # the seat at their t, both ride the same knob law below.)
             # the ACTS of assignment authority: task: issues an order
             # for a site (delegated arm), answer_yes:/answer_no: grants
             # or refuses one over the air (centralized arm). a row whose
@@ -220,10 +224,16 @@ def check_authority(d: dict):
     # policy-comparison depends on. s1/s2 carry no knob and no
     # stale_s, so every branch here is unreachable on shipped traces.
     for dec in d["decisions"]:
-        if (dec["klass"] == "assignment"
-                and dec["chosen"].startswith("task:")
+        _pfx = next((p0 for p0 in ("task_timed_out:", "task_retry:",
+                                   "task:")
+                     if dec["chosen"].startswith(p0)), None)
+        if (dec["klass"] == "assignment" and _pfx is not None
                 and dec["chosen"].endswith(":stale")):
-            r, site = dec["chosen"][len("task:"):-len(":stale")].split(
+            # x1: a RETRY or a timeout row keeps the `:stale` suffix
+            # the original tasking carried — the suffix then claims a
+            # stale fix for a send that exists (the retry re-sent the
+            # SAME payload), so the pairing law scores it identically.
+            r, site = dec["chosen"][len(_pfx):-len(":stale")].split(
                 ":", 1)
             spec = fleet.get(dec["agent"], {})
             knob = spec.get("stale_task_ok_s")
@@ -255,6 +265,21 @@ def check_authority(d: dict):
                            f"carries stale_s {p['stale_s']} with no "
                            f"{row!r} decision row — the SEND knows the "
                            f"fix is outdated; the record hides it")
+    for dec in d["decisions"]:
+        if (dec["klass"] == "assignment"
+                and dec["chosen"].startswith(("task_retry:",
+                                              "task_timed_out:"))):
+            # x1 / requirement 5: the timeout law runs ONLY behind the
+            # tasker's own answer_timeout_s knob. A retry/timeout row
+            # with no knob on that agent's fleet spec is a claim with
+            # no mechanism behind it — the same "flag without a fact"
+            # forgery the stale pairing catches, one knob over.
+            # s1/s2/s4 ship no knob: unreachable there, by design.
+            if fleet.get(dec["agent"], {}).get("answer_timeout_s") is None:
+                bad.append(f"{dec['agent']} rows {dec['chosen']!r} but its "
+                           f"fleet spec sets no answer_timeout_s — the "
+                           f"timeout law has no code path that could have "
+                           f"produced it")
     for e in d["comms"]:
         if (e.get("ev") == "send" and e.get("kind") == "TASK"
                 and (e.get("payload") or {}).get("cap")):
@@ -273,7 +298,8 @@ def check_authority(d: dict):
     return True, (f"{n} decisions: map owners match, bases legal, every "
                   f"order cites a msg, no blind 'sight', every capped "
                   f"TASK names a declaring hand, every stale flag rides "
-                  f"a real fix age inside its tasker's own window")
+                  f"a real fix age inside its tasker's own window, every "
+                  f"retry/timeout row sits behind its knob")
 
 
 def _grid_samples(d: dict, name: str, tempo: float):
@@ -610,6 +636,25 @@ def _check() -> int:
         if ok:
             bad.append("AUTHORITY did not catch a forged :stale task row "
                        "with no stale_s payload behind it")
+
+        # FORGE a TIMEOUT row (x1): s2's task row re-spelled as if the
+        # ANSWER had been lost. s2's fleet sets NO answer_timeout_s, so
+        # the timeout law had no code path to produce this row — the
+        # same "claim without its mechanism" forgery the knob law
+        # pins. (The seat rule alone CANNOT catch it: uav holds
+        # assignment on s2's map at that t — the catch must come from
+        # the knob, for the right reason.)
+        def forge_timeout(ds):
+            src = next(x for x in ds if x["klass"] == "assignment"
+                       and x["chosen"].startswith("task:"))
+            ds.append(dict(src, chosen="task_timed_out:"
+                                      + src["chosen"][len("task:"):]))
+        t = tamper(td2, "decisions", forge_timeout)
+        ok, _ = check_authority(t)
+        ok_n += 1 if not ok else 0
+        if ok:
+            bad.append("AUTHORITY did not catch a forged task_timed_out "
+                       "row on a scenario with no answer_timeout_s knob")
 
     if bad:
         print("CHECK_CHECK_FAILED")

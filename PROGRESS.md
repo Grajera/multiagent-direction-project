@@ -1,122 +1,118 @@
 # PROGRESS.md — where we left off (write this file fresh each close)
 
-written 2026-11-21, closing the DISCOVERY-RESPONSE session — the
-s4 item, DESIGN §12.5 entry 5: a REPORT of a site nobody was tasked
-to find now becomes a GRADED tasking decision at the dispatcher —
-current / outdated-behind-a-knob / insufficient — and the arms that
-never command get a ROW naming why. ZERO new modules, ZERO new msg
-kinds, ZERO new ledgers: the law lives inside the dispatcher steps
-2+3 seated. one commit: `src/uav.py` `src/check.py` `src/
-capability.py` edited + `scenarios/s4_adhoc_tasking.yaml` REWRITTEN
-as the loadable law + `tests/test_discovery_response.py` NEW (+6
-tests) + the six docs. isaac/ and the physics laws untouched.
+written 2026-11-22, closing the x1 session — the FIRST RESEARCH
+COMPARISON, DESIGN §12.5 entry 6: the same mission run under
+centralized / delegated / adaptive authority on ONE real map with
+real faults, and the scoreboard PRINTED the seven metrics off the
+dumps. The last missing leg landed with it: the ANSWER timeout
+(`answer_timeout_s` — one retry, then timed_out + ban + same-step
+re-pick, ONE law at BOTH tasking tiers). one commit: `src/c2.py`
+(timeout law mirrored + gate arm 10, 20->23) `src/uav.py`
+(timeout law + knob) `src/check.py` (timeout rows scored behind
+the knob + 10th tamper catch, self-check 11->12) +
+`scenarios/x1_{centralized,delegated,adaptive}.yaml` NEW +
+`tests/test_x1.py` NEW (+6 tests) + `tools/x1_probe.py` +
+`tools/x1_scoreboard.py` NEW + the six docs. isaac/ and the physics
+laws untouched.
 
 ## the one-line state
 
-THE FLEET RESPONDS TO A DISCOVERY IT WAS NEVER TASKED TO MAKE, on
-the REAL map, with a fault injected: rover_a sees an unassigned
-crash at t~1 and REPORTs; the UAV — blind from home by pinhole —
-learns over the radio; the discovery cannot reach c2 (LOS-blocked)
-and the uplink is cut until t=110, so the relay delivers it exactly
-when the cut ENDS; the dispatcher then GRADES the fix it would act
-on — 32 s old, outside max_fix_age_s 30, inside stale_task_ok_s 60 —
-and tasks with the age on the payload (`:stale`, stale_s 32.0) to
-the hand that DECLARES survey (the nearer rover_b declaring only
-push/enter is never touched); goal t=160, ZERO edits, ZERO work
-joules (the survey was a LOOK), whole out dir CLEAN. The knob-UNSET
-arm WAITS once (none_fix) and commands on a fresh fix instead; the
-never-HELLOed arm never commands at all (one none_eligible, zero
-TASKs); the busy arm's honest NO -> cited reject -> ban + re-pick
-the same tick. time_to_first_command measures all of it INCLUDING
-the never-command cases. s1/s2 stay BYTE-IDENTICAL (f9c1cde0… /
-056dce25…) — whole fresh out dirs diff clean vs the 20261120
-captures. what x1 still lacks: its own yaml and the sweep +
-scoreboard (fault injection is REAL now — s4 ships one).
+THE PROJECT HAS ITS FIRST MEASURED COMPARISON, and the hypothesis
+got HALF killed: on this stage **centralized WON by 110 s**
+(completion t=180 vs 290/290; first command 20 vs 92/92) — on ONE
+leg, c2's direct HELLO fix on rover_b (487.8 m, LOS clear), while
+the [c2,uav] uplink cut [10,90) starved the low tiers' ORDER 80 s.
+The delegated/adaptive arms first task the NEAREST hand, rover_a,
+on a fix that was CURRENT when chosen — its radio has been dead
+since t=75 and the tasker cannot know that (its only belief is the
+HELLO fix): comms-blindness, not capability. The ANSWER-timeout law
+is the ONLY rescue (retry 112 / timed_out 132 / ban + same-step
+re-pick onto rover_b); the knob-stripped twin pends forever, goal
+None — pinned as a stall. adaptive did NOT win: its declared
+window [10,235) re-ran the delegated chain, and the designed
+re-seat collision was ABSORBED BY THE MAP (the occluder that hid
+the marker hid the rover's radio too — c2's t=240 TASK delivers
+245.6 after the shove, zero extra work). digests 2d091e6918e2… /
+87173d8e68a8… / cf50e65936ef… — double-run whole-dir BYTE-
+IDENTICAL, pairwise distinct, every out dir ALL GATES OK. s1
+f9c1cde0… / s2 056dce25… / s4 8d73528fa79d… UNTOUCHED — no shipped
+fleet sets the new knob, every new branch unreachable there. what
+x1 still lacks: the PARAMETER SWEEP (each arm ran ONCE at ONE
+setting — a data point, not a curve) and the charts.
 
 ## HEAD
 
-this commit (s4 discovery response) sits on `d3c1088` (capability
-selection, step 3), `1acc702` (brains execute the map, step 2),
-`bdf2f43` (authority.py, step 1), `a74bc65` (the realignment, docs
-only), `0b13cb3` (isaac trap 4, the occluder 1:1 swap), `f4f60b0`,
-`c84f1d4`, `ef798ce`, `ec2a198`. KNOWN-GOOD tag
+this commit (x1) sits on `aaaa6b8` (s4 discovery response, entry 5),
+`d3c1088` (capability selection, step 3), `1acc702` (brains execute
+the map, step 2), `bdf2f43` (authority.py, step 1), `a74bc65` (the
+realignment, docs only), `0b13cb3` (isaac trap 4, the occluder 1:1
+swap), `f4f60b0`, `c84f1d4`, `ef798ce`, `ec2a198`. KNOWN-GOOD tag
 `checkpoint-2026-11-04` still untouched.
 
-## what s4 is (one paragraph — the decision to RESPOND is graded,
-the choice of WHO is a separate one)
+## what x1 is (one paragraph — the arms differ ONLY in where the
+map seats the decisions)
 
-the s4 directive: "how agents respond to unexpected discoveries
-while carrying out their existing missions … a UAV is coordinating
-a search when another agent reports a possible crash site outside
-its assigned area. The system should evaluate that discovery and
-determine whether to investigate, reassign an agent, or continue
-the current mission", with "don't force s4 to succeed" as law.
-`uav.py`'s `_pick_rover` — the shipped fresh-fix nearest law —
-becomes a three-grade law: CURRENT (fix age <= max_fix_age_s — the
-s1 law VERBATIM, cap-free sites byte-identical); OUTDATED (taskable
-ONLY when the scenario SETS stale_task_ok_s: the decision row gets
-the `:stale` suffix and the age rides the TASK payload as stale_s —
-never silently "fresh"); INSUFFICIENT (no fix, or older than the
-knob: the site WAITS — exactly ONE none_fix/none_eligible row, zero
-doomed orders; the step-2 wait law again). RESPOND stays SEPARATE
-from WHO: the map seats the tasker (step 2's holds), the registry
-answers who can execute (step 3's cap), availability answers at
-arrival — the step-3 accept/reject IS the redirect rule for a hand
-already working (busy NO -> the requester's task_rejected cites the
-DELIVERED ANSWER -> ban + re-pick the SAME tick; causality in the
-cites, not the clock). `uav.time_to_first_command(r)` returns
-{site, contact_s, command_s, ttf_s, stale, wait} — the never-
-commanded arm is a ROW with command_s None + the wait reason, never
-an absence. capability.py's judge gains work_required (default
-True — old traces byte-identical): a LOOK task (work_ok False) is
-judged without the armed-lane fact, so a declared-but-unarmed hand
-accepts a survey with zero joules behind it. check.py's AUTHORITY
-gate scores the stale law FROM THE DUMPS BOTH DIRECTIONS (`:stale`
-row <-> a TASK send carrying stale_s INSIDE its own tasker's window
-read from its fleet spec), and a 9th tamper catch FORGES a `:stale`
-suffix onto s2's cap-free trace — CAUGHT, not believed (gate
-10->11).
+the user's x1 directive: "run the same mission under centralized,
+delegated, and adaptive authority policies and measure how each
+performs … I don't want a scenario that simply scripts the expected
+result. The authority policies and communication conditions should
+produce the differences naturally." THREE yamls, BYTE-IDENTICAL
+bodies except the `authority:` block (pinned on the parsed dicts by
+test_x1.py): s2's real map, crash_w unchanged (`task_cap:
+push_debris`, pile occludes every spawn's sensor line — no pre-
+shove lock, mission cannot end early); rover_a moved to (90,235) —
+nearest shovel, in the UAV's ring, c2-INVISIBLE; rover_b keeps s2's
+spot with r_m 550 — the ONE rover c2 hears DIRECTLY. FAULTS, the
+first injected in a real scenario beyond s4's cut, IDENTICAL in all
+arms: uplink_cut [c2,uav] [10,90) + node_down rover_a @75
+(permanent). The 2026-11-20 arm sketches simplified honestly: all
+arms keep s2's ROE rungs (comms-triggered holds stay s3); adaptive
+= base centralized + ONE scenario-declared time window [10,235) —
+comms never grants, authority.py law. The NEW leg: `answer_timeout_s`
+on the tasker's fleet spec — first expiry re-sends the IDENTICAL
+payload (fresh mid, delegates re-key) + a task_retry row citing the
+HELLO fix the dispatch rode; second expiry rows task_timed_out,
+BANs the hand, rule 4 re-picks the SAME step; unset knob = the
+branch unreachable. `tools/x1_probe.py` searched the geometry
+against the real cache at the link law's OWN points (radio
+ground+3.5, sensor plane ground+2.0); `tools/x1_scoreboard.py`
+reads the seven metrics off the DUMPS — failures and timeouts
+COUNTED, never hidden — and re-scores check.py per dir (it IMPORTS
+check.py: the table can't disagree with the auditor).
 
 ## measured TODAY (printed not promised)
 
-s4 on the REAL map (`scenarios/s4_adhoc_tasking.yaml`, digest
-8d73528fa79def5a78bbe7a7a2fbc8992567ad0a9475c4f1301c492abd7c956f,
-double-run byte-identical). the geometry was SOLVED by a full-map
-sweep against the real cache, not guessed: crash_y at (-60,120);
-rover_a at (-208,268) resolves it at 210.7 m (px 2.09, LOS clear);
-the UAV from home (-375,435) is 455.5 m = px 1.93 — BLIND BY
-PINHOLE; rover_b (-450,300) px 1.02 blind; rover_a<->c2 LOS FALSE
-(the map's own occluders — the discovery CANNOT reach c2 directly);
-uav@site<->c2 367.6 <= 450 so the RELAY survives the block. the
-chain: rover_a saw:crash_y t=1.0 -> its contact REPORT lands on the
-UAV t=1.4 (RADIO-FIRST: the UAV never had the pixels) -> the relay
-queues behind the uplink_cut and reaches c2 t=110.3, EXACTLY when
-the cut ends -> c2's ORDER lands on the UAV t=110.6 -> the
-dispatcher grades its fix (freshest HELLO fix 32 s old, hello_s 40,
-max_fix_age_s 30, knob 60) -> `task:rover_a:crash_y:stale` t=112.0,
-stale_s 32.0, cap survey, work_ok False -> rover_a accepts citing
-the delivered TASK, walks, holds its 40 s lock, confirms t=153; the
-UAV — having chased into resolution range, its own saw row TRAILING
-the tasking — confirms too; c2 accepts; goal t=160. rover_b —
-HELLOed and NEARER the UAV at spawn (173.6 m vs 246.5) — is never
-tasked: capability, not proximity. ZERO world edits, ZERO work
-joules; energy left rover_a 593.42 / rover_b 592.68 / uav 223.96 Wh
-(drive + radio only); comms 995 rows, 3 partition events. the out
-dir scores CLEAN from the dump: COMMS_AUDIT_OK 15 decisions every
-cite landed first, AUTHORITY_OK 15 incl. the stale-flag law,
-CONFIRM_LAW_OK (2 confirms, 0 edits replayed), ENERGY_OK. ttf =
-{contact_s 1.3090625, command_s 112.0, ttf_s 110.6909, stale 32.0,
-wait None}.
+the scoreboard, verbatim off the 20261122_13404x dirs:
 
-the "don't force s4 to succeed" arms (uav gate's `_s4_twin` twin
-stage + the new pytest; pairwise-distinct digests, every arm
-double-run identical): knob-UNSET -> exactly ONE none_fix wait row,
-zero stale_s payloads anywhere, the TASK rides the NEXT HELLO
-refresh (~10 s later on the twin); never-HELLOed hand -> exactly
-ONE none_eligible row and ZERO TASKs on the air; BUSY hand -> one
-honest busy NO citing the TASK, the requester's task_rejected
-citing the delivered ANSWER, the re-pick onto the OTHER rover the
-SAME tick, and the refused rover never comply:/confirmed: that job.
+```
+metric                centralized  delegated    adaptive
+completion t          180.0        290.0        290.0
+first command t       20.0         92.0         92.0
+latency min/med/max s 9.7/9.7/9.7  1.4/41.4/41.4 1.4/41.4/59.7
+sends/delivers        204/165      206/164      208/166
+bytes                 13644        13950        14147
+task: / retry: / timed_out:  1/0/0  2/1/1        3/1/1
+accepted/rejected     1/0          1/0          2/0
+none_eligible/none_fix 1/0         0/0          0/0
+world_edits           1            1            1
+Wh used uav / rover_a / rover_b    7.1-7.2 / 2.1 / 85.4 (c2 unpowered)
+digest                2d091e6918e2… 87173d8e68a8… cf50e65936ef…
+```
+
+every out dir ALL GATES OK: DETERMINISM (replay==trace),
+COMMS_AUDIT (17/19/23 decisions, every cite landed first),
+AUTHORITY (same counts — map owners, legal bases, capped TASKs name
+declaring hands, and every retry/timeout row sits behind its knob),
+CONFIRM_LAW (2 confirms, 1 edit replayed+paired), ENERGY (batteries
+balanced, tx Wh == ledger sends). the c2 gate's NEW dead-hand twin
+measured the mirror law where the real map never starves c2:
+task t=10 (fix CURRENT when chosen) -> radio died t=8 -> ONE retry
+t=30 (identical payload, fresh mid, BOTH TASK sends undelivered) ->
+timed_out t=50 -> cap-filtered re-pick lands ONE none_eligible
+t=50 citing NOTHING (c2 can never cite its own outbound ORDER) ->
+honest STALL, goal None, audit clean; knob OFF on the SAME stage:
+ONE TASK send, zero retry/timeout/wait rows; ON/OFF digests DIFFER,
+each byte-reproducible.
 
 ## verified TODAY (all CPU, safe while strata runs) — the exact lines
 
@@ -127,30 +123,35 @@ python3 -I src/comms.py       # COMMS_CHECK_OK (11)
 python3 -I src/rollout.py     # ROLLOUT_CHECK_OK (15)
 python3 -I src/capability.py  # CAPABILITY_CHECK_OK (11)
 python3 -I src/agent.py       # AGENT_CHECK_OK (36)
-python3 -I src/uav.py         # UAV_CHECK_OK (44)         was 37
-python3 -I src/c2.py          # C2_CHECK_OK (20)
+python3 -I src/uav.py         # UAV_CHECK_OK (44)
+python3 -I src/c2.py          # C2_CHECK_OK (23)        was 20
 python3 -I src/authority.py   # AUTHORITY_CHECK_OK (26)
-python3 -I src/run_mission.py # RUN_MISSION_CHECK_OK (42)
-python3 -I src/check.py       # CHECK_CHECK_OK (11)       was 10
+python3 -I src/run_mission.py # RUN_MISSION_CHECK_OK (42)  re-runs
+                              # s1/s2 digests INSIDE the gate
+python3 -I src/check.py       # CHECK_CHECK_OK (12)     was 11
 python3 -I isaac/manifest.py  # ISAAC_MANIFEST_CHECK_OK (13)
 python3 -I isaac/pixel_audit.py  # PIXEL_AUDIT_CHECK_OK (7)
-PYTHONHASHSEED=0 python3 -I -m pytest tests/ -q   # 143 passed (was 137)
-python3 -I src/run_mission.py --scenario s1_hier_control
-    # digest f9c1cde0… — UNCHANGED
-python3 -I src/run_mission.py --scenario s2_confirm40
-    # digest 056dce251d0fdaba…  goal_met YES accepted by c2 at t=170
-    # — UNCHANGED by the discovery work
-python3 -I src/run_mission.py --scenario s4_adhoc_tasking
-    # digest 8d73528fa79def5a…  goal_met YES accepted by c2 at t=160
-    # out dir scores CLEAN incl. the stale-flag law
+PYTHONHASHSEED=0 python3 -I -m pytest tests/ -q   # 149 passed (was 143)
+python3 -I src/run_mission.py --scenario x1_centralized
+python3 -I src/run_mission.py --scenario x1_delegated
+python3 -I src/run_mission.py --scenario x1_adaptive
+    # goals t=180 / 290 / 290; digests 2d091e6918e2… /
+    # 87173d8e68a8… / cf50e65936ef… — each arm's fresh dir
+    # diff -r BYTE-IDENTICAL against its earlier today capture,
+    # and the three digests pairwise DISTINCT
+python3 -I tools/x1_scoreboard.py   # the table above + the five
+                                    # verdicts per dir, verbatim
 ```
 
-reproducibility PROVEN, not hoped: fresh s1/s2 out dirs
-(20261121_004640/_004642) diff BYTE-IDENTICAL, WHOLE directories
-scenario.json included, against the 20261120_170526/_170528
-captures; digests s1 f9c1cde0… / s2 056dce25… stand; no shipped
-s1/s2 site carries `task_cap` or a stale knob, so EVERY new branch
-is UNREACHABLE there. s3's stub still refuses at load, honestly.
+reproducibility PROVEN, not hoped: the x1 trio double-runs whole-dir
+byte-identical (20261122_13404x dirs vs the 1308xx captures),
+scenario.json included; s1 f9c1cde0… / s2 056dce25… stand byte-
+identical through the run_mission gate + check.py + pytest (no
+shipped fleet sets `answer_timeout_s` — every new branch
+UNREACHABLE there); s4 8d73528fa79d… likewise. the comments-only
+edits to the x1 yamls after the first captures left the digests
+identical (comments never reach the parsed dict). s3's stub still
+refuses at load, honestly.
 
 ## the isaac track (NOT blocking anything — state unchanged since
 the realignment commit)
@@ -173,7 +174,8 @@ acceptance is PIXEL_AUDIT_OK.
   assistant works CPU/API only; isaac launches are AUTHOR-run only.
 - never set/accept the EULA outside isaac/run.sh.
 - determinism religion: digests s1 f9c1cde0… / s2 056dce25… /
-  s4 8d73528fa79d…; six ledgers; zero RNG; PYTHONHASHSEED-tested.
+  s4 8d73528fa79d… / x1 2d091e69…+87173d8e…+cf50e659…; six
+  ledgers; zero RNG; PYTHONHASHSEED-tested.
 - RUN.md is the copy-paste menu — edit it in the SAME commit whenever
   how-to-run changes. NEXT_SESSION.md is the journal: APPEND-ONLY,
   newest first — history is never rewritten, only corrected forward
@@ -189,12 +191,12 @@ acceptance is PIXEL_AUDIT_OK.
 - the isaac pixel audit is NOT a blocking dependency — validation
   track only; never spend a session chasing frames while DESIGN §12's
   gaps stand. no research claim without a run that printed it;
-  s1/s2/s4's measured chains and corrections are preserved data, not
-  prose.
+  s1/s2/s4/x1's measured chains and corrections are preserved data,
+  not prose.
 - authority NEVER reads comms state — the comms law is STRUCTURAL in
   authority.py (no method signature takes it; grants are scenario-
-  declared time windows; a trigger row refuses). every future
-  mechanism (s3's variants, x1's adaptive arm) must keep it that way.
+  declared time windows; a trigger row refuses). s3's variants must
+  keep it that way.
 - a decision site asks ctx.holds BEFORE it acts — any new decision
   mechanism routes through that ONE seam, never re-hardcode a tier;
   do not fake behavior to satisfy a test — a stall a map causes is
@@ -204,39 +206,50 @@ acceptance is PIXEL_AUDIT_OK.
   gate SELECTION only, authority still rules at the joule instant;
   an enabled_by cite may ONLY name msgs that LANDED on the deciding
   agent (never your own outbound msg — the audit law that caught
-  c2's self-cite); reject/none_eligible rows are never authority-
+  c2's self-cite, and why the dead-hand re-pick's none_eligible
+  cites NOTHING); reject/none_eligible rows are never authority-
   scored.
-- NEW (2026-11-21, s4): the `:stale` suffix exists ONLY behind the
+- the `:stale` suffix (2026-11-21, s4) exists ONLY behind the
   scenario's stale_task_ok_s knob and the age MUST ride the TASK
   payload (stale_s) — check.py scores the pairing BOTH directions
   and a forged suffix is a tamper catch; a WAIT is one honest row
   (none_fix/none_eligible), never a doomed order and never a silent
   degradation; a discovery's ttf row exists even when no command
-  ever lands; relay-through-outage is COMMS law, not authority — the
-  cut changed what c2 KNEW, never who may decide.
+  ever lands; relay-through-outage is COMMS law, not authority.
+- NEW (2026-11-22, x1): `task_retry:`/`task_timed_out:` rows exist
+  ONLY behind the tasker's OWN fleet-spec knob `answer_timeout_s`;
+  the retry re-sends the IDENTICAL payload with a FRESH mid and
+  cites the HELLO fix the dispatch rode; the AUTHORITY gate scores
+  every such row against that knob and a forged timeout on a
+  knob-free fleet is tamper catch #10. with NO knob an unanswered
+  TASK pends forever — that stall is pinned, never hidden and never
+  "rescued" without permission.
+- PINNED, not fixed: comms.py's mid-collision quirk — point send()
+  PRE-increments `_mid` while HELLO beacons take the CURRENT value
+  then post-increment, so a HELLO right after a point-send REUSES
+  that mid. it sits inside EVERY shipped digest; fixing it means
+  re-baselining all of them — never silently.
 
 ## next queue (the realigned order — design one module BEFORE coding it)
 
-1. s3 uplink_cut — s3's OWN mechanisms: a mesh `vote`, an `auto`
+1. x1's OTHER half — the PARAMETER SWEEP: walk the window / fault /
+   hello_s settings per arm and print the metric CURVES (a
+   `tools/x1_sweep.py` over the shipped trio), then §10's charts.
+   the arms RAN once each at one setting; the ranking may invert at
+   other settings — that is the actual experiment.
+2. s3 uplink_cut — s3's OWN mechanisms: a mesh `vote`, an `auto`
    that decides for itself, and the comms-loss HOLD behavior on a
-   cut (two candidate sites, decoy scoring). the authority map
-   machinery is DONE and FAULT INJECTION now runs (s4 ships
-   uplink_cut + reconnect); what s3 still needs is s3.
-2. x1 — the three arms on one world + `tools/sweep.py` + the
-   scoreboard: the seven metrics read OUT of the ledgers. legs
-   landed: s2's work law, step-3 capability, s4's discovery + ttf,
-   faults for real. NOTE for x1's author: on shipped radio geometry
-   the centralized arm STALLS (no c2<->rover link can form) — x1
-   must give c2 real reach or score the stall as arm 1's result.
+   cut (two candidate sites, decoy scoring). the authority map,
+   fault injection and now the timeout law all RUN; what s3 still
+   needs is s3.
 3. s4's OWN follow-ups, deliberately deferred: the hello_s/R SWEEP
    that turns stale-tasking-vs-waiting into a measured curve, and
    the gap/enter_gap variant (enter_gap still has no code).
-4. the delegation LOOSE ENDS when a run needs them: ANSWER timeout,
-   battery-aware judging, should-clear as a decision class,
-   rover→rover lateral proposals. un-mark each in the commit that
-   implements it.
-5. charts (load the dataviz skill FIRST; PIL only, no matplotlib).
-   isaac verification re-render + video only when the author's
+4. the delegation LOOSE ENDS when a run needs them: battery-aware
+   judging, should-clear as a decision class, rover→rover lateral
+   proposals (the ANSWER timeout CLOSED 2026-11-22). un-mark each
+   in the commit that implements it.
+5. isaac verification re-render + video only when the author's
    window allows — never the other way around.
 
 ## the next command to give you
@@ -247,7 +260,7 @@ to start the next build per the queue above:
 go ahead with s3
 ```
 
-(or `go ahead with x1` if the sweep+scoreboard is wanted before
-s3's mesh machinery — both are unblocked now; and pasting the isaac
+(or `go ahead with x1's sweep` if the curves are wanted before s3's
+mesh machinery — both are unblocked; and pasting the isaac
 verification output whenever the strata-down window comes is
 welcome but never required before the next research build.)

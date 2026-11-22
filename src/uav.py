@@ -116,6 +116,14 @@ class UAV(Clocked):
         self.stale_task_ok_s = spec.get("stale_task_ok_s")
         if self.stale_task_ok_s is not None:
             self.stale_task_ok_s = float(self.stale_task_ok_s)
+        # x1: the ANSWER TIMEOUT — how long a TASK may sit unanswered
+        # before the tasker stops trusting the hand it pointed. Unset =
+        # the shipped behavior: a pending dispatch stays pending
+        # forever. s1/s2/s4 never lose an ANSWER, so the knob is unset
+        # there and the law below is structurally unreachable.
+        self.answer_timeout_s = spec.get("answer_timeout_s")
+        if self.answer_timeout_s is not None:
+            self.answer_timeout_s = float(self.answer_timeout_s)
         self.lock_secs = float(spec.get("lock_secs", 40.0))
         self.lock_law = spec.get("lock_law", "continuous")
         # v1 tier discovery by name (the fleet is tiny); a scenario can
@@ -341,6 +349,45 @@ class UAV(Clocked):
         # assignment leg.
         if (self.goal_mid is not None
                 and ctx.holds(self.name, "assignment", t)):
+            # x1: the ANSWER TIMEOUT law. A TASK the hand never
+            # answered is NOT a live task. One retry — the SAME
+            # payload re-issued (a TASK that queued behind a dead
+            # radio is exactly this case) — then the hand is BANNED
+            # for that site and the site re-enters the queue THIS
+            # step. Same holds() seam as the dispatch loop: a retry
+            # is a TASK send, an assignment act, and a timeout is the
+            # decision to stop tasking — neither belongs to an
+            # unseated tier. Deterministic: the sweep walks
+            # sorted(delegate). The `:stale` suffix (s4) is COPIED
+            # from the tracked dispatch so the suffix<->stale_s
+            # pairing check.py scores stays honest across the retry.
+            # Knob unset = this block cannot run (s1/s2/s4).
+            if self.answer_timeout_s is not None:
+                for mid in sorted(self.delegate):
+                    d = self.delegate[mid]
+                    if t - d["t_sent"] < self.answer_timeout_s:
+                        continue
+                    sfx = ":stale" if "stale_s" in d["p"] else ""
+                    self.delegate.pop(mid)
+                    if d["tries"] == 0:
+                        d["tries"] += 1
+                        d["t_sent"] = t
+                        self.delegate[ctx.send(d["rover"], "TASK",
+                                               d["p"], t)] = d
+                        ctx.decide(klass="assignment",
+                                   chosen=f"task_retry:{d['rover']}"
+                                          f":{d['site']}{sfx}",
+                                   basis="order",
+                                   enabled_by=[self.goal_mid])
+                    else:
+                        self.dispatched.pop(d["site"], None)
+                        self.ineligible.setdefault(
+                            d["site"], set()).add(d["rover"])
+                        ctx.decide(klass="assignment",
+                                   chosen=f"task_timed_out:{d['rover']}"
+                                          f":{d['site']}{sfx}",
+                                   basis="order",
+                                   enabled_by=[self.goal_mid])
             for name in sorted(self.beliefs):
                 if name in self.dispatched or name in self.confirmed:
                     continue
@@ -384,7 +431,8 @@ class UAV(Clocked):
                                            # OUTDATED fix — the age rides
                                            # the air; never on s1/s2
                 mid = ctx.send(r, "TASK", p, t)
-                self.delegate[mid] = {"site": name, "rover": r}
+                self.delegate[mid] = {"site": name, "rover": r,
+                                      "t_sent": t, "tries": 0, "p": p}
                 # s4: tracked with OR without a cap. A cap-free rover
                 # idle at arrival stays silent (the shipped comply
                 # needs no handshake); one mid-joule answers "busy"

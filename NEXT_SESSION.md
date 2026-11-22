@@ -1,6 +1,150 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-21 (latest) — discovery response: the fleet's first
+## 2026-11-22 (latest) — x1 RAN: the first research comparison —
+three authority arms on one real map, and the scoreboard PRINTED
+(DESIGN §12.5 entry 6)
+
+what happened: the user's x1 directive — "s4 looks good. Let's move
+toward our first proper research comparison, x1 … I want to run the
+same mission under centralized, delegated, and adaptive authority
+policies and measure how each performs." Eight focus items:
+independent coordination (the UAV can talk to nearby agents but NOT
+C2 and acts only within its existing authority); REAL policy
+differences ("the authority policy changes actual decisions and task
+flow, not ledger labels"); communication failures through the
+existing model; capability-based delegation (the UAV needs a robot
+that can move debris); task response handling — fix the missing
+ANSWER timeout, "Keep the retry behavior simple and deterministic";
+seven metrics, "Record failures and timeouts rather than hiding
+them"; reproducibility (equivalent scenarios, same environment,
+initial conditions and objectives); scope — reuse existing
+components, no major infrastructure/rendering/RL. And the load-
+bearing line: "I don't want a scenario that simply scripts the
+expected result. The authority policies and communication conditions
+should produce the differences naturally." Plus the process ask:
+first tell me what x1 already has and what's missing, then
+implement, run the tests, update the six Markdown files.
+
+inventory before ANY code (per that ask): x1 ALREADY had the
+authority maps that EXECUTE (steps 1+2), the capability registry +
+delegation law (step 3), the discovery/stale-fix law +
+time_to_first_command (s4), the WHOLE fault model sitting in
+comms.py (shipped scenarios run faults: []), and six ledgers that
+carry all seven metrics. MISSING: x1's own yamls, the FIRST real
+fault injection, the ANSWER timeout, and the extraction tool. The
+smallest useful experiment: three files, ONE body.
+
+what landed:
+  * scenarios/x1_{centralized,delegated,adaptive}.yaml —
+    BYTE-IDENTICAL bodies except the authority: block (pinned on the
+    PARSED dicts by test_x1.py). s2's real map and crash_w
+    unchanged (task_cap push_debris); rover_a moved to (90,235):
+    nearest shovel (42.7 m), in the UAV's ring (139.5 m LOS),
+    c2-INVISIBLE; rover_b keeps s2's spot with r_m 550 — the ONE
+    rover c2 hears DIRECTLY (487.8 m, LOS clear). FAULTS identical
+    in all arms: uplink_cut [c2,uav] [10,90) + node_down rover_a
+    @75. The 2026-11-20 arm sketches simplified honestly: all three
+    arms keep s2's ROE rungs (no comms-triggered hold — that stays
+    s3); the arms differ ONLY in where the map seats
+    assignment/work_action. adaptive = base centralized + ONE
+    declared time window [10,235).
+  * the ANSWER-TIMEOUT law, `answer_timeout_s` on the TASKER's
+    fleet spec, ONE law at BOTH tiers (uav dispatcher + its mirror
+    in c2 behind ctx.holds): first expiry re-sends the IDENTICAL
+    payload (a NEW mid — delegates re-key) + a task_retry row
+    citing the HELLO fix the dispatch rode; second expiry rows
+    task_timed_out, pops the task, BANs the hand, and rule 4
+    re-picks the SAME step. Unset knob = the branch is UNREACHABLE
+    — s1/s2/s4 digests stand.
+  * tools/x1_probe.py — the geometry search against the REAL cache
+    (distances/LOS at the link law's OWN points: radio ground+3.5,
+    sensor plane ground+2.0; every c2/uav leg; los sensor->marker
+    False at EVERY spawn — no pre-shove lock, the mission cannot
+    end early). tools/x1_scoreboard.py — the seven metrics as ROWS
+    off the DUMPS (retries/timeouts/waits COUNTED, never hidden) +
+    check.py's five verdicts per dir verbatim (it IMPORTS check.py
+    — the table cannot disagree with the auditor).
+  * check.py: the AUTHORITY gate now scores every task_retry:/
+    task_timed_out: row against its OWN tasker's fleet-spec knob,
+    and a 10th tamper catch FORGES a task_timed_out row on s2's
+    knob-free fleet — CAUGHT, not believed (self-check 11->12).
+  * c2's gate arm 10 — the mirror law had ZERO coverage until now:
+    a dead-hand twin (flat wrecktwin stage; rover_b's radio dies
+    t=8, AFTER its last lawful HELLO t=5): knob ON — task t=10 ->
+    ONE retry t=30 (identical payload, fresh mid) -> timed_out
+    t=50 -> cap-filtered re-pick lands ONE none_eligible t=50
+    citing NOTHING (c2 can never cite its own outbound ORDER) ->
+    honest stall, goal None, audit clean; knob OFF — exactly ONE
+    TASK send, zero retry/timeout/wait rows. Both arms byte-
+    reproducible; ON/OFF digests DIFFER. c2 gate 20->23.
+
+MEASURED on the real map (double-run whole-dir BYTE-IDENTICAL,
+digests pairwise distinct): centralized goal t=180 (2d091e6918e2…),
+delegated 290 (87173d8e68a8… — == the control map), adaptive 290
+(cf50e65936ef…); first command 20 / 92 / 92. The chain: c2 holds a
+fresh HELLO fix on rover_b DIRECTLY and tasks the far-but-reachable
+hand at t=20 — 70 s before the cut-starved ORDER even lands
+(~90.2). The low tiers first task the NEAREST hand, rover_a, on a
+fix that was CURRENT when chosen — its radio has been dead since
+t=75 and the tasker cannot know that (its only belief is the HELLO
+fix). retry 112 / timed_out 132 -> ban + same-step re-pick onto
+rover_b. Strip the knob (pytest twin, same map): the task pends
+forever, goal None — pinned as a stall, not hidden. adaptive's
+designed collision was ABSORBED BY THE MAP: the pile that hid the
+marker ALSO hid the parked rover_b's radio, so c2's t=240 TASK
+DELIVERS only at 245.6, after the shove reopens LOS; rover_b
+accepts on being free, ZERO extra work (one work_start, one edit)
+— the predicted busy-NO never ran. The scoreboard, verbatim:
+latency min/med/max 9.7/9.7/9.7 | 1.4/41.4/41.4 | 1.4/41.4/59.7;
+sends/delivers 204/165 | 206/164 | 208/166; bytes 13644/13950/
+14147; task: 1/2/3; task_retry: 0/1/1; task_timed_out: 0/1/1;
+accepted/rejected 1/0 | 1/0 | 2/0; none_eligible 1/0/0;
+world_edits 1/1/1; Wh used uav 7.1/7.2/7.2, rover_a 2.1 all,
+rover_b 85.4 all, c2 unpowered. Every out dir ALL GATES OK
+(COMMS_AUDIT 17/19/23 decisions cite-landed-first; AUTHORITY the
+same counts incl. the timeout-knob law; CONFIRM_LAW 2 confirms
+1 edit; ENERGY balanced).
+
+what was LEARNED (honest, against the 2026-11-20 hypothesis):
+CENTRALIZED WON this stage by 110 s — and it won on ONE leg, c2's
+direct HELLO fix on rover_b, not on policy wisdom. The low tiers'
+110 s is the price of comms-BLINDNESS: nearest-first on a hand
+whose radio may already be dead, with no belief past the HELLO
+age — and only the ANSWER-timeout law recovers it. the adaptive
+arm did NOT win: its window just re-ran the delegated chain, then
+waited for 235. The hypothesis's surviving half — "the adaptive
+arm may well do WORSE" — stands; its winning half is dead ON THIS
+STAGE: one run per arm at ONE knob setting is a data point, not a
+curve; the PARAMETER SWEEP is the experiment's other half.
+
+new house rule: retry/timeout rows exist ONLY behind
+answer_timeout_s; the AUTHORITY gate scores them against that
+knob from the dumps; a forged timeout on a knob-free fleet is
+CAUGHT.
+
+gates re-measured TODAY: world 17 / comms 11 / agent 36 /
+capability 11 / authority 26 / uav 44 / c2 20->23 / rollout 15 /
+run_mission 42; CHECK_CHECK_OK 12; pytest 143->149
+(tests/test_x1.py NEW — 6 tests reading TRACES, incl. the knob-
+stripped stall twin and the pinned three digests + double-run);
+s1 f9c1cde0… / s2 056dce25… / s4 8d73528fa79d… re-run: whole fresh
+dirs BYTE-IDENTICAL (no shipped fleet sets answer_timeout_s —
+every new branch UNREACHABLE there).
+
+loose end PINNED, not fixed: comms.py's MID-COLLISION quirk —
+point send() PRE-increments _mid while HELLO beacons take the
+CURRENT value then post-increment, so a HELLO right after a point-
+send REUSES that mid. It sits INSIDE every shipped digest already;
+fixing it means re-baselining all of them — not silently this step.
+
+NOT this step (pinned, not silently skipped): x1's PARAMETER SWEEP
++ charts (arms ran once, one setting each); s3's own mechanisms;
+s4's hello_s/R sweep + gap/enter_gap variant; step-3's remaining
+loose ends (battery-aware judging, rover->rover lateral proposals,
+should-clear class); isaac/ and the physics laws untouched.
+next queue: s3, then x1's sweep.
+
+## 2026-11-21 — discovery response: the fleet's first
 mid-mission "something changed" decision (the SCENARIOS s4 item,
 DESIGN §12.5 entry 5)
 
