@@ -176,8 +176,12 @@ later."
                 x1_adaptive; s3/s5 stubs)
     out/        runs land here, gitignored
     isaac/      the evidence-frame bridge — manifest + pixel audit are
-                CPU gates; render_playback + run.sh are author-run
-                (a validation track, not the critical path)
+                CPU gates; render_playback + run.sh are author-run;
+                offline_batch.{py,sh,json} + batch_check.py run the
+                whole GPU session as ONE pinned offline command and
+                check the saved results after (a validation track,
+                not the critical path; the offline procedure is in
+                RUN.md)
     docs: README.md (this), DESIGN.md (the brainstorm + §12 the
           realignment), SCENARIOS.md (the test cases + x1), RUN.md
           (the menu — must stay honest), NEXT_SESSION.md (journal,
@@ -267,4 +271,12 @@ and the isaac render's final verification — the bridge and its CPU
 gates are real, 22 frames exist from the 2026-11-20 author renders,
 but they predate the last renderer fix and the audit currently fails
 10 of 22 on them (RUN.md's Isaac section carries the honest state).
-the research track does not wait on it.
+the research track does not wait on it. AS OF THE 2026-11-22 CLOSE
+the isaac cycle is an OFFLINE INSTRUMENT the author can run without
+the model: isaac/offline_batch.sh (one pinned command — s2's trap-4
+re-render + the three x1 arms) then isaac/batch_check.py latest on
+the CPU; prepared, CPU-rehearsed, GPU session PENDING. the three
+testing levels stay separate: pytest (never needs Isaac), isaac
+PLAYBACK+validation (this), interactive isaac experiments (NOT
+built — isaac feeding observations to deciding agents is level 3
+and nothing pretends playback is it).

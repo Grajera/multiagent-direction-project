@@ -1,0 +1,36 @@
+{
+ "batch": "x1-arms+v1",
+ "prepared": "2026-11-22, CPU-side: isaac/manifest.py built each dir's isaac_manifest.json; digests below are pinned truth. To change a dir's ledgers or manifests, re-prep WITH the model up, then re-commit this file.",
+ "venv_python": "/home/michael/projects/Class/FinalProject/.venv-isaaclab/bin/python",
+ "timeout_s": 2400,
+ "dirs": [
+  {
+   "dir": "out/s2_confirm40_base_20261122_132447",
+   "arm": "s2-control",
+   "manifest_digest": "f4353f03e0d02eb922fa028a2e6b15c99757d08e86c9503fddcd4f8046735a7a",
+   "captures": 22,
+   "note": "completes the pending trap-4 validation: the only frames on disk (out/s2_confirm40_base_20261109_175734/isaac/frames, mtime 2026-11-20 11:26) PREDATE the occluder 1:1 SWAP; this fresh run renders s2's claims through the swapped law stage."
+  },
+  {
+   "dir": "out/x1_centralized_base_20261122_134043",
+   "arm": "centralized",
+   "manifest_digest": "809627f55ae23e073a0e73c7ee01ded8be3021c5ded1072be01e07b42703f40b",
+   "captures": 22,
+   "note": "x1 arm. shove edit t=133; claims rover_b saw 133 conf 173, uav saw 134 conf 174."
+  },
+  {
+   "dir": "out/x1_delegated_base_20261122_134044",
+   "arm": "delegated",
+   "manifest_digest": "9fc08928cb12fa757cc77c8c9671104bd3ac4351ddab9a718f6459a4e9642346",
+   "captures": 22,
+   "note": "x1 arm. shove edit t=245; claims rover_b saw 245 conf 285, uav saw 246 conf 286. its capture list is BYTE-IDENTICAL to adaptive's — deliberate: their pixel-claim ledgers coincided on this stage; the two renders then double as a renderer non-determinism probe."
+  },
+  {
+   "dir": "out/x1_adaptive_base_20261122_134046",
+   "arm": "adaptive",
+   "manifest_digest": "9fc08928cb12fa757cc77c8c9671104bd3ac4351ddab9a718f6459a4e9642346",
+   "captures": 22,
+   "note": "x1 arm. same claims as delegated (see above)."
+  }
+ ]
+}

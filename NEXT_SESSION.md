@@ -1,6 +1,106 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-22 (latest) — x1 RAN: the first research comparison —
+## 2026-11-22 (latest) — isaac becomes an OFFLINE INSTRUMENT: the
+GPU cycle is two commands the author can run without the model
+(DESIGN §12.5 entry 7 — a workflow step, no physics touched)
+
+what the user asked, in substance: use isaac as RESEARCH
+VALIDATION, not just video; the hardware constraint — Isaac and
+the local model cannot run at once (they fight for the same GPU);
+the cycle wanted: Claude PREPS CPU-side, the author kills the
+model and runs ONE prepared command, restarts the model, Claude
+analyzes what was SAVED. three testing levels named — (1) python
+sim tests, (2) isaac PLAYBACK + validation, (3) interactive isaac
+experiments — "Do not pretend playback is an interactive
+experiment." the offline scripts must load the experiment, init
+isaac, run WITHOUT AI assistance, save logs/observations/metrics,
+RECORD failures and incomplete runs, exit clean, batch where
+practical. for x1: start from the shipped trio, determine what
+the existing integration can already validate, prep the smallest
+offline test with the SAME environment and comparable conditions
+for all three arms; "Do not change the agent policies or scenario
+outcomes just to make the rendering pass"; report where the
+python and isaac environments differ. keep it small: inspect
+first, reuse the bridge, no rebuild; RUN.md gets the offline
+procedure; PROGRESS stays concise and honest.
+
+inventory FIRST (the directive's own order): the bridge was
+already real — isaac/manifest.py (claims -> evidence-frame
+CAPTURES: 10 s-window samples + pre-saw BLINDNESS controls + the
+778 law AABBs with their map-prim obs_names + timed edits),
+isaac/pixel_audit.py (independent law mirror, chroma blob),
+isaac/render_playback.py (the proven Replicator renderer,
+trap-4 SWAP committed but never re-rendered — the owed
+verification), isaac/run.sh (author-side EULA). the three levels
+were really levels 1 (pytest, never needed isaac — already true)
+and 2 (the bridge); level 3 never existed. the MISSING part was
+purely the CYCLE: nothing that survives the model being shut
+down — no pinned batch, no failure-recording driver, no after-
+the-fact checker.
+
+what landed (ZERO edits to the trio — reused whole):
+  * isaac/offline_batch.json — the PINNED batch: s2's fresh dir
+    (the trap-4 re-render finally owed) + the three x1 arms
+    (20261122_13404x), 22 captures each, manifests built CPU-side
+    and digests FROZEN in the config (s2 f4353f03… / centralized
+    809627f5… / delegated == adaptive 9fc08928…).
+  * isaac/offline_batch.py + offline_batch.sh — the ONE GPU
+    command, no Claude, no local model: preflight REFUSES a
+    drifted manifest (renders NOTHING rather than a fiction),
+    one render subprocess per dir (the exit frees the GPU before
+    the next), crashed/hung renders RECORDED + killed at
+    timeout_s, the batch SURVIVES failures (deliberate: no
+    set -e), every frame that never got painted is NAMED, the
+    whole truth lands in out/isaac_batch_<stamp>/summary.json,
+    exit clean. EULA lives in the launcher, like run.sh.
+  * isaac/batch_check.py — the after-the-GPU CPU checker, four
+    sections: RENDER STATUS (frames found vs demanded, missing
+    names, log tails), PIXEL AUDIT per arm VERBATIM (its own
+    blob-vs-claim law — controls are the geometry-lying catch),
+    ENV AGREEMENT (the x1 equivalence proof BEFORE any cross-arm
+    comparison: the three arms' manifests are byte-identical on
+    world/markers/occluders/rigs, clear the SAME 4 edit boxes,
+    and differ ONLY in the shove's t — 133 vs 245/245 — which
+    IS the policy), a cross-arm blob probe (delegated vs
+    adaptive demand IDENTICAL capture lists, so the two separate
+    renders must measure the same blobs or the RENDERER is non-
+    deterministic), and the KNOWN PY-vs-ISAAC DIFFERENCES list
+    (stage terrain mesh vs sampled grid, chroma blob vs pinhole
+    formula, instant AABB clears in BOTH worlds, the
+    DistantLight fill has no sim law, and pixels NEVER see
+    comms/authority/decisions).
+  * tests/test_isaac.py +5 (6->11): driver mechanics + checker
+    verdicts run INSIDE pytest (stub renderers, zero GPU); the
+    config pins == on-disk manifests (PREP drift goes RED); the
+    launcher survives failures by construction; the three real
+    x1 manifests share ONE render environment and must NOT have
+    scripted identical shove times.
+
+what was LEARNED (said plainly): delegated and adaptive demand
+BYTE-IDENTICAL capture sets — their pixel-claim ledgers (saw/
+confirmed/edit timings) COINCIDED on this stage, so isaac can
+re-prove the same frames twice (a renderer determinism probe for
+FREE) but has NOTHING extra to say about why those arms' DECISION
+traces differ: pixels are blind to policy, exactly as the
+directive feared; the bridge validates the GEOMETRY the decisions
+were made in, and the ledgers remain the only judge of policy.
+one manifest fact caught a trap early: the manifest digest does
+NOT hash the pose STREAM (only the per-capture poses rendered) —
+cross-arm frame equality therefore rests on the capture lists,
+which IS what gets compared.
+
+state: the GPU session is PENDING — no frame from the swapped-
+law stage exists yet; the trap-4 audit still stands FAILED on the
+old frames; NOTHING isaac is quoted as evidence anywhere. CPU
+gates: OFFLINE_BATCH_CHECK_OK (9 NEW) + BATCH_CHECK_CHECK_OK (7
+NEW) + manifest 13 + pixel_audit 7 + all ten src gates UNCHANGED
+(src/ untouched) + pytest 149->154, PYTHONHASHSEED=0 green.
+NOT this step (pinned, not silently skipped): the REAL batch run
+(author's window), level 3 INTERACTIVE isaac (NOT built — and
+level 2 never pretends to be it), video, and x1's PARAMETER
+SWEEP which stays the NEXT research milestone regardless.
+
+## 2026-11-22 — x1 RAN: the first research comparison —
 three authority arms on one real map, and the scoreboard PRINTED
 (DESIGN §12.5 entry 6)
 

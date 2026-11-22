@@ -76,7 +76,19 @@ the 10 pre-shove controls show the map's own rocks where the law
 demands blindness. one more strata-down run is owed before the
 render is trusted — and per the 2026-11-20 realignment this is a
 VALIDATION track, NOT a research blocker (DESIGN §12.4),
-and the 149-test pytest battery is green, all CPU-only. s1 on the REAL
+and the 154-test pytest battery is green, all CPU-only. SINCE
+2026-11-22 CLOSE that owed run IS a pinned offline batch:
+`./isaac/offline_batch.sh` (one command, no Claude, no local model)
+renders the dirs pinned in `isaac/offline_batch.json` — digests
+frozen CPU-side, preflight REFUSES drift, failures/timeouts/
+incomplete runs RECORDED and the batch survives them — and
+`python3 -I isaac/batch_check.py latest` afterwards checks render
+status + pixel audit per dir + the x1 ENV-AGREEMENT proof + the
+known py-vs-isaac differences. the first pinned batch = s2 (the
+trap-4 re-render) + the three x1 arms (22 captures each); the GPU
+session itself is PENDING (levels: 1 Python sim tests = pytest,
+always CPU; 2 isaac PLAYBACK+validation = this batch; 3 INTERACTIVE
+isaac — NOT built, don't confuse it with 2). s1 on the REAL
 map: 720 s mission, ~2 s wall, goal_met at t=60, audit clean. s2:
 400 s — NO eye resolves crash_w while the pile stands (verified twice
 at load); rover_b drives 178.7 m and shoves 4 boxes for 40 s (ONE
@@ -201,10 +213,13 @@ hello_s/R parameter SWEEP + gap/enter_gap variant (the discovery
 LAW RUNS on the real map — the SWEEP never has), the
 enter_gap law
 (only push_debris is shipped), the sweep and charts, and the isaac
-render's FINAL verification (trap-4's fix is committed but NOT yet
-re-rendered; video only after the frames prove the law) — each gets
-un-marked as-stated, in the commit that makes it work. the isaac
-pixel audit is NOT a blocking dependency for the research track.
+render's FINAL verification — now a PINNED offline batch (trap-4's
+fix is committed but NOT yet re-rendered; the first offline GPU
+session, `./isaac/offline_batch.sh`, is PREPPED and PENDING —
+procedure above; video only after the frames prove the law) —
+each gets un-marked as-stated, in the commit that makes it work.
+the isaac pixel audit is NOT a blocking dependency for the
+research track.
 
 ## the layer self-checks (REAL — run after ANY change)
 
@@ -641,6 +656,19 @@ python3 -I isaac/pixel_audit.py     # REAL: gate — PIXEL_AUDIT_CHECK_OK (7 ite
                                     # blob/resolvable FAIL, blank/control ok, blob on a
                                     # control FAIL (that is the geometry-lying catch),
                                     # missing frame FAIL, the blob measurer, the px law.
+python3 -I isaac/offline_batch.py --self-check
+                                    # REAL: gate — OFFLINE_BATCH_CHECK_OK (9 items): the GPU-session
+                                    # driver's laws WITHOUT a GPU (stub renderer): preflight REFUSES a
+                                    # drifted manifest and renders NOTHING; a renderer crash and a hang
+                                    # are RECORDED without stranding the batch; a hung renderer is
+                                    # KILLED at timeout_s; incomplete runs name the exact unpainted
+                                    # frames; exit flips 0 only when every demanded frame exists.
+python3 -I isaac/batch_check.py --self-check
+                                    # REAL: gate — BATCH_CHECK_CHECK_OK (7 items): the after-the-GPU
+                                    # checker on a synthetic honest batch: passes clean; a FORGED
+                                    # control blob, a deleted frame and an x1 env-section drift all
+                                    # FAIL it — the cross-arm blob probe on identical capture lists
+                                    # catches the one-sided forgery too.
 python3 -I src/check.py             # REAL: no args = CHECK_CHECK_OK (12 checks:
                                     # clean s1 + clean s2 scored from their own
                                     # dumps + 10 tamper catches — incl. a
@@ -726,6 +754,28 @@ Per the 2026-11-20 realignment this whole section is a VALIDATION +
 VISUALIZATION track — explicitly not a gate on research progress
 (DESIGN §12.4); the research queue never waits on a GPU window.
 
+the THREE testing levels, kept SEPARATE on purpose (do not confuse
+them): (1) PYTHON SIM TESTS — the pytest battery + the layer self-
+checks, always CPU, run any time, no Isaac anywhere; (2) ISAAC
+PLAYBACK + VALIDATION — everything in this section: the CPU sim ran
+FIRST, its ledgers' claims become rendered evidence frames, and the
+audit demands pixels agree with the ledger; (3) INTERACTIVE ISAAC
+EXPERIMENTS — isaac supplies observations and environmental feedback
+and the agents decide what to do in the loop: NOT BUILT. level 2
+re-proves GEOMETRY; it NEVER validates comms, authority or decision
+behavior (those live in the ledgers, and the scoreboard reads THOSE)
+— playback is not an experiment, and nothing here pretends it is.
+
+for x1 specifically, level 2 CAN validate all four physical claims
+the arms make (the uav's discovery of crash_w = its resolvable
+window captures; the blocked line of sight = the pre-shove controls;
+the debris shove = the law cubes clearing at t_edit; two agents on
+ONE site = rover_b and uav each claiming crash_w) — and the batch
+checker PROVES the three arms render the SAME environment before
+any cross-arm comparison is trusted (identical world/markers/
+occluders/rigs, identical edit boxes; only the shove's t differs,
+and that t IS the policy).
+
 ```bash
 python3 -I isaac/manifest.py $(ls -td out/*/ | head -1)  # REAL (CPU): writes isaac_manifest.json
                              # into the out dir — marker cubes on the loader's OWN
@@ -754,8 +804,36 @@ python3 -I isaac/pixel_audit.py $(ls -td out/*/ | head -1)  # REAL (CPU), honest
                              # hides crash_w from every angle before the
                              # shove — if a control frame shows the blob,
                              # the GEOMETRY lied. PIXEL_AUDIT_OK / exit 1.
-# the render itself — AUTHOR-run in a strata-down window, NEVER from
-# chat; the EULA acceptance lives in isaac/run.sh, the human's own file:
+# ---- the OFFLINE cycle (added 2026-11-22 close — THE default path;
+# no Claude, no local model, one command, results all on disk):
+#   PREP (CPU, WITH the model up): manifest.py per dir (above), then
+#   the digests PINNED in isaac/offline_batch.json and committed.
+#   test_isaac.py pins config == manifests on disk: if PREP drifts the
+#   suite goes RED, and preflight REFUSES to render the drift.
+tmux kill-session -t strata          # 1. free the GPU (author's own hands)
+./isaac/offline_batch.sh             # 2. THE ONE COMMAND. preflight of the pinned
+                             # digests, then one subprocess per dir running
+                             # isaac/render_playback.py (its exit frees the GPU
+                             # before the next dir starts); a crashed or HUNG
+                             # render is RECORDED (killed at timeout_s), never
+                             # strands the batch (deliberate: no set -e); every
+                             # log -> <dir>/isaac/render_log.txt; everything ->
+                             # out/isaac_batch_<stamp>/summary.json.
+                             # pinned batch v1: s2_..132447 (the trap-4
+                             # re-render) + the three x1 arms 13404x,
+                             # 22 captures each = 88 frames.
+tmux new -s strata -d ~/Strata/run-iq3_s.sh  # 3. model back on
+python3 -I isaac/batch_check.py latest # 4. CPU analysis (safe with strata up):
+                             # per-dir RENDER status (frames found vs demanded,
+                             # missing NAMES, log tails) + pixel_audit verbatim
+                             # per arm + x1 ENV AGREEMENT + a cross-arm blob
+                             # probe (delegated vs adaptive demand IDENTICAL
+                             # capture lists — two separate renders must
+                             # measure the same blobs or the RENDERER is non-
+                             # deterministic) + the known py-vs-isaac
+                             # differences. report json in the batch dir.
+# the MANUAL single-dir path stays (author-run, NEVER from chat; the
+# EULA lives in isaac/run.sh, the human's own file):
 tmux kill-session -t strata
 ./isaac/run.sh $(ls -td out/*/ | head -1)  # renders ONLY the manifest's captures,
                              # into isaac/frames/ (isaac/render_playback.py,
@@ -787,8 +865,15 @@ px blobs that are the map's own rocks — the audit refusing the
 GEOMETRY, correctly. the audit is RIGHT and the frames are OLD; the
 next strata-down author run is the day the render gets trusted. per
 the 2026-11-20 realignment the research track does NOT block on it.
-Video stays PLANNED: the capture list is the contract; a clip writer
-is a later consumer of the same manifest.
+PINNED 2026-11-22 close: that next run is now a COMMAND —
+./isaac/offline_batch.sh — and the analysis after it is one more
+command; the whole cycle was rehearsed CPU-side on synthetic stub
+batches (OFFLINE_BATCH_CHECK_OK 9 + BATCH_CHECK_CHECK_OK 7: drift
+refused, failures recorded, forgeries caught). the REAL GPU session
+is PENDING — no frame from the swapped-law stage exists yet, and no
+cross-arm claim of ANY kind stands until batch_check reports over
+real renders. Video stays PLANNED: the capture list is the contract;
+a clip writer is a later consumer of the same manifest.
 
 ## keep this menu honest
 

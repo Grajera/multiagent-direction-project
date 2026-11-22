@@ -1,19 +1,20 @@
 # PROGRESS.md — where we left off (write this file fresh each close)
 
-written 2026-11-22, closing the x1 session — the FIRST RESEARCH
-COMPARISON, DESIGN §12.5 entry 6: the same mission run under
-centralized / delegated / adaptive authority on ONE real map with
-real faults, and the scoreboard PRINTED the seven metrics off the
-dumps. The last missing leg landed with it: the ANSWER timeout
-(`answer_timeout_s` — one retry, then timed_out + ban + same-step
-re-pick, ONE law at BOTH tasking tiers). one commit: `src/c2.py`
-(timeout law mirrored + gate arm 10, 20->23) `src/uav.py`
-(timeout law + knob) `src/check.py` (timeout rows scored behind
-the knob + 10th tamper catch, self-check 11->12) +
-`scenarios/x1_{centralized,delegated,adaptive}.yaml` NEW +
-`tests/test_x1.py` NEW (+6 tests) + `tools/x1_probe.py` +
-`tools/x1_scoreboard.py` NEW + the six docs. isaac/ and the physics
-laws untouched.
+written 2026-11-22, closing the ISAAC OFFLINE-WORKFLOW session —
+isaac becomes an INSTRUMENT the author can run WITHOUT the local
+model (the two cannot share this GPU): the whole GPU cycle is now
+ONE pinned command (`./isaac/offline_batch.sh`) plus ONE CPU
+checker (`isaac/batch_check.py`), DESIGN §12.5 entry 7. ZERO
+changes to the proven trio (manifest/pixel_audit/render_playback —
+reused whole): one commit, `isaac/offline_batch.{py,sh,json}` NEW
++ `isaac/batch_check.py` NEW + `tests/test_isaac.py` (+5 tests,
+6->11) + the six docs. src/, scenarios/, the physics laws and
+every ledger UNTOUCHED — s1/s2/s4/x1 digests stand BY
+CONSTRUCTION. the first batch (s2's pending trap-4 re-render +
+the three x1 arms, 22 captures each) is PREPPED and CPU-rehearsed;
+its GPU session is the author's one command, PENDING. the x1
+close that precedes this (entry 6, earlier the SAME day) is
+recorded in full below and in the journal.
 
 ## the one-line state
 
@@ -38,11 +39,18 @@ IDENTICAL, pairwise distinct, every out dir ALL GATES OK. s1
 f9c1cde0… / s2 056dce25… / s4 8d73528fa79d… UNTOUCHED — no shipped
 fleet sets the new knob, every new branch unreachable there. what
 x1 still lacks: the PARAMETER SWEEP (each arm ran ONCE at ONE
-setting — a data point, not a curve) and the charts.
+setting — a data point, not a curve) and the charts. the isaac
+track meanwhile now HAS a workable offline cycle (prep -> ONE
+GPU command -> CPU analysis, entry 7): the equivalence of the
+three arms' RENDER environments is PROVEN from their manifests
+(identical world/occluders/rigs/edit-boxes; only the shove t
+differs — the policy itself), and the pixels that would close
+the trap-4 validation are ONE author-run command away.
 
 ## HEAD
 
-this commit (x1) sits on `aaaa6b8` (s4 discovery response, entry 5),
+this commit (isaac offline cycle) sits on `e4b3251` (x1, entry 6)
+on `aaaa6b8` (s4 discovery response, entry 5),
 `d3c1088` (capability selection, step 3), `1acc702` (brains execute
 the map, step 2), `bdf2f43` (authority.py, step 1), `a74bc65` (the
 realignment, docs only), `0b13cb3` (isaac trap 4, the occluder 1:1
@@ -80,7 +88,7 @@ reads the seven metrics off the DUMPS — failures and timeouts
 COUNTED, never hidden — and re-scores check.py per dir (it IMPORTS
 check.py: the table can't disagree with the auditor).
 
-## measured TODAY (printed not promised)
+## measured 2026-11-22 (printed not promised — the x1 session)
 
 the scoreboard, verbatim off the 20261122_13404x dirs:
 
@@ -118,30 +126,35 @@ each byte-reproducible.
 
 ```bash
 cd ~/projects/direction-2-agent-sim
-python3 -I src/world.py       # WORLD_CHECK_OK (17)
-python3 -I src/comms.py       # COMMS_CHECK_OK (11)
-python3 -I src/rollout.py     # ROLLOUT_CHECK_OK (15)
-python3 -I src/capability.py  # CAPABILITY_CHECK_OK (11)
-python3 -I src/agent.py       # AGENT_CHECK_OK (36)
-python3 -I src/uav.py         # UAV_CHECK_OK (44)
-python3 -I src/c2.py          # C2_CHECK_OK (23)        was 20
-python3 -I src/authority.py   # AUTHORITY_CHECK_OK (26)
-python3 -I src/run_mission.py # RUN_MISSION_CHECK_OK (42)  re-runs
-                              # s1/s2 digests INSIDE the gate
-python3 -I src/check.py       # CHECK_CHECK_OK (12)     was 11
 python3 -I isaac/manifest.py  # ISAAC_MANIFEST_CHECK_OK (13)
 python3 -I isaac/pixel_audit.py  # PIXEL_AUDIT_CHECK_OK (7)
-PYTHONHASHSEED=0 python3 -I -m pytest tests/ -q   # 149 passed (was 143)
-python3 -I src/run_mission.py --scenario x1_centralized
-python3 -I src/run_mission.py --scenario x1_delegated
-python3 -I src/run_mission.py --scenario x1_adaptive
-    # goals t=180 / 290 / 290; digests 2d091e6918e2… /
-    # 87173d8e68a8… / cf50e65936ef… — each arm's fresh dir
-    # diff -r BYTE-IDENTICAL against its earlier today capture,
-    # and the three digests pairwise DISTINCT
-python3 -I tools/x1_scoreboard.py   # the table above + the five
-                                    # verdicts per dir, verbatim
+python3 -I isaac/offline_batch.py --self-check
+                              # OFFLINE_BATCH_CHECK_OK (9)  NEW: stub-
+                              # renderer mechanics — drift REFUSED, crash+
+                              # hang RECORDED not stranding, timeout KILL,
+                              # missing frames NAMED, exit honest
+python3 -I isaac/batch_check.py --self-check
+                              # BATCH_CHECK_CHECK_OK (7)  NEW: synthetic
+                              # honest batch passes; forged control blob,
+                              # deleted frame, x1 env drift all CAUGHT
+python3 -I isaac/manifest.py out/s2_confirm40_base_20261122_132447
+python3 -I isaac/manifest.py out/x1_centralized_base_20261122_134043
+python3 -I isaac/manifest.py out/x1_delegated_base_20261122_134044
+python3 -I isaac/manifest.py out/x1_adaptive_base_20261122_134046
+    # THE PREP: 22 captures each; digests PINNED in
+    # isaac/offline_batch.json — s2 f4353f03… / centralized 809627f5… /
+    # delegated == adaptive 9fc08928… (byte-IDENTICAL capture lists)
+ALL TEN src gates re-ran UNCHANGED (src/ untouched): world 17,
+comms 11, rollout 15, capability 11, agent 36, uav 44, c2 23,
+authority 26, run_mission 42 (re-runs s1/s2 digests INSIDE),
+check 12.
+PYTHONHASHSEED=0 python3 -I -m pytest tests/ -q   # 154 passed (was 149)
 ```
+
+the x1 trio's own re-run + scoreboard lines (20261122_13404x dirs,
+digests 2d091e69… / 87173d8e… / cf50e659…, double-run byte-
+identical, pairwise distinct) stand as measured earlier today —
+verbatim in the journal entry and in the table above.
 
 reproducibility PROVEN, not hoped: the x1 trio double-runs whole-dir
 byte-identical (20261122_13404x dirs vs the 1308xx captures),
@@ -153,26 +166,47 @@ edits to the x1 yamls after the first captures left the digests
 identical (comments never reach the parsed dict). s3's stub still
 refuses at load, honestly.
 
-## the isaac track (NOT blocking anything — state unchanged since
-the realignment commit)
+## the isaac track (NOT blocking anything — the OFFLINE cycle
+landed 2026-11-22, DESIGN §12.5 entry 7)
 
-the renderer HAS run — four strata-down author sessions on
-2026-11-20, four traps fixed (trap 4 = the 1:1 swap: hide each
-occluder's real mesh prim by obs_name, stand the law cube in its
-AABB). trap 4's fix is COMMITTED BUT NOT YET RE-RENDERED: the 22
-frames on disk predate it, and the audit on them is
-PIXEL_AUDIT_FAILED — 10 of 22 disagree (all 10 window captures
-PASS, all 10 pre-shove controls fail on the map's own rocks —
-exactly the trap-4 diagnosis). the audit is RIGHT; the frames are
-OLD. the verification ritual (manifest CPU, then run.sh in a
-strata-down window, then the audit) is in RUN.md's isaac section;
-acceptance is PIXEL_AUDIT_OK.
+the THREE levels, kept SEPARATE: (1) the pytest battery + layer
+self-checks = level 1, always CPU, never needs isaac; (2) isaac
+PLAYBACK + validation = this track; (3) INTERACTIVE isaac
+experiments — isaac feeds observations, the agents decide — NOT
+BUILT, and nothing sells playback as that. the renderer HAS run
+(four strata-down sessions 2026-11-20; trap 4 = the 1:1 occluder
+SWAP) but trap 4 is STILL not re-rendered: the 22 old frames'
+audit stands PIXEL_AUDIT_FAILED (10 of 22, the map's own rocks on
+the controls — the audit is RIGHT, the frames are OLD). what
+landed today makes the owed re-render a COMMAND: the GPU session
+runs with NO Claude and NO local model — `./isaac/offline_batch.sh`
+preflights the PINNED digests (drift = refused, not re-derived),
+renders each dir in its own subprocess (the GPU frees between
+dirs), records crashes/timeouts/incomplete runs instead of
+swallowing them, and exits clean; `python3 -I
+isaac/batch_check.py latest` then scores the saved results on CPU:
+render status, pixel audit per arm, the x1 ENV AGREEMENT proof,
+the cross-arm blob probe (delegated vs adaptive demand identical
+capture lists — a free renderer-determinism test), and the KNOWN
+py-vs-isaac differences list. the first batch (s2's trap-4
+re-render + the three x1 arms) is PREPPED with digests pinned;
+acceptance = BATCH_CHECK OK. CPU-rehearsed end-to-end on stub
+batches; the real GPU session PENDING until the author's window.
 
 ## standing constraints (do not relearn the hard way)
 
 - Strata stays UNTOUCHED by the assistant (~15.2/16.3 GB VRAM); the
   assistant works CPU/API only; isaac launches are AUTHOR-run only.
-- never set/accept the EULA outside isaac/run.sh.
+- never set/accept the EULA outside isaac/run.sh or
+  isaac/offline_batch.sh — the two launchers the author owns.
+- NEW GPU-session law (2026-11-22): the pinned batch is the ONLY
+  way this repo asks for isaac GPU time — manifests built and
+  digests PINNED CPU-side, preflight REFUSES drift, failures/
+  timeouts/incomplete runs are RECORDED data in the batch summary,
+  never silent; offline_batch.sh never runs while strata owns the
+  GPU; batch_check.py is CPU-only and safe any time. do NOT launch
+  isaac from chat, ever — the author runs the command in a
+  strata-down window.
 - determinism religion: digests s1 f9c1cde0… / s2 056dce25… /
   s4 8d73528fa79d… / x1 2d091e69…+87173d8e…+cf50e659…; six
   ledgers; zero RNG; PYTHONHASHSEED-tested.
@@ -249,8 +283,12 @@ acceptance is PIXEL_AUDIT_OK.
    judging, should-clear as a decision class, rover→rover lateral
    proposals (the ANSWER timeout CLOSED 2026-11-22). un-mark each
    in the commit that implements it.
-5. isaac verification re-render + video only when the author's
-   window allows — never the other way around.
+5. isaac: the author's OFFLINE GPU session — `./isaac/offline_batch.sh`
+   (PREPPED 2026-11-22: s2 + the x1 trio pinned, 88 frames total) —
+   then the saved summary goes through `isaac/batch_check.py`.
+   FIRST real frames through the swapped-law stage; only THEN does
+   any isaac pixel claim count, and video stays a later consumer.
+   never the other way around.
 
 ## the next command to give you
 
@@ -261,6 +299,8 @@ go ahead with s3
 ```
 
 (or `go ahead with x1's sweep` if the curves are wanted before s3's
-mesh machinery — both are unblocked; and pasting the isaac
-verification output whenever the strata-down window comes is
-welcome but never required before the next research build.)
+mesh machinery — both are unblocked; and whenever the GPU window
+comes, `./isaac/offline_batch.sh` in a strata-down window then
+`python3 -I isaac/batch_check.py latest` with the model back —
+one command each way, never required before the next research
+build.)

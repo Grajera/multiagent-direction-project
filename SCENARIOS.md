@@ -316,6 +316,21 @@ this stage. The experiment's next half is the PARAMETER SWEEP
 charts: the arms' ranking may well invert at other settings, and
 nothing here is claimed beyond the three digests above.
 
+The arms are ALSO proven equivalent at the render-contract level
+(2026-11-22, isaac offline batch prep): each arm's
+`isaac_manifest.json` (22 captures — 10 credited-window frames +
+12 pre-shove controls) agrees byte-for-byte with the other arms'
+on the rendered world — same map, same 778 occluders, same marker,
+same rigs — and all three clear the SAME four edit boxes; only the
+shove's t differs (133 vs 245/245), and that difference IS the
+policy. delegated and adaptive even demand byte-IDENTICAL capture
+lists (their pixel-claim ledgers coincided on this stage), so
+their two renders double as a renderer non-determinism probe.
+The GPU session that renders them is PENDING (`./isaac/offline_batch.sh`,
+procedure in RUN.md); until it runs and `isaac/batch_check.py`
+scores it, the arms' PHYSICS claims stand unverified by pixels —
+no isaac result is quoted for x1 yet.
+
 ---
 
 ## cross-scenario honesty

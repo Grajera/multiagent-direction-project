@@ -12,7 +12,15 @@ isaacsim prompts the EULA). What these tests DO hold to law:
     FAILS the day a tampered frame contradicts the ledger;
   * render_playback: compiles anywhere (imports inside main() keep it
     pxr-free at module level); run.sh keeps the author-side EULA in
-    the launcher and nowhere else.
+    the launcher and nowhere else;
+  * the OFFLINE BATCH (the GPU-session workflow): the config pins the
+    prepped manifests (digest + capture count per dir); the driver's
+    mechanics refuse drift, keep going past failures, record timeouts
+    and missing frames, and flip the exit code honestly; the checker
+    fails forged pixels, missing frames and env drift; the x1 arms
+    share ONE render environment (the equivalence proof); the launcher
+    carries no set -e on purpose (one dead render must not strand the
+    batch) and the EULA stays author-side there too.
 """
 import json
 import py_compile
@@ -27,6 +35,8 @@ import sys
 sys.path.insert(0, str(ROOT / "isaac"))
 import manifest as imod          # noqa: E402
 import pixel_audit as pmod       # noqa: E402
+import offline_batch as obmod    # noqa: E402
+import batch_check as bcmod      # noqa: E402
 
 
 def _mini_out(tmp_path):
@@ -166,3 +176,64 @@ def test_launcher_keeps_the_eula_author_side():
     assert "\n    from pxr import" in rp               # all inside main()
     assert "\n    from isaacsim import" in rp
     assert "\n    import omni.replicator.core as rep" in rp
+
+
+# ------------------------------------------------------- the offline batch
+
+def test_offline_batch_mechanics_self_check():
+    # preflight REFUSES a drifted manifest and renders nothing; a crash
+    # and a hang are RECORDED without stranding the batch; a hung
+    # renderer is killed at timeout_s; exit flips 1 on any failure and
+    # 0 only when every demanded frame exists. stub renderer, CPU only.
+    assert obmod._self_check() == 0
+
+
+def test_batch_check_verdicts_self_check():
+    # honest synthetic batch passes; a forged control blob, a deleted
+    # frame and an env-section drift between x1 arms are all CAUGHT —
+    # including by the cross-arm probe on identical capture lists.
+    assert bcmod._self_check() == 0
+
+
+def test_offline_batch_config_pins_the_prepped_manifests():
+    # the batch config is PINNED truth: if this fails, PREP is stale —
+    # re-prep CPU-side (python3 -I isaac/manifest.py <dir>) and
+    # re-commit the config. no silent GPU render of a drifted manifest.
+    cfg = json.loads((ROOT / "isaac" / "offline_batch.json").read_text())
+    assert Path(cfg["venv_python"]).exists()      # run.sh hardcodes the same
+    assert cfg["dirs"], "empty batch"
+    for e in cfg["dirs"]:
+        man = json.loads((ROOT / e["dir"] /
+                          "isaac_manifest.json").read_text())
+        assert man["digest"] == e["manifest_digest"], e["dir"]
+        assert len(man["captures"]) == e["captures"], e["dir"]
+
+
+def test_offline_launcher_keeps_the_batch_alive():
+    txt = (ROOT / "isaac" / "offline_batch.sh").read_text()
+    assert "set -uo pipefail" in txt, "the batch MUST survive a failed " \
+        "render — deliberately no set -e"
+    assert "\nset -e" not in txt and "set -euo" not in txt
+    assert "OMNI_KIT_ACCEPT_EULA=YES" in txt      # EULA author-side, here
+    assert "isaac/offline_batch.py" in txt
+    for f in ("offline_batch.py", "batch_check.py"):
+        assert not _top_level_imports((ROOT / "isaac" / f).read_text()), f
+
+
+def test_x1_arms_share_ONE_render_environment():
+    # the equivalence proof BEFORE trusting any cross-arm comparison:
+    # the three arms' manifests agree byte-for-byte on the rendered
+    # world (same map, same occluders, same rigs, same marker), clear
+    # the SAME edit boxes, and differ ONLY in the shove's t — which is
+    # exactly the policy doing its job (centralized 133 s vs 245 s).
+    cfg = json.loads((ROOT / "isaac" / "offline_batch.json").read_text())
+    arms = [e for e in cfg["dirs"] if str(e["arm"]) in
+            ("centralized", "delegated", "adaptive")]
+    assert len(arms) == 3
+    ms = [json.loads((ROOT / e["dir"] / "isaac_manifest.json").read_text())
+          for e in arms]
+    assert len({bcmod.env_key(m) for m in ms}) == 1
+    boxes = {tuple(tuple(x["boxes"]) for x in m["edits"]) for m in ms}
+    assert len(boxes) == 1
+    ts = {tuple(x["t"] for x in m["edits"]) for m in ms}
+    assert len(ts) == 2, "the arms must NOT script identical shove times"

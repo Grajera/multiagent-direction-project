@@ -634,9 +634,13 @@ next half.
 ### 12.4 what this does NOT move
 
 isaac is UNHOOKED from the critical path: a validation +
-visualization track (author-run, strata-down windows); RUN.md carries
+visualization track (author-run, strata-down windows — since
+§12.5 entry 7, 2026-11-22, the cycle is ONE pinned offline command +
+one CPU checker, but it STILL never gates research); RUN.md carries
 its honest state (frames exist, trap-4 un-rendered, audit 10/22 on
-the old frames). determinism religion, the six ledgers, the gates,
+the old frames; the pinned offline batch that re-renders s2 + the
+x1 arms is PREPPED, its GPU session PENDING). determinism religion,
+the six ledgers, the gates,
 and the s1/s2 measured corrections (§4/§7's inline amendments) are
 the ground every arm gets scored on — unchanged. no zone/area system;
 CPU-first; the LLM brain stays parked.
@@ -644,9 +648,10 @@ CPU-first; the LLM brain stays parked.
 ### 12.5 the smallest architectural changes that unlock all of it
 (steps 1, 2 AND 3 LANDED 2026-11-20, entry 5, the discovery-
 response law, LANDED 2026-11-21, and entry 6 — the scoreboard +
-THE FIRST COMPARISON, x1 RAN — LANDED 2026-11-22; the rest
-PLANNED — the code has been shaped for exactly these seams since
-scaffold)
+THE FIRST COMPARISON, x1 RAN — LANDED 2026-11-22; entry 7 (the
+isaac OFFLINE cycle) LANDED the same day — a workflow step, not
+architecture; the rest PLANNED — the code has been shaped for
+exactly these seams since scaffold)
 
 1. `authority.py` — LANDED 2026-11-20. the control map is OUT of
    run_mission (was a literal + an equality refusal) and INTO data:
@@ -758,3 +763,39 @@ scaffold)
    mid; inside every shipped digest, fixing means re-baselining
    all of them). STILL PLANNED: the generic sweep (the metric
    CURVE over settings) and §10's charts.
+
+7. isaac as an OFFLINE INSTRUMENT — LANDED 2026-11-22 (workflow
+   step; ZERO changes to isaac/manifest.py, pixel_audit.py or
+   render_playback.py — the trio and its CPU gates were reused
+   whole). the hardware law: Isaac and the author's local model
+   cannot coexist on this GPU, so the cycle is: Claude PREPS CPU-
+   side (manifests built, digests PINNED in isaac/offline_batch.json),
+   the author runs ONE command in a strata-down window —
+   ./isaac/offline_batch.sh (isaac/offline_batch.py: preflight
+   refuses digest drift rather than render a fiction; one render
+   subprocess per dir so the GPU frees between dirs; crashed/hung
+   renders RECORDED and KILLED at timeout_s, the batch survives;
+   every result lands in out/isaac_batch_<stamp>/summary.json) —
+   restarts the model, and Claude reads the saved results with
+   isaac/batch_check.py (per-dir render status + pixel_audit
+   verbatim + ENV AGREEMENT: the three x1 arms' manifests are
+   byte-identical on world/markers/occluders/rigs and clear the
+   SAME edit boxes — only the shove's t differs, and that t IS the
+   policy — plus a cross-arm blob probe: delegated and adaptive
+   demand byte-IDENTICAL capture lists on this stage, so their two
+   renders double as a renderer non-determinism test; plus the
+   static KNOWN py-vs-isaac DIFFERENCES: stage terrain mesh vs
+   sampled grid, chroma blob vs pinhole formula, instant AABB
+   clears in BOTH worlds, the DistantLight fill has no sim law,
+   and pixels NEVER see comms/authority/decisions). the three
+   testing levels are kept SEPARATE: 1 pytest (never needs isaac),
+   2 isaac PLAYBACK+validation (this), 3 INTERACTIVE isaac
+   experiments — isaac feeds observations, the agents decide, the
+   arms run in equivalent live environments — NOT BUILT, and
+   playback is never sold as that. first pinned batch: s2
+   (the pending trap-4 re-render) + the three x1 arms, 22 captures
+   each. the whole cycle was REHEARSED CPU-side on synthetic stub
+   batches (OFFLINE_BATCH_CHECK_OK 9 + BATCH_CHECK_CHECK_OK 7 —
+   drift refused, failures recorded, forgeries and env drift
+   caught); the REAL GPU session is PENDING — until it runs,
+   nothing from the swapped-law stage counts as evidence.
