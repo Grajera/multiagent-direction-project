@@ -707,10 +707,11 @@ python3 -I isaac/replay_law.py      # REAL: gate — REPLAY_LAW_CHECK_OK (21 ite
                                     # edits, goal, mode+wh ride their own rows; HUD text
                                     # deterministic; the PLAYBACK honesty line rides every render.
 python3 isaac/visual_playback.py --self-check
-                                    # REAL: gate — VISUAL_PLAYBACK_CHECK_OK (17 items; 6->9 on
+                                    # REAL: gate — VISUAL_PLAYBACK_CHECK_OK (22 items; 6->9 on
                                     # API drift from run 1, 9->12 on the LIFECYCLE bug from run
-                                    # 2, 12->17 on --stream the SAME day): the window file's
-                                    # CPU laws WITHOUT a GPU:
+                                    # 2, 12->17 on --stream, 17->22 on the VIEW laws from the
+                                    # first stream sessions, all the SAME day): the window
+                                    # file's CPU laws WITHOUT a GPU:
                                     # the stage/camera/material math is IMPORTED from
                                     # render_playback (law_world/law_visible/look_at_orient/
                                     # preview_material — never redefined here), the mission truth
@@ -733,7 +734,16 @@ python3 isaac/visual_playback.py --self-check
                                     # wait is DROPPED, never hung, if detection drifts),
                                     # and ONE device-agnostic keyboard subscription (filtered
                                     # to DeviceType.KEYBOARD) answers local AND streamed
-                                    # keys — the app-window keyboard is fallback only.
+                                    # keys — the app-window keyboard is fallback only. The 5
+                                    # VIEW-law items pin the fixes for the first stream
+                                    # sessions' two complaints: own_vis hides the viewer's OWN
+                                    # markers in its eye view (the eye cam sits INSIDE its own
+                                    # single-sided sphere = those black screens); the overhead
+                                    # frames the ACTION box (act_x0.. + fit_z), not the stage
+                                    # bounds; F-follow rides the SAME scripted overhead ops;
+                                    # beacons at the scenario's OWN task_cap sites (never an
+                                    # invented position); amber DebrisMat paint + one shouted
+                                    # [edit] line per cleared edit time.
 python3 isaac/visual_playback.py --ui-check
                                     # REAL: gate — UI_COMPAT_CHECK_OK (16 items) NEW 2026-11-22:
                                     # the CPU class-guard BEFORE a GPU session — reads the VENV's
@@ -973,10 +983,11 @@ tmux kill-session -t strata          # free the GPU (author's hands)
                              # --stream (serve the picture over WebRTC —
                              # see the SSH EYES block below).
                              # keys: SPACE pause/resume, C next cam
-                             # (overhead -> each agent's eyes), , / .
-                             # step one LEDGER row back/fwd, [ / ] seek
-                             # +-10 sim s, - / = half/double speed, R
-                             # record on/off, I inspect (state + chain
+                             # (overhead -> each agent's eyes), F follow
+                             # (overhead tracks one agent, cycles off),
+                             # , / . step one LEDGER row back/fwd, [ / ]
+                             # seek +-10 sim s, - / = half/double speed,
+                             # R record on/off, I inspect (state + chain
                              # dump now), L mission log to t, Q quit.
                              # The viewport is an ordinary isaac viewport:
                              # drag-orbit / wheel-zoom anytime.
@@ -1113,14 +1124,47 @@ tmux kill-session -t strata          # free the GPU (author's hands)
                              #   * if the ext cannot be enabled the window
                              #     prints STREAM_UNAVAILABLE loudly and
                              #     plays LOCALLY — degraded, never silent.
-                             # NOT yet proven (pinned, not skipped): the
-                             # WIRE on THIS box — a real client connect,
-                             # keys arriving, the paused-until-connect
-                             # gate firing. --stream-check proves the
-                             # NAMES and mechanisms exist in this install;
-                             # the author's SSH run is this feature's
-                             # --ui-check moment, same as runs 1-2 were
-                             # for the window.
+                             # THE WIRE WORKS (author, 2026-11-22): the
+                             # Streaming Client CONNECTED — paused-until-
+                             # connect, stream serve, all of it held.
+                             # What the author then reported is the
+                             # VIEW, not the wire: "the rover cameras
+                             # show black screens, and the overhead
+                             # camera doesn't give me a useful view".
+                             # BOTH causes were OURS, found by reading
+                             # our own transforms on the CPU (no GPU
+                             # guessing): (1) EYE-BLACK — every eye cam's
+                             # translate equals the agent's BODY-SPHERE
+                             # center, and the inside of a single-sided
+                             # sphere renders exactly black under RTX
+                             # backface culling: the window's own paint
+                             # occluded its own cameras. Fix (own_vis):
+                             # in an agent's own eye view its own
+                             # markers are hidden; every other agent's
+                             # stay. (2) USELESS OVERHEAD — it centered
+                             # the 1000 m stage BOUNDS at ~1250 m with
+                             # default optics, while x1's whole story is
+                             # a ~350 m cluster: mostly empty terrain,
+                             # mission in a corner. Fix: overhead frames
+                             # the ACTION box (every recorded position +
+                             # every marker) with explicit 24 mm/24 mm
+                             # optics and a computed fit height; F
+                             # follows one agent by driving the SAME
+                             # scripted overhead ops. Visibility also
+                             # upgraded (all window paint, physics
+                             # untouched): distinct palette color per
+                             # agent (the first views painted both
+                             # rovers the same green — which is which?)
+                             # + a yaw CONE + a ground RING + a printed
+                             # legend; 90 m emissive-GREEN beacons at
+                             # every task_cap site (crash_w — positions
+                             # from the manifest, a site without one
+                             # says NONE); and EXACTLY the edited boxes
+                             # painted AMBER among the grey law cubes,
+                             # with one [edit] console line per cleared
+                             # ledger time — the debris find is findable
+                             # before it happens and vanishes in plain
+                             # sight when it does.
 tmux new -s strata -d ~/Strata/run-iq3_s.sh   # model back when done
 
 # WHAT THE WINDOW ACTUALLY SHOWS (said plainly, level 2 — PLAYBACK):

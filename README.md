@@ -316,9 +316,17 @@ the moment the Streaming Client connects (signal TCP 49100, media
 UDP 47998), and the headless SSH case works because the shipped
 launcher already runs `--no-window` when no display exists. A CPU
 `--stream-check` probe proves the shipped build carries those
-events, that keycode mapping, and those call shapes — it never
-promises the network itself, which is the author's first client
-run. Two execution
+events, that keycode mapping, and those call shapes — and the
+author's first client run CONNECTED. What that session exposed was
+the VIEW, now fixed and pinned: the rover eye cams were black
+because each sat INSIDE its own single-sided body sphere (the
+window's own paint hid its own cameras — now hidden in one's own
+view), and the overhead cam framed the 1000 m stage instead of the
+~350 m mission (now it fits the action box, and `F` follows one
+agent); agents get distinct colors + heading cones + ground rings,
+task sites ride green beacons, and the debris pile is painted amber
+and announced as it clears. All of it is paint on the recorded
+rows — the simulation, decisions and digests never see it. Two execution
 modes coexist — headless batch for automated validation, visual for
 watching — and NEITHER needs Claude or the local model. the three
 testing levels stay separate: pytest (never needs Isaac), isaac

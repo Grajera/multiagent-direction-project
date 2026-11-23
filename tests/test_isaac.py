@@ -348,6 +348,13 @@ def test_visual_playback_compiles_and_holds_its_laws():
     src = (ROOT / "isaac" / "visual_playback.py").read_text()
     assert not _top_level_imports(src)
     assert vpmod._self_check() == 0
+    # the VIEW laws from the first STREAM sessions (all-black rover
+    # views = the eye cam sits inside its own single-sided sphere;
+    # useless overhead = framed the 1000 m stage, not the ~350 m
+    # action): own paint hidden in own eye view, action-box fit, F
+    # follow on the SAME scripted ops, beacons + amber pile.
+    assert "own_vis" in src and ("follow" + "_i") in src
+    assert ("/Beacon" + "s/") in src and ("Debris" + "Mat") in src
 
 
 def test_visual_and_batch_share_ONE_stage_law():

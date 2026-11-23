@@ -349,7 +349,10 @@ rollout must be bit-identical across every ledger file. gates print
                     LIFECYCLE against the installed build — the
                     window has SINCE RUN and plays a whole mission;
                     --stream adds the WebRTC serve for SSH sessions,
-                    entry 11 — its own first client run PENDING).
+                    entry 11 — the first client run CONNECTED; entry
+                    12 fixed the views it exposed (own-marker eye
+                    blindness, action-box overhead, follow, beacons)
+                    — awaiting the author's re-look).
 
 ## 10. visualization — "what charts to show what is happening"
 
@@ -949,3 +952,37 @@ scaffold)
     first real client run. The clock, loop, ledger and honesty laws
     are UNTOUCHED: --stream changes who watches, never what is
     watched; level 3 stays unbuilt and un-suggested.
+12. the stream CONNECTED; the VIEW failed, and BOTH causes were ours
+    — 2026-11-22: the author confirmed the WebRTC session works
+    (client connects, paused-until-connect holds), then reported the
+    actual blocker: "the rover cameras show black screens, and the
+    overhead camera doesn't give me a useful view". Diagnosed on the
+    CPU by inspecting OUR OWN transforms — no GPU guessing:
+    (1) EYE-BLACK was self-occlusion — each eye cam's translate equals
+    its agent's BODY-SPHERE center, and the inside of a single-sided
+    surface is EXACTLY black under backface culling: the window's own
+    paint occluded its own cameras. The law (own_vis): in an agent's
+    OWN eye view its own markers are hidden, everyone else's stay.
+    (2) USELESS OVERHEAD framed the 1000 m stage BOUNDS from ~1250 m
+    with default optics while the whole x1 story is a ~350 m cluster
+    — empty terrain, mission in a corner. The law: overhead frames
+    the ACTION box (every recorded position + every manifest marker)
+    with explicit 24/24-optics and a computed fit height; F follows
+    one agent by driving the SAME scripted overhead Xform ops C
+    already switches — follow reuses the existing camera controls,
+    no second camera machinery. Visibility upgraded in the same
+    spirit — ALL paint on the recorded rows, physics/ledgers/digests
+    untouched: a DISTINCT palette color per agent (the first views
+    painted BOTH rovers the same green), a yaw CONE and ground RING
+    per agent, a printed color legend, 90 m emissive-GREEN beacons at
+    the scenario's OWN task_cap sites (positions only from the
+    manifest's markers — a site without one says NONE, never an
+    invented position), and the edited boxes specifically painted
+    AMBER among the grey law cubes with one [edit] console line per
+    cleared ledger time: the debris find is locatable BEFORE the
+    shove and visibly vanishes AT the edit's t. Self-check 17->22
+    (the five new pins are written SPLIT-literal as always); F joined
+    BOUND_KEYS so --ui-check now proves it exists in the installed
+    KeyboardInput enum too. The lesson rhymes with 9 and 10: the
+    platform was right again — our OWN camera geometry was the bug,
+    and "inspect the installed APIs" must include inspecting OURS.

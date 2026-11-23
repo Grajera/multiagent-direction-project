@@ -144,8 +144,45 @@ the NVIDIA Isaac Sim Streaming Client is the remote eyes):
   * if the ext cannot be enabled, the window says STREAM_UNAVAILABLE
     loudly and keeps playing LOCALLY — degraded, never silent.
 
+the VIEW laws — learned from the FIRST STREAM SESSIONS
+(2026-11-22: the client CONNECTED fine but "the rover cameras show
+black screens, and the overhead camera doesn't give a useful view"):
+  * EYE-BLACK cause, found by inspecting our own transforms (not the
+    platform): each eye cam's translate is set to the SAME pose as
+    the agent's BODY sphere — the camera sits AT the center of a
+    single-sided sphere, and inside a closed surface with backface
+    culling, RTX renders EXACTLY black. No terrain, clip or binding
+    bug was needed — the window's own paint occluded the view. The
+    law now (own_vis): in an agent's OWN eye view its own marker
+    paint is hidden; every other marker stays. Markers are PAINT on
+    the recorded rows — physics and the ledgers never see them.
+  * OVERHEAD framing: fit THE ACTION (every recorded agent position
+    + every marker), not the stage's ±500 m bounds — on x1 the action
+    cluster is ~350 m inside a 1000 m map, so bounds-centered
+    overhead showed mostly empty terrain with the mission in one
+    corner. The overhead cam gets an explicit 24 mm / 24 mm aperture
+    (square, 53°) and a computed fit height over the action box.
+  * FOLLOW: F cycles the overhead cam into tracking one agent
+    (overhead -> rover_a -> ... -> off) — the overhead Xform ops are
+    already scripted, so follow is a Set() per frame on the SAME
+    ops C/set_view already drive. No new camera framework.
+  * SEEING WHO: every agent a DISTINCT palette color (the first
+    sessions painted both rovers the same green), each with a yaw
+    CONE (apex points where the ledgers say it faces) and a ground
+    RING — readable from overhead. The startup console prints the
+    color legend next to the agent list.
+  * SEEING THE CRASH SITE + the shove: a 90 m emissive GREEN beacon
+    column at every task site (from the scenario's own task_cap
+    sites — crash_w on x1), and THE EDIT BOXES specifically painted
+    amber among the grey law rocks: the pile is findable, and its
+    disappearance at the ledger's t is the observable moment (the
+    loop also prints one [edit] line per cleared box-time). All of
+    it is window-side paint: law_world, the evidence renders and the
+    pinned digests are UNTOUCHED.
+
 input (printed at startup): SPACE pause/resume · C next camera
-(overhead -> each agent's eyes) · , / . step one ledger row back/fwd ·
+(overhead -> each agent's eyes) · F follow (overhead tracks an agent)
+· , / . step one ledger row back/fwd ·
 [ / ] jump -10/+10 sim s · - / = half / double speed · R toggle
 recording (burned HUD captions, PNG sequence) · I inspect (state dump
 now) · L mission log to t · Q quit. The viewport is an ordinary isaac
@@ -183,15 +220,47 @@ HONEST = ("*** PLAYBACK (level 2) — decisions were made headless BEFORE "
           "this window; the agents in THIS window are NOT deciding in "
           "isaac. level 3 (isaac feeds observations) is NOT BUILT. ***")
 
-BODY_COLOR = {"c2": (0.55, 0.55, 0.60), "uav": (0.20, 0.70, 0.90),
-              "rover": (0.35, 0.75, 0.35)}
-BODY_COLOR_FALLBACK = [(0.90, 0.75, 0.20), (0.25, 0.60, 0.60),
-                       (0.70, 0.45, 0.75), (0.60, 0.65, 0.30)]
+BODY_COLOR = {"c2": ((0.55, 0.55, 0.60), "grey"),
+              "uav": ((0.20, 0.70, 0.90), "cyan")}
+# DISTINCT palette per agent — the first stream sessions painted BOTH
+# rovers the same green ("are they the same robot?"). Names ride the
+# startup legend so the console can answer "which color is rover_a".
+AGENT_PALETTE = [((0.90, 0.75, 0.20), "gold"), ((0.35, 0.75, 0.35), "green"),
+                 ((0.70, 0.45, 0.75), "violet"), ((0.60, 0.70, 0.30), "olive")]
+
+
+def agent_colors(mission):
+    """ONE color law for the window (console legend + the paint agree)."""
+    out, pi = {}, 0
+    for a in mission.agents():
+        kind = mission.scen["fleet"][a].get("kind", "scripted")
+        if kind in BODY_COLOR:
+            out[a] = BODY_COLOR[kind]
+        else:
+            out[a] = AGENT_PALETTE[pi % len(AGENT_PALETTE)]
+            pi += 1
+    return out
+
+
+def own_vis(marker_prims, UsdGeom, hide_for):
+    """THE eye-black fix: an agent's own marker paint (sphere/cone/
+    ring) is hidden in ITS OWN eye view. The camera sits at the body
+    center; a single-sided sphere from the INSIDE renders exactly
+    black (backface culling) — that, not terrain or clips, is what
+    made every rover view a black screen in the first stream
+    sessions. Every OTHER agent's markers always stay visible."""
+    for a, prims in marker_prims.items():
+        for pr in prims:
+            img = UsdGeom.Imageable(pr)
+            if a == hide_for:
+                img.MakeInvisible()
+            else:
+                img.MakeVisible()
 
 # keys the window binds — _ui_check asserts every one EXISTS in the
 # installed build's KeyboardInput enum, so a key that silently stopped
 # existing (or an enum rename) is caught CPU-side.
-BOUND_KEYS = ("SPACE", "C", "COMMA", "PERIOD", "LEFT_BRACKET",
+BOUND_KEYS = ("SPACE", "C", "F", "COMMA", "PERIOD", "LEFT_BRACKET",
               "RIGHT_BRACKET", "MINUS", "EQUAL", "R", "I", "L", "Q",
               "ESCAPE")
 
@@ -239,41 +308,87 @@ def _session(app, mission, args) -> int:
     oc_prims, removed_at = rpmod.law_world(stage, mission.man, UsdGeom,
                                            UsdLux, UsdShade, Sdf, Gf)
 
-    # ---- bodies: every fleet member as a labeled-by-color sphere.
-    # markers/occluder cubes already exist (law_world). no new physics:
-    # these prims are PAINT; positions.jsonl drives them.
-    ops = {}
+    # ---- bodies + markers: every fleet member as a DISTINCT-colored
+    # sphere + a yaw CONE (apex along the derived heading — the same
+    # yaw stream the eye cams use; the ledgers hold no heading) + a
+    # ground RING, so agents read apart from overhead and face the way
+    # the rows say. markers/occluder cubes already exist (law_world).
+    # no new physics: these prims are PAINT; positions.jsonl drives
+    # them, and own_vis hides the VIEWER's own set inside its eye view
+    # (the camera sits at the body center — a single-sided sphere from
+    # the inside is EXACTLY the black screen of the first stream
+    # sessions; see the VIEW laws header).
+    ops, mops, marker_prims = {}, {}, {}
     kinds = {n: mission.scen["fleet"][n].get("kind", "scripted")
              for n in mission.scen["fleet"]}
-    for i, a in enumerate(mission.agents()):
-        col = BODY_COLOR.get(kinds.get(a), BODY_COLOR_FALLBACK[i % 4])
+    colors = agent_colors(mission)
+    for a in mission.agents():
+        col = colors[a][0]
         mat = rpmod.preview_material(UsdShade, Sdf, Gf, stage,
                                      f"/PlaybackAgents/Mat_{a}", col)
         sph = UsdGeom.Sphere.Define(stage, f"/PlaybackAgents/{a}")
         sph.GetRadiusAttr().Set(2.0 if kinds.get(a) != "c2" else 4.0)
         UsdShade.MaterialBindingAPI.Apply(sph.GetPrim()).Bind(mat)
-        xf = UsdGeom.Xformable(sph)
-        ops[a] = xf.AddTranslateOp()               # translate-only: no
-                                                   # heading exists (yaw is
-                                                   # derived, shown via cam)
+        ops[a] = UsdGeom.Xformable(sph).AddTranslateOp()
+        cone = UsdGeom.Cone.Define(stage, f"/PlaybackAgents/{a}_cone")
+        cone.GetRadiusAttr().Set(1.1)
+        cone.GetHeightAttr().Set(5.0)
+        UsdShade.MaterialBindingAPI.Apply(cone.GetPrim()).Bind(mat)
+        cxf = UsdGeom.Xformable(cone)
+        ctr, orn = cxf.AddTranslateOp(), cxf.AddOrientOp()
+        ring = UsdGeom.Cylinder.Define(stage, f"/PlaybackAgents/{a}_ring")
+        ring.GetRadiusAttr().Set(4.5)
+        ring.GetHeightAttr().Set(0.4)
+        UsdShade.MaterialBindingAPI.Apply(ring.GetPrim()).Bind(mat)
+        rtr = UsdGeom.Xformable(ring).AddTranslateOp()
+        mops[a] = (ctr, orn, rtr)
+        marker_prims[a] = [sph.GetPrim(), cone.GetPrim(), ring.GetPrim()]
+    print("agents: " + "   ".join(f"{a}={colors[a][1]}"
+                                  for a in mission.agents())
+          + "   (cone = derived heading, ring reads from overhead)",
+          flush=True)
 
     # ---- cameras: overhead rig + one per EYE agent, same rig math as
     # the evidence cams (focal/aperture from the manifest — the sensing
     # law is the same one pixel_audit measures).
     cams, cops = {}, {}
     bx0, by0, bx1, by1 = mission.man["world"]["bounds_m"]
-    cx, cy = (bx0 + bx1) / 2, (by0 + by1) / 2
-    zmax = max((p[2] for a in mission.agents()
-                for p in [mission.pose_at(a, t) for t in
-                          (mission.t0, (mission.t0 + mission.t_end) / 2,
-                           mission.t_end)] if p), default=100.0)
+    # overhead frames THE ACTION, not the stage bounds (the first stream
+    # sessions: "doesn't give me a useful view" — x1's map spans 1000 m
+    # while its mission cluster is ~350 m, so a bounds-centered cam at
+    # 1250 m showed mostly empty terrain with the story in one corner).
+    # fit = every RECORDED position + every manifest marker; explicit
+    # 24 mm focal + 24 mm square aperture (53° h/v) so the framing is
+    # DETERMINISTIC — visible ground width at height h is ~h, hence the
+    # 1.15 x extent fit height:
+    ax = [r["x"] for rs in mission.pos.values() for r in rs]
+    ay = [r["y"] for rs in mission.pos.values() for r in rs]
+    az = [r["z"] for rs in mission.pos.values() for r in rs]
+    for m in mission.man["markers"]:
+        ax.append(m["pos"][0])
+        ay.append(m["pos"][1])
+        az.append(m["pos"][2])
+    if not ax:                                       # degenerate story:
+        ax = ay = az = [0.0]                         # honest center, no crash
+    act_x0, act_x1 = min(ax), max(ax)
+    act_y0, act_y1 = min(ay), max(ay)
+    cx, cy = (act_x0 + act_x1) / 2, (act_y0 + act_y1) / 2
+    fit_dim = max(act_x1 - act_x0, act_y1 - act_y0)
+    fit_z = max(az) + max(1.15 * fit_dim, 150.0)
     oh = UsdGeom.Camera.Define(stage, "/PlaybackCams/overhead")
-    oh.GetClippingRangeAttr().Set(Gf.Vec2f(1.0, 1e6))
+    oh.GetFocalLengthAttr().Set(24.0)
+    oh.GetHorizontalApertureAttr().Set(24.0)
+    oh.GetVerticalApertureAttr().Set(24.0)
+    oh.GetClippingRangeAttr().Set(Gf.Vec2f(10.0, 1e6))
     xf = UsdGeom.Xformable(oh)
     ooh = (xf.AddTranslateOp(), xf.AddOrientOp())
-    ooh[0].Set(Gf.Vec3f(cx, cy, zmax + 1.25 * (bx1 - bx0)))
+    ooh[0].Set(Gf.Vec3f(cx, cy, fit_z))
     ooh[1].Set(rpmod.look_at_orient(0, 0, -1, Gf))   # straight down; the
     cams["overhead"] = "/PlaybackCams/overhead"      # up-hint fallback is
+    print(f"overhead: frames {fit_dim:.0f} m of ACTION centered "
+          f"({cx:.0f},{cy:.0f}) from z={fit_z:.0f} m — NOT the "
+          f"{bx1 - bx0:.0f} m stage bounds; F follows one agent",
+          flush=True)
                                                      # look_at_orient's law
     for a in mission.cam_agents():
         rig = mission.man["agents"][a]["rig"]
@@ -285,6 +400,61 @@ def _session(app, mission, args) -> int:
         xf = UsdGeom.Xformable(cam)
         cops[a] = (xf.AddTranslateOp(), xf.AddOrientOp())
         cams[f"eye:{a}"] = f"/PlaybackCams/{a}"
+
+    # ---- task-site BEACONS: 90 m emissive-green columns at the sites
+    # the scenario ITSELF tasks at (task_cap) — crash_w on x1. The
+    # column is unmistakable from the fitted overhead view, and the
+    # whole physical claim of the mission happens at one. Positions
+    # come from the manifest's own marker prims; a task site without a
+    # marker says so out loud — never an invented position.
+    mpos = {m["name"]: m["pos"] for m in mission.man["markers"]}
+    # translucent (opacity is the shipped preview_material knob): a hand
+    # WORKING at the site stands next to the column, and an eye cam
+    # should never be blind inside an opaque tube — emissive 6.0 still
+    # makes it unmistakable from overhead either way.
+    bmat = rpmod.preview_material(UsdShade, Sdf, Gf, stage,
+                                  "/Beacons/BeaconMat",
+                                  (0.10, 0.85, 0.30), 6.0, opacity=0.55)
+    for s in mission.scen.get("sites", []):
+        if not s.get("task_cap"):
+            continue
+        sn = s["name"]
+        pos = mpos.get(sn)
+        if pos is None:
+            print(f"NOTE: task site {sn!r} has no marker position in the "
+                  "manifest — NO beacon (never an invented position)",
+                  flush=True)
+            continue
+        cyl = UsdGeom.Cylinder.Define(stage, f"/Beacons/{sn}")
+        cyl.GetRadiusAttr().Set(3.0)
+        cyl.GetHeightAttr().Set(90.0)
+        UsdGeom.Xformable(cyl).AddTranslateOp().Set(
+            Gf.Vec3f(pos[0], pos[1], pos[2] + 45.0))
+        UsdShade.MaterialBindingAPI.Apply(cyl.GetPrim()).Bind(bmat)
+        print(f"BEACON: green 90 m column at task site {sn} "
+              f"({pos[0]:.0f},{pos[1]:.0f}, ground z={pos[2]:.1f}) — "
+              f"task_cap {s['task_cap']!r}", flush=True)
+
+    # ---- THE pile, painted: exactly the boxes the ledger edits clear
+    # ride AMBER among the grey law cubes — the debris find becomes
+    # locatable BEFORE it happens, and its disappearance at the
+    # edit's own t is the observable moment. window paint ONLY:
+    # law_world, the evidence renders and every pinned digest are
+    # untouched by construction (this binds materials on OUR prims).
+    deb_mat = rpmod.preview_material(UsdShade, Sdf, Gf, stage,
+                                     "/PlaybackAgents/DebrisMat",
+                                     (0.95, 0.60, 0.10), 2.0)
+    deb = 0
+    for e in mission.edits:
+        for bi in e["boxes"]:
+            pr = oc_prims.get(bi)
+            if pr is not None:
+                UsdShade.MaterialBindingAPI.Apply(pr).Bind(deb_mat)
+                deb += 1
+    print(f"DEBRIS: {deb} law boxes painted amber; they clear at t="
+          + ", ".join(str(e["t"]) for e in mission.edits), flush=True)
+    follows = [None] + mission.agents()            # F cycles these
+
     views = list(cams)                             # overhead first
     if args.view:
         key = f"eye:{args.view}"
@@ -307,9 +477,15 @@ def _session(app, mission, args) -> int:
               "/PlaybackCams/* manually in the UI to see the views")
 
     def set_view():
+        # the eye-black law in ONE call: the viewer's own marker paint
+        # hides in its eye view (own_vis); every other agent's paint
+        # always shows. then the ordinary viewport switch.
+        key = views[v_i]
+        own_vis(marker_prims, UsdGeom,
+                key.split(":", 1)[1] if key.startswith("eye:") else None)
         if vp is not None:
             try:
-                vp.camera_path = cams[views[v_i]]
+                vp.camera_path = cams[key]
             except Exception as e:
                 print(f"WARNING: viewport camera switch failed: {e}")
     set_view()
@@ -371,7 +547,8 @@ def _session(app, mission, args) -> int:
              "speed": args.speed,
              "rec": args.record, "ended_printed": False, "rec_n": 0,
              "last_rec": 0.0, "last_overlay": 0.0, "hud_sig": None,
-             "quit_by_key": False, "stream_wait": wait_first}
+             "quit_by_key": False, "stream_wait": wait_first,
+             "follow_i": 0, "edits_printed": 0}
     if state["stream_wait"]:
         print("STREAM: playback PAUSED until the Streaming Client "
               "connects (SPACE starts it anyway; --stream-nowait skips "
@@ -424,6 +601,19 @@ def _session(app, mission, args) -> int:
             v_i = (v_i + 1) % len(views)
             set_view()
             print(f"[view] {views[v_i]}")
+        elif e.input == K.F:
+            state["follow_i"] = (state["follow_i"] + 1) % len(follows)
+            who = follows[state["follow_i"]]
+            if who is None:
+                ooh[0].Set(Gf.Vec3f(cx, cy, fit_z))
+                print("[follow] OFF — overhead frames the whole mission "
+                      "again")
+            else:
+                if views[v_i] != "overhead":
+                    v_i = views.index("overhead")
+                    set_view()
+                print(f"[follow] overhead now tracks {who} "
+                      f"({colors[who][1]})")
         elif e.input == K.COMMA:
             state["t"] = next_row(state["t"], fwd=False)
         elif e.input == K.PERIOD:
@@ -587,7 +777,21 @@ def _session(app, mission, args) -> int:
             p = mission.pose_at(a, t)
             if p:
                 ops[a].Set(Gf.Vec3f(p[0], p[1], p[2]))
-        for a in mission.cam_agents():
+                ctr, orn, rtr = mops[a]
+                yaw = math.radians(p[3])
+                ctr.Set(Gf.Vec3f(p[0], p[1], p[2]))
+                # the cone's apex axis is USD +Z: Ry(+90deg) takes +Z to
+                # +X, then Rz(yaw) puts it in the plane of travel — the
+                # SAME derived yaw the eye cams ride (one heading law).
+                orn.Set(Gf.Quatf(Gf.Vec3d(0, 0, 1), yaw)
+                        * Gf.Quatf(Gf.Vec3d(0, 1, 0), math.pi / 2))
+                rtr.Set(Gf.Vec3f(p[0], p[1], p[2] - 2.1))
+        who = follows[state["follow_i"]]
+        if who and views[v_i] == "overhead":       # F-follow: the SAME
+            p = mission.pose_at(who, t)            # scripted overhead ops
+            if p:                                  # C/set_view already
+                ooh[0].Set(Gf.Vec3f(p[0], p[1], fit_z))   # drive — no new
+        for a in mission.cam_agents():             # camera machinery
             p = mission.pose_at(a, t)
             if p:
                 yaw = math.radians(p[3])
@@ -622,6 +826,15 @@ def _session(app, mission, args) -> int:
             # console ticker: print the HUD when something the ledgers say
             # actually CHANGED (goal, task states, clears, agent modes).
             st = mission.state_at(state["t"])
+            # the debris moment, SHOUTED once per ledgered edit time: the
+            # amber pile is already findable at the green beacon; now it
+            # VANISHES at the row's own t — name it as it happens.
+            n_ed = len(st["edits_cleared"])
+            if n_ed > state["edits_printed"]:
+                state["edits_printed"] = n_ed
+                print(f"[edit] t={st['t']:.1f} — DEBRIS CLEARED at the "
+                      f"beacon ({n_ed} ledgered edit time(s) reached; "
+                      "the amber law boxes are gone)", flush=True)
             sig = (st["goal"],
                    tuple((tk["hand"], tk["site"], tk["mid"], tk["delivered_at"],
                           tk["answer_yes"], tk["work"]) for tk in st["tasks"]),
@@ -758,8 +971,14 @@ def main() -> int:
           f"{', '.join(mission.agents())}   cams "
           f"{', '.join(mission.cam_agents())}   "
           f"manifest digest {mission.man['digest'][:16]}…")
-    print("controls: SPACE pause | C next cam | , . step row | [ ] "
-          "seek +-10s | - = speed | R record | I inspect | L log | Q quit")
+    colr = agent_colors(mission)
+    print("agents: " + "  ".join(f"{a}={colr[a][1]}"
+                                 for a in mission.agents())
+          + "   (task sites ride GREEN beacons; the debris pile is "
+          "AMBER among the law rocks)")
+    print("controls: SPACE pause | C next cam | F follow (overhead "
+          "tracks one agent) | , . step row | [ ] seek +-10s | - = "
+          "speed | R record | I inspect | L log | Q quit")
     print("viewport is a normal isaac viewport: drag orbit, wheel zoom.")
     span = mission.t_end - mission.t0
     print(f"at {args.speed:g}x the {span:.0f} sim s of mission finish in "
@@ -927,6 +1146,32 @@ def _self_check() -> int:
         "injected client keys (the webrtc InputHandler maps them to the "
         "same KeyboardInput enum); the app-window keyboard is fallback "
         "only")
+    say(lit("def own_vis", "(") in src
+        and lit("own_vis(marker_prims", ", UsdGeom") in src,
+        "the EYE-BLACK law: the viewer's OWN marker paint is hidden in "
+        "its eye view — the first stream sessions showed all-black rover "
+        "views because each eye cam sits at its body sphere's center, "
+        "and the INSIDE of a single-sided sphere renders exactly black")
+    say(lit("fit", "_z") in src and lit("act_x0", ", act_x1") in src,
+        "overhead frames the ACTION box (every recorded position + every "
+        "marker) at an explicit 24/24-optics fit height — not the stage "
+        "bounds (a 1000 m map with a 350 m story in one corner read as "
+        "'empty terrain' to the author)")
+    say(lit("follow", "_i") in src
+        and lit("follows = [None]", " + mission.agents()") in src,
+        "F cycles overhead-follow, agent by agent, driving the SAME "
+        "scripted overhead Xform ops C/set_view use — the requested "
+        "follow reuses existing camera controls, no second camera law")
+    say(lit("/Beacon", "s/") in src and lit("task_", "cap") in src,
+        "task sites ride emissive beacons, and WHICH sites is read from "
+        "the scenario's OWN task_cap entries (a site with no manifest "
+        "marker prints NONE — never an invented position): the crash "
+        "site is findable from overhead")
+    say(lit("Debris", "Mat") in src and lit("edits_", "printed") in src,
+        "the debris event: exactly the edited boxes are painted amber "
+        "among the law cubes, and the loop shouts ONE [edit] line per "
+        "cleared ledger time — the shove is findable BEFORE it happens "
+        "and announced as it happens")
     print(f"VISUAL_PLAYBACK_CHECK_OK ({len(ok)} items)")
     return 0
 

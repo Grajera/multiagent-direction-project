@@ -1,11 +1,22 @@
 # PROGRESS.md — where we left off (write this file fresh each close)
 
-written 2026-11-22, closing the ISAAC STREAM session (the visual
-track's third same-day step: --stream WebRTC-serves the SAME picture
-for the author's SSH-only access — an ENABLE of the livestream stack
-this 6.2 wheel ships, not a feature we built; DESIGN §12.5 entry 11)
-— before it, the VISUAL-COMPAT steps (TWO
-author runs, same day, both CPU-fixed after) — the visual window
+written 2026-11-22, closing the ISAAC VIEW-FIX session (the stream
+CONNECTED — the author confirmed the client — and what it exposed
+was the VIEW, not the wire: all-black rover cams (the window's own
+markers occluded its own eye cameras — the camera sits inside its
+own single-sided sphere) and an overhead framing the 1000 m stage
+instead of the ~350 m mission. Both fixed on the CPU + pinned
+(DESIGN §12.5 entry 12): own_vis hides the viewer's own paint in its
+eye view; overhead frames the ACTION box with explicit 24/24 optics;
+F follows one agent on the SAME scripted ops; distinct palette per
+agent + yaw cones + ground rings + legend; 90 m green beacons at the
+scenario's OWN task_cap sites; the edited boxes painted AMBER with
+one [edit] line per cleared time. Before it, the STREAM session
+(entry 11: --stream WebRTC-serves the SAME picture for the author's
+SSH-only access — an ENABLE of the livestream stack this 6.2 wheel
+ships, not a feature we built) — before that, the VISUAL-COMPAT
+steps (TWO author runs, same day, both CPU-fixed after) —
+the visual window
 proved the stage law on the GPU ("law swap: 778 map prims hidden
 behind 778 cubes; 0 names unresolvable") and then, run after run,
 died on the PLATFORM, never on the story (DESIGN §12.5 entries 9+10;
@@ -66,11 +77,17 @@ author's PENDING one command; the window RAN (the author's attempts)
 PROVEN; run 1's UI-law death (entry 9) and run 2's lifecycle death
 (entry 10) are both fixed + pinned, and the author's LATEST run
 CONFIRMS entry 10 end to end: heartbeats, the clock advances to
-t=400, PLAYBACK_ENDED, the window STAYS OPEN. still owed live:
-keys/cams/overlay/recorder EXERCISED in front of a human, and the
-FIRST STREAM RUN — a Streaming Client connecting over SSH to
---stream (paused-until-connect, keys through the wire) — all riding
-the same strata-down author window.
+t=400, PLAYBACK_ENDED, the window STAYS OPEN. and the STREAM RUN
+HAPPENED — the Streaming Client connected over SSH, the paused-until-
+connect gate and serve held. What that session exposed was the VIEW
+(entry 12, fixed + pinned the same day): all-black rover cams (each
+eye cam sits inside its own single-sided body sphere — the window's
+own paint occluded its own cameras) and an overhead framing the
+1000 m stage bounds, not the ~350 m mission; now own_vis, an action-
+box overhead fit, F-follow, per-agent colors/cones/rings, green
+task-site beacons and the amber pile with [edit] callouts. still
+owed live: the author's RE-LOOK at those fixes through the client,
+and keys/cams/overlay/recorder EXERCISED in front of a human.
 
 ## the one-line state
 
@@ -100,7 +117,10 @@ that window, --stream now WebRTC-SERVES the SAME picture (entry 11:
 the ext that owns the framebuffer capture is ENABLED — HUD + cams +
 every key ride it; starts PAUSED until the Streaming Client
 connects; nothing physics-side changed; its own CPU guard is
---stream-check). what
+--stream-check — and the client DID connect; what that first stream
+session exposed was the VIEW itself, now fixed + pinned (entry 12:
+own-marker eye blindness, action-box overhead, F follow, readable
+agents, beacons, amber pile — all paint, no physics). what
 isaac still cannot
 say: ANYTHING about policy — pixels and windows see geometry +
 replayed poses; the ledgers remain the only judge. what x1 still
@@ -108,7 +128,8 @@ lacks: the PARAMETER SWEEP (each arm ran ONCE at ONE setting).
 
 ## HEAD
 
-this commit (isaac STREAM serve, entry 11) sits on `b9bae02` (isaac
+this commit (isaac VIEW fixes, entry 12) sits on `f53e3fc` (isaac
+STREAM serve, entry 11) on `b9bae02` (isaac
 visual compat LIFECYCLE, entry 10) on
 `ab79203` (isaac visual COMPAT, entry 9) on `603000b` (isaac
 visual mode, entry 8) on `2b088a4` (isaac
@@ -188,8 +209,8 @@ python3 -I isaac/replay_law.py  # REPLAY_LAW_CHECK_OK (21)  NEW: chain
                                 # edits/goal from rows, NONE not fiction,
                                 # deterministic HUD, PLAYBACK line rides text
 python3 isaac/visual_playback.py --self-check
-                                # VISUAL_PLAYBACK_CHECK_OK (17; 6->9->12
-                                # ->17 the same day) — run-1 items pin the
+                                # VISUAL_PLAYBACK_CHECK_OK (22; 6->9->12
+                                # ->17->22 the same day) — run-1 items pin the
                                 # INSTALLED API shapes: Label.text (no
                                 # model path), the 6.2 keyboard law (old
                                 # pair must NEVER return), ONE close call
@@ -213,7 +234,18 @@ python3 isaac/visual_playback.py --self-check
                                 # --stream-nowait (paused-until-connect,
                                 # wait DROPPED never hung); the device-
                                 # agnostic subscribe_to_input_events +
-                                # DeviceType.KEYBOARD keyboard law.
+                                # DeviceType.KEYBOARD keyboard law. the
+                                # 5 view items (entry 12): own_vis hides
+                                # the viewer's OWN markers in its eye
+                                # view (inside a single-sided sphere =
+                                # the all-black rover views); overhead
+                                # frames the ACTION box (act_x0.. +
+                                # fit_z), not the stage bounds; F-follow
+                                # on the SAME scripted overhead ops;
+                                # beacons at the scenario's OWN
+                                # task_cap sites (never an invented
+                                # position); amber DebrisMat + one
+                                # [edit] line per cleared edit time.
 python3 isaac/visual_playback.py --ui-check
                                 # UI_COMPAT_CHECK_OK (16) NEW: reads the
                                 # VENV's OWN shipped declarations CPU-side
@@ -288,11 +320,16 @@ that SAME picture for SSH sessions — an ENABLE of the livestream
 stack this 6.2 wheel ships (the ext owns the framebuffer capture,
 so HUD + cams ride for free; the webrtc ext injects client keys as
 real keyboard events, so the SAME controls answer both sides;
-starts PAUSED until the Streaming Client connects); OWED live:
-keys/cams/overlay/recorder exercised in a live session, and the
-FIRST STREAM RUN — visual.sh ... --stream + the client connecting
-over the network (wire/firewall is the author's; --stream-check
-proves the names, never the wire). (3) INTERACTIVE isaac
+starts PAUSED until the Streaming Client connects — and the author's
+client DID connect: the wire works); the stream session then exposed
+the VIEW (entry 12, fixed + pinned same day): eye cams sat inside
+their own body spheres (black), the overhead framed the stage bounds
+not the action, agents were same-colored and the crash site small —
+now own_vis, action-box fit, F-follow, colors/cones/rings, green
+beacons, amber pile + [edit] callouts (all window paint, physics
+untouched); OWED live: the author's RE-LOOK at those fixes through
+the client, and keys/cams/overlay/recorder exercised in front of a
+human. (3) INTERACTIVE isaac
 experiments (isaac feeds observations, the agents decide): NOT
 BUILT, and no frame, window or recording sells it. the three
 launchers the author owns — run.sh, offline_batch.sh, visual.sh —

@@ -1,6 +1,62 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-22 (latest) — the window gets REMOTE EYES: --stream serves
+## 2026-11-22 (latest) — the stream CONNECTED but the VIEW was
+unusable: all-black rover cams (the window's own paint occluded its
+own cameras) and a bounds-centered overhead over an empty map
+(DESIGN §12.5 entry 12; a pure VISIBILITY step — physics, ledgers,
+law_world, streaming, HUD, timeline, controls ALL intact; nothing
+research-side touched)
+
+what the user reported: streaming WORKS (client connects) — but
+"the rover cameras show black screens, and the overhead camera
+doesn't give me a useful view of the environment or mission"; they
+want a working mission viewer, not another visualization framework:
+fix rover black, frame the overhead on agents+crash site, follow
+one agent, usable eye views, distinguishable agents, a locatable
+debris event, keep stream/HUD/keys/timeline.
+
+the diagnosis, from INSPECTING OUR OWN transforms first (the ask
+was explicit): (1) EYE-BLACK — the eye cam's translate == the agent
+BODY-SPHERE center == the same pose row: the camera sits INSIDE its
+own single-sided sphere, and the inside of a closed surface renders
+EXACTLY black (backface culling). The window's own markers occluded
+its own cameras. No terrain, clip or viewport-binding bug was even
+involved. (2) OVERHEAD — it centered the 1000 m stage BOUNDS at
+z ~1250 m with DEFAULT optics while x1's entire story (rovers
+75..130 / 105..445 with c2, crash_w at 75,275 z~32) is a ~350 m
+cluster: mostly empty terrain, mission in a corner.
+
+the fixes (all PAINT on the recorded rows; self-check 17->22):
+own_vis hides the viewer's OWN sphere/cone/ring in its eye view;
+overhead frames the ACTION box (every recorded position + every
+manifest marker) with explicit 24 mm focal / 24 mm square aperture
+(53°) and fit_z = action-top + max(1.15*extent, 150 m); F cycles
+overhead-follow (the SAME scripted Xform ops — no new camera
+machinery, and --ui-check now proves F EXISTS in the installed
+KeyboardInput enum since it joined BOUND_KEYS); DISTINCT palette
+color per agent + yaw CONE (apex = the same derived yaw the eye
+cams ride — one heading law) + ground RING + startup legend; 90 m
+emissive-GREEN beacons at the scenario's OWN task_cap sites (crash-
+w) — positions from the manifest's markers only, a site without one
+says NONE; the edited boxes specifically painted AMBER among the
+grey law cubes + one [edit] line per cleared ledger time: the pile
+is locatable BEFORE the shove and visibly VANISHES at the edit's t.
+
+gates: VISUAL_PLAYBACK_CHECK_OK 17->22 + UI_COMPAT_CHECK_OK 16
+(unchanged but now also covers F) + STREAM_COMPAT_CHECK_OK 16 +
+manifest 13 + pixel_audit 7 + offline_batch 9 + batch_check 7 +
+replay_law 21 UNCHANGED + ALL TEN src gates UNCHANGED (src/
+untouched) + pytest 161 (the visual test now pins the view laws).
+
+NOT this step (pinned, not skipped): the author's re-look through
+the client — the fixed views are CPU-pinned, never yet SEEN: they
+want overhead showing agents+beacons, eye views NOT black, cones/
+rings/colors readable, the amber pile gone after t=133 (centralized
+arm). Then: overlay/recorder exercised live; the REAL offline batch
+GPU session (still owed, entry 7); video; level 3; x1's PARAMETER
+SWEEP — still the next RESEARCH milestone regardless.
+
+## 2026-11-22 — the window gets REMOTE EYES: --stream serves
 the SAME picture over WebRTC (DESIGN §12.5 entry 11; a pure
 integration step — clock/loop/lifecycle/ledgers UNTOUCHED, physics
 and src/ untouched, local playback and the headless batch ride on
