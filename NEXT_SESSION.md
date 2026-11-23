@@ -1,6 +1,86 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-23 (latest) — the band MEASURED and the release MEASURED:
+## 2026-11-23 (latest) — the FOURTH stream session: every keystroke
+died on a local `carb` SHADOW inside on_key; the fix is one line and
+the PROOF now INVOKES the callback (entry 18; a COMPATIBILITY fix —
+paint + guards ONLY: clock/loop/lifecycle/ledgers/streaming/src/
+ALL UNTOUCHED; playback, cameras, HUD and the streaming stack
+PRESERVED; the asset-importer error stays pre-existing, as ruled)
+
+what the user reported: the session started, the Streaming Client
+worked, then a FLOOD of keyboard errors — at visual_playback.py
+on_key line 659 (`if e.type == carb.input.KeyboardEventType.
+KEY_REPEAT:`) repeatedly raising `UnboundLocalError: cannot access
+local variable 'carb' where it is not associated with a value`. The
+ask: inspect the WHOLE on_key for a local import/assignment shadowing
+the module-level carb; FIX THE SCOPING, don't rewrite the keyboard
+system; add a CPU-side regression test that ACTUALLY INVOKES the
+keyboard callback with representative events — "Our existing checks
+are passing despite this runtime error, so source inspection alone
+isn't sufficient"; TAB, I, L, V, C, Space, Q must work exception-
+free; preserve streaming, cameras, HUD, playback; leave the asset-
+importer issue alone; check whether the USD TIMECODE-RANGE WARNING
+affects current playback or only future sensor-driven simulation —
+don't expand scope unless it's an actual problem; keep it small;
+CPU tests; relevant Markdown; commit; do NOT launch Isaac while
+Strata runs; then the exact retry command.
+
+what LANDED:
+(a) THE CAUSE, exactly as the user suspected: the Q/ESCAPE handler's
+fallback INSIDE on_key carried `import carb.app` — an import binds
+the ROOT name, so `carb` became a LOCAL of on_key for ALL its
+references; the KEY_REPEAT check (line 659, runs on EVERY event,
+long before the Q branch could ever bind it) read an unbound local
+on EVERY keystroke. Nothing else in on_key shadowed anything (the
+`import omni.kit.app` there binds `omni`, which on_key never reads
+from an outer scope — harmless; the comment at the site now teaches
+which form is safe inside the keyboard law). THE FIX, one line:
+`import carb.app as _carb_app` + `_carb_app.set_should_quit(True)`
+— the `as` form binds ONLY the alias.
+(b) THE PROOF IS EXECUTED, NOT READ — tests/test_visual_keyboard.py
+(3 NEW tests; the author's demand that checks must INVOKE): the
+SHIPPED on_key is ast-EXTRACTED from the real file (never a copy),
+wrapped in a harness whose locals own v_i/rec_dir (nonlocal compiles
+for real; the shipping closure's ~20 names come in as parameters),
+and the callback is CALLED: KEY_REPEAT FIRST (the exact crash line),
+KEY_RELEASE, CHAR, then a KEY_PRESS for EVERY bound key — the
+author's named set TAB, I, L, V, C, SPACE, Q and every other binding
+on_key holds (F, COMMA, PERIOD, LEFT/RIGHT_BRACKET, MINUS, EQUAL,
+R, and ESCAPE rides Q's branch) — with the effects asserted
+(pause/resume, focus cycle, view cycle, clean view, follow ON/OFF,
+seek/step/speed, recording dir really made on tmp_path, quit flags
+through BOTH shutdown paths: omni.kit.app present -> post_quit and
+the carb fallback NOT reached; absent -> the FIXED `as`-form
+fallback). Fake isaac modules live ONLY in sys.modules — plain
+python3, no Kit kernel, no GPU, NO Isaac launch (never launch Isaac
+while Strata runs). RED-VERIFIED live: re-injecting the bare
+`import carb.app` makes ALL THREE tests fail with the author's
+VERBATIM UnboundLocalError; the fix turns them green — the repo's
+tamper-catch culture aimed at the window. A FOURTH assertion asks
+the COMPILER directly: on_key's co_varnames must not hold `carb`;
+`carb` must stay a co_freevar — the MECHANISM pin, not the symptom.
+(c) THE LESSON, fourth rhyme of the installed-API series (9 NAMES,
+10 RETURNS + loop ownership, 13 EXECUTE OUR calls, 18 the CALLBACK
+itself): all FOUR guards (--self-check 29 / --ui-check 20 /
+--stream-check 16 / --gfx-check 9) stayed GREEN while every key
+died — text guards read NVIDIA's names, gfx-check EXECUTES our pxr
+constructs, but NOTHING had ever invoked the keyboard callback, and
+this bug is a pure COMPILE-TIME scoping fact no text read sees.
+(d) THE USD TIMECODE-RANGE WARNING, answered with evidence and NO
+scope creep (the author's rule): isaac/ + src/ hold ZERO timeCode
+references — playback drives the stage by DIRECT attribute .Set()
+per frame and NEVER samples or keys the USD timeline (the replay
+clock is the wall clock + the ledgers' own t) — so the warning
+touches NOTHING on the current playback path; it only earns
+attention when level 3 (DESIGN §12.6) puts SENSORS on stage TIME —
+NOTED THERE, nothing else changed. The asset-importer NOTE stands
+pre-existing, untouched, as ruled.
+(e) gates re-measured UNCHANGED: VISUAL_PLAYBACK_CHECK_OK 29,
+UI_COMPAT 20, STREAM_COMPAT 16, VIEW_GFX 9 (gfx-check ran on the
+VENV python, pxr only, with Strata up — no Isaac launch), ALL TEN
+src gates UNCHANGED (src/ untouched); pytest 176->179.
+
+## 2026-11-23 (same day, before it) — the band MEASURED and the release MEASURED:
 the flip is TWOFOLD, the half-open law holds AT the joule, and
 releasing the stuck task is ITSELF what reopens the rescue — NEVER
 becomes SUCCESS without moving any authority (DESIGN §12.5 entry 17
@@ -132,7 +212,7 @@ revoke AT 244/245, where the hand is ALREADY parked AT the site
 inside the shadow: does the release still reopen the rescue, or
 does the radio half of the band stand?
 
-## 2026-11-23 (same day, before it) — the GRANT-WINDOW falsification run: the
+## 2026-11-23 (same day, earlier) — the GRANT-WINDOW falsification run: the
 handover BOUNDARY is the cause, and with the window open the whole
 span adaptive ≡ delegated BYTE-FOR-BYTE (DESIGN §12.5 entry 16 +
 §12.7; a RESEARCH step — scenario DATA ONLY: src/ policy code, the
@@ -233,7 +313,7 @@ audit must score from day one). SEQUENCING opinion from rows:
 window-END band first; REVOKE first if any rule gets a prototype;
 (c) LAST. NOTHING implemented — the author chooses.
 
-## 2026-11-23 (same day, earlier) — the stream WORKED end to end, the sweep
+## 2026-11-23 (same day, earlier still) — the stream WORKED end to end, the sweep
 grew THREE PARAMETER AXES, and a session (not a guard) caught the
 next installed-API lie (DESIGN §12.5 entry 15; a RESEARCH +
 small COMPATIBILITY + one-line PROPOSAL step — the six ledgers'

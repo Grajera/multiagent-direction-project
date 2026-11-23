@@ -298,7 +298,7 @@ research gates (its AUTHORITY gate now also scores retry/timeout
 rows behind their knob — and since entry 17 also revoke_task rows
 behind `revoke_on_unseat`; its forged-timeout catch was the 10th,
 forge_revoke the 11th) plus its own 13-check self-check (on a fresh
-dir too) and the 176-test pytest battery green — RUN.md's menu reproduces every
+dir too) and the 179-test pytest battery green — RUN.md's menu reproduces every
 claim, CPU-only, in seconds. **entry 14 LANDED 2026-11-23 — the
 KNOWLEDGE layer + the x1 PARAMETER SWEEP** (the directive: "we need
 visibility into the decision process, not just the final result"):
@@ -477,6 +477,49 @@ parks inside the shadow; a released hand parks where a lawful
 rescue can reach it). `tests/test_x1_window.py` 1→3 (contrast,
 band, revocation — the last scores the live revoke dump through
 `src/check.py`'s five gates); pytest 174→176.
+
+**entry 18 LANDED the same day (2026-11-23) — the FOURTH stream
+session: every keystroke died on a local `carb` SHADOW, and the
+guard series' hole finally got a name: the CALLBACK itself must be
+INVOKED** (the author: the Streaming Client produced a flood of
+`UnboundLocalError: cannot access local variable 'carb'` at
+`on_key`'s first line — inspect all of `on_key()` for a local
+import shadowing the module-level `carb`, fix the SCOPING, don't
+rewrite the keyboard system; add a CPU regression test that
+actually INVOKES the callback, because the existing checks passed
+green right through a runtime error; TAB/I/L/V/C/Space/Q must work
+exception-free; preserve streaming/cameras/HUD/playback; leave the
+asset-importer noise alone; check the USD timecode-range warning's
+actual blast radius without expanding scope). The cause was exactly
+as the author guessed: the Q handler's fallback inside `on_key`
+carried a bare `import carb.app` — an import binds the ROOT name,
+so `carb` became a local of the whole function and the KEY_REPEAT
+check (line 659, runs on EVERY event, long before the Q branch
+could) read an unbound local on EVERY keystroke. One-line fix:
+`import carb.app as _carb_app` — the `as` form binds only the
+alias; a comment at the site now teaches the class. The proof is
+EXECUTED: `tests/test_visual_keyboard.py` (3 tests) ast-extracts
+the SHIPPED `on_key` (the real source, never a copy), wraps it with
+the closure names as parameters, and INVOKES it — KEY_REPEAT first
+(the crash line), then RELEASE/CHAR and a PRESS for EVERY bound key
+(TAB, I, L, V, C, SPACE, Q on BOTH shutdown paths, plus F, step,
+seek, speed, R) with fake isaac modules in sys.modules ONLY: no
+Kit kernel, no GPU, NO Isaac launch. RED-VERIFIED: re-injecting
+the bare import fails all three with the author's VERBATIM error.
+A fourth pin asks the COMPILER directly (`on_key`'s co_varnames
+must not hold `carb`; `carb` stays a co_freevar). The fourth
+rhyme, now etched: the guards read NVIDIA's NAMES (9), the
+RETURNS + loop ownership (10), EXECUTED our pxr calls (13) — and
+all four guards stayed GREEN while the fourth session's keys died,
+because NOTHING had ever invoked the keyboard callback (18). The
+USD timecode warning, answered with evidence and NO scope creep:
+isaac/ + src/ hold ZERO timeCode references — playback writes
+attributes by direct `.Set()` per frame and never samples the USD
+timeline — so current playback is untouched; only a sensor-driven
+level 3 (§12.6) would have to set the range deliberately, noted
+there. The asset-importer error stands pre-existing, untouched, as
+ruled. Gates UNCHANGED: VISUAL_PLAYBACK 29, UI_COMPAT 20,
+STREAM_COMPAT 16, VIEW_GFX 9, all ten src gates; pytest 176→179.
 
 what is STILL planned, said plainly: the delegation LOOSE ENDS
 (the ANSWER timeout LANDED 2026-11-22 — behind the tasker's

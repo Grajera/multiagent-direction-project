@@ -76,7 +76,7 @@ the 10 pre-shove controls show the map's own rocks where the law
 demands blindness. one more strata-down run is owed before the
 render is trusted — and per the 2026-11-20 realignment this is a
 VALIDATION track, NOT a research blocker (DESIGN §12.4),
-and the 176-test pytest battery is green, all CPU-only. SINCE
+and the 179-test pytest battery is green, all CPU-only. SINCE
 2026-11-22 CLOSE that owed run IS a pinned offline batch:
 `./isaac/offline_batch.sh` (one command, no Claude, no local model)
 renders the dirs pinned in `isaac/offline_batch.json` — digests
@@ -274,9 +274,40 @@ off the installed stubs BEFORE the next session: the Q lesson was
 caught BY a session, unlike 9/10/13 which the guards caught first);
 NVST_R_BUSY bursts = NVIDIA's OWN disconnect spam (10.1.2 changelog
 downgraded it to info; one client allowed), DOCUMENTED, stack
-UNTOUCHED. what remains PENDING: the REAL offline batch GPU session
-(entry 7), video, and level 3 (now a WRITTEN proposal only —
-DESIGN §12.6); main()
+UNTOUCHED. the FOURTH stream session (2026-11-23) connected and
+played, then EVERY keystroke raised `UnboundLocalError: cannot
+access local variable 'carb'` at on_key's FIRST line — a pure
+COMPILER scoping fact: the Q handler's fallback carried a bare
+`import carb.app` INSIDE on_key, which binds `carb` as a LOCAL of
+the function, so the KEY_REPEAT check (which runs on every event)
+read an unbound local on every keystroke. The guard series was
+POWERLESS and honest about it: --self-check (29) / --ui-check (20)
+/ --stream-check (16) / --gfx-check (9) were ALL GREEN — text
+guards read NVIDIA's names, --gfx-check EXECUTES our pxr calls,
+but NOTHING executed the callback ITSELF. Fix = the scoping fix
+the author asked for, one line: `import carb.app as _carb_app`
+(the `as` form binds ONLY the alias — no shadowing); the fix now
+CARRIES its proof: tests/test_visual_keyboard.py (3 NEW tests)
+EXTRACTS the shipped on_key via ast — the REAL source, never a
+copy — wraps it so the closure names are parameters and v_i/rec_dir
+are wrapper locals, and INVOKES the callback with KEY_REPEAT (the
+crash line, FIRST), KEY_RELEASE, CHAR, then every bound key (TAB,
+I, L, V, C, SPACE, F, ,, ., [, ], -, =, R, Q on BOTH shutdown
+paths) with fake isaac modules in sys.modules ONLY — plain python3,
+no Kit kernel, no GPU, no Isaac launch. Re-injecting the bare
+import makes ALL THREE tests fail with the author's EXACT
+UnboundLocalError, VERIFIED live before commit; a fourth test asks
+the COMPILER directly (on_key's co_varnames must not hold `carb`;
+`carb` must be a co_freevar — the mechanism pin, not the symptom).
+The USD timecode-range warning the same session logged: isaac/ +
+src/ hold ZERO timeCode references — playback drives the stage by
+DIRECT attribute .Set() per frame and never samples or keys the
+USD timeline, so the warning touches NOTHING on the current path;
+it only earns attention when level 3 (DESIGN §12.6) drives stage
+TIME with sensors — NOTED THERE, scope NOT expanded (the
+asset-importer error stays pre-existing as ruled). what remains
+PENDING: the REAL offline batch GPU session (entry 7), video, and
+level 3 (now a WRITTEN proposal only — DESIGN §12.6); main()
 owns the ONE close call every path takes. it is for watching and
 adds NO evidence, and its PROVING run rides the same author window
 as the batch) —
@@ -771,7 +802,7 @@ python3 -I tools/x1_scoreboard.py  # REAL: the x1 comparison table, READ FROM TH
 ## the gates (all CPU, deterministic, re-run after ANY change)
 
 ```bash
-python3 -I -m pytest tests/ -q      # REAL (176 tests): world LOS/camera law,
+python3 -I -m pytest tests/ -q      # REAL (179 tests): world LOS/camera law,
                                     # comms laws, rollout laws (capped energy,
                                     # death = frozen+silent, relay chain,
                                     # decision audit), the BRAINS battery
@@ -920,7 +951,24 @@ python3 -I -m pytest tests/ -q      # REAL (176 tests): world LOS/camera law,
                                     # incl. tamper + missing frame, render_
                                     # playback COMPILES without pxr — its isaac
                                     # imports sit inside main() only — and the
-                                    # EULA stays in run.sh, nowhere else).
+                                    # EULA stays in run.sh, nowhere else), and
+                                    # the KEYBOARD-INVOKED battery (entry 18,
+                                    # test_visual_keyboard.py: the SHIPPED
+                                    # on_key EXTRACTED via ast from the real
+                                    # file — never a copy — INVOKED with
+                                    # representative events (KEY_REPEAT first
+                                    # — the line that killed every key in the
+                                    # FOURTH stream session — then RELEASE,
+                                    # CHAR, and a PRESS for every bound key
+                                    # incl. TAB/I/L/V/C/SPACE/Q on BOTH
+                                    # shutdown paths), fake isaac modules in
+                                    # sys.modules ONLY (no kernel, no GPU, no
+                                    # Isaac launch), plus the compiler-
+                                    # mechanism pin: on_key's co_varnames
+                                    # must not hold `carb`, `carb` stays a
+                                    # co_freevar — proven RED by re-injecting
+                                    # the bare `import carb.app` VERBATIM
+                                    # raising the author's UnboundLocalError).
 python3 -I isaac/manifest.py        # REAL: gate — ISAAC_MANIFEST_CHECK_OK (13 items):
                                     # credited windows sampled exactly saw..confirmed
                                     # every 10 s; controls strictly pre-saw; marker z
@@ -1078,6 +1126,19 @@ python3 isaac/visual_playback.py --ui-check
                                     # playback path, already in the PINNED batch logs whose
                                     # gates all ran green; system libraries untouched absent an
                                     # author decision).
+                                    # entry 18 LESSON (the FOURTH stream
+                                    # session): ALL FOUR guards stayed GREEN
+                                    # while every keystroke died on a LOCAL
+                                    # `carb` shadow inside on_key (the Q
+                                    # branch's bare `import carb.app`) — the
+                                    # class NAMES(9), RETURNS(10) and OUR-
+                                    # CALLS(13) guards all miss: the CALL-
+                                    # BACK itself must be INVOKED. tests/
+                                    # test_visual_keyboard.py now does that
+                                    # on CPU (shipped source, fake isaac
+                                    # modules); re-injecting the bare import
+                                    # turns all three tests RED with the
+                                    # author's exact UnboundLocalError.
 python3 -I isaac/visual_playback.py --stream-check
                                     # REAL: gate — STREAM_COMPAT_CHECK_OK (16 items) NEW
                                     # 2026-11-22: the CPU guard for --stream, same law as

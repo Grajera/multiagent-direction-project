@@ -1377,6 +1377,58 @@ scaffold)
     agent 36->38, check 12->13, ALL other src gates UNCHANGED;
     the x1_sweep --quick proof re-runs 3x PINNED-MATCH (the knob
     is OFF in every shipped arm).
+18. THE FOURTH STREAM SESSION: EVERY KEYSTROKE DIED ON A LOCAL `carb`
+    SHADOW — THE GUARD SERIES' FOURTH RHIME: THE CALLBACK ITSELF MUST
+    BE INVOKED — 2026-11-23 (entry 18; a COMPATIBILITY fix, paint +
+    guards ONLY: clock/loop/lifecycle/ledgers/streaming/src/ ALL
+    UNTOUCHED — playback, cameras, HUD and the streaming stack
+    preserved; the asset-importer error stays pre-existing, as
+    ruled): the author connected and played, then EVERY keystroke
+    raised `UnboundLocalError: cannot access local variable 'carb'`
+    at visual_playback on_key's FIRST line (659). Cause, found by
+    reading the whole on_key as the author asked: the Q handler's
+    fallback carried a bare `import carb.app` INSIDE on_key — an
+    import binds the root name, so `carb` became a LOCAL of the
+    function and EVERY `carb` reference (the KEY_REPEAT/KEY_PRESS
+    checks that run on every event, far before the Q branch could)
+    read an unbound local. THE HONEST PART: all four guards stayed
+    GREEN — --self-check 29, --ui-check 20, --stream-check 16,
+    --gfx-check 9; the series had covered NAMES (9), RETURNS + loop
+    ownership (10), EXECUTING OUR pxr calls (13) — but NOTHING
+    executed the keyboard callback ITSELF, and this bug is a pure
+    COMPILE-TIME scoping fact no text read can see. THE FIX IS THE
+    SCOPING FIX, one line: `import carb.app as _carb_app` (the `as`
+    form binds ONLY the alias — no shadow; a comment at the site
+    now teaches why the bare form is BANNED inside the keyboard
+    law). THE PROOF IS EXECUTED, NOT READ: tests/
+    test_visual_keyboard.py (3 tests) ast-EXTRACTS the shipped
+    on_key from the real file (never a copy), wraps it with the
+    closure names as parameters and v_i/rec_dir as wrapper locals
+    (faithful to the shipping closure; nonlocal compiles for real),
+    and INVOKES the callback: KEY_REPEAT FIRST (the exact crash
+    line), RELEASE, CHAR, then a PRESS for EVERY bound key the
+    author named (TAB, I, L, V, C, SPACE, Q) and every other
+    binding on_key holds (F, COMMA, PERIOD, brackets, MINUS, EQUAL,
+    R, ESCAPE), on BOTH shutdown paths (omni present -> post_quit
+    and the carb fallback NOT reached; omni absent -> the FIXED
+    `as`-form fallback sets the quit flag). Fake isaac modules live
+    ONLY in sys.modules — plain python3, no Kit kernel, no GPU, NO
+    Isaac launch (the author's law: never launch Isaac while
+    Strata runs). RED-VERIFIED: re-injecting the bare import makes
+    ALL THREE fail with the author's VERBATIM UnboundLocalError —
+    the repo's tamper-catch culture, pointed at the window. A
+    fourth assertion asks the COMPILER directly: on_key's
+    co_varnames must not hold `carb`; `carb` must stay a
+    co_freevar (the mechanism pin, not the symptom). THE USD
+    TIMECODE-RANGE WARNING the same session logged: ZERO timeCode
+    references exist in isaac/ or src/ — playback drives the stage
+    by DIRECT .Set() per frame and never samples or keys the USD
+    timeline — so it touches NOTHING on the current playback path;
+    it earns attention only when level 3 (§12.6) puts SENSORS on
+    stage TIME — noted there, scope NOT expanded (the author's
+    rule). gates re-measured UNCHANGED: VISUAL_PLAYBACK_CHECK_OK
+    29, UI_COMPAT 20, STREAM_COMPAT 16, VIEW_GFX 9; ALL ten src
+    gates UNCHANGED (src/ untouched); pytest 176->179.
 
 ### 12.6 live Isaac integration — the smallest practical seam (PROPOSAL ONLY, entry 15: NOT BUILT, NOT started)
 
@@ -1404,7 +1456,14 @@ touching the research laws. ONE new file, ZERO src/ changes:
    law: the recorded-row advance (state["t"] += speed*dt) is replaced
    by one Rollout.step() per isaac frame (dt clamp stays). The brain
    clock becoming isaac's frame clock IS the level-3 requirement,
-   and the loop that does it already exists and is pinned.
+   and the loop that does it already exists and is pinned. WHEN
+   stage TIME becomes a data path, note the ONE warning a stream
+   session logged that current playback ignores: a USD
+   TIMECODE-RANGE warning — playback drives the stage by DIRECT
+   .Set() per frame and never samples or keys the USD timeline
+   (isaac/ + src/ hold ZERO timeCode references), so today it is
+   harmless noise; level 3, driving sensors on stage time, is where
+   the timecode range would have to be SET deliberately.
 3. SENSORS (the real work): today positions/visibility come from the
    headless world law. In live mode the seam READS isaac's truth —
    the stage the offline batch/manifest already pins (same map files;

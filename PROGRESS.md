@@ -1,8 +1,40 @@
 # PROGRESS.md — where we left off (write this file fresh each close)
 
-written 2026-11-23, closing the BAND + RELEASE session (entry 17:
-the author's "finish investigating BEFORE changing the authority
-system" — (1) RUN the window-END band {200,220,235,244,245,260}
+written 2026-11-23, closing the FOURTH-STREAM-SESSION fix (entry 18:
+the Streaming Client worked, then EVERY keystroke raised
+`UnboundLocalError: cannot access local variable 'carb'` at on_key
+line 659 — the author's diagnosis was exact: the Q/ESCAPE branch's
+bare `import carb.app` INSIDE on_key bound the ROOT name, making
+`carb` a local of the whole callback, so the KEY_REPEAT check that
+runs on every event read an unbound local on EVERY key. One-line
+SCOPING fix (`import carb.app as _carb_app` — the `as` form binds
+ONLY the alias), NOT a keyboard rewrite. THE PROOF INVOKES, per the
+author's "source inspection alone isn't sufficient": tests/
+test_visual_keyboard.py (3 NEW tests) ast-EXTRACTS the shipped
+on_key (the real source, never a copy), wraps it faithfully
+(nonlocal v_i/rec_dir are wrapper-owned), and CALLS it — KEY_REPEAT
+FIRST (the exact crash line), RELEASE, CHAR, then every bound key
+(TAB, I, L, V, C, SPACE, Q, F, step/seek/speed, R) on BOTH shutdown
+paths — fake isaac modules in sys.modules ONLY, plain python3, no
+Kit kernel, no GPU, NO Isaac launch (never launch Isaac while
+Strata runs). RED-VERIFIED live: re-injecting the bare import fails
+ALL THREE with the author's VERBATIM error; the fix greens them.
+A fourth pin asks the COMPILER: on_key.co_varnames must not hold
+`carb`; `carb` stays a co_freevar. THE LESSON (fourth rhyme: 9
+NAMES, 10 RETURNS + loop ownership, 13 EXECUTE OUR calls, 18 the
+CALLBACK ITSELF): all four guards — self-check 29, ui-check 20,
+stream-check 16, gfx-check 9 — stayed GREEN while every key died;
+this bug is a COMPILE-TIME scoping fact no text read can see. The
+USD timecode-range warning, answered with evidence and no scope
+creep: isaac/ + src/ hold ZERO timeCode references, playback drives
+the stage by DIRECT .Set() per frame and never samples the USD
+timeline — harmless on the current path, level 3 (§12.6) is where
+stage time becomes a data path to set deliberately. The asset-
+importer error stands pre-existing, untouched, as ruled. Gates
+UNCHANGED (29/20/16/9 + all ten src gates — src/ untouched);
+pytest 176->179). Before it, SAME DAY, the BAND + RELEASE session
+(entry 17: the author's "finish investigating BEFORE changing the
+authority system" — (1) RUN the window-END band {200,220,235,244,245,260}
 ("I want to see exactly where the outcome changes and whether the
 behavior at the boundary matches our half-open authority-window
 definition"), (2) PROTOTYPE the smallest REVOCATION (KEEP
@@ -508,6 +540,31 @@ python3 -I isaac/replay_law.py  # REPLAY_LAW_CHECK_OK (21->25, entry 14
                                 # edits/goal from rows, NONE not fiction,
                                 # deterministic HUD, PLAYBACK line rides text
 python3 isaac/visual_playback.py --self-check
+                                # entry 18 LESSON: this gate + ui-check
+                                # + stream-check + gfx-check ALL stayed
+                                # GREEN while the FOURTH stream session's
+                                # EVERY keystroke died on a local `carb`
+                                # SHADOW inside on_key (the Q branch's
+                                # bare `import carb.app` bound the root
+                                # name; line 659 read an unbound local
+                                # on EVERY event) — text guards read
+                                # NAMES, gfx-check EXECUTES our pxr
+                                # constructs, NEITHER sees SCOPING. One-
+                                # line fix (`import carb.app as
+                                # _carb_app`); the proof is a NEW test
+                                # that INVOKES the shipped callback:
+                                # tests/test_visual_keyboard.py ast-
+                                # extracts on_key, calls it with
+                                # KEY_REPEAT (the crash line) FIRST then
+                                # every bound key incl. TAB/I/L/V/C/
+                                # SPACE/Q on BOTH shutdown paths, fake
+                                # isaac modules in sys.modules ONLY —
+                                # RED-VERIFIED by re-injecting the bare
+                                # import (author's verbatim
+                                # UnboundLocalError, all 3 red). USD
+                                # timecode warning: ZERO timeCode refs,
+                                # playback never samples the timeline —
+                                # harmless today, level 3 only (§12.6).
                                 # VISUAL_PLAYBACK_CHECK_OK (25->29, entry
                                 # 14: TAB/V on the SAME keyboard law +
                                 # BOUND_KEYS, panel/feed CALLED here but
@@ -643,7 +700,18 @@ confirms after), uav 44, c2 23, authority 26, run_mission 44,
 check 13 (12->13: forge_revoke — a revoke_task row on a knob-free
 fleet spec is FORGERY). x1_sweep --quick re-proof: 3x PINNED-MATCH
 (the knob is OFF in every shipped arm).
-PYTHONHASHSEED=0 python3 -m pytest tests/ -q    # 176 passed (was 174;
+PYTHONHASHSEED=0 python3 -m pytest tests/ -q    # 179 passed (was 176;
+                                # entry 18 adds test_visual_keyboard.py:
+                                # the SHIPPED on_key ast-extracted and
+                                # INVOKED (KEY_REPEAT first — the crash
+                                # line — then every bound key on both
+                                # shutdown paths; fake isaac modules in
+                                # sys.modules only, no kernel no GPU no
+                                # Isaac launch; RED-VERIFIED by re-
+                                # injecting the bare `import carb.app`:
+                                # all three fail with the author's
+                                # verbatim UnboundLocalError) + the
+                                # compiler-mechanism pin on co_varnames;
                                 # test_x1_window.py 1->3: the
                                 # falsification contrast pinned as
                                 # before, PLUS the band pinned (all

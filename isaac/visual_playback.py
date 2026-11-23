@@ -751,8 +751,19 @@ def _session(app, mission, args) -> int:
                 print(f"NOTE: omni.kit.app post_quit unavailable ({ex}) "
                       "— trying the carb quit flag")
                 try:
-                    import carb.app
-                    carb.app.set_should_quit(True)
+                    # THE `as` FORM IS THE SCOPING LAW HERE, not style:
+                    # a bare `import carb.app` inside THIS function binds
+                    # `carb` as a LOCAL of on_key, so Python reads EVERY
+                    # `carb` name in the function as that local — and
+                    # the function's FIRST line (the KEY_REPEAT check)
+                    # then raises UnboundLocalError on EVERY keystroke
+                    # (the author's stream session, 2026-11-23: the Q
+                    # fallback shadowed the whole keyboard; every text
+                    # guard stayed green because the bug is a COMPILER
+                    # scoping fact — only INVOKING the callback sees it;
+                    # tests/test_visual_keyboard.py now invokes it).
+                    import carb.app as _carb_app
+                    _carb_app.set_should_quit(True)
                 except Exception:
                     print("NOTE: no loop-stop flag available — Q set the "
                           "key flag; close the window (or the client) to "
