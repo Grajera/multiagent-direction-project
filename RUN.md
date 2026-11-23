@@ -222,9 +222,15 @@ render's FINAL verification — now a PINNED offline batch (trap-4's
 fix is committed but NOT yet re-rendered; the first offline GPU
 session, `./isaac/offline_batch.sh`, is PREPPED and PENDING —
 procedure above; video only after the frames prove the law; the
-VISUAL window (isaac/visual.sh) is built and CPU-pinned but
-UNRUN — it is for watching and adds NO evidence, and its first
-real run rides the same author window as the batch) —
+VISUAL window (isaac/visual.sh) RAN once 2026-11-22: it
+booted and painted the RIGHT world (law swap 778/0), then
+died on UI API drift — fixed to the INSTALLED law (Label.text;
+get_default_app_window + carb.input.subscribe_to_keyboard_events),
+pinned by --self-check (9) and the new CPU --ui-check (16, reads
+the venv's own API stubs BEFORE a GPU session), and main() now
+owns the ONE close call every path takes (a crash cannot strand
+the GPU). it is for watching and adds NO evidence, and its retry
+rides the same author window as the batch) —
 each gets un-marked as-stated, in the commit that makes it work.
 the isaac pixel audit is NOT a blocking dependency for the
 research track.
@@ -687,14 +693,35 @@ python3 -I isaac/replay_law.py      # REAL: gate — REPLAY_LAW_CHECK_OK (21 ite
                                     # edits, goal, mode+wh ride their own rows; HUD text
                                     # deterministic; the PLAYBACK honesty line rides every render.
 python3 isaac/visual_playback.py --self-check
-                                    # REAL: gate — VISUAL_PLAYBACK_CHECK_OK (6 items) NEW: the
-                                    # window file's CPU laws WITHOUT a GPU: the stage/camera/material
-                                    # math is IMPORTED from render_playback (law_world/law_visible/
-                                    # look_at_orient/preview_material — never redefined here), the
-                                    # mission truth comes from isaac/replay_law only, the honesty
-                                    # line is in the code, and a burned caption can never escape
-                                    # saying PLAYBACK. (The painting itself — viewport/keyboard/RTX
-                                    # — runs ONLY author-side in the venv, same law as the renderer.)
+                                    # REAL: gate — VISUAL_PLAYBACK_CHECK_OK (9 items; was 6 —
+                                    # the first real visual run 2026-11-22 died on API drift,
+                                    # and the three new items pin the INSTALLED shapes): the
+                                    # window file's CPU laws WITHOUT a GPU: the stage/camera/
+                                    # material math is IMPORTED from render_playback
+                                    # (law_world/law_visible/look_at_orient/preview_material —
+                                    # never redefined here), the mission truth comes from
+                                    # isaac/replay_law only, the honesty line is in the code, a
+                                    # burned caption can never escape saying PLAYBACK — PLUS
+                                    # Label.text (no model path in this build), the installed
+                                    # keyboard law (get_default_app_window +
+                                    # subscribe_to_keyboard_events; the old pair must NEVER
+                                    # return), and ONE close call in main() on every path.
+python3 isaac/visual_playback.py --ui-check
+                                    # REAL: gate — UI_COMPAT_CHECK_OK (16 items) NEW 2026-11-22:
+                                    # the CPU class-guard BEFORE a GPU session — reads the VENV's
+                                    # OWN shipped declarations (no kernel, no GPU, strata up):
+                                    # omni.appwindow's python_api.md exposes get_default_app_
+                                    # window + get_keyboard; carb/input.pyi carries KEY_PRESS/
+                                    # KEY_REPEAT/KEY_RELEASE and NOT the old pressed/released
+                                    # pair; every key the window binds exists in KeyboardInput;
+                                    # omni.ui's _ui.pyi shows a Label.text SETTER and no model
+                                    # member; the viewport utility ships. also prints the
+                                    # asset_converter/asset_importer noise VERDICT (the wheel's
+                                    # bundled libassimp wants libxml2.so.2 while wheel+system
+                                    # ship libxml2.so.16 — NVIDIA packaging mismatch, NOT on any
+                                    # playback path, already in the PINNED batch logs whose
+                                    # gates all ran green; system libraries untouched absent an
+                                    # author decision).
 python3 -I src/check.py             # REAL: no args = CHECK_CHECK_OK (12 checks:
                                     # clean s1 + clean s2 scored from their own
                                     # dumps + 10 tamper catches — incl. a
@@ -903,6 +930,41 @@ tmux kill-session -t strata          # free the GPU (author's hands)
                              # top-left (a clip can never hide that it is
                              # playback); encode to mp4 with ffmpeg if
                              # wanted — no dependency added.
+                             # FIRST RUN 2026-11-22 (the user's window):
+                             # booted, preflight held, GEOMETRY RIGHT
+                             # ("law swap: 778 map prims hidden behind
+                             # 778 cubes; 0 names unresolvable") — then
+                             # died on the UI, not the story: this
+                             # build's omni.ui Label has NO model path
+                             # (text is a property), and omni.appwindow
+                             # dropped its old module getter + the per-
+                             # window keyboard-interface pair. both
+                             # fixed to the shapes this venv's OWN
+                             # shipped code uses (isaaclab's keyboard
+                             # device; isaacsim's interactive policy
+                             # example): lab.text=... + word_wrap, and
+                             # get_default_app_window().get_keyboard()
+                             # + carb.input.subscribe_to_keyboard_events
+                             # — kinds KEY_PRESS/KEY_REPEAT/KEY_RELEASE
+                             # (KEY_REPEAT is autorepeat as its own
+                             # kind: ignoring it replaces the old
+                             # held-set hack). the crash law: main()
+                             # holds the ONE close call every path
+                             # takes — traceback prints, exit 1, and a
+                             # recording's finally still writes meta
+                             # with clean_exit:false. a crash can never
+                             # strand the GPU. --ui-check (gates menu
+                             # above) is the class-guard: it reads the
+                             # venv's shipped API declarations on the
+                             # CPU BEFORE the next window. the
+                             # asset_converter + asset_importer startup
+                             # ERRORS are PRE-EXISTING wheel noise —
+                             # the PINNED offline-batch logs carry the
+                             # same two (bundled libassimp wants
+                             # libxml2.so.2; wheel+system ship .so.16)
+                             # WITH every gate green; FBX/CAD import is
+                             # on NO playback path; system libraries
+                             # stay untouched absent an author decision.
 tmux new -s strata -d ~/Strata/run-iq3_s.sh   # model back when done
 
 # WHAT THE WINDOW ACTUALLY SHOWS (said plainly, level 2 — PLAYBACK):
@@ -965,12 +1027,15 @@ cross-arm claim of ANY kind stands until batch_check reports over
 real renders. Video stays PLANNED: the capture list is the contract;
 a clip writer is a later consumer of the same manifest. 2026-11-22
 SAME DAY: the visual window (./isaac/visual.sh) makes the SAME
-level-2 stage WATCHABLE — but it is not evidence: the pinned offline
-batch remains the ONLY way this repo asks for GPU evidence, a visual
-recording is for REVIEW (burned PLAYBACK caption, meta.json naming
-the manifest digest it replayed), and no isaac pixel or frame from
-ANY mode stands as research evidence until batch_check reports over
-real renders.
+level-2 stage WATCHABLE — the first run PROVED the stage law on the
+GPU (778 map prims swapped behind 778 law cubes) and then died on UI
+API drift, now fixed and pinned (gates menu above); retry pending —
+but it is not evidence: the pinned offline batch remains the ONLY way
+this repo asks for GPU evidence, a visual recording is for REVIEW
+(burned PLAYBACK caption, meta.json naming the manifest digest it
+replayed, clean_exit flagging a crashed one), and no isaac pixel or
+frame from ANY mode stands as research evidence until batch_check
+reports over real renders.
 
 ## keep this menu honest
 

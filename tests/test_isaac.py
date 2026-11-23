@@ -32,6 +32,13 @@ isaacsim prompts the EULA). What these tests DO hold to law:
     redefined camera/material math), carries its honesty line in code,
     preflights before any GPU boot, and its launcher keeps the EULA
     author-side. The painting itself stays AUTHOR-run in the venv.
+    The first REAL visual run (2026-11-22) died on UI API drift, not
+    physics — Label has no model path, the old app-window getter and
+    keyboard-interface pair are gone, so the pins now hold the window
+    to the INSTALLED shapes (Label.text; get_default_app_window +
+    carb.input.subscribe_to_keyboard_events; ONE close call in main()
+    on every path) and --ui-check re-reads the venv's shipped
+    declarations CPU-side BEFORE any GPU cycle.
 """
 import json
 import py_compile
@@ -351,3 +358,29 @@ def test_visual_launcher_is_author_side():
     assert "isaac/visual_playback.py" in txt
     assert "NEVER from chat" in txt and "Strata-down" in txt
     assert "isaaclab" in txt                              # same venv as run.sh
+
+
+def test_visual_ui_compat_probe_reads_the_installed_build():
+    # the FIRST real visual session (2026-11-22) booted fine and DIED on
+    # API drift: omni.ui Label has no model-attribute path (text is a
+    # property) and omni.appwindow's old module getter/interface pair is
+    # gone in Isaac Sim 6.2. --ui-check is the CPU guard: it reads the
+    # VENV's OWN shipped declarations (python_api.md, carb/input.pyi,
+    # omni.ui _ui.pyi) — names only, no kernel, no GPU — so the next
+    # drift fails HERE, strata up, before an author burns a window.
+    # (it also states the asset_converter/asset_importer startup noise
+    # verdict: the wheel's bundled libassimp wants libxml2.so.2 while
+    # wheel+system ship .so.16; NOT on any playback path; the pinned
+    # offline batch logs carry those same errors WITH all gates green.)
+    sh = (ROOT / "isaac" / "visual.sh").read_text()
+    venv = [ln.split("=", 1)[1].strip() for ln in sh.splitlines()
+            if ln.startswith("VENV=")]
+    if not (venv and Path(venv[0]).is_dir()):
+        pytest.skip("no isaacsim venv on this box — the probe is about "
+                    "the installed build")
+    assert vpmod._ui_check() == 0
+    # and the window file itself must speak ONLY the installed shapes:
+    src = (ROOT / "isaac" / "visual_playback.py").read_text()
+    assert ("lab" + ".text = lines") in src               # Label.text law
+    assert ("KEY_RELEAS" + "ED") not in src               # no dead enums
+    assert src.count("app." + "close()") == 1            # ONE close, main's

@@ -855,3 +855,36 @@ scaffold)
    isaac-side action EXECUTION replacing the scripted AABB clears, a
    brain clock on isaac time, and fresh digests/audits for that
    loop — is listed in RUN.md, not pretended at.
+9. the VISUAL window meets the INSTALLED API — 2026-11-22, the SAME
+   day as 7 and 8: a compatibility step; physics, scenarios, shipped
+   data, the offline batch and the renderer's offline path ALL stay
+   untouched. the first real window booted, held the CPU preflight,
+   and painted the RIGHT world ("law swap: 778 map prims hidden
+   behind 778 cubes; 0 names unresolvable") — then died on the UI,
+   not the story: Isaac Sim 6.2's omni.ui exposes Label.text as a
+   PROPERTY (the model-attribute path the code reached for does not
+   exist), and omni.appwindow 1.2.2 dropped its module-level getter
+   and the per-window keyboard-interface pair. the fixed law is
+   pinned against the code NVIDIA ships INSIDE the venv (isaaclab's
+   keyboard device, isaacsim's interactive policy example):
+   get_default_app_window().get_keyboard() + carb.input.acquire_
+   input_interface().subscribe_to_keyboard_events(), kinds
+   KEY_PRESS/KEY_REPEAT/KEY_RELEASE (KEY_REPEAT as autorepeat's own
+   kind replaces the held-set hack). the lesson generalizes the
+   house way: what an AUTHOR-RUN GPU file may CALL is now checked
+   CPU-side TWO ways — static API-shape pins in the module's
+   self-check, and --ui-check reading the VENV's OWN shipped
+   declarations (python_api.md, carb/input.pyi, _ui.pyi stubs)
+   BEFORE any GPU cycle: drift fails strata-up, not in an author's
+   window. plus the SHUTDOWN law: main() owns the ONE close call on
+   every path — an exception can never strand the GPU while the
+   author waits to put the model back — and a crashed recording's
+   meta says clean_exit:false (a LABELED partial, never a silent
+   one). and the asset_converter/asset_importer startup errors got
+   a VERDICT from evidence instead of fear: the wheel's bundled
+   libassimp NEEDS libxml2.so.2 while the wheel's own bundle AND the
+   system ship libxml2.so.16 (an NVIDIA pip-rc packaging mismatch) —
+   it was already in the PINNED batch logs whose gates all ran
+   green, it converts FBX/CAD that no playback path ever imports,
+   and per the author's law the system libraries stay untouched
+   absent a decision.

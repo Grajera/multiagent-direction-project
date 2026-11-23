@@ -1,6 +1,87 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-22 (latest) — the PLAYBACK track gets its EYES: isaac
+## 2026-11-22 (latest) — the FIRST visual window ran and died on the
+UI, not the story: the isaac 6.2 API law, the crash-shutdown law, and
+a CPU probe that reads the venv's OWN declarations
+(DESIGN §12.5 entry 9; a compatibility step — physics, scenarios,
+shipped data, the offline batch and the renderer ALL untouched)
+
+what the user reported (their own first ./isaac/visual.sh session):
+boot fine, GEOMETRY RIGHT ("law swap: 778 map prims hidden behind
+778 cubes; 0 names unresolvable"), then three problems — the HUD
+update died on 'omni.ui._ui.Label' object has no attribute 'model';
+keyboard setup died on module 'omni.appwindow' has no attribute
+'get_app_window'; and the asset importer extension throws at EVERY
+startup. the ask: inspect the INSTALLED APIs (don't guess), keep
+changes small, don't touch sim logic/agents/policies/data, add a UI
+compatibility check that catches this class BEFORE a full session
+where possible, shut down cleanly on an exception, CPU tests + docs +
+commit, and no Isaac launch while strata runs — the author will do
+the next GPU test.
+
+evidence BEFORE any code: the PINNED offline-batch logs
+(out/x1_*_20261122_13404x/isaac/render_log.txt — runs whose gates ALL
+went green) already carry BOTH asset-pipeline errors: importing
+omni.kit.asset_converter's native bindings dies with
+"libxml2.so.2: cannot open shared object file", and
+omni.kit.tool.asset_importer then reports exactly the OmniClientWrapper
+import error the user saw — the second failure is a CONSEQUENCE of the
+first (half-imported package, "(unknown location)"). root cause read
+off the binaries, nothing touched: this wheel's bundled libassimp.so
+NEEDS libxml2.so.2, while the wheel's OWN bundle and the system both
+ship libxml2.so.16 — an NVIDIA 6.2.0-rc pip packaging mismatch. the
+extension converts FBX/CAD for interactive import; we only ever OPEN
+USD maps. VERDICT: pre-existing, harmless noise; documented; system
+libraries left ALONE per the author's standing law.
+
+the two real fixes, pinned against the code NVIDIA ships INSIDE this
+venv (isaaclab 3.0's se2_keyboard; isaacsim.robot.policy.examples'
+interactive example_base) and against its shipped stubs:
+  * omni.ui 3.3.10 — Label.text is a PROPERTY: lab.text = ...;
+    word_wrap is the shipped kwarg; the model-attribute path does not
+    exist in this build.
+  * omni.appwindow 1.2.2 — get_default_app_window().get_keyboard() +
+    carb.input.acquire_input_interface().subscribe_to_keyboard_events
+    (keyboard, cb); kinds KEY_PRESS/KEY_REPEAT/KEY_RELEASE — the old
+    pressed/released pair is GONE, and KEY_REPEAT being its OWN kind
+    is what replaces the held-set autorepeat hack.
+  * the SHUTDOWN law — main() owns the ONE close call every path
+    passes through; _session lets any exception propagate: traceback
+    prints, exit 1, GPU released, and the recording's finally STILL
+    writes meta.json with clean_exit:false — a crashed session is a
+    LABELED partial, never a silent one and never a stranded GPU.
+  * NEW isaac/visual_playback.py --ui-check — the class-guard the user
+    asked for: on the CPU (strata up, no kernel, no GPU) it reads the
+    VENV's OWN shipped declarations: omni.appwindow's python_api.md
+    must expose get_default_app_window + get_keyboard; carb/input.pyi
+    must carry KEY_PRESS/KEY_REPEAT/KEY_RELEASE and NOT the old pair;
+    EVERY key the window binds must exist in KeyboardInput; omni.ui's
+    _ui.pyi must show a Label.text SETTER and no model member; the
+    viewport utility must ship. 16 items + the version under probe +
+    the asset_converter verdict NOTE. API drift now fails HERE, not
+    in an author's window.
+  * _self-check 6->9 — the window file is pinned to the installed
+    shapes and the ONE-close law. meta-lesson earned DURING this
+    commit: the first draft of the pins was SELF-DEFEATING — a check
+    written as "KEY_RELEASED" not in src spells the forbidden token
+    in its own line, and "app.close()" lived in prose too. the pins
+    now spell forbidden literals in PARTS (lit("KEY_RELEAS","ED"));
+    the gates caught that draft red on the first run, which is exactly
+    what gates are for.
+
+gates: VISUAL_PLAYBACK_CHECK_OK (9 NEW) + UI_COMPAT_CHECK_OK (16 NEW)
++ manifest 13 + pixel_audit 7 + offline_batch 9 + batch_check 7 +
+replay_law 21 UNCHANGED + ALL TEN src gates UNCHANGED (src/ never
+touched) + pytest 159->160 (the new test skips cleanly on a box
+without the venv). NO scenario, digest, frame or ledger changed.
+
+NOT this step: the SECOND visual window run — the viewport switch,
+the keys, the overlay and the recorder are STILL never exercised (the
+retry rides the author's strata-down window), the REAL offline batch
+GPU session (still owed), video, level 3, and x1's PARAMETER SWEEP —
+still the next RESEARCH milestone regardless.
+
+## 2026-11-22 — the PLAYBACK track gets its EYES: isaac
 visual mode — watch, scrub, inspect, RECORD the replayed mission
 (DESIGN §12.5 entry 8; a visualization/inspection step — physics,
 src/, scenarios/ and the offline batch all untouched)

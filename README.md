@@ -284,7 +284,14 @@ SAME DAY (2026-11-22) the playback track got its VISIBLE mode:
 window — 3D overview + agent-pov cams, pause/step/seek, a HUD that
 names which agent acts, what task it has and WHO AUTHORIZED it (the
 run's own dumped authority map at each decision's t), and optional
-recording whose every frame carries the HUD burned in. Two execution
+recording whose every frame carries the HUD burned in. The first
+window run proved the stage law on the GPU (778 map prims swapped
+behind 778 law cubes) and then died on Isaac Sim 6.2 UI API drift —
+fixed to the installed API law, with a CPU `--ui-check` probe that
+re-reads the venv's own shipped API declarations BEFORE any GPU
+session, a clean one-close shutdown on any exception, and a
+documented verdict on the pre-existing asset_converter startup noise
+(a pip-wheel libxml2 mismatch, on no playback path). Two execution
 modes coexist — headless batch for automated validation, visual for
 watching — and NEITHER needs Claude or the local model. the three
 testing levels stay separate: pytest (never needs Isaac), isaac

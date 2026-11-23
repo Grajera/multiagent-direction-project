@@ -53,6 +53,43 @@ camera math is render_playback.look_at_orient + preview_material;
 mission truth is isaac/replay_law.Mission. THIS file adds only the
 window: viewport, input, overlay, bodies, recording.
 
+the UI COMPAT law — learned the hard way, first real window run
+2026-11-22: the app booted, the CPU preflight held, and the geometry
+was RIGHT ("law swap: 778 map prims hidden behind 778 cubes; 0 names
+unresolvable") — then the session died on API drift in the installed
+Isaac Sim 6.2 build, not on any physics or story law. pinned here so
+they never come back:
+  * omni.ui 3.3.10: Label text is a PROPERTY (lab.text); the old
+    model-attribute path does not exist in this build (that is the
+    AttributeError that killed the first run). word_wrap is the
+    documented kwarg.
+  * omni.appwindow 1.2.2 dropped its module-level app-window getter
+    and the per-window keyboard-interface pair. the law this build
+    ships — pinned against the code NVIDIA ships IN this venv
+    (isaacsim.robot.policy.examples interactive sample + isaaclab's
+    own keyboard device) and against the stubs --ui-check reads:
+    get_default_app_window().get_keyboard() +
+    carb.input.acquire_input_interface().subscribe_to_keyboard_events().
+    Event kinds are KEY_PRESS / KEY_REPEAT / KEY_RELEASE (the old
+    pressed/released pair does NOT exist); KEY_REPEAT is autorepeat
+    as its OWN kind, so ignoring it IS the autorepeat kill — the old
+    held-set hack is gone.
+  * ONE close call, owned by main(), on EVERY exit — clean end,
+    refused preflight path, or a crash anywhere inside _session (the
+    traceback prints, the GPU is released, the exit code is 1, and a
+    crashed recording carries clean_exit:false in its meta — partial,
+    never a claim). An exception must never strand the GPU while the
+    author waits to put the model back.
+  * the asset_converter / asset_importer startup ERRORS are NOT
+    ours and NOT this window's: they sit in the PINNED offline-batch
+    logs (2026-11-22, every gate OK) too. cause: this wheel's
+    bundled libassimp wants libxml2.so.2, while the wheel and the
+    system ship libxml2.so.16 — an NVIDIA packaging mismatch. the
+    extension converts FBX/CAD/etc for import; we only ever open
+    USD maps, so it is on NO playback path. per the author's law the
+    system libraries are NOT touched without a decision — the noise
+    stays, documented, harmless.
+
 input (printed at startup): SPACE pause/resume · C next camera
 (overhead -> each agent's eyes) · , / . step one ledger row back/fwd ·
 [ / ] jump -10/+10 sim s · - / = half / double speed · R toggle
@@ -97,6 +134,13 @@ BODY_COLOR = {"c2": (0.55, 0.55, 0.60), "uav": (0.20, 0.70, 0.90),
 BODY_COLOR_FALLBACK = [(0.90, 0.75, 0.20), (0.25, 0.60, 0.60),
                        (0.70, 0.45, 0.75), (0.60, 0.65, 0.30)]
 
+# keys the window binds — _ui_check asserts every one EXISTS in the
+# installed build's KeyboardInput enum, so a key that silently stopped
+# existing (or an enum rename) is caught CPU-side.
+BOUND_KEYS = ("SPACE", "C", "COMMA", "PERIOD", "LEFT_BRACKET",
+              "RIGHT_BRACKET", "MINUS", "EQUAL", "R", "I", "L", "Q",
+              "ESCAPE")
+
 
 def _caption(lines):
     """first 4 HUD lines, burned top-left of every RECORDED frame — so
@@ -104,50 +148,24 @@ def _caption(lines):
     return [ln[:110] for ln in lines[:4]]
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("out_dir")
-    ap.add_argument("--speed", type=float, default=40.0,
-                    help="sim seconds per real second (default 40)")
-    ap.add_argument("--view", default=None,
-                    help="start on this agent's cam instead of overhead")
-    ap.add_argument("--record", action="store_true",
-                    help="start with recording ON (toggle also at R)")
-    ap.add_argument("--rec-res", type=int, default=640,
-                    help="recorded frame side (agent cams cap at this)")
-    ap.add_argument("--no-hud-window", action="store_true",
-                    help="skip the omni.ui overlay (console ticker only)")
-    args = ap.parse_args()
-
-    # ---- CPU preflight BEFORE any GPU cycle: no manifest, no window.
-    try:
-        mission = replay_law.Mission(args.out_dir)
-    except Exception as e:
-        print(f"REFUSED, nothing opened: {e}")
-        return 1
-    print("=" * 78)
-    print(f"ISAAC VISUAL MODE — level-2 PLAYBACK of {Path(args.out_dir).name}")
-    print(HONEST)
-    print(f"t_span {mission.t0}..{mission.t_end} s   agents "
-          f"{', '.join(mission.agents())}   cams "
-          f"{', '.join(mission.cam_agents())}   "
-          f"manifest digest {mission.man['digest'][:16]}…")
-    print("controls: SPACE pause | C next cam | , . step row | [ ] "
-          "seek +-10s | - = speed | R record | I inspect | L log | Q quit")
-    print("viewport is a normal isaac viewport: drag orbit, wheel zoom.")
-    print("=" * 78)
-
-    from isaacsim import SimulationApp            # EULA gate: venv only
-    app = SimulationApp({"headless": False})
+def _session(app, mission, args) -> int:
+    """the window itself. main() OWNS the app lifecycle and the ONE
+    shutdown law; _session owns the session and lets ANY exception
+    (stage, viewport, overlay, annotator, loop) propagate up to it —
+    a crash can never strand the GPU. the recording meta rides even a
+    crashed session (frames counted truthfully, clean_exit False)."""
     import omni.usd
     from pxr import UsdGeom, UsdLux, UsdShade, Sdf, Gf
     import omni.replicator.core as rep
 
+    rec_dir = None                                   # for the finally:
+    state = None                                     #   these exist no
+    input_if = keyboard = kb_sub = None              #   matter where we died
+
     ctx = omni.usd.get_context()                  # NOT Usd.Stage.Open —
     if not ctx.open_stage(mission.man["world"]["usd"]):   # a disconnected
         print("open_stage failed; nothing rendered")     # stage is invisible
-        app.close()                                      # to RTX/Replicator
-        return 1
+        return 1                                        # to RTX/Replicator
     stage = ctx.get_stage()
     oc_prims, removed_at = rpmod.law_world(stage, mission.man, UsdGeom,
                                            UsdLux, UsdShade, Sdf, Gf)
@@ -227,14 +245,18 @@ def main() -> int:
                 print(f"WARNING: viewport camera switch failed: {e}")
     set_view()
 
-    # ---- keyboard (omni.appwindow; shipped in this venv's extscache).
-    keys = {}
+    # ---- keyboard — the ISAAC 6.2 LAW (the first visual run died on
+    # the old shape, see the header's COMPAT section): get_default_app_
+    # window().get_keyboard() + carb.input.subscribe_to_keyboard_events,
+    # exactly as shipped IN this venv (isaaclab's keyboard device,
+    # isaacsim's interactive policy example). event kinds are
+    # KEY_PRESS / KEY_REPEAT / KEY_RELEASE.
     try:
         import omni.appwindow
         import carb.input
-        kb_if = omni.appwindow.get_app_window().get_keyboard_interface()
+        input_if = carb.input.acquire_input_interface()
+        keyboard = omni.appwindow.get_default_app_window().get_keyboard()
     except Exception as e:
-        kb_if = None
         print(f"WARNING: keyboard interface unavailable ({e}) — running "
               "unattended: the mission plays through at --speed and the "
               "console ticker still narrates")
@@ -242,7 +264,6 @@ def main() -> int:
     state = {"t": mission.t0, "playing": True, "speed": args.speed,
              "rec": args.record, "ended_printed": False, "rec_n": 0,
              "last_rec": 0.0, "last_overlay": 0.0, "hud_sig": None}
-    held = set()                                   # kill autorepeat
 
     def next_row(t, fwd=True):
         cand = []
@@ -275,16 +296,11 @@ def main() -> int:
 
     def on_key(e):
         nonlocal v_i, rec_dir
-        et = getattr(e, "type", None)
-        if et == carb.input.KeyboardEventType.KEY_PRESSED:
-            if e.input in held:
-                return
-            held.add(e.input)
-        elif et == carb.input.KeyboardEventType.KEY_RELEASED:
-            held.discard(e.input)
-            return
-        else:
-            return
+        if e.type == carb.input.KeyboardEventType.KEY_REPEAT:
+            return                          # autorepeat is its OWN kind:
+                                            # ignoring it IS the kill
+        if e.type != carb.input.KeyboardEventType.KEY_PRESS:
+            return                          # releases/CHAR never act
         K = carb.input.KeyboardInput
         if e.input == K.SPACE:
             state["playing"] = not state["playing"]
@@ -324,10 +340,12 @@ def main() -> int:
         elif e.input in (K.Q, K.ESCAPE):
             app.quit()
 
-    if kb_if is not None:
-        kb_cb = kb_if.add_callback(on_key)
+    if keyboard is not None:
+        kb_sub = input_if.subscribe_to_keyboard_events(keyboard, on_key)
 
-    # ---- overlay (omni.ui, shipped here as omni.ui-3.3.10 extscache).
+    # ---- overlay (omni.ui 3.3.10 — text is a PROPERTY on Label; the
+    # first visual run died on the old model-attribute path, see the
+    # header's COMPAT section. word_wrap is the shipped kwarg).
     overlay = labels = None
     if not args.no_hud_window:
         try:
@@ -336,7 +354,7 @@ def main() -> int:
                                 width=640, height=340, visible=True)
             with overlay.frame:
                 with ui.VStack(spacing=2):
-                    labels = [ui.Label("", wrap=True,
+                    labels = [ui.Label("", word_wrap=True,
                                        style={"font_size": 13})
                               for _ in range(14)]
         except Exception as e:
@@ -346,7 +364,6 @@ def main() -> int:
 
     # ---- recording machinery: rp+annotator per view, made lazily,
     # driven ONLY by rep.orchestrator.step (the proven fill law).
-    rec_dir = None
     rps, anns = {}, {}
 
     def ensure_rp(view_key):
@@ -407,70 +424,136 @@ def main() -> int:
                     math.cos(yaw), math.sin(yaw), 0.0,   # composes ops in
                     Gf))                                 # listed order)
 
-    last = time.monotonic()
-    while app.is_running():
-        now = time.monotonic()
-        dt = now - last
-        last = now
-        if state["playing"] and state["t"] < mission.t_end:
-            state["t"] = min(mission.t_end, state["t"] + state["speed"] * dt)
-        apply()
-        # console ticker: print the HUD when something the ledgers say
-        # actually CHANGED (goal, task states, clears, agent modes).
-        st = mission.state_at(state["t"])
-        sig = (st["goal"],
-               tuple((tk["hand"], tk["site"], tk["mid"], tk["delivered_at"],
-                      tk["answer_yes"], tk["work"]) for tk in st["tasks"]),
-               tuple(st["edits_cleared"]),
-               tuple((a, (mission.pose_at(a, state["t"]) or ("",) * 5)[4])
-                     for a in mission.agents()),
-               tuple(st["faults"]))
-        if sig != state["hud_sig"]:
-            state["hud_sig"] = sig
-            dump_hud()
-        if (overlay is not None and labels
-                and now - state["last_overlay"] > 0.5):
-            state["last_overlay"] = now
-            lines = mission.hud_lines(state["t"])
-            for i, lab in enumerate(labels):
-                lab.model.text = lines[i] if i < len(lines) else ""
-        if (state["rec"] and rec_dir is not None and state["playing"]
-                and now - state["last_rec"] > 0.2):
-            state["last_rec"] = now
-            rec_step()
-        if (state["t"] >= mission.t_end and not state["ended_printed"]):
-            state["ended_printed"] = True
-            state["playing"] = False
-            print("PLAYBACK_ENDED — mission complete at the last row. "
-                  "The window stays open: orbit freely, L for the log, "
-                  "I to inspect, Q to exit.")
-        if not app.update():
-            break
+    clean = False
+    try:
+        last = time.monotonic()
+        while app.is_running():
+            now = time.monotonic()
+            dt = now - last
+            last = now
+            if state["playing"] and state["t"] < mission.t_end:
+                state["t"] = min(mission.t_end, state["t"] + state["speed"] * dt)
+            apply()
+            # console ticker: print the HUD when something the ledgers say
+            # actually CHANGED (goal, task states, clears, agent modes).
+            st = mission.state_at(state["t"])
+            sig = (st["goal"],
+                   tuple((tk["hand"], tk["site"], tk["mid"], tk["delivered_at"],
+                          tk["answer_yes"], tk["work"]) for tk in st["tasks"]),
+                   tuple(st["edits_cleared"]),
+                   tuple((a, (mission.pose_at(a, state["t"]) or ("",) * 5)[4])
+                         for a in mission.agents()),
+                   tuple(st["faults"]))
+            if sig != state["hud_sig"]:
+                state["hud_sig"] = sig
+                dump_hud()
+            if (overlay is not None and labels
+                    and now - state["last_overlay"] > 0.5):
+                state["last_overlay"] = now
+                lines = mission.hud_lines(state["t"])
+                for i, lab in enumerate(labels):
+                    lab.text = lines[i] if i < len(lines) else ""
+            if (state["rec"] and rec_dir is not None and state["playing"]
+                    and now - state["last_rec"] > 0.2):
+                state["last_rec"] = now
+                rec_step()
+            if (state["t"] >= mission.t_end and not state["ended_printed"]):
+                state["ended_printed"] = True
+                state["playing"] = False
+                print("PLAYBACK_ENDED — mission complete at the last row. "
+                      "The window stays open: orbit freely, L for the log, "
+                      "I to inspect, Q to exit.")
+            if not app.update():
+                break
+        clean = True
+    finally:
+        # the session's OWN cleanup (main() owns the close): the
+        # keyboard subscription goes first, then the recording truth —
+        # BOTH ride a crash, so a partial recording is a LABELED partial
+        # (clean_exit false), never a silent one.
+        if kb_sub is not None:
+            try:
+                input_if.unsubscribe_to_keyboard_events(keyboard, kb_sub)
+            except Exception:
+                pass                        # app.close owns the teardown
+        if rec_dir is not None and state is not None and state["rec_n"]:
+            (rec_dir / "meta.json").write_text(json.dumps({
+                "mode": "LEVEL-2 PLAYBACK (visual_playback.py) — NOT live "
+                        "agent control (level 3 not built)",
+                "out_dir": str(args.out_dir), "manifest_digest":
+                    mission.man["digest"],
+                "speed_start": args.speed, "frames": state["rec_n"],
+                "clean_exit": clean,
+                "caption_law": "first 4 HUD lines from isaac/replay_law "
+                               "burned top-left of every frame",
+            }, indent=1))
+            print(f"RECORDING: {state['rec_n']} frames -> {rec_dir} "
+                  f"(meta.json rides it, clean_exit={clean}; encode with "
+                  "ffmpeg later if wanted)")
+    return 0
 
-    # ---- exit truth: what was recorded, of which pinned manifest.
-    if rec_dir is not None and state["rec_n"]:
-        (rec_dir / "meta.json").write_text(json.dumps({
-            "mode": "LEVEL-2 PLAYBACK (visual_playback.py) — NOT live "
-                    "agent control (level 3 not built)",
-            "out_dir": str(args.out_dir), "manifest_digest":
-                mission.man["digest"],
-            "speed_start": args.speed, "frames": state["rec_n"],
-            "caption_law": "first 4 HUD lines from isaac/replay_law "
-                           "burned top-left of every frame",
-        }, indent=1))
-        print(f"RECORDING: {state['rec_n']} frames -> {rec_dir} "
-              "(meta.json rides it; encode with ffmpeg later if wanted)")
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("out_dir")
+    ap.add_argument("--speed", type=float, default=40.0,
+                    help="sim seconds per real second (default 40)")
+    ap.add_argument("--view", default=None,
+                    help="start on this agent's cam instead of overhead")
+    ap.add_argument("--record", action="store_true",
+                    help="start with recording ON (toggle also at R)")
+    ap.add_argument("--rec-res", type=int, default=640,
+                    help="recorded frame side (agent cams cap at this)")
+    ap.add_argument("--no-hud-window", action="store_true",
+                    help="skip the omni.ui overlay (console ticker only)")
+    args = ap.parse_args()
+
+    # ---- CPU preflight BEFORE any GPU cycle: no manifest, no window.
+    try:
+        mission = replay_law.Mission(args.out_dir)
+    except Exception as e:
+        print(f"REFUSED, nothing opened: {e}")
+        return 1
+    print("=" * 78)
+    print(f"ISAAC VISUAL MODE — level-2 PLAYBACK of {Path(args.out_dir).name}")
+    print(HONEST)
+    print(f"t_span {mission.t0}..{mission.t_end} s   agents "
+          f"{', '.join(mission.agents())}   cams "
+          f"{', '.join(mission.cam_agents())}   "
+          f"manifest digest {mission.man['digest'][:16]}…")
+    print("controls: SPACE pause | C next cam | , . step row | [ ] "
+          "seek +-10s | - = speed | R record | I inspect | L log | Q quit")
+    print("viewport is a normal isaac viewport: drag orbit, wheel zoom.")
+    print("=" * 78)
+
+    from isaacsim import SimulationApp            # EULA gate: venv only
+    app = SimulationApp({"headless": False})
+    try:
+        rc = _session(app, mission, args)
+    except Exception:
+        # the shutdown law, pinned by _self_check: main() holds the ONE
+        # close call every path passes through — a crash must release
+        # the GPU so the author can put the model back.
+        import traceback
+        traceback.print_exc()
+        print("VISUAL_SESSION_FAILED — the window was closed on the error "
+              "above; any recording left behind carries clean_exit:false "
+              "in its meta — PARTIAL, never a claim")
+        rc = 1
+    app.close()
     print("visual session done — put the model back when ready "
           "(tmux new -s strata -d ~/Strata/run-iq3_s.sh)")
-    app.close()
-    return 0
+    return rc
 
 
 # ------------------------------------------------------------- self-check
 # CPU STATIC laws for the window file. The painting itself (viewport,
 # keyboard, RTX) is AUTHOR-run in the venv — same law as
-# render_playback — but WHAT it may reuse and WHAT it must say is held
-# here, where system python3 can check it with strata up.
+# render_playback — but WHAT it may reuse, WHAT it must say, and WHICH
+# API SHAPE it must speak are held here, where system python3 can check
+# it with strata up. --ui-check below is the dynamic half of the same
+# idea: it reads the venv's SHIPPED declarations instead of trusting
+# this file's memory.
 
 def _self_check() -> int:
     ok = []
@@ -503,11 +586,137 @@ def _self_check() -> int:
         and "import replay_law" in src,
         "mission truth comes from isaac/replay_law (CPU law), never from "
         "anything decided inside the window")
+    def lit(*parts):
+        return "".join(parts)     # a pin's literal is spelled in PARTS so
+                                  # this file's own check lines never hold
+                                  # the token the pin chases: a negative pin
+                                  # that spells its own forbidden word can
+                                  # never fail, and a positive one can
+                                  # never survive a regression. (the first
+                                  # draft of these three pins was exactly
+                                  # this self-defeating shape.)
+    say(lit("lab.te", "xt = lines") in src and lit("word_wrap=", "True") in src
+        and "model" not in "".join(
+            ln.split("#")[0] for ln in src.splitlines()
+            if "lab" in ln and "." in ln),
+        "HUD labels speak the installed omni.ui law (Label.text is a "
+        "property; the model-attribute path killed the first visual run "
+        "2026-11-22 — and any revived model line touching lab still "
+        "trips the join)")
+    say(lit("get_default_app_", "window") in src
+        and lit("subscribe_to_keyboard_events(key", "board") in src
+        and lit("KEY_PRESS", "ED") not in src
+        and lit("KEY_RELEAS", "ED") not in src
+        and lit("keyboard_", "interface") not in src
+        and lit("omni.appwindow.get_ap", "p_window") not in src,
+        "keyboard speaks the installed omni.appwindow/carb.input law "
+        "(get_default_app_window + subscribe_to_keyboard_events) and "
+        "NEVER the old pair that does not exist in this build and killed "
+        "the first visual run")
+    say(src.count(lit("app.close", "()")) == 1
+        and lit("VISUAL_SESSION_FA", "ILED") in src
+        and lit("clean_ex", "it") in src,
+        "ONE close call, in main(), on EVERY path — clean end, early "
+        "return or crash: an exception can never strand the GPU, and a "
+        "crashed recording says PARTIAL in its meta")
     print(f"VISUAL_PLAYBACK_CHECK_OK ({len(ok)} items)")
+    return 0
+
+
+# ------------------------------------------------------------ --ui-check
+# CPU-only probe of the INSTALLED venv's own shipped API declarations
+# (python_api.md + carb.input.pyi + omni.ui _ui.pyi). The first visual
+# session (2026-11-22) died on API-SHAPE drift — the model-attribute
+# HUD path and the old app-window getter are GONE in Isaac Sim 6.2 —
+# and every stub it needed was readable on the CPU, strata up, WITHOUT
+# booting any kernel. So this probe reads them BEFORE the GPU cycle.
+# PASS means the NAMES this window calls exist in the installed build's
+# declarations — it does NOT promise a window will paint.
+
+def _ui_check() -> int:
+    ok = []
+    def say(c, m):
+        ok.append(m) if c else (print(f"FAIL: {m}"), sys.exit(1))
+
+    sh = (ROOT / "isaac" / "visual.sh").read_text()
+    venv_line = [ln for ln in sh.splitlines() if ln.startswith("VENV=")]
+    say(len(venv_line) == 1,
+        "visual.sh names the venv on exactly one line (one source for "
+        "the probe — no second hardcoded path to rot)")
+    venv = Path(venv_line[0].split("=", 1)[1].strip())
+    say(venv.is_dir(), f"venv present at {venv}")
+    sps = sorted(venv.glob("lib/python*/site-packages"))
+    say(sps, "site-packages found under the venv")
+    sp = sps[0] / "isaacsim"
+    say(sp.is_dir(), "isaacsim install present")
+    ver = (sp / "VERSION")
+    say(ver.is_file(), "isaacsim VERSION present")
+    print(f"isaacsim version under probe: {ver.read_text().splitlines()[0]}")
+
+    # omni.appwindow — the 6.2 keyboard law must be the shape we speak.
+    apis = sorted(sp.glob("extscache/omni.appwindow-*/config/python_api.md"))
+    say(apis, "omni.appwindow ships a public-API declaration")
+    atxt = apis[0].read_text()
+    say("get_default_app_window" in atxt and "def get_keyboard" in atxt,
+        "omni.appwindow exposes get_default_app_window() and "
+        "get_keyboard() — the exact chain the window binds")
+
+    # carb.input — event kinds and EVERY key the window binds.
+    ci = None
+    for cand in (sp / "kit/kernel/py/carb/input.pyi",):
+        if cand.is_file():
+            ci = cand
+    say(ci is not None, "carb.input stub present in the kit kernel")
+    itxt = ci.read_text()
+    say(all(k in itxt for k in ("KEY_PRESS", "KEY_REPEAT", "KEY_RELEASE")),
+        "KeyboardEventType ships KEY_PRESS / KEY_REPEAT / KEY_RELEASE "
+        "(KEY_REPEAT as its own kind — the window's autorepeat kill)")
+    say(("KEY_PRESS" + "ED") not in itxt and ("KEY_RELEAS" + "ED") not in itxt,
+        "the OLD pressed/released kind pair is really gone — if a future "
+        "build brings it back, this probe says so BEFORE a GPU session "
+        "(kinds spelled in PARTS here too: the static _self_check pins "
+        "forbid the full spellings ANYWHERE in this file — a pin that "
+        "spells its own forbidden word is no pin)")
+    miss = [k for k in BOUND_KEYS
+            if f"'{k}': <KeyboardInput.{k}:" not in itxt]
+    say(not miss, f"every key the window binds exists in KeyboardInput "
+                  f"(missing: {miss})")
+
+    # omni.ui — Label.text is a property setter; the model path is gone.
+    uis = sorted(sp.glob("extscache/omni.ui-*/omni/ui/_ui.pyi"))
+    say(uis, "omni.ui ships its _ui stub")
+    utxt = uis[0].read_text()
+    i = utxt.find("class Label(")
+    say(i >= 0, "Label is declared in the omni.ui stub")
+    block = utxt[i:i + 12000]
+    nxt = block.find("\nclass ", 1)
+    block = block[:nxt] if nxt > 0 else block
+    say("def text(self, arg1: str)" in block,
+        "Label.text has a str SETTER — the law the HUD update now speaks")
+    say("def model" not in block,
+        "Label has NO model member in this build — the exact drift that "
+        "killed the first visual run, caught here on CPU")
+
+    # viewport utility — soft shape the cam switch needs.
+    say(any(sp.glob("extscache/omni.kit.viewport.utility*/omni/kit/viewport/"
+                     "utility/__init__.py")),
+        "omni.kit.viewport.utility ships (the viewport cam switch's home)")
+
+    print(f"UI_COMPAT_CHECK_OK ({len(ok)} items)")
+    print("NOTE (not an item, pinned 2026-11-22): omni.kit.asset_converter "
+          "and omni.kit.tool.asset_importer fail at EVERY startup on this "
+          "install — the wheel's bundled libassimp wants libxml2.so.2 "
+          "while the wheel and system ship libxml2.so.16 (NVIDIA packaging "
+          "mismatch). They are on NO playback path (we open USD maps, never "
+          "import FBX) and the PINNED offline-batch logs carry the same "
+          "errors WITH every gate green — harmless noise; system libraries "
+          "stay untouched unless the author decides otherwise.")
     return 0
 
 
 if __name__ == "__main__":
     if "--self-check" in sys.argv:
         sys.exit(_self_check())
+    if "--ui-check" in sys.argv:
+        sys.exit(_ui_check())
     sys.exit(main())
