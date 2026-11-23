@@ -63,6 +63,30 @@ decider sites in c2.py/uav.py already enforce the map from the other
 end, and under the control map a TASK from the UAV passes the check
 exactly as before — the s2 digest is untouched.
 
+THE RELEASE (DESIGN §12.5 entry 17, 2026-11-23, behind the fleet knob
+`revoke_on_unseat` — default OFF, every shipped digest byte-identical):
+refusing the joule is HALF the story. The entry-16 falsification run
+measured the rest: a rover that accepted a TASK and lost authorization
+mid-flight keeps the order and chases a joule the map can no longer
+buy — forever (the refusal row is ONCE; nothing cancels the
+assignment). With the knob ON, a held TASK that CLAIMS work (work_ok
+rode it) whose ISSUER no longer holds work_action under the CURRENT
+map is RELEASED at the agent's own next act — the same ctx.holds seam,
+the same half-open window boundary the joule check uses (a window
+ending at 235.0 is GONE at 235.0), decided LOCALLY: the scenario-
+declared map is the agent's only lawful authority knowledge (the comms
+law; no remote override message is assumed — if handoff ever becomes a
+REMOTE fact, that arrives with a protocol, not smuggled in here). The
+row (klass work, chosen revoke_task:<site>, basis order, citing the
+delivered TASK) and a note (issuer, flag, why) record WHAT was dropped
+and WHOSE it was; the chase dies with the order, so the wheels stop
+too, and the site re-enters play ONLY through a re-tasking by the
+CURRENTLY seated assignment tier under the EXISTING laws — the law
+never re-seats anyone and never aborts a RUNNING push. check.py's
+AUTHORITY gate REQUIRES the knob for every revoke_task: row — a claim
+with no mechanism behind it is the same forgery the timeout-knob law
+catches (its 11th tamper catch).
+
 THE HANDSHAKE (DESIGN §12.5 step 3, 2026-11-20): a TASK may carry a
 `cap` — the capability its site needs (capability.py derives WHO HAS
 what from the fleet's own declarations; ctx.capset hands the fact to
@@ -201,6 +225,11 @@ class Rover(Clocked):
         self.dwell = Dwell(self.tempo_s, self.lock_law)
         self._hold_logged = False
         self._work_refused: set = set()   # sites whose bogus work_ok was refused
+        # ENTRY 17 REVOCATION knob (fleet spec, default OFF — every
+        # shipped digest byte-identical; check.py REQUIRES this key for
+        # any revoke_task: row, the same knob-behind-the-law rule the
+        # answer-timeout rows obey):
+        self.revoke_on_unseat = bool(spec.get("revoke_on_unseat", False))
 
     # ------------------------------------------------------------- eyes
 
@@ -360,6 +389,50 @@ class Rover(Clocked):
                      {"note": "contact", "site": s["name"],
                       "pos": [round(v, 2) for v in self.pos],
                       "stamped_s": round(t, 4)}, t)
+
+        # ---- REVOCATION of an unauthorized task (entry 17; behind the
+        #      fleet knob revoke_on_unseat, default OFF — shipped law
+        #      VERBATIM when off). A held TASK that CLAIMS work (work_ok)
+        #      whose ISSUER no longer holds work_action under the
+        #      CURRENT map can never buy its joule: the SAME ctx.holds
+        #      seam and the SAME half-open window law the work trigger
+        #      below already consults (a window ending at 235.0 is GONE
+        #      at 235.0 — the map_at law, no new boundary), evaluated at
+        #      EVERY act, not only at the park instant. Detection is
+        #      LOCAL and lawful: the scenario-declared map is the
+        #      agent's only authority knowledge (the comms law — no
+        #      remote "overridden" message is assumed, and none is
+        #      needed for declared windows); if handoff ever becomes a
+        #      REMOTE fact, THAT lands with a protocol, not smuggled in
+        #      here. The assignment is RELEASED, not merely refused:
+        #      one decision row + note, citing the delivered TASK (the
+        #      audit's cite law scores it), then self.task = None — the
+        #      chase dies with the order it came from, so the wheels
+        #      stop, not only the shovel. Requirements honored by shape:
+        #      the law NEVER re-seats anyone (re-tasking is the CURRENT
+        #      assignment holder's decision through the EXISTING tasking
+        #      laws — requirement 4), NEVER touches authority (the map
+        #      is what it is, comms failures change only knowledge —
+        #      requirement 5), and it is not a handoff (no negotiation,
+        #      no re-signing, no protocol — requirement 7). Scope,
+        #      stated: only assignments whose joule has NOT been spent —
+        #      a work act already RUNNING is not aborted mid-push (the
+        #      energy/atomicity questions that raises are deferred, not
+        #      ignored). Completed sites (work_done) are untouched.
+        if (self.revoke_on_unseat and self.task and self.work is None
+                and self.task.get("work_ok")
+                and self.task["site"] not in self.work_done
+                and not ctx.holds(self.task["issuer"], "work_action", t)):
+            rsite, rissuer, rmid = (self.task["site"], self.task["issuer"],
+                                    self.task["mid"])
+            ctx.decide(klass="work", chosen=f"revoke_task:{rsite}",
+                       basis="order", enabled_by=[rmid])
+            ctx.note("work", "rover.task_revocation_check",
+                     chosen=f"revoke_task:{rsite}", site=rsite,
+                     issuer=rissuer, work_ok_flag=True,
+                     issuer_holds_work_action=False,
+                     why="issuer_unseated_under_current_map")
+            self.task = None
 
         # ---- leeway ladder: who is allowed to pick this target?
         unconf = sorted(n for n in self.beliefs if n not in self.confirmed)
@@ -796,6 +869,39 @@ def _check() -> bool:
         and not _confirms(dn) and dn.audit_decisions() == [],
         "refused work: no shove, no edit, no joule, no confirm — and "
         "the refusal row itself audits clean")
+
+    # 7b) ENTRY 17 — THE RELEASE: the SAME planted world, the SAME
+    #     never-authorized issuer, the rover's OWN revoke_on_unseat
+    #     knob ON. The assignment dies at the rover's first act after
+    #     the order lands — no drive to the park, no refusal row, the
+    #     revoke row cites the delivered TASK and audits clean.
+    s7r = oscene(True)
+    s7r["fleet"]["director"] = s7r["fleet"].pop("uav")
+    s7r["fleet"]["rover"]["up"] = "director"
+    s7r["fleet"]["rover"]["revoke_on_unseat"] = True
+    dn2 = Rollout(s7r).run()
+    d2r = _decisions(dn2)
+    tmid7r = [e["mid"] for e in dn2.net.ledger if e["ev"] == "deliver"
+              and e["kind"] == "TASK" and e["to"] == "rover"][0]
+    rev = [d for d in d2r if d["chosen"].startswith("revoke_task:")]
+    say(len(rev) == 1 and rev[0]["klass"] == "work"
+        and rev[0]["basis"] == "order"
+        and rev[0]["enabled_by"] == [tmid7r] and rev[0]["t"] > 1.0,
+        "revoke_on_unseat: the never-authorized task is RELEASED at "
+        "the rover's first act after the order lands — ONE revoke_task "
+        "row citing the delivered TASK — instead of being chased to a "
+        "park-instant refusal")
+    say(not [d for d in d2r if d["chosen"].startswith(
+                ("refused_work_ok:", "work_start:"))]
+        and dn2.world_edits == []
+        and not [r for r in dn2.energy if r["mode"] == "push_debris"]
+        and not _confirms(dn2) and dn2.audit_decisions() == []
+        and max((r["t"] for r in dn2.energy if r["name"] == "rover"
+                 and r["mode"] == "drive"), default=0.0) < 10.0,
+        "the release is CLEAN and total: no refusal row, no work, no "
+        "joule, no confirm, the audit passes — the WHEELS stop too "
+        "(drive rows end long before the 10 s park: the chase died "
+        "with the order it came from)")
 
     # 8) THE CAP HANDSHAKE AT THE SHOVEL (DESIGN §12.5 step 3,
     #    2026-11-20): the SAME planted world, the SAME task, the SAME

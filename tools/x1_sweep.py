@@ -37,8 +37,11 @@ Writes out/x1_sweep_<stamp>/:
                        digest, audit, counts) — grep/jq friendly
   summary.json         conditions table + digests + which cells matched
                        the pinned shipped digests
-Exit 0 only if all 12 cells ran, all audits are clean, and the three
-shipped cells match their pinned digests.
+Exit 0 only if all 30 cells ran, all audits are clean, and the three
+shipped cells match their pinned digests. run_cell also accepts
+COMPOUND axis names joined with "+" (entry 17: the window-END band
+{win200..win260} and the revocation {revoke} experiments ride this
+same code path through tools/x1_window_falsify.py).
 
 Usage:  python3 -I tools/x1_sweep.py [--outdir DIR] [--quick]
         (--quick runs only the three shipped cells — the proof, cheap)
@@ -87,6 +90,27 @@ def _axis(name, raw):
         v = float(name[7:])
         for who in ("uav", "c2"):
             fleet[who]["answer_timeout_s"] = v
+    elif name.startswith("win"):
+        # WINDOW-END axis (entry 17 band sweep): move the END of the
+        # ONE declared grant window to a new point in time — scenario
+        # DATA only, the authority law untouched. An arm with no
+        # declared window cannot be swept this way: LOUD refusal, not
+        # a silent skip.
+        v = float(name[3:])
+        grants = raw.get("authority", {}).get("grants")
+        if not grants or len(grants) != 1:
+            raise KeyError(f"win axis needs exactly ONE declared grant "
+                           f"window, got {grants!r}")
+        grants[0]["window_s"][1] = v
+    elif name == "revoke":
+        # REVOCATION axis (entry 17): the executor law's fleet knob
+        # revoke_on_unseat ON — for EVERY spec that declares a work
+        # block (the same value into every arm; a knob, not a
+        # per-arm favor). The row behind it is gate-scored by
+        # check.py's knob rule.
+        for spec in fleet.values():
+            if "work" in spec:
+                spec["revoke_on_unseat"] = True
     else:
         raise KeyError(f"unknown axis {name!r}")
     return raw
@@ -115,14 +139,18 @@ def _faults_for(raw, cond):
 def run_cell(arm: str, cond: str, outdir: str) -> dict:
     """one cell: load through the REAL loader (temp yaml with the
     condition's faults — and for a PARAMETER AXIS, the shipped faults
-    KEPT plus the axis value — instrument on), run, dump, measure."""
+    KEPT plus the axis value — instrument on), run, dump, measure.
+    A compound axis names parts JOINED WITH "+" (entry 17:
+    "timeout40+win245", "timeout40+revoke") — every part applies
+    through the same mutator, the SAME law as a single axis."""
     with open(scenario_path(f"x1_{arm}")) as f:
         raw = yaml.safe_load(f)
     axis = cond not in ("shipped", "clean_sky", "cut_only", "dead_a_only")
     raw["faults"] = (raw.get("faults", []) if axis
                      else _faults_for(raw, cond))
     if axis:
-        _axis(cond, raw)
+        for part in cond.split("+"):
+            _axis(part, raw)
     raw["instrument"] = True
     with tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False) as g:
         yaml.safe_dump(raw, g)

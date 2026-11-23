@@ -48,8 +48,27 @@ what is SHIPPED vs PLANNED)
   330, and with no handover inside the mission's decisive span the
   adaptive arm's six ledgers are BYTE-IDENTICAL to delegated's: the
   HANDOVER BOUNDARY was the cause, the timeout only staged it
-  (SCENARIOS x1; DESIGN §12.7 discusses the three handoff rules —
-  consequences measured from rows, zero implementation). what stays
+  (SCENARIOS x1). ENTRY 17 THEN MEASURED THE REST (same day): the
+  window-END band {200..260} shows the flip is TWOFOLD — low ends
+  rescue through a LAWFUL ISSUER SWAP (c2 seated AND in radio
+  reach; its TASK lands mid-drive), the high end rescues by having
+  NO handover in the flight, and the shipped 235 sits in the ONE
+  band where NEITHER rescue reaches — and the HALF-OPEN window law
+  behaves EXACTLY at the joule (seat GONE at 245.0 with the refusal
+  firing AT 245.0; a closed-window reading would have called 245 a
+  success). The SMALLEST release law prototyped next (fleet knob
+  revoke_on_unseat, DEFAULT OFF, gate-scored by check.py's 11th
+  tamper catch): the rover RE-RUNS THE SAME local ctx.holds seam at
+  its own act, releases the invalid assignment AT the boundary
+  (row at 235.0 citing the delivered TASK — no remote revoke
+  assumed), and that RELEASE is itself what reopens the rescue:
+  the refusing hand had parked inside the very radio shadow that
+  hid its radio from the seated tier — NEVER -> goal 340, ten
+  seconds behind the w340 arm, with authority moved, granted or
+  negotiated by NOBODY. DESIGN §12.7 is now MEASURED-INFORMED; the
+  handoff CHOICE stays the author's (issue-time still unprobed;
+  explicit handoff NOT needed for scenario-declared windows — only
+  if authority ever becomes a REMOTE runtime fact). what stays
   PLANNED: a comms-TRIGGERED
   adaptive arm stays forbidden by law — grants are declared time
   windows only.
@@ -192,7 +211,7 @@ later."
     scenarios/  one yaml per test case (s1 + s2 + s4 + THE x1 TRIO
                 shipped — x1_centralized / x1_delegated /
                 x1_adaptive; plus the EXPERIMENTAL
-                x1_adaptive_w340 — the entry-16 falsification
+                x1_adaptive_w340 — the entry-16/17 experimental
                 variant, ONE authority leaf moved, NOT an arm;
                 s3/s5 stubs)
     out/        runs land here, gitignored
@@ -270,13 +289,16 @@ BYTE-IDENTICAL, pairwise distinct, every out dir ALL GATES OK; the
 new ANSWER-timeout law (`answer_timeout_s`, both tiers) rides the
 x1 arms ONLY — no shipped s1/s2/s4 fleet sets it, so every new
 branch stays unreachable there; all
-nine law self-checks (rollout 19, capability 11, agent 36, uav 44,
+nine law self-checks (rollout 19, capability 11, agent 38 (+2 since
+entry 17: the RELEASE law — ONE revoke row citing the delivered
+TASK + a clean release, zero joules/edits after), uav 44,
 c2 23 — +3 that step, the mirror timeout law now GRADED at c2's
 own tier, authority 26, run_mission 44), `src/check.py`'s five
 research gates (its AUTHORITY gate now also scores retry/timeout
-rows behind their knob, and its forged-timeout catch is the 10th)
-plus its own 12-check self-check (on a fresh dir
-too) and the 174-test pytest battery green — RUN.md's menu reproduces every
+rows behind their knob — and since entry 17 also revoke_task rows
+behind `revoke_on_unseat`; its forged-timeout catch was the 10th,
+forge_revoke the 11th) plus its own 13-check self-check (on a fresh
+dir too) and the 176-test pytest battery green — RUN.md's menu reproduces every
 claim, CPU-only, in seconds. **entry 14 LANDED 2026-11-23 — the
 KNOWLEDGE layer + the x1 PARAMETER SWEEP** (the directive: "we need
 visibility into the decision process, not just the final result"):
@@ -392,7 +414,69 @@ law; measured failure band), issue-time (in-flight survives;
 revocation goes toothless), explicit handoff (safe but buys comms
 cost AT the boundary — and the ledgers already hold everything a
 handoff needs; no law reads across the boundary) — DISCUSSION
-ONLY.
+ONLY at that session's close; entry 17 then RAN the two probes it
+queued (below).
+
+**entry 17 LANDED the same day (2026-11-23) — the band MEASURED
+and the release MEASURED** (the author: finish investigating
+BEFORE changing the authority system — run the window-END band
+{200, 220, 235, 244, 245, 260} and check the boundary against the
+HALF-OPEN definition, then prototype the smallest revocation:
+execution-time rule KEPT, stop AND release the invalid assignment,
+RECORD it (task, previous issuer, reason, time), reassignment only
+through an AUTHORIZED decision-maker, comms failure NEVER grants,
+existing records REUSED, NO negotiation protocol, the original x1
+experiment PRESERVED with revocation as a separate variant;
+"don't assume it knows about a remote decision unless that
+information is actually available"; "I don't expect revocation
+alone to make the mission succeed"). BUILT: `tools/x1_sweep.py`
+gains COMPOUND axes ("timeout40+win245", "timeout40+revoke") and
+two mutators (window END — scenario DATA, loud refusal without
+exactly ONE declared grant; the fleet knob — the same value into
+every arm, no per-arm favor); `tools/x1_window_falsify.py` gains
+`--band` (six cells; each REPLAYS the half-open seat at the joule
+instant from its OWN dumped map; win235 is an in-band anchor that
+must re-digest 3723de5d…; X1_BAND_OK + BAND_PIN) and `--revoke`
+(three cells; baseline MUST re-digest 3723de5d…, w340+revoke MUST
+re-digest the collapse cell aea8db40…; structural stuck-condition
+reads from rows; REVOKE_PIN; X1_REVOKE_OK — pins filled from
+MEASURED rows, never assumptions); ONE small auditable law in
+`src/agent.py` behind a fleet knob `revoke_on_unseat` (DEFAULT OFF
+— every shipped digest stands BY CONSTRUCTION): a rover holding an
+accepted, not-yet-started work_ok task RE-RUNS THE SAME
+`ctx.holds` seam against the CURRENT map at its OWN act; if the
+issuer is unseated it emits `revoke_task:<site>` (klass work,
+basis order, citing the DELIVERED TASK mid) + its own note
+(issuer, flag, why `issuer_unseated_under_current_map`) and
+RELEASES the assignment — LOCAL detection, no remote revoke
+assumed; it NEVER aborts a running push, never touches a completed
+site, re-seats NOBODY. `src/check.py`'s AUTHORITY gate REQUIRES
+the knob behind every revoke_task row (11th tamper catch; the
+checks 12→13; the agent gate 36→38: exactly ONE revoke row citing
+the TASK, and a CLEAN release — no refused row, zero
+edits/joules/confirms after it). MEASURED: the BAND
+(`out/x1_window_band_20261123_145132`) — the flip is TWOFOLD
+(ends ≤220 SUCCESS via a lawful ISSUER SWAP — c2 seated AND in
+radio reach, its TASK lands mid-drive; 235/244/245 NEVER — the
+hand parks ~244.5 INSIDE the pile's radio shadow before c2's next
+grid act; 260 SUCCESS — uav seated AT the joule), and the
+HALF-OPEN law holds AT the boundary (seat uav@244.999 → GONE
+@245.0, refusal AT 245.0; win244 ≡ win245 byte-identical 47418054…).
+The REVOCATION (`out/x1_window_revoke_20261123_145142`) — rover_b
+releases the uav-issued task AT 235.0, its FIRST act after the
+half-open close, citing m000107; the wheels stop OUTSIDE the
+pile's radio shadow; c2's next grid TASK (240) LANDS (accept 241,
+work 251–291) and the mission COMPLETES at 340 — NEVER → SUCCESS,
+ten seconds behind the w340 arm's 330, with authority moved,
+granted or negotiated by NOBODY; and INERT where nothing breaks
+(w340+revoke: zero revoke rows, byte-identical aea8db40…). The
+author's prior was "don't expect success" — the measurement says
+the OPPOSITE here, reported as found: THE STUCK CONDITION WAS
+ITSELF THE RADIO BLOCKER (a refusing hand keeps its assignment AND
+parks inside the shadow; a released hand parks where a lawful
+rescue can reach it). `tests/test_x1_window.py` 1→3 (contrast,
+band, revocation — the last scores the live revoke dump through
+`src/check.py`'s five gates); pytest 174→176.
 
 what is STILL planned, said plainly: the delegation LOOSE ENDS
 (the ANSWER timeout LANDED 2026-11-22 — behind the tasker's

@@ -59,9 +59,9 @@ dirs, scenario.json included), the
 only scenario.json deltas being the digest-invisible
 `authority_policy` / `authority_grants` keys). all nine law layers
 pass their self-checks (items counted from the printed ok lines:
-world 17, comms 11, rollout 15, capability 11, agent 36, uav 44,
-c2 23, authority 26, run_mission 42), check.py passes its own
-(CHECK_CHECK_OK, 12 checks: clean s1 + clean s2 + 10 tamper
+world 17, comms 11, rollout 19, capability 11, agent 38, uav 44,
+c2 23, authority 26, run_mission 44), check.py passes its own
+(CHECK_CHECK_OK, 13 checks: clean s1 + clean s2 + 11 tamper
 catches),
 `isaac/` now bridges out dirs to Isaac — `isaac/manifest.py` (claims
 -> evidence-frame CAPTURES + the 778 occluder boxes with their real
@@ -76,7 +76,7 @@ the 10 pre-shove controls show the map's own rocks where the law
 demands blindness. one more strata-down run is owed before the
 render is trusted — and per the 2026-11-20 realignment this is a
 VALIDATION track, NOT a research blocker (DESIGN §12.4),
-and the 174-test pytest battery is green, all CPU-only. SINCE
+and the 176-test pytest battery is green, all CPU-only. SINCE
 2026-11-22 CLOSE that owed run IS a pinned offline batch:
 `./isaac/offline_batch.sh` (one command, no Claude, no local model)
 renders the dirs pinned in `isaac/offline_batch.json` — digests
@@ -318,7 +318,7 @@ python3 -I src/capability.py # CAPABILITY_CHECK_OK (11 items): the SIMPLE regist
                              # answers authority or comms — gate-proven by inspect:
                              # no signature in the module names policy/authority/
                              # holds/link/comms
-python3 -I src/agent.py      # AGENT_CHECK_OK (36 items): tier-3 rover — sees only what its
+python3 -I src/agent.py      # AGENT_CHECK_OK (38 items; 36->38 entry 17): tier-3 rover — sees only what its
                              # geometry resolves (own pixels law), REPORT in the SAME act as the
                              # sight (stamped at SEND); ROE rungs 0/1/2 proven with the exact
                              # decision bases (rung 0 reports, never acts; rung 1 asks, grants
@@ -334,6 +334,19 @@ python3 -I src/agent.py      # AGENT_CHECK_OK (36 items): tier-3 rover — sees 
                              # checks WHO authorized the work, not just that a flag rode
                              # the payload), and refused work = no shove, no edit, no
                              # joule, no confirm, the refusal row itself audits clean;
+                             # THE RELEASE (entry 17, fleet knob revoke_on_unseat,
+                             # DEFAULT OFF — shipped digests stand by construction):
+                             # an accepted, not-yet-started work_ok task whose issuer
+                             # the CURRENT map has unseated is RELEASED — exactly ONE
+                             # revoke_task row (klass work, basis order) citing the
+                             # DELIVERED TASK, the agent's OWN note naming the issuer,
+                             # the flag and why (issuer_unseated_under_current_map —
+                             # LOCAL detection through the same ctx.holds seam, no
+                             # remote revoke message assumed); the release is CLEAN:
+                             # no refused/work_start row, zero edits/joules/confirms,
+                             # drive-mode energy bills end before the park, audit
+                             # clean; it NEVER aborts a RUNNING push and re-seats
+                             # nobody;
                              # the CAP-AWARE TASK half: a capped TASK is JUDGED at
                              # arrival — YES: an accept_task row citing the DELIVERED
                              # TASK (the rover ACCEPTED, not ordered blindly) and the
@@ -652,6 +665,63 @@ python3 -I tools/x1_window_falsify.py
                              # (SCENARIOS x1 carries the row-by-row why;
                              # DESIGN §12.7 discusses the three handoff
                              # rules — consequences only, nothing built).
+python3 -I tools/x1_window_falsify.py --band
+                             # REAL (entry 17): the WINDOW-END BAND — six
+                             # cells "timeout40+win{200,220,235,244,245,
+                             # 260}" (COMPOUND axes through x1_sweep.run_cell;
+                             # the win axis edits ONLY the ONE declared grant
+                             # window's END — scenario DATA), timeout40 fixed.
+                             # Each cell REPLAYS the half-open seat at the
+                             # joule instant from its OWN dumped map
+                             # (map_at(244.999)/map_at(245.0)) — the boundary
+                             # DEFINITION is measured, not assumed; win235 is
+                             # an IN-BAND ANCHOR that must re-digest the
+                             # entry-15 cell 3723de5d…; the measured pattern
+                             # is PINNED as BAND_PIN. Writes out/
+                             # x1_window_band_<stamp>/ (band.json + cells);
+                             # X1_BAND_OK. MEASURED (out/
+                             # x1_window_band_20261123_145132): THE FLIP IS
+                             # TWOFOLD — ends <=220 SUCCESS 330 (c2 re-seats
+                             # while the hand is mid-drive AND in radio reach:
+                             # its TASK lands, the issuer SWAPS lawfully, the
+                             # joule at 245 rides c2's seat); ends 235/244/245
+                             # NEVER (the hand parks ~244.5 INSIDE the pile's
+                             # radio shadow before c2's 250 grid act; refused
+                             # AT 245.0); end 260 SUCCESS (uav seated AT the
+                             # joule, work_start AT 245.0). HALF-OPEN LAW
+                             # CONFIRMED: win245 seat uav@244.999 -> GONE
+                             # @245.0 with refusal AT 245.0 (a closed-window
+                             # reading would have made 245 SUCCEED); win244 ≡
+                             # win245 BYTE-IDENTICAL 47418054… (both windows
+                             # exclude 245.0; the grid lands ON 245.0).
+python3 -I tools/x1_window_falsify.py --revoke
+                             # REAL (entry 17): the RELEASE LAW measured as a
+                             # SEPARATE experimental variant — three cells:
+                             # baseline adaptive/timeout40 (MUST re-digest
+                             # 3723de5d… — the original experiment PRESERVED),
+                             # adaptive/timeout40+revoke (the agent law's
+                             # fleet knob revoke_on_unseat ON), and
+                             # w340/timeout40+revoke (law ON where authority
+                             # NEVER breaks mid-flight — MUST re-digest the
+                             # collapse cell aea8db40…: the knob is INERT
+                             # unless the map unseats an in-flight task's
+                             # issuer before its joule). Structural read of
+                             # the STUCK condition from rows, not narrative:
+                             # a revoke_task row exists? refusal gone? does
+                             # the re-seated tier's next TASK now LAND? Goal
+                             # REPORTED, then pinned (REVOKE_PIN). Writes
+                             # out/x1_window_revoke_<stamp>/; X1_REVOKE_OK.
+                             # MEASURED (out/x1_window_revoke_20261123_
+                             # 145142): rover_b RELEASES the uav-issued task
+                             # AT 235.0 — its first act after the half-open
+                             # close, citing the delivered TASK m000107 — the
+                             # wheels stop OUTSIDE the pile's radio shadow,
+                             # c2's next grid TASK (240) LANDS (240.7; accept
+                             # 241, work 251-291): NEVER -> goal 340, TEN
+                             # SECONDS BEHIND w340's 330, with authority
+                             # moved/granted/negotiated by NOBODY. The stuck
+                             # condition WAS the radio blocker; check.py's
+                             # five gates score the live revoke trace clean.
 ```
 
 scenarios live in `scenarios/*.yaml` (s1..s5, see SCENARIOS.md for
@@ -701,7 +771,7 @@ python3 -I tools/x1_scoreboard.py  # REAL: the x1 comparison table, READ FROM TH
 ## the gates (all CPU, deterministic, re-run after ANY change)
 
 ```bash
-python3 -I -m pytest tests/ -q      # REAL (174 tests): world LOS/camera law,
+python3 -I -m pytest tests/ -q      # REAL (176 tests): world LOS/camera law,
                                     # comms laws, rollout laws (capped energy,
                                     # death = frozen+silent, relay chain,
                                     # decision audit), the BRAINS battery
@@ -799,8 +869,9 @@ python3 -I -m pytest tests/ -q      # REAL (174 tests): world LOS/camera law,
                                     # the centralized arm's INERT digests under
                                     # age*/timeout*, medlat/tx monotonicities,
                                     # and the charts gate on the same dir), the
-                                    # GRANT-WINDOW battery (test_x1_window.py:
-                                    # the falsification contrast pinned — the
+                                    # GRANT-WINDOW battery (test_x1_window.py,
+                                    # 1->3 tests entries 16+17: the
+                                    # falsification contrast pinned — the
                                     # two scenario yamls differ at EXACTLY the
                                     # window-end leaf (tool-gated parity),
                                     # baseline adaptive/timeout40 re-digests
@@ -813,7 +884,25 @@ python3 -I -m pytest tests/ -q      # REAL (174 tests): world LOS/camera law,
                                     # baseline, the seats replayed at
                                     # 172/235/245, and the variant's six
                                     # ledgers BYTE-IDENTICAL to the delegated
-                                    # timeout40 reference aea8db40…), the
+                                    # timeout40 reference aea8db40…; PLUS the
+                                    # band pinned — all six win{200,220,235,
+                                    # 244,245,260} goals, the win235 in-band
+                                    # anchor re-digesting the entry-15 cell,
+                                    # the half-open seat replay uav@244.999/
+                                    # c2@245.0 for win245 with the refusal AT
+                                    # 245.0 vs uav@245.0 work_start for win260,
+                                    # c2's mid-drive landing at the low ends
+                                    # vs never-landing at 235; PLUS the
+                                    # revocation pinned — baseline preserved
+                                    # (refusal 245, no revoke row), the ONE
+                                    # revoke_task row at 235.0 citing the
+                                    # delivered TASK, no refusal and work
+                                    # starting 251 once released, c2's TASK
+                                    # LANDING only in the revoke cell, goal
+                                    # pair None/340, the w340+revoke cell
+                                    # INERT (zero revoke rows, digest
+                                    # aea8db40…), and check.py's FIVE gates
+                                    # run on the live revoke dump), the
                                     # WRECK battery (test_s2.py:
                                     # wreck+shovel laws refuse a lying yaml;
                                     # the push is once, PAIRED and ledgered;
@@ -1015,9 +1104,9 @@ python3 -I isaac/visual_playback.py --stream-check
                                     # hide_ui for live streaming. PASS = the NAMES exist;
                                     # it never promises the WIRE works (firewall/NAT are
                                     # the author's) — the SSH stream run is the author's.
-python3 -I src/check.py             # REAL: no args = CHECK_CHECK_OK (12 checks:
-                                    # clean s1 + clean s2 scored from their own
-                                    # dumps + 10 tamper catches — incl. a
+python3 -I src/check.py             # REAL: no args = CHECK_CHECK_OK (13 checks:
+                                    # 12->13 entry 17; clean s1 + clean s2 scored from their own
+                                    # dumps + 11 tamper catches — incl. a
                                     # deleted world_edits row, a work_done
                                     # decision stripped from its edit, s2's
                                     # task row RELABELED to c2 (the AUTHORITY
@@ -1039,7 +1128,12 @@ python3 -I src/check.py             # REAL: no args = CHECK_CHECK_OK (12 checks:
                                     # answer_timeout_s, so no retry/timeout row
                                     # can lawfully exist at all: a timeout with
                                     # no timeout law behind it is CAUGHT, not
-                                    # believed).
+                                    # believed), and a FORGED revoke_task row —
+                                    # s2's task row relabeled into a rover_b
+                                    # release the fleet never authorized (no
+                                    # revoke_on_unseat knob in any spec): a
+                                    # revocation with no release law behind it
+                                    # is CAUGHT, not believed).
                                     # With an out dir: prints DETERMINISM /
                                     # COMMS_AUDIT / AUTHORITY / CONFIRM_LAW /
                                     # ENERGY _OK or _FAILED with the run's own
@@ -1068,7 +1162,13 @@ python3 -I src/check.py             # REAL: no args = CHECK_CHECK_OK (12 checks:
                                     # task_retry:/task_timed_out: row must belong
                                     # to a tasker whose OWN fleet spec declares
                                     # answer_timeout_s (a knob-free fleet cannot
-                                    # lawfully produce either row); exit 1
+                                    # lawfully produce either row); plus the
+                                    # RELEASE law (entry 17): every work/
+                                    # revoke_task: row must belong to an agent
+                                    # whose OWN fleet spec declares
+                                    # revoke_on_unseat (a revoke row with no
+                                    # release law behind it is forgeried out of
+                                    # the ledger, and the gate refuses); exit 1
                                     # if any fails. Re-runs the
                                     # saved scenario, REPLAYS its world_edits,
                                     # re-detects the confirms by geometry on

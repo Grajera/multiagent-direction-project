@@ -1,42 +1,71 @@
 # PROGRESS.md — where we left off (write this file fresh each close)
 
-written 2026-11-23, closing the GRANT-WINDOW FALSIFICATION session
-(entry 16: the CONTROLLED experiment the author asked for — was
-adaptive's timeout40 NEVER the 40 s PATIENCE, or the [10,235)
-HANDOVER biting an in-flight task? ONE experimental scenario
-(scenarios/x1_adaptive_w340.yaml — the adaptive body with ONE
-authority leaf moved, window END 235 -> 340; the tool GATES parsed-
-yaml parity: two leaves and no others), ONE tool
-(tools/x1_window_falsify.py: three cells through the SAME
-x1_sweep.run_cell and the SAME timeout40 axis — baseline adaptive
-(MUST re-digest the pinned entry-15 hash 3723de5d…, failure kept
-exactly as found), variant w340, delegated arm as REFERENCE; the
-comparison read back through observe.Trace: task/work rows, TASK
-delivery truth per mid, the rover's OWN authority notes, and the
-seat REPLAYED at 172/235/245; X1_WINDOW_OK gates parity + baseline
-re-digest + all audits + the variant==reference collapse, all
-measured live), ONE pinned test (tests/test_x1_window.py; pytest
-173->174). MEASURED (out/x1_window_20261123_122829): goal NEVER ->
-330, and the ONE row that inverts is at t=245 — refused_work_ok
-(the note: flag TRUE, issuer_holds_work_action FALSE — the seat
-lost at 235, the drive ended at 245) becomes work_start (SAME task,
-SAME instant, issuer seated). THE SETTLE-ME FACT: the variant's SIX
-LEDGERS are BYTE-IDENTICAL to the delegated timeout40 cell
-(aea8db40…) — with no handover inside the decisive span the two
-DECLARED maps trace the SAME run. VERDICT: the patience knob
-STAGED the failure; the HANDOVER BOUNDARY is the CAUSE — the
-queue's TIMING-not-wisdom hypothesis CONFIRMED. The honest other
-half: w340 only OUTRAN the boundary (joule 245 inside [10,340) by
-drive-time luck of THIS stage) — nothing makes the law safe for a
-mid-flight handover; the terminal lock COMPOUNDS three row-named
-mechanisms (refusal once / c2's rescue TASKs never land — the
-forbidden shove was what would reopen the radio LOS — then c2's own
-timeout law BANS its only eligible hand / NO REVOKE exists).
-DESIGN §12.7 DISCUSSES the three HANDOFF rules (execution-time =
-today's law, issue-time = the flag as receipt, explicit handoff =
-re-sign at the boundary) — consequences pinned to rows, ZERO
-implementation; the failure LEFT STANDING and zero policy code
-touched (the author's law). Before it, SAME DAY, the STREAM-PROVEN
+written 2026-11-23, closing the BAND + RELEASE session (entry 17:
+the author's "finish investigating BEFORE changing the authority
+system" — (1) RUN the window-END band {200,220,235,244,245,260}
+("I want to see exactly where the outcome changes and whether the
+behavior at the boundary matches our half-open authority-window
+definition"), (2) PROTOTYPE the smallest REVOCATION (KEEP
+execution-time; stop AND release the invalid assignment; RECORD
+task/previous issuer/reason/time; reassign ONLY through an
+authorized decision-maker; comms NEVER grants; REUSE existing
+records; NO negotiation protocol; the original x1 PRESERVED,
+revocation a SEPARATE variant; a window ending at 235 makes the
+task unexecutable AT 235; don't assume knowledge of a REMOTE
+decision; prior: "I don't expect revocation alone to make the
+mission succeed"). BUILT: COMPOUND axes in tools/x1_sweep.py
+("timeout40+win245", "timeout40+revoke") + a win<v> mutator
+(scenario DATA — the ONE declared grant window's END; loud refusal
+otherwise) + a revoke mutator (the fleet knob into EVERY arm);
+tools/x1_window_falsify.py --band (each cell REPLAYS the half-open
+seat at 244.999/245.0 from its OWN dumped map; win235 in-band
+anchor MUST re-digest 3723de5d…; X1_BAND_OK + BAND_PIN from
+measured rows) and --revoke (baseline MUST re-digest 3723de5d…;
+w340+revoke MUST re-digest aea8db40…; structural stuck-condition
+reads; REVOKE_PIN; X1_REVOKE_OK); ONE small auditable law in
+src/agent.py behind fleet knob revoke_on_unseat DEFAULT OFF
+(shipped digests stand BY CONSTRUCTION): an accepted, NOT-YET-
+STARTED work_ok task whose issuer the CURRENT map has unseated is
+RELEASED at the agent's OWN act — revoke_task:<site> citing the
+DELIVERED TASK, its OWN note naming issuer + why
+(issuer_unseated_under_current_map) — LOCAL detection through the
+SAME ctx.holds seam (no remote revoke assumed), NEVER aborts a
+running push, re-seats NOBODY; check.py REQUIRES the knob behind
+every revoke row (11th tamper catch forge_revoke; checks 12->13;
+agent gate 36->38: ONE revoke row + a CLEAN release). MEASURED
+BAND (out/x1_window_band_20261123_145132): THE FLIP IS TWOFOLD —
+ends <=220 SUCCESS 330 (c2 re-seats MID-DRIVE and IN RADIO REACH:
+its TASK LANDS 200.7/220.7, the issuer SWAPS lawfully, the joule
+at 245 rides c2's seat), ends 235/244/245 NEVER (the hand parks
+~244.5 INSIDE the pile's radio shadow before c2's 250 grid act;
+refused AT 245.0), end 260 SUCCESS (uav seated AT the joule;
+work_start AT 245.0); HALF-OPEN CONFIRMED at the exact boundary
+(win245 seat uav@244.999 -> GONE@245.0 with refusal AT 245.0 — a
+CLOSED-window reading would have made 245 SUCCEED; win244 ≡
+win245 BYTE-IDENTICAL 47418054… — both windows EXCLUDE 245.0 and
+the grid lands ON 245.0). MEASURED REVOCATION
+(out/x1_window_revoke_20261123_145142): rover_b RELEASES AT 235.0
+(first act past the half-open close; cites m000107), the wheels
+stop OUTSIDE the shadow, c2's next grid TASK (240) LANDS (accept
+241, work 251-291): NEVER -> goal 340, TEN SECONDS behind w340's
+330, authority moved/granted/negotiated by NOBODY — THE STUCK
+CONDITION WAS ITSELF THE RADIO BLOCKER (a refusing hand parks
+INSIDE the shadow; a released hand parks where a lawful rescue can
+reach it); the law is INERT where nothing breaks (w340+revoke ≡
+aea8db40…, zero revoke rows); check.py's five gates score the live
+revoke trace clean. FOR DECLARED WINDOWS AN EXPLICIT HANDOFF IS
+NOT NECESSARY on the executor side (local detection suffices); it
+becomes MANDATORY only if authority goes REMOTE-runtime — not
+asked here, not built. tests/test_x1_window.py 1->3; pytest
+174->176; --quick 3x PINNED-MATCH. Before it, SAME DAY, the
+GRANT-WINDOW falsification (entry 16: ONE experimental leaf —
+window END 235->340, parity GATED; X1_WINDOW_OK; NEVER -> 330; the
+245 row INVERTS (refused_work_ok -> work_start); the w340 cell is
+BYTE-IDENTICAL to delegated timeout40 (aea8db40…): the HANDOVER
+BOUNDARY is the CAUSE, the patience only STAGED it; §12.7 weighed
+the three HANDOFF rules with ZERO implementation; the failure LEFT
+STANDING, zero policy code touched — the author's law). Before it,
+SAME DAY, the STREAM-PROVEN
 + SWEEP-AXES + Q-SHUTDOWN session (entry 15: the THIRD stream
 session PLAYED THE
 MISSION THROUGH TO COMPLETION through the Streaming Client — the
@@ -389,7 +418,15 @@ python3 -I src/observe.py  # OBSERVE_CHECK_OK (10->12, entry 15: the
                                 # window, ground truth LABELED, UNKNOWN
                                 # where nothing was recorded; a run
                                 # without notes answers UNKNOWN.
-python3 -I tools/x1_sweep.py  # X1_SWEEP_OK (12->30 cells, entry 15):
+python3 -I tools/x1_sweep.py  # X1_SWEEP_OK (12->30 cells, entry 15;
+                                # entry 17 adds COMPOUND axes joined
+                                # with "+" — timeout40+win245,
+                                # timeout40+revoke — every part
+                                # through the SAME mutator, plus the
+                                # win<v> (ONE declared window's END;
+                                # loud refusal otherwise) and revoke
+                                # (fleet knob into every work-
+                                # declaring spec) branches):
                                 # 3 arms × (4 comms conditions + SIX
                                 # POINTS on THREE AXES — hello_s 5/30,
                                 # max_fix_age_s 15/60, answer_timeout_s
@@ -429,6 +466,29 @@ python3 -I tools/x1_window_falsify.py
                                 # (aea8db40…) — the HANDOVER, not the
                                 # patience, is the cause. X1_WINDOW_OK
                                 # gates all four claims LIVE.
+                                # --band (entry 17): six cells
+                                # "timeout40+win{200,220,235,244,245,
+                                # 260}"; each REPLAYS the half-open
+                                # seat at 244.999/245.0 from its OWN
+                                # dumped map; win235 anchor MUST re-
+                                # digest 3723de5d…; X1_BAND_OK +
+                                # BAND_PIN. MEASURED (out/
+                                # x1_window_band_20261123_145132):
+                                # TWOFOLD flip (<=220 issuer-swap 330;
+                                # 235/244/245 NEVER; 260 uav-seated
+                                # 330); half-open CONFIRMED (refusal
+                                # AT 245.0; win244 ≡ win245 47418054…).
+                                # --revoke (entry 17): baseline +
+                                # timeout40+revoke + w340+revoke (the
+                                # knob MUST be INERT there: digest
+                                # aea8db40…); X1_REVOKE_OK +
+                                # REVOKE_PIN. MEASURED (out/
+                                # x1_window_revoke_20261123_145142):
+                                # release AT 235.0 citing m000107;
+                                # c2's 240 TASK LANDS (it never could
+                                # while the hand chased); NEVER ->
+                                # 340, 10 s behind w340, authority
+                                # moved by NOBODY.
 python3 -I viz/x1_charts.py --check  # CHARTS_OK NEW (entry 15): the
                                 # §10 charts read a sweep dir's
                                 # summary.json ONLY (never re-simulate)
@@ -572,20 +632,36 @@ $V/bin/python isaac/visual_playback.py --gfx-check
                                 # re-read, not our break.
 python3 isaac/visual_playback.py /tmp/nope   # REFUSED, nothing opened —
                                 # preflight BEFORE any GPU boot (real check)
-ALL TEN src gates re-ran UNCHANGED (physics/comms/authority law
-untouched all entry; entry 15 touched only observe.py inside src/,
-entry 16 touched NO file inside src/ AT ALL — scenario DATA +
-tools + tests only): world 17, comms 11, rollout 19, capability 11,
-agent 36, uav 44, c2 23, authority 26, run_mission 44, check 12.
-PYTHONHASHSEED=0 python3 -m pytest tests/ -q    # 174 passed (was 173;
-                                # the NEW test pins the WHOLE grant-
-                                # window falsification contrast: goal
-                                # pair None/330, the digest trio, the
-                                # 245 row inverting with its recorded
-                                # cause, c2's never-landed rescue
-                                # TASKs, the seat replay, and the
-                                # byte-collapse to the delegated
-                                # reference cell)
+ALL TEN src gates re-ran (physics/comms/authority law untouched
+all entry — authority.py UNTOUCHED; entry 17's one policy change
+is a fleet knob DEFAULT OFF in agent.py, digests stand BY
+CONSTRUCTION; entry 15 touched only observe.py inside src/, entry
+16 touched NO file inside src/): world 17, comms 11, rollout 19,
+capability 11, agent 38 (36->38: the RELEASE — ONE revoke row
+citing the delivered TASK + a CLEAN release, zero joules/edits/
+confirms after), uav 44, c2 23, authority 26, run_mission 44,
+check 13 (12->13: forge_revoke — a revoke_task row on a knob-free
+fleet spec is FORGERY). x1_sweep --quick re-proof: 3x PINNED-MATCH
+(the knob is OFF in every shipped arm).
+PYTHONHASHSEED=0 python3 -m pytest tests/ -q    # 176 passed (was 174;
+                                # test_x1_window.py 1->3: the
+                                # falsification contrast pinned as
+                                # before, PLUS the band pinned (all
+                                # six win{} goals, the win235 anchor
+                                # re-digesting 3723de5d…, the
+                                # half-open seat replay + the 245.0
+                                # refusal vs the 245.0 work_start,
+                                # c2's mid-drive landing at low
+                                # ends), PLUS the revocation pinned
+                                # (baseline preserved, the ONE
+                                # revoke row AT 235.0 citing the
+                                # TASK, no refusal + work_start 251
+                                # once released, c2's TASK landing
+                                # ONLY in the revoke cell, goal
+                                # pair None/340, w340+revoke INERT
+                                # at aea8db40…, and check.py's FIVE
+                                # gates RUN on the live revoke dump)
+                                # )
 ```
 
 the five new tests read the REAL pinned dirs (from offline_batch.
@@ -772,16 +848,52 @@ chat.
    knob STAGED it; the HANDOVER BOUNDARY is the CAUSE. The law is
    NOT made safe (w340 outpaced the boundary by drive-time luck),
    and the terminal lock COMPOUNDS refusal + c2's self-ban (its
-   rescue TASKs never land) + the absence of any REVOKE. NEXT
-   inside the same seam (scenario DATA only, zero policy code):
-   the window-END AXIS (end in {200, 220, 235, 244, 245, 260}) to
-   pin the EXACT flip band between ACCEPT (173) and joule (245) —
-   ~6 cells x 1.6 s. THEN the three HANDOFF rules of DESIGN §12.7
-   await the author's CHOICE (sequencing from rows: band first;
-   execution-time+REVOKE first if any rule gets a prototype;
-   explicit handoff LAST — it mutates the issuer, and every gate
-   must score that from day one; issue-time needs a double-tasking
-   probe or its toothlessness goes unmeasured).
+   rescue TASKs never land) + the absence of any REVOKE. THE TWO
+   QUEUED PROBES RAN THE SAME DAY (entry 17): (i) THE WINDOW-END
+   BAND {200,220,235,244,245,260} (scenario DATA, compound axis
+   "timeout40+win<v>", each cell REPLAYS the half-open seat at
+   244.999/245.0 from its OWN map; out/x1_window_band_20261123_
+   145132, BAND_PIN + tests pin it): the flip is TWOFOLD — low
+   ends <=220 SUCCESS 330 via a lawful ISSUER SWAP (c2 seated AND
+   in radio reach, its TASK lands mid-drive), high end 260
+   SUCCESS via NO handover in flight (uav seated AT the joule),
+   and the shipped 235 sits in the ONE band where NEITHER rescue
+   reaches (the hand parks ~244.5 INSIDE the pile's radio shadow
+   before c2's 250 grid act). The HALF-OPEN definition VERIFIED
+   at the joule (seat uav@244.999 -> GONE@245.0, refusal AT 245.0;
+   a CLOSED-window reading would have called 245 a success;
+   win244 ≡ win245 byte-identical). (ii) THE REVOCATION PROTOTYPE
+   — the smallest law §12.7's "smaller sibling" allowed: fleet
+   knob revoke_on_unseat (DEFAULT OFF), the agent RE-RUNS THE SAME
+   ctx.holds seam at its OWN act and RELEASES an accepted-not-
+   started task whose issuer the current map unsealed (revoke_task
+   row citing the delivered TASK; its own note names issuer +
+   reason; LOCAL detection, no remote revoke assumed; never
+   aborts a RUNNING push; re-seats nobody) — check.py REQUIRES
+   the knob behind every revoke row (11th tamper catch). MEASURED
+   (out/x1_window_revoke_20261123_145142, REVOKE_PIN + tests pin
+   it): release AT 235.0 exactly; the wheels stop OUTSIDE the
+   shadow; c2's next grid TASK LANDS for the first time (240 ->
+   240.7, accept 241, work 251-291): NEVER -> goal 340, TEN SECONDS
+   behind w340's 330, authority moved by NOBODY; INERT where
+   nothing breaks (w340+revoke ≡ aea8db40…, zero revoke rows).
+   THE STUCK CONDITION WAS ITSELF THE RADIO BLOCKER — the honest
+   answer to the author's "don't expect success" prior, reported
+   as found. SO THE §12.7 CHOICE IS NOW MEASURED-INFORMED:
+   (a)+REVOKE PROTOTYPED and pinned (and for scenario-DECLARED
+   windows NO executor-side handoff is NEEDED — the agent detects
+   locally through the same seam); explicit handoff stays LAST
+   (it mutates the issuer; every gate scores that from day one;
+   it becomes MANDATORY only if authority changes as a REMOTE
+   runtime fact the declared map cannot express — not asked by
+   this scenario); issue-time STILL UNPROBED (the two-issuer
+   double-tasking probe, or its toothlessness goes unmeasured).
+   NEXT if this seam gets more probes (all cheap, scenario DATA
+   or the existing knob): the RELEASE x BAND cell — revoke with
+   the window ending 244/245, when the hand is ALREADY parked AT
+   the site inside the shadow: does the release still reopen the
+   rescue, or does the radio half of the band stand? THEN the
+   author's CHOICE on §12.7, if any rule gets SHIPPED.
 2. s3 uplink_cut — s3's OWN mechanisms: mesh `vote`, `auto`,
    comms-loss HOLD on a cut (two candidate sites, decoy scoring).
    the authority map, fault injection and the timeout law RUN;
@@ -820,14 +932,17 @@ to start the next build per the queue above:
 go ahead with s3
 ```
 
-(or `run the window-END band sweep` — PROGRESS queue 1's NEXT
-step after the falsification: a window-end axis {200, 220, 235,
-244, 245, 260} on the adaptive map pins the EXACT band where the
-current execution-time law flips between NEVER and completion
-(~6 cells x 1.6 s, scenario DATA only, zero policy code — my
-recommended next research milestone; the DESIGN §12.7 handoff
-rules wait for the band to be measured, then the CHOICE is the
-author's); and whenever the GPU window comes:
+(or `run the release x band probe` — the ONE cheap cell queue 1
+still owes this seam: the revoke knob ON with the window ending
+244/245, when the hand is ALREADY parked AT the site inside the
+pile's radio shadow — does the release still reopen the rescue,
+or does the radio half of the band stand? (scenario DATA + the
+existing knob, 2 cells; the band and revocation themselves RAN
+2026-11-23, entry 17, pinned). THEN the DESIGN §12.7 handoff
+CHOICE is the author's, now measured-informed — (a)+REVOKE
+prototyped, issue-time unprobed (needs the two-issuer double-
+tasking probe), explicit handoff last); and whenever the GPU
+window comes:
 `./isaac/offline_batch.sh` then `python3 -I isaac/batch_check.py
 latest` — the evidence cycle, one command each way — and to just
 WATCH a prepped run: `./isaac/visual.sh out/<dir>` in the same

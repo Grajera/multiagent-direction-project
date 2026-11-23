@@ -1250,6 +1250,133 @@ scaffold)
     recorded cause, c2's never-landed rescue TASKs, the seat replay);
     pytest 173->174. §12.7 DISCUSSES the three handoff rules the
     finding raises — DISCUSSION ONLY, zero implementation.
+17. THE BAND MEASURED AND THE RELEASE MEASURED: THE FLIP IS TWOFOLD,
+    THE HALF-OPEN LAW HOLDS AT THE JOULE, AND RELEASING THE STUCK
+    TASK IS ITSELF WHAT REOPENS THE RESCUE — 2026-11-23 (entry 17;
+    a RESEARCH step + the SMALLEST policy law the author's revocation
+    requirements could ask for; the six ledgers' laws, the comms law,
+    the AUTHORITY law, the physics and every pinned digest UNCHANGED
+    — the one src/ behavior change rides a fleet knob DEFAULT OFF):
+    the author asked to finish investigating BEFORE changing the
+    authority system: (1) sweep the window END over
+    {200, 220, 235, 244, 245, 260} and check the boundary BEHAVIOR
+    against our HALF-OPEN definition; (2) prototype the smallest
+    useful REVOCATION — execution-time rule KEPT (no issue-time),
+    the agent stops/refuses and RELEASES the invalid assignment,
+    the revocation is RECORDED (task, previous issuer, reason,
+    time), reassignment goes only through an AUTHORIZED
+    decision-maker, comms failure NEVER grants authority, existing
+    task/decision records REUSED, no negotiation/handoff protocol,
+    the original x1 experiment PRESERVED (revocation a separate
+    experimental variant); watch WHEN revocation fires (a window
+    ending at 235 makes the task unexecutable AT 235), and do NOT
+    assume the agent knows a REMOTE decision it cannot hear.
+    (a) THE BAND (tools/x1_sweep.py gains COMPOUND axes joined with
+    "+" — "timeout40+win245" — and a win<v> mutator that edits only
+    the ONE declared grant window's END, refusing loudly if an arm
+    has no single window; scenario DATA only). tools/
+    x1_window_falsify.py --band runs SIX cells through the SAME
+    run_cell, and EACH cell REPLAYS the half-open seat at the joule
+    instant from its OWN dumped map (map_at(244.999)/map_at(245.0))
+    — the boundary definition is MEASURED, not assumed; win235 is an
+    IN-BAND ANCHOR that must re-digest the entry-15 cell 3723de5d…;
+    X1_BAND_OK + BAND_PIN (filled from measured rows, never from
+    assumptions). MEASURED (out/x1_window_band_20261123_145132, all
+    audits clean, anchor OK): THE FLIP IS TWOFOLD — ends <=220
+    SUCCESS 330: c2 re-seats while the hand is still MID-DRIVE and
+    IN RADIO REACH, its TASK LANDS mid-drive (200.7/220.7), the
+    hand's issuer becomes c2, and the joule at 245 is LAWFUL under
+    the map (seat c2@245.0); ends 235/244/245 NEVER: the hand keeps
+    driving under the uav order and PARKS at ~244.5 INSIDE the
+    pile's radio shadow before c2's next tasking grid act (250) —
+    the TASKs (250/290) never land, the 245 refusal locks the run
+    exactly as entry 16 measured; end 260 SUCCESS 330: the uav is
+    STILL SEATED AT the joule instant. THE HALF-OPEN DEFINITION,
+    verified at the exact boundary: for [10,245) the seat is uav at
+    244.999 and GONE at 245.0 — and the refusal fires AT 245.0
+    (a CLOSED-window reading would have made 245 SUCCEED; it does
+    not); for [10,260) the seat is uav at 245.0 and work_start
+    fires AT 245.0. And win244 ≡ win245 BYTE-IDENTICAL (47418054…):
+    the agent grid lands on 245.0 either way, and BOTH windows
+    exclude 245.0 — a second independent confirmation the law is
+    half-open at the right end. The band ALSO says the patience
+    story from entry 15 was HALF the truth: the low ends rescue via
+    a lawful ISSUER SWAP (c2 seated + reachable), the high end
+    rescue via NO handover at all — the shipped 235 sits in the ONE
+    band where NEITHER rescue works: the handover happened but the
+    hand is already out of radio reach by the time the refusal
+    locks it. (b) THE RELEASE (src/agent.py, the smallest law the
+    requirements allow — a fleet knob revoke_on_unseat, DEFAULT
+    OFF, so every shipped digest stands BY CONSTRUCTION): a rover
+    holding an ACCEPTED, NOT-YET-STARTED work_ok task RE-RUNS THE
+    SAME ctx.holds seam against the CURRENT map at its OWN act; if
+    the issuer is unseated it emits revoke_task:<site> (klass work,
+    basis order, cites the DELIVERED TASK mid that carried the
+    order) + its OWN note rover.task_revocation_check (issuer,
+    work_ok_flag TRUE, issuer_holds_work_action FALSE, why
+    issuer_unseated_under_current_map) and RELEASES the assignment.
+    DETECTION IS LOCAL: the map is the scenario-DECLARED one every
+    agent already carries — NO remote revoke message is assumed
+    (the author's demand: don't assume knowledge that isn't
+    available). It NEVER aborts a RUNNING push (only work IS
+    None), never touches a COMPLETED site, and grants/re-seats
+    NOBODY. Reassignment stays inside the EXISTING laws: the
+    re-seated tier tasks through the SAME tasking law, so the task
+    becomes available "only through an authorized decision-maker"
+    WITHOUT a new protocol. check.py ENFORCES the law behind the
+    row: any revoke_task: row on a fleet spec WITHOUT the knob is a
+    FORGERY (11th tamper catch forge_revoke; check gate 12->13; the
+    agent gate grows 36->38: exactly ONE revoke row citing the
+    delivered TASK, and a CLEAN release — no refused/work_start
+    rows, zero edits/joules/confirms after it). (c) THE REVOCATION
+    EXPERIMENT (x1_window_falsify --revoke: baseline adaptive/
+    timeout40, adaptive/timeout40+revoke, and w340/timeout40+
+    revoke; goal pins REVOKE_PIN filled from measured rows;
+    X1_REVOKE_OK). MEASURED (out/x1_window_revoke_20261123_145142):
+    baseline PRESERVED byte-for-byte (3723de5d…, refusal at 245,
+    NEVER); law ON, rover_b RELEASES the uav-issued task AT
+    235.0 — its FIRST act after the half-open close, exactly when
+    the task became unexecutable, citing m000107 — the WHEELS stop
+    OUTSIDE the pile's radio shadow, and c2's next grid act TASK
+    (240) LANDS (240.7; accept 241, drive, work 251-291, confirm,
+    goal t=340 by c2): NEVER -> SUCCESS, TEN SECONDS BEHIND the
+    w340 arm's 330, with authority moved, granted or negotiated by
+    NOBODY (c2 was already seated at 235 by the scenario's own
+    map). THE AUTHOR'S PRIOR WAS "don't expect revocation alone to
+    make the mission succeed" — the measurement says the opposite
+    HERE, honestly reported: THE STUCK CONDITION WAS ITSELF THE
+    RADIO BLOCKER — a refusing hand keeps its assignment AND parks
+    inside the shadow the pile throws (the entry-16 terminal lock),
+    while a RELEASED hand parks where a LAWFUL rescue can reach
+    it. The success is the STRUCTURAL read that matters (revoke
+    row fired at the boundary + c2's re-task LANDED for the first
+    time + refusal gone), not a concession: goal is REPORTED, and
+    10 s slower is the release's PRICE. And the law is INERT where
+    nothing breaks: w340/timeout40+revoke carries NO revoke row
+    and its six ledgers are BYTE-IDENTICAL to the entry-16 collapse
+    cell (aea8db40…) — the knob only ever acts when the map
+    actually unseats an in-flight task's issuer before its joule.
+    check.py's FIVE gates score the LIVE revoke trace clean (the
+    revoke row is scored by the knob rule; pinned in the test).
+    (d) WHAT THIS DECIDES, from rows: for scenario-DECLARED time
+    windows an EXPLICIT HANDOFF is NOT necessary on the executor
+    side — the agent DETECTS the transition LOCALLY through the
+    same ctx.holds seam the refusal already used; what (c) EXPLICIT
+    HANDOFF still buys is SPEED/REACH (c2 re-tasked on its OWN
+    grid cadence and its first TASK only landed because the hand
+    stopped driving into the shadow), and it stays MANDATORY only
+    if authority ever becomes a REMOTE runtime fact the declared
+    map cannot express — a design question NOT asked by this
+    scenario. §12.7 is now MEASURED-INFORMED: (a)+REVOKE is
+    PROTOTYPED and pinned; issue-time stays UNPROBED (the two-
+    issuer double-tasking probe still queued, or its toothlessness
+    goes unmeasured); handoff LAST, and now with a measured
+    BASELINE to beat. tests: tests/test_x1_window.py 1->3 (the
+    contrast, the band, the revocation incl. scoring the live
+    revoke dump through src/check.py); pytest 174->176; gates
+    agent 36->38, check 12->13, ALL other src gates UNCHANGED;
+    the x1_sweep --quick proof re-runs 3x PINNED-MATCH (the knob
+    is OFF in every shipped arm).
 
 ### 12.6 live Isaac integration — the smallest practical seam (PROPOSAL ONLY, entry 15: NOT BUILT, NOT started)
 
@@ -1407,4 +1534,50 @@ the seated tier can act on, with every audit invariant preserved.
 probe, or its toothlessness goes unmeasured. (c) LAST: it is the
 only one that adds ledger state (issuer generations) every gate
 must score from day one. The choice should ride measured numbers,
-not taste — and per this repo's law, whatever is tested must be
+not taste — and per this repo's law, whatever is chosen must first
+be MEASURED, and what is measured must be PINNED.
+
+WHAT THE PROBES MEASURED (entry 17 — this section is no longer
+discussion-only; the band and the REVOKE prototype ran, and §12.5
+entry 17 carries the numbers):
+  * The WINDOW-END band RAN. The flip is TWOFOLD, not one edge:
+    low ends (<=220) rescue through a LAWFUL ISSUER SWAP (c2 seated
+    AND in radio reach — its TASK lands mid-drive); the high end
+    (>=260) rescues by having NO handover inside the flight at all;
+    the shipped 235 sits in the ONE band where NEITHER rescue
+    reaches — the handover happened, and the hand has already
+    driven into the pile's radio shadow before the re-seated tier's
+    next grid act. The HALF-OPEN window definition was VERIFIED at
+    the joule instant (seat uav@244.999 / GONE@245.0 with the
+    refusal firing AT 245.0; win244 ≡ win245 byte-identical — both
+    windows exclude 245.0 and the agent grid lands on 245.0). A
+    CLOSED-window reading would have called 245 a success; the law
+    says it is not.
+  * Option (a)+REVOKE (the "smaller sibling") IS NOW PROTOTYPED: a
+    fleet knob behind a gate-scored law (check.py refuses any
+    revoke_task row whose fleet spec lacks the knob). Measured on
+    the SAME broken handover: it removes the stuck condition AT
+    the exact boundary (release row at 235.0), and — because the
+    refusing hand had parked itself inside the very radio shadow
+    that hid it from the seated tier — the release REOPENS the
+    lawful rescue: c2's next grid TASK lands, is accepted, and the
+    mission COMPLETES at 340 (10 s behind the w340 arm), with no
+    authority granted, moved or negotiated. The law is INERT where
+    authority never breaks mid-flight (w340+revoke ≡ the collapse
+    cell byte-for-byte).
+  * CONSEQUENCE FOR (c) EXPLICIT HANDOFF: for scenario-DECLARED
+    windows it is NOT necessary for the EXECUTOR to learn anything
+    remotely — the declared map is LOCAL knowledge every agent
+    already carries, and the refusal's own ctx.holds seam sees the
+    boundary at the rover's OWN act. What handoff still buys is
+    SPEED and REACH (c2 re-tasked on its own cadence, and the
+    first TASK only landed because the released hand stopped
+    driving into the shadow). It becomes MANDATORY only if
+    authority ever changes as a REMOTE runtime fact the declared
+    map cannot express — a design question this scenario never
+    asks, and NOTHING in it is built.
+  * Option (b) ISSUE-TIME remains UNPROBED and unchosen: the
+    two-issuer double-tasking probe is still queued, and without
+    it (b)'s toothlessness goes unmeasured. The handoff CHOICE is
+    still the author's — but it is now a choice between measured
+    options, not opinions.

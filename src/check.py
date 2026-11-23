@@ -25,7 +25,12 @@ evidence. If the dumps lie, check.py catches it.
                     issuing an order, granting over the air) was decided
                     by the tier the map seats assignment on AT THAT t,
                     grant windows replayed. obey/ask/comply/relay rows
-                    are NOT scored: asking and obeying are not deciding.
+                    are NOT scored: asking and obeying are not deciding;
+                    a revoke_task: row (klass work, entry 17 — the
+                    executor releasing an assignment its issuer can no
+                    longer authorize) requires revoke_on_unseat on
+                    THAT agent's fleet spec — a claim with no law
+                    behind it, the same forgery the timeout knob catches.
   CONFIRM_LAW_OK    every "confirmed:" decision: re-detect the marker
                     (site_visible: resolve algebra + LOS, fresh World
                     from scenario.json) at every tempo-grid position
@@ -280,6 +285,22 @@ def check_authority(d: dict):
                            f"fleet spec sets no answer_timeout_s — the "
                            f"timeout law has no code path that could have "
                            f"produced it")
+    for dec in d["decisions"]:
+        if (dec["klass"] == "work"
+                and dec["chosen"].startswith("revoke_task:")):
+            # ENTRY 17: REVOCATION is a law behind its OWN fleet knob.
+            # A revoke_task: row on an agent whose spec never set
+            # revoke_on_unseat claims a mechanism no code path could
+            # have produced — the same "claim without its mechanism"
+            # forgery the timeout-knob rule above catches, one knob
+            # over. (The in-run cite law already forces the row to
+            # name a DELIVERED TASK; this catches the row asserted
+            # without the law that writes it.)
+            if not fleet.get(dec["agent"], {}).get("revoke_on_unseat"):
+                bad.append(f"{dec['agent']} rows {dec['chosen']!r} but "
+                           f"its fleet spec sets no revoke_on_unseat — "
+                           f"the revocation law has no code path that "
+                           f"could have produced it")
     for e in d["comms"]:
         if (e.get("ev") == "send" and e.get("kind") == "TASK"
                 and (e.get("payload") or {}).get("cap")):
@@ -655,6 +676,23 @@ def _check() -> int:
         if ok:
             bad.append("AUTHORITY did not catch a forged task_timed_out "
                        "row on a scenario with no answer_timeout_s knob")
+
+        # FORGE a REVOCATION row (entry 17): s2's task row re-spelled
+        # as if its EXECUTOR had released it. s2's fleet sets NO
+        # revoke_on_unseat, so no code path could have written the
+        # row — the knob catch, one law over from the timeout twin.
+        def forge_revoke(ds):
+            src = next(x for x in ds if x["klass"] == "assignment"
+                       and x["chosen"].startswith("task:"))
+            site = src["chosen"].split(":")[2]
+            ds.append(dict(src, agent="rover_b", klass="work",
+                           chosen=f"revoke_task:{site}", basis="order"))
+        t = tamper(td2, "decisions", forge_revoke)
+        ok, _ = check_authority(t)
+        ok_n += 1 if not ok else 0
+        if ok:
+            bad.append("AUTHORITY did not catch a forged revoke_task "
+                       "row on a scenario with no revoke_on_unseat knob")
 
     if bad:
         print("CHECK_CHECK_FAILED")

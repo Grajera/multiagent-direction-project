@@ -1,4 +1,6 @@
-"""the GRANT-WINDOW FALSIFICATION run (DESIGN §12.5 entry 16), pinned.
+"""the GRANT-WINDOW FALSIFICATION run (DESIGN §12.5 entry 16) and its
+entry-17 FOLLOW-UPS — the window-END band sweep and the revocation
+law — all pinned.
 
 Entry 15's confound: the adaptive arm == delegated on every sweep cell
 EXCEPT timeout40, where it NEVER finishes. Was that the 40 s patience,
@@ -110,3 +112,119 @@ def test_grant_window_falsification_pinned(tmp_path):
     seat3 = lambda view, leg: view["seats"][2][f"{leg}@245"]
     assert seat3(b["view"], "work_action") == "c2"
     assert seat3(v["view"], "work_action") == "uav"
+
+
+def test_window_end_band_pinned(tmp_path):
+    """entry 17 band sweep: grant-window END moved across
+    {200, 220, 235, 244, 245, 260}, timeout40 fixed, everything else
+    byte-identical. MEASURED (out/x1_window_band_20261123_144606):
+    the flip is TWOFOLD —
+      ends <=220 SUCCESS (330): c2 re-seats while the hand is still
+        mid-drive and IN RADIO REACH — its TASK LANDS, the hand swaps
+        issuer, the joule at 245 is lawful under c2;
+      ends {235, 244, 245} NEVER: the hand parks ~244.5 INSIDE the
+        pile's radio shadow before c2's next tasking grid act (250)
+        — the refusal at 245 then locks it (win235 IS the entry-15
+        cell, digest-pinned inside the tool as an in-band anchor);
+      end 260 SUCCESS (330): the uav is still seated AT the joule
+        instant. win245 vs win260 replays the HALF-OPEN window law at
+        the exact boundary: for [10,245) the seat is uav at 244.999
+        and GONE at 245.0 (refusal at 245.0); for [10,260) it is uav
+        at 245.0 (work_start at 245.0). A closed-window reading of
+        the grant would have made 245 succeed — it does not.
+    """
+    r = subprocess.run([sys.executable, "-I",
+                        os.path.join(ROOT, "tools", "x1_window_falsify.py"),
+                        "--band", "--outdir", str(tmp_path)],
+                       capture_output=True, text=True, timeout=600,
+                       cwd=ROOT)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "X1_BAND_OK" in r.stdout
+    band = json.load(open(tmp_path / "band.json"))
+    assert all(band["gates"].values())          # incl. the pinned pattern
+    cells = band["cells"]
+    goals = {e: cells[f"win{e:g}"]["row"]["goal_met_s"]
+             for e in (200, 220, 235, 244, 245, 260)}
+    assert goals == {200.0: 330.0, 220.0: 330.0, 235.0: None,
+                     244.0: None, 245.0: None, 260.0: 330.0}
+    # the in-band anchor: win235 + timeout40 IS the entry-15 cell.
+    assert cells["win235"]["row"]["digest"] == PINNED_BASELINE
+    # the half-open law REPLAYED from each cell's own dumped map:
+    s245 = cells["win245"]["seat_before_at_245"]
+    assert s245["244.999"] == "uav" and s245["245.0"] == "c2"
+    s260 = cells["win260"]["seat_before_at_245"]
+    assert s260["244.999"] == "uav" and s260["245.0"] == "uav"
+    assert cells["win245"]["refused"] == [245.0]      # joule instant
+    assert cells["win260"]["work_start"] == [245.0]
+    # WHY the low ends succeed: c2's rescue TASK LANDS mid-drive;
+    # at the middle ends it never can (the pile shadow):
+    assert any(d["landed"] for d in cells["win200"]["c2_task_deliveries"])
+    assert not any(d["landed"]
+                   for d in cells["win235"]["c2_task_deliveries"])
+
+
+def test_revocation_pinned(tmp_path):
+    """entry 17 revocation experiment: the rover law `revoke_on_unseat`
+    (fleet knob; check.py REQUIRES the knob behind every revoke_task
+    row — its 11th tamper catch) across the SAME broken handover.
+    MEASURED (out/x1_window_revoke_20261123_144838):
+      baseline (no knob): preserved EXACTLY (digest 3723de5d…, refusal
+        at 245, never);
+      law ON: rover_b RELEASES the uav-issued task at t=235.0 — the
+        EXACT half-open boundary, its first act after the window
+        closes, citing the delivered TASK m000107 — the wheels stop
+        OUTSIDE the pile's radio shadow, c2's next grid act (240)
+        LANDS (241 accept — a re-task by the CURRENTLY seated tier
+        through the EXISTING laws, authority moved by nobody), and
+        the mission completes at t=340, ten seconds behind the w340
+        arm. The stuck condition was itself the radio blocker;
+      law ON with NO broken handover (w340): INERT — the cell's six
+        ledgers are byte-identical to the no-knob w340 collapse cell
+        (aea8db40…, no revoke row).
+    The revocation is RECORDED (decision row: t/agent/klass/chosen/
+    cite; note: issuer, flag, why) and check.py's FIVE gates run clean
+    on the live revoke trace."""
+    r = subprocess.run([sys.executable, "-I",
+                        os.path.join(ROOT, "tools", "x1_window_falsify.py"),
+                        "--revoke", "--outdir", str(tmp_path)],
+                       capture_output=True, text=True, timeout=600,
+                       cwd=ROOT)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "X1_REVOKE_OK" in r.stdout
+    rv = json.load(open(tmp_path / "revoke.json"))
+    assert all(rv["gates"].values())
+    c = rv["cells"]
+
+    # baseline: stuck, untouched.
+    assert c["baseline"]["row"]["digest"] == PINNED_BASELINE
+    assert c["baseline"]["refused"] == [245.0]
+    assert not c["baseline"]["revoke_rows"]
+
+    # law ON: release at the exact half-open boundary, recorded.
+    rev = c["revoke"]["revoke_rows"]
+    assert len(rev) == 1 and rev[0]["t"] == 235.0
+    assert rev[0]["agent"] == "rover_b"
+    assert len(rev[0]["cites"]) == 1          # the delivered TASK
+    assert c["revoke"]["refused"] == []       # released, not refused
+    assert c["revoke"]["work_start"] == [251.0]
+    assert any(d["frm"] == "c2" and d["landed"]
+               for d in c["revoke"]["task_deliveries"])
+    assert not any(d["frm"] == "c2" and d["landed"]
+                   for d in c["baseline"]["task_deliveries"])
+    assert c["revoke"]["row"]["goal_met_s"] == 340.0
+
+    # law ON where nothing breaks: inert byte-for-byte.
+    assert not c["w340_revoke"]["revoke_rows"]
+    assert c["w340_revoke"]["row"]["digest"] == PINNED_COLLAPSE
+    assert c["w340_revoke"]["row"]["goal_met_s"] == 330.0
+
+    # and the FIVE research gates pass on the live revoke trace
+    # (incl. the new revoke-knob authority rule — a revoke row on a
+    # spec without the knob is a forgery the gate fires on):
+    chk = subprocess.run([sys.executable, "-I",
+                          os.path.join(ROOT, "src", "check.py"),
+                          str(tmp_path / "adaptive_timeout40+revoke")],
+                         capture_output=True, text=True, timeout=300,
+                         cwd=ROOT)
+    assert chk.returncode == 0, chk.stdout + chk.stderr
+    assert "AUTHORITY_OK" in chk.stdout
