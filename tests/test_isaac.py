@@ -43,7 +43,16 @@ isaacsim prompts the EULA). What these tests DO hold to law:
     None, and testing it for truthiness broke the loop on the first
     frame — so the pins now also hold the loop open (statement-only
     update, is_running-only, STAYS OPEN at the end, dt clamp, COMPLETE
-    vs NOT COMPLETE in the exit line).
+    vs NOT COMPLETE in the exit line). The THIRD need was SSH: the
+    author can never SEE the window over SSH, so --stream enables the
+    livestream stack THIS wheel ships (omni.kit.livestream .app/.core/
+    .webrtc — the ext owns the framebuffer capture; HUD + cams ride it)
+    and --stream-check proves CPU-side that the shipped binary really
+    carries the client_connected/client_disconnected events, the
+    keycode→KeyboardInput translation, and the carb call shapes the
+    window speaks — streamed keys are the SAME bindings, playback
+    starts PAUSED until a client connects, and NOTHING physics-side
+    changes.
 """
 import json
 import py_compile
@@ -396,3 +405,27 @@ def test_visual_ui_compat_probe_reads_the_installed_build():
     # nobody asked for returns 1:
     assert ("if not app.up" + "date()") not in src
     assert "STAYS OPEN" in src and "MAX_FRAME_DT" in src
+
+
+def test_visual_stream_probe_reads_the_installed_build():
+    # --stream (2026-11-22, SSH eyes) rides the INSTALLED streaming
+    # stack, and --stream-check is its --ui-check: reads the venv's own
+    # shipped declarations (livestream 10.x exts, the webrtc plugin's
+    # connect events + keycode→KeyboardInput mapping, carb.events /
+    # carb.input call shapes, the launcher's --no-window SSH law). It
+    # also re-runs on the binaries — no kernel, no GPU.
+    sh = (ROOT / "isaac" / "visual.sh").read_text()
+    venv = [ln.split("=", 1)[1].strip() for ln in sh.splitlines()
+            if ln.startswith("VENV=")]
+    if not (venv and Path(venv[0]).is_dir()):
+        pytest.skip("no isaacsim venv on this box — the probe is about "
+                    "the installed build")
+    assert vpmod._stream_check() == 0
+    # the window must SPEAK the streaming law, not rebuild it:
+    src = (ROOT / "isaac" / "visual_playback.py").read_text()
+    assert "omni.kit.livestream" + ".app" in src       # the ext we enable
+    assert ("Serv" + "er(") not in src                  # we never build one
+    assert ("stream_vi" + "deo") not in src             # nor feed frames
+    assert "client_connected" in src                   # detection events
+    assert "subscribe_to_input_" + "events" in src      # streamed-key law
+    assert "stream_" + "wait" in src                    # paused-until-connect

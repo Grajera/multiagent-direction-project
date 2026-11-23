@@ -1,6 +1,10 @@
 # PROGRESS.md — where we left off (write this file fresh each close)
 
-written 2026-11-22, closing the ISAAC VISUAL-COMPAT session (TWO
+written 2026-11-22, closing the ISAAC STREAM session (the visual
+track's third same-day step: --stream WebRTC-serves the SAME picture
+for the author's SSH-only access — an ENABLE of the livestream stack
+this 6.2 wheel ships, not a feature we built; DESIGN §12.5 entry 11)
+— before it, the VISUAL-COMPAT steps (TWO
 author runs, same day, both CPU-fixed after) — the visual window
 proved the stage law on the GPU ("law swap: 778 map prims hidden
 behind 778 cubes; 0 names unresolvable") and then, run after run,
@@ -57,13 +61,16 @@ CODE: the window preflights before any GPU boot, the HUD's own
 text shouts PLAYBACK (overlay, console, every recorded frame),
 and level 3 (isaac feeding observations to deciding agents)
 remains NOT BUILT. the offline batch's GPU session is still the
-author's PENDING one command; the window RAN TWICE (the author's
-attempts) — the GPU geometry, preflight and clean-boot path are
+author's PENDING one command; the window RAN (the author's attempts)
+— the GPU geometry, preflight and clean-boot path are
 PROVEN; run 1's UI-law death (entry 9) and run 2's lifecycle death
-(entry 10) are both fixed + pinned; the window's PROVING RUN — a
-whole mission played to PLAYBACK_ENDED with the window staying
-open, keys/cams/overlay/recorder exercised (still never seen in a
-live session) — rides the same strata-down author window.
+(entry 10) are both fixed + pinned, and the author's LATEST run
+CONFIRMS entry 10 end to end: heartbeats, the clock advances to
+t=400, PLAYBACK_ENDED, the window STAYS OPEN. still owed live:
+keys/cams/overlay/recorder EXERCISED in front of a human, and the
+FIRST STREAM RUN — a Streaming Client connecting over SSH to
+--stream (paused-until-connect, keys through the wire) — all riding
+the same strata-down author window.
 
 ## the one-line state
 
@@ -79,14 +86,21 @@ battery/edits/goal from their rows, missing links say NONE), and
 isaac/visual_playback.py paints exactly that state in an
 interactive window using the RENDERER'S OWN stage law imported
 (law_world/law_visible/look_at_orient/preview_material — one
-world, not two pretending to match) — and TWO author runs proved
+world, not two pretending to match) — and author runs proved
 THAT stage law and the clean boot path on the GPU (778/0 swap; no
 API errors on run 2) while each exposed a platform bug since FIXED +
 pinned: entry 9's API drift (Label.text, the installed keyboard law,
 --ui-check guarding the venv's shapes before any window) and entry
 10's lifecycle break (update()-returns-None truth test; now a
 statement-only loop on is_running, the window STAYS OPEN at the
-final frame, dt clamp, COMPLETE/NOT-COMPLETE exit logging). what
+final frame, dt clamp, COMPLETE/NOT-COMPLETE exit logging — the
+author's LATEST run CONFIRMS it: the clock reaches t=400 and the
+window stays open). and because SSH means the author can never SEE
+that window, --stream now WebRTC-SERVES the SAME picture (entry 11:
+the ext that owns the framebuffer capture is ENABLED — HUD + cams +
+every key ride it; starts PAUSED until the Streaming Client
+connects; nothing physics-side changed; its own CPU guard is
+--stream-check). what
 isaac still cannot
 say: ANYTHING about policy — pixels and windows see geometry +
 replayed poses; the ledgers remain the only judge. what x1 still
@@ -94,7 +108,8 @@ lacks: the PARAMETER SWEEP (each arm ran ONCE at ONE setting).
 
 ## HEAD
 
-this commit (isaac visual compat LIFECYCLE, entry 10) sits on
+this commit (isaac STREAM serve, entry 11) sits on `b9bae02` (isaac
+visual compat LIFECYCLE, entry 10) on
 `ab79203` (isaac visual COMPAT, entry 9) on `603000b` (isaac
 visual mode, entry 8) on `2b088a4` (isaac
 offline cycle, entry 7) on `e4b3251` (x1, entry 6) on `aaaa6b8`
@@ -173,8 +188,8 @@ python3 -I isaac/replay_law.py  # REPLAY_LAW_CHECK_OK (21)  NEW: chain
                                 # edits/goal from rows, NONE not fiction,
                                 # deterministic HUD, PLAYBACK line rides text
 python3 isaac/visual_playback.py --self-check
-                                # VISUAL_PLAYBACK_CHECK_OK (12; 6->9->12
-                                # the same day) — run-1 items pin the
+                                # VISUAL_PLAYBACK_CHECK_OK (17; 6->9->12
+                                # ->17 the same day) — run-1 items pin the
                                 # INSTALLED API shapes: Label.text (no
                                 # model path), the 6.2 keyboard law (old
                                 # pair must NEVER return), ONE close call
@@ -188,7 +203,17 @@ python3 isaac/visual_playback.py --self-check
                                 # OPEN logged. pins written with SPLIT
                                 # literals — a check that spells its own
                                 # forbidden token is no check, and the
-                                # gate caught exactly that draft.
+                                # gate caught exactly that draft. the
+                                # 5 stream items: settings-BEFORE-enable
+                                # on the installed ext; ONE-picture law
+                                # (no Server(, no stream_video, no
+                                # livestream imports — the ext owns the
+                                # capture); the two client_* carb events
+                                # + type_from_string; stream_wait /
+                                # --stream-nowait (paused-until-connect,
+                                # wait DROPPED never hung); the device-
+                                # agnostic subscribe_to_input_events +
+                                # DeviceType.KEYBOARD keyboard law.
 python3 isaac/visual_playback.py --ui-check
                                 # UI_COMPAT_CHECK_OK (16) NEW: reads the
                                 # VENV's OWN shipped declarations CPU-side
@@ -198,12 +223,37 @@ python3 isaac/visual_playback.py --ui-check
                                 # viewport utility present) + prints the
                                 # asset_converter libxml2 packaging verdict.
                                 # the class-guard BEFORE a GPU session.
+python3 isaac/visual_playback.py --stream-check
+                                # STREAM_COMPAT_CHECK_OK (16) NEW: the
+                                # --stream class-guard, same law (CPU,
+                                # reads the venv's OWN files + the webrtc
+                                # plugin's BYTES): livestream 10.x family
+                                # is what THIS wheel ships (no 5.x
+                                # streamsdk leftovers); the app ext's
+                                # toml declares the primaryStream
+                                # settings; its docs say PostPresent-
+                                # Buffer framebuffer capture (why HUD +
+                                # cams ride the stream and an offscreen
+                                # SSH present still streams); the binary
+                                # carries the client_connected/-
+                                # disconnected events AND the NvstKey-
+                                # Code->KeyboardInput map; carb/events
+                                # pyi ships type_from_string + by-type
+                                # pop; carb/input.pyi ships
+                                # subscribe_to_input_events + DeviceType.
+                                # KEYBOARD; core bindings carry
+                                # ovls_isClientConnected; shipped
+                                # SimulationApp adds --no-window when no
+                                # DISPLAY + documents hide_ui for live
+                                # streaming. NAMES proven — the wire
+                                # (firewall/NAT, first real client) is
+                                # the author's SSH run, never claimed.
 python3 isaac/visual_playback.py /tmp/nope   # REFUSED, nothing opened —
                                 # preflight BEFORE any GPU boot (real check)
 ALL TEN src gates re-ran UNCHANGED (src/ untouched): world 17,
 comms 11, rollout 15, capability 11, agent 36, uav 44, c2 23,
 authority 26, run_mission 42, check 12.
-PYTHONHASHSEED=0 python3 -m pytest tests/ -q    # 160 passed (was 159)
+PYTHONHASHSEED=0 python3 -m pytest tests/ -q    # 161 passed (was 160)
 ```
 
 the five new tests read the REAL pinned dirs (from offline_batch.
@@ -231,10 +281,18 @@ run 1 died on UI API drift (entry 9), run 2 booted clean and died
 the loop tested it (entry 10); NOW the loop is statement-only on
 is_running, the window STAYS OPEN at the end, dt is clamped, and
 the console prints ETA/heartbeat/PLAYBACK_ENDED/SESSION_ENDED
-(COMPLETE vs NOT COMPLETE); PROVING RUN owed: visual.sh on
-out/x1_centralized_base_20261122_134043 — a whole mission played
-in front of a human, viewport/keys/overlay/recorder exercised,
-heartbeats seen, END observed with the window still open). (3) INTERACTIVE isaac
+(COMPLETE vs NOT COMPLETE) — and the author's LATEST run CONFIRMED
+that fix end to end: heartbeats rode, the clock reached t=400, the
+window STAYED OPEN; since then --stream (entry 11) WebRTC-serves
+that SAME picture for SSH sessions — an ENABLE of the livestream
+stack this 6.2 wheel ships (the ext owns the framebuffer capture,
+so HUD + cams ride for free; the webrtc ext injects client keys as
+real keyboard events, so the SAME controls answer both sides;
+starts PAUSED until the Streaming Client connects); OWED live:
+keys/cams/overlay/recorder exercised in a live session, and the
+FIRST STREAM RUN — visual.sh ... --stream + the client connecting
+over the network (wire/firewall is the author's; --stream-check
+proves the names, never the wire). (3) INTERACTIVE isaac
 experiments (isaac feeds observations, the agents decide): NOT
 BUILT, and no frame, window or recording sells it. the three
 launchers the author owns — run.sh, offline_batch.sh, visual.sh —

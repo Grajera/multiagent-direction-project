@@ -345,8 +345,11 @@ rollout must be bit-identical across every ledger file. gates print
                     visual_playback.py + visual.sh — the AUTHOR-run
                     VISUAL mode (§12.5 entry 8: watch / scrub /
                     inspect / record the SAME law's world; PLAYBACK,
-                    never live control). UNVERIFIED until the first
-                    author run.
+                    never live control; entries 9+10 fixed its UI +
+                    LIFECYCLE against the installed build — the
+                    window has SINCE RUN and plays a whole mission;
+                    --stream adds the WebRTC serve for SSH sessions,
+                    entry 11 — its own first client run PENDING).
 
 ## 10. visualization — "what charts to show what is happening"
 
@@ -913,3 +916,36 @@ scaffold)
     and an early end nobody asked for exits 1. The lesson generalizes
     entry 9's: the installed build defines not only WHICH names exist
     but WHAT they return — read the shipped source, then pin it.
+11. the window gets REMOTE EYES — 2026-11-22, --stream, again zero
+    physics and zero new code of our own where NVIDIA ships some:
+    the author watches the PhD box only through SSH and can NEVER
+    see the window, while the Isaac Sim Streaming Client already
+    lives on the laptop. The integration is an ENABLE, not a
+    feature: this 6.2 wheel ships the livestream 10.x family
+    (omni.kit.livestream .app/.core/.webrtc), and the app ext
+    captures the PRESENTED APPLICATION FRAMEBUFFER — so the viewport
+    (overhead + agent cams, C still switching) and the omni.ui HUD
+    ride the stream for free, and the ONE capture law means window
+    and stream cannot drift apart (pinned: no self-built server, no
+    self-fed frames in our file). Client keyboards arrive through the
+    webrtc ext's own InputHandler, which maps NVStream keycodes to
+    the SAME carb.input KeyboardInput enum — so the window switches
+    to ONE device-agnostic keyboard subscription (subscribe_to_input_
+    events + DeviceType.KEYBOARD filter) and every binding answers
+    BOTH sides; entry 9's app-window keyboard law survives as the
+    fallback. Connection detection is REAL here: the webrtc binary
+    publishes the client_connected/client_disconnected carb events
+    (and core ships ovls_isClientConnected), so --stream starts
+    PAUSED and resumes at the first connect — with the honesty that
+    if the events ever drift the wait is DROPPED, never hung. The
+    SSH/headless case needed no invention either: the shipped
+    SimulationApp adds --no-window when DISPLAY is absent, and the
+    ext captures the PRESENT — an offscreen present is still a
+    present. --stream-check (16, CPU, reads tomls/docs/stubs and the
+    plugin's own BYTES for the event + keycode-map proof) is the
+    same class-guard idea as --ui-check: PASS means the NAMES and
+    mechanisms exist in THIS install — it deliberately does not
+    promise the wire, which is the author's firewall/NAT and the
+    first real client run. The clock, loop, ledger and honesty laws
+    are UNTOUCHED: --stream changes who watches, never what is
+    watched; level 3 stays unbuilt and un-suggested.

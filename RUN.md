@@ -92,7 +92,12 @@ SAME DAY also a VISIBLE window — `./isaac/visual.sh out/<dir>`:
 watch/scrub/inspect/record the replayed mission, TWO model-free
 execution modes (headless batch for validation, visual for
 watching) — the window makes NO claims and its HUD shouts PLAYBACK
-on every frame; 3 INTERACTIVE
+on every frame; and since the author reaches this box over SSH and
+can NEVER see a window, `--stream` WebRTC-SERVES that same picture
+(the NVIDIA Isaac Sim Streaming Client connects; the ext that owns
+the framebuffer capture is ENABLED, not rebuilt — HUD + cams +
+every key ride it, and it starts PAUSED until a client connects);
+3 INTERACTIVE
 isaac — NOT built, don't confuse it with 2). s1 on the REAL
 map: 720 s mission, ~2 s wall, goal_met at t=60, audit clean. s2:
 400 s — NO eye resolves crash_w while the pile stands (verified twice
@@ -229,11 +234,17 @@ get_default_app_window + carb.input.subscribe_to_keyboard_events),
 run 2 died on the LIFECYCLE (this build's update call returns None;
 the loop's truth test broke it on the first frame — fixed:
 statement-only update, is_running-only loop, the window STAYS OPEN
-at the end, dt clamp, COMPLETE/NOT-COMPLETE exit logging). pinned
-by --self-check (12) and the CPU --ui-check (16, reads the venv's
-own API stubs BEFORE a GPU session); main() owns the ONE close call
-every path takes. it is for watching and adds NO evidence, and its
-PROVING run rides the same author window as the batch) —
+at the end, dt clamp, COMPLETE/NOT-COMPLETE exit logging). the
+THIRD need was the author's own: SSH means the window can never be
+SEEN, so --stream serves it over WebRTC via the livestream stack
+THIS wheel ships (the ext owns the capture; nothing rebuilt); the
+SSH run — client connect, keys through the stream, PAUSED-until-
+connect — is the author's and PENDING. pinned by --self-check (17)
+and the CPU --ui-check (16) + --stream-check (16, both read the
+venv's OWN declarations/stub/binaries BEFORE a GPU session); main()
+owns the ONE close call every path takes. it is for watching and
+adds NO evidence, and its PROVING run rides the same author window
+as the batch) —
 each gets un-marked as-stated, in the commit that makes it work.
 the isaac pixel audit is NOT a blocking dependency for the
 research track.
@@ -696,9 +707,10 @@ python3 -I isaac/replay_law.py      # REAL: gate — REPLAY_LAW_CHECK_OK (21 ite
                                     # edits, goal, mode+wh ride their own rows; HUD text
                                     # deterministic; the PLAYBACK honesty line rides every render.
 python3 isaac/visual_playback.py --self-check
-                                    # REAL: gate — VISUAL_PLAYBACK_CHECK_OK (12 items; 6->9 on
+                                    # REAL: gate — VISUAL_PLAYBACK_CHECK_OK (17 items; 6->9 on
                                     # API drift from run 1, 9->12 on the LIFECYCLE bug from run
-                                    # 2, same day): the window file's CPU laws WITHOUT a GPU:
+                                    # 2, 12->17 on --stream the SAME day): the window file's
+                                    # CPU laws WITHOUT a GPU:
                                     # the stage/camera/material math is IMPORTED from
                                     # render_playback (law_world/law_visible/look_at_orient/
                                     # preview_material — never redefined here), the mission truth
@@ -712,8 +724,16 @@ python3 isaac/visual_playback.py --self-check
                                     # its truthiness NEVER tested — this build's update() returns
                                     # None; the loop lives on is_running alone; the ONLY quit is
                                     # Q/Esc), the CLOCK law (one frame's dt is clamped — a
-                                    # warmup freeze can never teleport the timeline), and
-                                    # SESSION_ENDED COMPLETE/NOT-COMPLETE + STAYS OPEN logging.
+                                    # warmup freeze can never teleport the timeline),
+                                    # SESSION_ENDED COMPLETE/NOT-COMPLETE + STAYS OPEN
+                                    # logging, and the STREAM laws: the ext is ENABLED with
+                                    # settings landing first (never a self-built server,
+                                    # never self-fed frames — one picture law), the client
+                                    # connect/disconnect events gate a PAUSED start (the
+                                    # wait is DROPPED, never hung, if detection drifts),
+                                    # and ONE device-agnostic keyboard subscription (filtered
+                                    # to DeviceType.KEYBOARD) answers local AND streamed
+                                    # keys — the app-window keyboard is fallback only.
 python3 isaac/visual_playback.py --ui-check
                                     # REAL: gate — UI_COMPAT_CHECK_OK (16 items) NEW 2026-11-22:
                                     # the CPU class-guard BEFORE a GPU session — reads the VENV's
@@ -730,6 +750,32 @@ python3 isaac/visual_playback.py --ui-check
                                     # playback path, already in the PINNED batch logs whose
                                     # gates all ran green; system libraries untouched absent an
                                     # author decision).
+python3 -I isaac/visual_playback.py --stream-check
+                                    # REAL: gate — STREAM_COMPAT_CHECK_OK (16 items) NEW
+                                    # 2026-11-22: the CPU guard for --stream, same law as
+                                    # --ui-check — reads what the VENV SHIPS (files + the
+                                    # webrtc plugin's own bytes; no kernel, no GPU): the
+                                    # livestream 10.x family (.app/.core/.webrtc) is what
+                                    # THIS 6.2 wheel bundles (no 5.x streamsdk leftovers);
+                                    # the app ext's extension.toml declares the
+                                    # primaryStream settings the window sets; its docs say
+                                    # it captures the PRESENTED FRAMEBUFFER at
+                                    # PostPresentBuffer (why the HUD + cams ride the stream,
+                                    # and why an offscreen --no-window SSH present still
+                                    # streams); the webrtc binary contains the
+                                    # client_connected/client_disconnected carb events AND
+                                    # the NvstKeyCode->KeyboardInput map (connect detection
+                                    # and streamed keys are REAL in this build, not hoped
+                                    # for); carb/events.pyi ships type_from_string +
+                                    # by-type pop; carb/input.pyi ships
+                                    # subscribe_to_input_events + DeviceType.KEYBOARD (the
+                                    # one-subscription law for local AND streamed keys); the
+                                    # core bindings carry ovls_isClientConnected (a second
+                                    # detection path); the shipped SimulationApp adds
+                                    # --no-window when DISPLAY is absent and documents
+                                    # hide_ui for live streaming. PASS = the NAMES exist;
+                                    # it never promises the WIRE works (firewall/NAT are
+                                    # the author's) — the SSH stream run is the author's.
 python3 -I src/check.py             # REAL: no args = CHECK_CHECK_OK (12 checks:
                                     # clean s1 + clean s2 scored from their own
                                     # dumps + 10 tamper catches — incl. a
@@ -923,7 +969,9 @@ tmux kill-session -t strata          # free the GPU (author's hands)
                              # options: --speed 40 (sim s per real s),
                              # --view rover_b (start in an agent's eyes),
                              # --record (start recording; also R),
-                             # --rec-res 640, --no-hud-window.
+                             # --rec-res 640, --no-hud-window,
+                             # --stream (serve the picture over WebRTC —
+                             # see the SSH EYES block below).
                              # keys: SPACE pause/resume, C next cam
                              # (overhead -> each agent's eyes), , / .
                              # step one LEDGER row back/fwd, [ / ] seek
@@ -1003,6 +1051,76 @@ tmux kill-session -t strata          # free the GPU (author's hands)
                              # first-frame warmup froze ~10 s once;
                              # unclamped that would teleport the whole
                              # timeline past frames never rendered.
+                             # THIRD NEED — SSH EYES (--stream, added
+                             # 2026-11-22): the author reaches this box
+                             # over SSH and can NEVER SEE the window; the
+                             # NVIDIA Isaac Sim Streaming Client (already
+                             # installed on the author's laptop) is the
+                             # remote eyes. SAME launcher, one flag:
+./isaac/visual.sh $(ls -td out/*/ | head -1) --stream --speed 40
+                             # what that does — ALL of it read off the
+                             # INSTALLED 6.2 build (never guessed) and
+                             # re-proven CPU-side by --stream-check (gates
+                             # menu) BEFORE any GPU cycle:
+                             #   * it ENABLES omni.kit.livestream.app,
+                             #     the ext that captures the PRESENTED
+                             #     application framebuffer. the viewport
+                             #     (overhead + every agent cam, C still
+                             #     switches) and the omni.ui HUD ride ONE
+                             #     picture for free — this file never
+                             #     builds a stream server, never feeds it
+                             #     a frame: window and stream CANNOT
+                             #     drift. the primaryStream settings land
+                             #     in carb BEFORE enabling (the ext's own
+                             #     startup builds the server from them).
+                             #   * the client: point the Streaming Client
+                             #     at the box IP the banner prints —
+                             #     signal TCP 49100, media UDP 47998
+                             #     (--stream-signal-port / --stream-port
+                             #     move them; the firewall must allow
+                             #     both; on a port collision kit moves
+                             #     the pair and says so in its own log).
+                             #   * keyboard: the webrtc ext's InputHandler
+                             #     maps client keycodes to the SAME
+                             #     KeyboardInput enum and injects them via
+                             #     carb.input — so ONE device-agnostic
+                             #     subscription (DeviceType.KEYBOARD
+                             #     filter) answers every binding from
+                             #     BOTH the local window and the client
+                             #     (SPACE C , . [ ] - = R I L Q; Q over the
+                             #     stream quits, the window-stays-open law
+                             #     is unchanged). the app-window keyboard
+                             #     path (run 1's fix) stays as fallback.
+                             #   * it starts PAUSED (the console says why)
+                             #     and RESUMES the instant a client
+                             #     connects — the webrtc binary publishes
+                             #     the client_connected/client_disconnected
+                             #     carb events this window subscribes to
+                             #     (detection confirmed by --stream-check;
+                             #     --stream-nowait opts out; if those
+                             #     events ever drift the wait is DROPPED,
+                             #     so the mission never hangs on the gate;
+                             #     a disconnect only prints — state kept).
+                             #   * SSH/headless honesty: the shipped
+                             #     SimulationApp adds --no-window when
+                             #     DISPLAY is absent, and an offscreen
+                             #     present is STILL a present — exactly
+                             #     what the ext captures (PostPresent-
+                             #     Buffer, its own docs). the clock law,
+                             #     the loop law, the ledgers: UNTOUCHED.
+                             #     --stream changes WHO watches, never
+                             #     what is watched.
+                             #   * if the ext cannot be enabled the window
+                             #     prints STREAM_UNAVAILABLE loudly and
+                             #     plays LOCALLY — degraded, never silent.
+                             # NOT yet proven (pinned, not skipped): the
+                             # WIRE on THIS box — a real client connect,
+                             # keys arriving, the paused-until-connect
+                             # gate firing. --stream-check proves the
+                             # NAMES and mechanisms exist in this install;
+                             # the author's SSH run is this feature's
+                             # --ui-check moment, same as runs 1-2 were
+                             # for the window.
 tmux new -s strata -d ~/Strata/run-iq3_s.sh   # model back when done
 
 # WHAT THE WINDOW ACTUALLY SHOWS (said plainly, level 2 — PLAYBACK):

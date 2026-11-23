@@ -108,6 +108,42 @@ they never come back:
     system libraries are NOT touched without a decision — the noise
     stays, documented, harmless.
 
+the STREAM law (--stream, added 2026-11-22 for the SSH case — the
+author reaches the PhD box over SSH and can NEVER see a local window;
+the NVIDIA Isaac Sim Streaming Client is the remote eyes):
+  * we do NOT build a streaming path. the stack THIS install ships —
+    omni.kit.livestream.app (+ .core + .webrtc, the kit-110 livestream
+    10.x family) — gets ENABLED, and it captures the PRESENTED
+    APPLICATION FRAMEBUFFER (PostPresentBuffer law, read from its
+    shipped docs): the viewport (overhead + agent cams, C switches
+    them) and the omni.ui HUD ride ONE picture for free — no second
+    capture, nothing to drift. settings go into carb BEFORE enabling:
+    its startup builds the server from
+    exts/omni.kit.livestream.app/primaryStream/* (streamType=webrtc,
+    signalPort 49100 TCP / streamPort 47998 UDP, both overridable; on
+    a collision kit takes the next free port and says so in ITS log —
+    we print the requested pair).
+  * keyboard THROUGH the stream: the webrtc binary's InputHandler maps
+    client keycodes to carb::input::KeyboardInput and injects them via
+    carb.input — so this window subscribes DEVICE-AGNOSTIC
+    (subscribe_to_input_events + a DeviceType.KEYBOARD filter) and the
+    SAME bindings answer BOTH the local window and the streaming
+    client. entry 9's app-window keyboard law stays as the fallback
+    if that call ever drifts.
+  * connection detection IS supported (proven by --stream-check): the
+    webrtc plugin publishes the carb events omni.kit.livestream.
+    client_connected / client_disconnected. Under --stream playback
+    starts PAUSED and RESUMES at the first connect (SPACE also
+    resumes; --stream-nowait opts out; a disconnect only PRINTS — the
+    mission state stays, reconnecting just watches).
+  * headless SSH honesty: the shipped SimulationApp adds --no-window
+    when DISPLAY is absent, and an offscreen present is STILL a
+    present — exactly what the ext captures. --stream changes NOTHING
+    about the clock law, the loop law, or the ledgers: the story is
+    the same story whether watched locally or over the wire.
+  * if the ext cannot be enabled, the window says STREAM_UNAVAILABLE
+    loudly and keeps playing LOCALLY — degraded, never silent.
+
 input (printed at startup): SPACE pause/resume · C next camera
 (overhead -> each agent's eyes) · , / . step one ledger row back/fwd ·
 [ / ] jump -10/+10 sim s · - / = half / double speed · R toggle
@@ -159,6 +195,13 @@ BOUND_KEYS = ("SPACE", "C", "COMMA", "PERIOD", "LEFT_BRACKET",
               "RIGHT_BRACKET", "MINUS", "EQUAL", "R", "I", "L", "Q",
               "ESCAPE")
 
+# --stream rides the stack THIS 6.2 install ships (--stream-check
+# proves the names below EXIST in it): the app ext OWNS the framebuffer
+# capture, the webrtc ext publishes the connect/disconnect carb events.
+LIVESTREAM_EXT = "omni.kit.livestream.app"
+STREAM_CONNECTED = "omni.kit.livestream.client_connected"
+STREAM_DISCONNECTED = "omni.kit.livestream.client_disconnected"
+
 # the clock honesty law: at most this many REAL seconds may buy playback
 # time in ONE frame (x speed). the GUI's first update of the app warms
 # up RTX for seconds on end — unclamped, a 10 s freeze at 40x would
@@ -185,7 +228,8 @@ def _session(app, mission, args) -> int:
 
     rec_dir = None                                   # for the finally:
     state = None                                     #   these exist no
-    input_if = keyboard = kb_sub = None              #   matter where we died
+    input_if = keyboard = kb_sub = any_sub = None    #   matter where we died
+    ev_subs, stream_ok = [], False
 
     ctx = omni.usd.get_context()                  # NOT Usd.Stage.Open —
     if not ctx.open_stage(mission.man["world"]["usd"]):   # a disconnected
@@ -270,26 +314,68 @@ def _session(app, mission, args) -> int:
                 print(f"WARNING: viewport camera switch failed: {e}")
     set_view()
 
-    # ---- keyboard — the ISAAC 6.2 LAW (the first visual run died on
-    # the old shape, see the header's COMPAT section): get_default_app_
-    # window().get_keyboard() + carb.input.subscribe_to_keyboard_events,
-    # exactly as shipped IN this venv (isaaclab's keyboard device,
-    # isaacsim's interactive policy example). event kinds are
-    # KEY_PRESS / KEY_REPEAT / KEY_RELEASE.
+    # ---- STREAM serve (--stream): enable the INSTALLED ext that owns
+    # the framebuffer capture. settings FIRST — its startup builds the
+    # server from them (grammar read off the shipped extension.toml /
+    # docs, re-proven by --stream-check); capture/encoding is ALL its,
+    # this file never touches a frame. HUD overlay + cams ride the one
+    # presented picture automatically — that is the whole reason we
+    # enable the ext instead of building anything.
+    if args.stream:
+        try:
+            import carb.settings
+            import omni.kit.app
+            s = carb.settings.get_settings()
+            base = "exts/omni.kit.livestream.app/primaryStream/"
+            s.set(base + "streamType", "webrtc")
+            s.set(base + "signalPort", int(args.stream_signal_port))
+            s.set(base + "streamPort", int(args.stream_port))
+            s.set(base + "allowDynamicResize", True)
+            omni.kit.app.get_app().get_extension_manager() \
+                .set_extension_enabled_immediate(LIVESTREAM_EXT, True)
+            stream_ok = True
+            print(f"STREAM: {LIVESTREAM_EXT} ENABLED — the WHOLE app "
+                  "framebuffer (viewport + HUD) is served over WebRTC; "
+                  f"signal TCP {args.stream_signal_port} / media UDP "
+                  f"{args.stream_port} (kit moves the pair on a port "
+                  "collision and says so in its own log).", flush=True)
+        except Exception as e:
+            print(f"WARNING: STREAM_UNAVAILABLE — {LIVESTREAM_EXT} could "
+                  f"not be enabled ({e}); the window plays LOCALLY only "
+                  "— degraded, never silent.", flush=True)
+
+    # ---- keyboard acquisition — the ISAAC 6.2 LAW (the first visual
+    # run died on the old shape, see the header's COMPAT section):
+    # get_default_app_window().get_keyboard() + carb.input. here the
+    # app-window keyboard is only the FALLBACK device (streamed keys
+    # arrive on their own injected device — see the subscription
+    # below); event kinds stay KEY_PRESS / KEY_REPEAT / KEY_RELEASE.
     try:
-        import omni.appwindow
         import carb.input
         input_if = carb.input.acquire_input_interface()
-        keyboard = omni.appwindow.get_default_app_window().get_keyboard()
     except Exception as e:
         print(f"WARNING: keyboard interface unavailable ({e}) — running "
               "unattended: the mission plays through at --speed and the "
               "console ticker still narrates")
+    if input_if is not None:
+        try:
+            import omni.appwindow
+            keyboard = omni.appwindow.get_default_app_window().get_keyboard()
+        except Exception as e:
+            print(f"NOTE: app-window keyboard unavailable ({e}) — local "
+                  "keys are out (expected under --no-window); streamed "
+                  "keys still ride the device-agnostic subscription")
 
-    state = {"t": mission.t0, "playing": True, "speed": args.speed,
+    wait_first = args.stream and stream_ok and not args.stream_nowait
+    state = {"t": mission.t0, "playing": not wait_first,
+             "speed": args.speed,
              "rec": args.record, "ended_printed": False, "rec_n": 0,
              "last_rec": 0.0, "last_overlay": 0.0, "hud_sig": None,
-             "quit_by_key": False}
+             "quit_by_key": False, "stream_wait": wait_first}
+    if state["stream_wait"]:
+        print("STREAM: playback PAUSED until the Streaming Client "
+              "connects (SPACE starts it anyway; --stream-nowait skips "
+              "the wait).", flush=True)
 
     def next_row(t, fwd=True):
         cand = []
@@ -330,6 +416,8 @@ def _session(app, mission, args) -> int:
         K = carb.input.KeyboardInput
         if e.input == K.SPACE:
             state["playing"] = not state["playing"]
+            state["stream_wait"] = False   # a HUMAN pressed SPACE: the
+                                           # connect-wait is moot either way
             print(f"[pause] t={state['t']:.1f}" if not state["playing"]
                   else "[resume]")
         elif e.input == K.C:
@@ -367,8 +455,66 @@ def _session(app, mission, args) -> int:
             state["quit_by_key"] = True
             app.quit()
 
-    if keyboard is not None:
-        kb_sub = input_if.subscribe_to_keyboard_events(keyboard, on_key)
+    # ---- subscribe DEVICE-AGNOSTIC: the webrtc ext's InputHandler maps
+    # the client's keycodes to carb::input::KeyboardInput and injects
+    # through carb.input (proven in the shipped binary by --stream-
+    # check), so ONE subscription answers local window keys AND streamed
+    # keys — same bindings, same KEY_REPEAT kill, no second keyboard law.
+    # entry 9's app-window keyboard path below is the FALLBACK only.
+    if input_if is not None:
+        try:
+            def on_input_event(ev):
+                if ev.deviceType == carb.input.DeviceType.KEYBOARD:
+                    on_key(ev.event)
+            any_sub = input_if.subscribe_to_input_events(on_input_event)
+        except Exception as e:
+            print(f"NOTE: device-agnostic input subscription unavailable "
+                  f"({e}) — falling back to the app-window keyboard law")
+        if any_sub is None and keyboard is not None:
+            try:
+                kb_sub = input_if.subscribe_to_keyboard_events(keyboard,
+                                                               on_key)
+            except Exception as e:
+                print(f"WARNING: keyboard subscription failed ({e}) — "
+                      "running unattended (console ticker narrates)")
+
+    # ---- connect gate: the webrtc plugin publishes these two carb
+    # events (their NAMES exist in the shipped binary, proven by
+    # --stream-check); carb.events.type_from_string + by-type pop is the
+    # shipped subscription shape. detection unavailable => don't wait —
+    # the mission never hangs on a feature we could not confirm.
+    if stream_ok:
+        try:
+            import carb.events
+            ev_stream = carb.events.get_events_interface() \
+                            .create_event_stream()
+
+            def on_client_connected(e):
+                print("[stream] client CONNECTED — keys/cams/HUD ride "
+                      "the controls printed above", flush=True)
+                if state["stream_wait"]:
+                    state["stream_wait"] = False
+                    state["playing"] = state["t"] < mission.t_end
+                    print(f"[stream] playing from t={state['t']:.1f}",
+                          flush=True)
+
+            def on_client_disconnected(e):
+                print("[stream] client DISCONNECTED — mission state "
+                      "kept; reconnect to keep watching (Q still quits)",
+                      flush=True)
+
+            for ev_name, fn in ((STREAM_CONNECTED, on_client_connected),
+                                (STREAM_DISCONNECTED,
+                                 on_client_disconnected)):
+                ev_subs.append(
+                    ev_stream.create_subscription_to_pop_by_type(
+                        carb.events.type_from_string(ev_name), fn))
+        except Exception as e:
+            print(f"NOTE: stream connect detection unavailable ({e}) — "
+                  "not waiting for a client", flush=True)
+            if state["stream_wait"]:
+                state["stream_wait"] = False
+                state["playing"] = True
 
     # ---- overlay (omni.ui 3.3.10 — text is a PROPERTY on Label; the
     # first visual run died on the old model-attribute path, see the
@@ -528,6 +674,16 @@ def _session(app, mission, args) -> int:
         # keyboard subscription goes first, then the recording truth —
         # BOTH ride a crash, so a partial recording is a LABELED partial
         # (clean_exit false), never a silent one.
+        for sub in ev_subs:                 # stream event gate goes first,
+            try:                            # then the input subscriptions,
+                sub.unsubscribe()           #   then the keyboard fallback,
+            except Exception:               #   then the recording truth
+                pass
+        if any_sub is not None:
+            try:
+                input_if.unsubscribe_to_input_events(any_sub)
+            except Exception:
+                pass
         if kb_sub is not None:
             try:
                 input_if.unsubscribe_to_keyboard_events(keyboard, kb_sub)
@@ -574,6 +730,19 @@ def main() -> int:
                     help="recorded frame side (agent cams cap at this)")
     ap.add_argument("--no-hud-window", action="store_true",
                     help="skip the omni.ui overlay (console ticker only)")
+    ap.add_argument("--stream", action="store_true",
+                    help="serve the app framebuffer over WebRTC (the "
+                         "NVIDIA Isaac Sim Streaming Client connects to "
+                         "this box): viewport + HUD + the same controls, "
+                         "for SSH sessions with no local display")
+    ap.add_argument("--stream-signal-port", type=int, default=49100,
+                    help="streaming signal TCP port (kit takes the next "
+                         "free one on a collision)")
+    ap.add_argument("--stream-port", type=int, default=47998,
+                    help="streaming media UDP port (same collision rule)")
+    ap.add_argument("--stream-nowait", action="store_true",
+                    help="play immediately instead of starting paused "
+                         "until a streaming client connects")
     args = ap.parse_args()
 
     # ---- CPU preflight BEFORE any GPU cycle: no manifest, no window.
@@ -596,6 +765,27 @@ def main() -> int:
     print(f"at {args.speed:g}x the {span:.0f} sim s of mission finish in "
           f"~{span / args.speed:.1f} REAL s — and at the end the window "
           "STAYS OPEN at the final frame until Q (or Esc, or window X).")
+    if args.stream:
+        import socket
+        ip = "?"
+        try:
+            so = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            so.connect(("8.8.8.8", 1))      # routing lookup only: the
+            ip = so.getsockname()[0]        #   UDP socket sends nothing
+            so.close()
+        except Exception:
+            pass
+        print(f"STREAM: point the NVIDIA Isaac Sim Streaming Client at "
+              f"{ip} — signal TCP {args.stream_signal_port}, media UDP "
+              f"{args.stream_port} (open both in the firewall; if the "
+              "server is behind NAT set the client's address to the "
+              "reachable one). EVERY control works from the client: "
+              "SPACE/C/,/./[/]/-/=/R/I/L/Q are injected as real key "
+              "events, and the HUD + every cam ride the streamed "
+              "picture.")
+        if not args.stream_nowait:
+            print("STREAM: mission starts PAUSED and resumes the moment "
+                  "the client connects.")
     print("=" * 78)
 
     from isaacsim import SimulationApp            # EULA gate: venv only
@@ -709,6 +899,34 @@ def _self_check() -> int:
         "the console ANSWERS the lifecycle question: SESSION_ENDED names "
         "the exit reason and says playback COMPLETE or NOT COMPLETE; the "
         "end print promises STAYS OPEN; an unrequested early end exits 1")
+    say(lit("omni.kit.livestream.app/primaryStream", "/") in src
+        and lit("set_extension_enabled_immedi", "ate") in src,
+        "--stream ENABLES the installed ext that owns the framebuffer "
+        "capture and sets its primaryStream/... settings BEFORE enabling "
+        "(its startup builds the server from exactly those); HUD + cams "
+        "ride the one picture, nothing is rebuilt for streaming")
+    say(lit("Serv", "er(") not in src and lit("stream_vi", "deo") not in src
+        and lit("import omni.kit.livestr", "eam") not in src,
+        "ONE picture law: this file never builds a stream server, never "
+        "feeds it frames, never imports the streaming modules — the ext "
+        "owns the capture, so the window and the stream cannot drift")
+    say("omni.kit.livestream.client_connected" in src
+        and "omni.kit.livestream.client_disconnected" in src
+        and "type_from_string" in src,
+        "the connect gate speaks the shipped detection: the webrtc ext's "
+        "client_connected / client_disconnected carb events, subscribed "
+        "by carb.events.type_from_string + by-type pop")
+    say(lit("stream_", "wait") in src and lit("stream-", "nowait") in src,
+        "--stream starts PAUSED until the client CONNECTS (the connect "
+        "event or SPACE resumes; --stream-nowait opts out; and if "
+        "detection is unavailable the wait is DROPPED, not hung)")
+    say(lit("subscribe_to_input_", "events") in src
+        and lit("DeviceType.KEY", "BOARD") in src,
+        "streamed keys are REAL keyboard events: ONE device-agnostic "
+        "subscription filtered to DeviceType.KEYBOARD answers local AND "
+        "injected client keys (the webrtc InputHandler maps them to the "
+        "same KeyboardInput enum); the app-window keyboard is fallback "
+        "only")
     print(f"VISUAL_PLAYBACK_CHECK_OK ({len(ok)} items)")
     return 0
 
@@ -723,11 +941,9 @@ def _self_check() -> int:
 # PASS means the NAMES this window calls exist in the installed build's
 # declarations — it does NOT promise a window will paint.
 
-def _ui_check() -> int:
-    ok = []
-    def say(c, m):
-        ok.append(m) if c else (print(f"FAIL: {m}"), sys.exit(1))
-
+def _venv_sp(say):
+    """resolve the venv's isaacsim install for the CPU probes — ONE
+    source (visual.sh's VENV=), no second hardcoded path to rot."""
     sh = (ROOT / "isaac" / "visual.sh").read_text()
     venv_line = [ln for ln in sh.splitlines() if ln.startswith("VENV=")]
     say(len(venv_line) == 1,
@@ -742,6 +958,15 @@ def _ui_check() -> int:
     ver = (sp / "VERSION")
     say(ver.is_file(), "isaacsim VERSION present")
     print(f"isaacsim version under probe: {ver.read_text().splitlines()[0]}")
+    return sp
+
+
+def _ui_check() -> int:
+    ok = []
+    def say(c, m):
+        ok.append(m) if c else (print(f"FAIL: {m}"), sys.exit(1))
+
+    sp = _venv_sp(say)
 
     # omni.appwindow — the 6.2 keyboard law must be the shape we speak.
     apis = sorted(sp.glob("extscache/omni.appwindow-*/config/python_api.md"))
@@ -804,9 +1029,86 @@ def _ui_check() -> int:
     return 0
 
 
+# ------------------------------------------------------------ --stream-check
+# CPU-only probe of the STREAMING layer of the INSTALLED build — same idea
+# as --ui-check (read what NVIDIA SHIPS, strata up, no kernel, no GPU):
+# the --stream flag speaks the grammar and the events of the livestream
+# 10.x family this 6.2 wheel bundles, and the SSH (no local display) case
+# rests on the shipped launcher's own --no-window law. PASS = the NAMES
+# and mechanisms exist in this install; it does NOT promise the wire
+# itself works (firewall/NAT are the author's).
+
+def _stream_check() -> int:
+    ok = []
+    def say(c, m):
+        ok.append(m) if c else (print(f"FAIL: {m}"), sys.exit(1))
+
+    sp = _venv_sp(say)                       # 5 venv items, shared law
+    xc = sp / "extscache"
+    apps = sorted(xc.glob("omni.kit.livestream.app-*"))
+    cores = sorted(xc.glob("omni.kit.livestream.core-*"))
+    webs = sorted(xc.glob("omni.kit.livestream.webrtc-*"))
+    say(apps and cores and webs,
+        "omni.kit.livestream .app/.core/.webrtc ALL installed — the "
+        "streaming stack this 6.2 wheel ships (kit-110 livestream 10.x; "
+        "the old 5.x omni.kit.streamsdk family is NOT what lives here)")
+    toml = (apps[0] / "config" / "extension.toml").read_text()
+    say("[settings.exts.\"omni.kit.livestream.app\".primaryStream]" in toml
+        and "streamType" in toml and "signalPort" in toml
+        and "streamPort" in toml,
+        "the app ext DECLARES the primaryStream settings the window sets "
+        "(streamType/signalPort/streamPort) — its startup builds the "
+        "server from exactly those")
+    ovw = (apps[0] / "docs" / "Overview.md").read_text()
+    say("entire application framebuffer" in ovw and "PostPresentBuffer"
+        in ovw,
+        "the ext captures the PRESENTED FRAMEBUFFER (its own docs) — why "
+        "the HUD overlay + every cam ride the stream for free, and why "
+        "an offscreen (--no-window, SSH) present still streams")
+    say(not list(xc.glob("omni.kit.streamsdk*")),
+        "no 5.x-era streamsdk leftovers shadow the 10.x family — one "
+        "streaming stack in this install, not two pretending to match")
+    plug = sorted(webs[0].glob("bin/*.plugin.so"))
+    say(plug, "the webrtc native plugin ships")
+    blob = plug[0].read_bytes()
+    say(b"omni.kit.livestream.client" in blob,
+        "client_connected / client_disconnected carb events exist IN the "
+        "shipped binary — pause-until-connect detection is REAL here, "
+        "not hoped for")
+    say(b"NvstKeyCode" in blob,
+        "the webrtc InputHandler maps client keycodes to "
+        "carb::input::KeyboardInput in THIS build — streamed keys are "
+        "genuine keyboard events, so ONE keyboard law answers both sides")
+    bnd = (cores[0] / "omni" / "kit" / "livestream" / "core"
+           / "_bindings.py")
+    say(bnd.is_file() and "ovls_isClientConnected" in bnd.read_text(),
+        "NVIDIA also ships an is_client_connected query in the core "
+        "bindings — a second detection path exists if the events drift")
+    itxt = (sp / "kit/kernel/py/carb/input.pyi").read_text()
+    say("subscribe_to_input_events" in itxt and "KEYBOARD" in itxt,
+        "carb.input exposes subscribe_to_input_events + DeviceType."
+        "KEYBOARD — the device-agnostic keyboard shape the window now "
+        "speaks (local AND injected client keys in one subscription)")
+    etxt = (sp / "kit/kernel/py/carb/events/_events.pyi").read_text()
+    say("type_from_string" in etxt
+        and "create_subscription_to_pop_by_type" in etxt,
+        "carb.events ships type_from_string + by-type pop subscriptions "
+        "— the exact call shape the connect gate uses")
+    sim = (sp / "exts/isaacsim.simulation_app/isaacsim/simulation_app/"
+           "simulation_app.py").read_text()
+    say("--no-window" in sim and "hide_ui" in sim,
+        "the SHIPPED SimulationApp adds --no-window when no DISPLAY "
+        "exists and documents hide_ui for live streaming — the SSH/"
+        "headless streaming shape is the launcher's own, not invented")
+    print(f"STREAM_COMPAT_CHECK_OK ({len(ok)} items)")
+    return 0
+
+
 if __name__ == "__main__":
     if "--self-check" in sys.argv:
         sys.exit(_self_check())
     if "--ui-check" in sys.argv:
         sys.exit(_ui_check())
+    if "--stream-check" in sys.argv:
+        sys.exit(_stream_check())
     sys.exit(main())

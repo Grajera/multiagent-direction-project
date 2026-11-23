@@ -183,7 +183,10 @@ later."
                 + visual_playback.py + visual.sh (author-run, NEW
                 2026-11-22) make the SAME law's world VISIBLE —
                 watchable, pausable, inspectable, recordable PLAY-
-                BACK, never live control (a validation track, not
+                BACK, never live control; --stream serves that same
+                picture (HUD included) over WebRTC to the NVIDIA
+                Isaac Sim Streaming Client for SSH sessions, paused
+                until a client connects (a validation track, not
                 the critical path; both execution modes are in RUN.md)
     docs: README.md (this), DESIGN.md (the brainstorm + §12 the
           realignment), SCENARIOS.md (the test cases + x1), RUN.md
@@ -296,11 +299,26 @@ fixed: the loop lives on `is_running()`, the window STAYS OPEN at
 the final frame until you quit, one frame's dt is clamped so warmup
 stalls can't teleport the timeline, and the console states the ETA,
 a t-heartbeat, PLAYBACK_ENDED and SESSION_ENDED COMPLETE/NOT
-COMPLETE). A CPU `--ui-check` probe re-reads the venv's own shipped
-API declarations BEFORE any GPU session; main() owns one clean close
+COMPLETE — CONFIRMED end to end by the author's latest run: the
+clock reached t=400 and the window stayed open). A CPU `--ui-check`
+probe re-reads the venv's own shipped API declarations BEFORE any
+GPU session; main() owns one clean close
 on every path; and a documented verdict stands on the pre-existing
 asset_converter startup noise (a pip-wheel libxml2 mismatch, on no
-playback path). Two execution
+playback path). And because SSH access means the author can never
+SEE the window, `--stream` WebRTC-serves it: the livestream stack
+this Isaac Sim 6.2 install ships (`omni.kit.livestream.app` etc) is
+ENABLED — not rebuilt — so the ext that owns the framebuffer
+capture streams the viewport (overhead + agent cams) AND the HUD as
+ONE picture; client keys arrive as real keyboard events, so every
+binding works from both sides; playback starts PAUSED and resumes
+the moment the Streaming Client connects (signal TCP 49100, media
+UDP 47998), and the headless SSH case works because the shipped
+launcher already runs `--no-window` when no display exists. A CPU
+`--stream-check` probe proves the shipped build carries those
+events, that keycode mapping, and those call shapes — it never
+promises the network itself, which is the author's first client
+run. Two execution
 modes coexist — headless batch for automated validation, visual for
 watching — and NEITHER needs Claude or the local model. the three
 testing levels stay separate: pytest (never needs Isaac), isaac

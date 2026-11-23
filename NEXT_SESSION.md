@@ -1,6 +1,77 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-22 (latest) — the SECOND visual window booted clean and
+## 2026-11-22 (latest) — the window gets REMOTE EYES: --stream serves
+the SAME picture over WebRTC (DESIGN §12.5 entry 11; a pure
+integration step — clock/loop/lifecycle/ledgers UNTOUCHED, physics
+and src/ untouched, local playback and the headless batch ride on
+unchanged)
+
+what the user reported: the lifecycle fix STOOD (their latest run
+plays the whole mission to t=400 and the window stays open) — the
+remaining wall is that they reach the PhD box over SSH and can NEVER
+SEE the viewport; the NVIDIA Isaac Sim Streaming Client is already
+installed on their laptop. The ask: --stream on the existing visual
+playback, inspect the installed 6.2 streaming APIs (never guess),
+overhead + agent cams + HUD streamed, keyboard through the client,
+start paused until a client connects IF detection exists, keep the
+open-after-end law, CPU verification only (Strata owns the GPU until
+they say otherwise), docs + commit.
+
+the evidence-first reads (all OFF THE BOX, every one re-pinned by
+--stream-check): this 6.2 wheel ships the livestream 10.x family —
+omni.kit.livestream .app/.core/.webrtc (kit-110 built); the OLD 5.x
+omni.kit.streamsdk family is NOT here. omni.kit.livestream.app
+streams the ENTIRE APPLICATION FRAMEBUFFER (its docs: capture at
+PostPresentBuffer) and AUTO-CREATES the server from
+exts/omni.kit.livestream.app/primaryStream/{streamType,signalPort,
+streamPort} — so the integration is: set carb settings, then
+set_extension_enabled_immediate; we NEVER create a Server or feed
+frames (pinned), and the viewport + omni.ui HUD ride the one picture
+for free — that is why the whole HUD + cam-switching requirement is
+satisfied by ENABLEMENT, not by code. Connection detection: the
+webrtc plugin's OWN BYTES contain the carb events
+omni.kit.livestream.client_connected / client_disconnected, and the
+core bindings carry ovls_isClientConnected — so paused-until-connect
+is REAL, built on carb.events.type_from_string + by-type pop (the
+shipped pyi shapes), with the honesty that if those events drift the
+WAIT IS DROPPED (the mission never hangs on a detection gate).
+Keyboard through the stream: the same binary carries the NvstKeyCode
+-> carb::input::KeyboardInput map — client keys are injected as
+genuine keyboard events — so the window switched to ONE
+device-agnostic subscription (subscribe_to_input_events, filter
+DeviceType.KEYBOARD) answering local AND streamed keys with the SAME
+bindings and the SAME KEY_REPEAT law; entry 9's app-window keyboard
+pair stays as fallback only. SSH/headless: the shipped
+SimulationApp adds --no-window when DISPLAY is absent and documents
+hide_ui for live streaming — an offscreen present is a PRESENT,
+which is exactly what the ext captures; nothing to invent.
+stream-signal-port 49100 TCP / stream-port 47998 UDP overridable
+(kit moves a colliding pair and logs it); --stream-nowait opts out
+of the pause; ext-enable failure prints STREAM_UNAVAILABLE and the
+window plays LOCALLY — degraded, never silent.
+
+gates: VISUAL_PLAYBACK_CHECK_OK 12->17 (+5 stream pins: settings-
+before-enable on the installed ext, ONE-picture law (no Server(, no
+stream_video, no livestream imports), the two connect events +
+type_from_string, stream_wait/--stream-nowait, device-agnostic
+subscribe_to_input_events + DeviceType.KEYBOARD) + STREAM_COMPAT_-
+CHECK_OK (16) NEW + UI_COMPAT_CHECK_OK 16 UNCHANGED + manifest 13 +
+pixel_audit 7 + offline_batch 9 + batch_check 7 + replay_law 21 +
+ALL TEN src gates UNCHANGED (src/ untouched) + pytest 160->161 (new
+test runs --stream_check against the installed build, skips cleanly
+without the venv). the --ui_check/--stream_check venv resolution is
+now ONE helper (_venv_sp) — one source, no second path to rot.
+
+NOT this step (pinned, not skipped): the FIRST REAL STREAM RUN —
+the author's SSH window: client connects, paused gate releases, keys
+arrive through the wire, cams/HUD visible; the wire ITSELF
+(firewall/NAT on 49100/47998) is the author's and --stream-check
+deliberately does NOT claim it; the window's full PROVING run with
+overlay/recorder exercised; the REAL offline batch GPU session
+(still owed, entry 7); video; level 3; x1's PARAMETER SWEEP — still
+the next RESEARCH milestone regardless.
+
+## 2026-11-22 — the SECOND visual window booted clean and
 died on the LIFECYCLE: the update call returns None, the loop tested
 it, and the viewer quit on the FIRST frame (DESIGN §12.5 entry 10;
 compatibility + lifecycle honesty — physics, scenarios, shipped data,

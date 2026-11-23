@@ -4,6 +4,10 @@
 #     tmux kill-session -t strata           # free the GPU FIRST
 #     ./isaac/visual.sh out/<dir>           # <- this file; no Claude, no
 #                                           #    local model; a WINDOW opens
+#     ./isaac/visual.sh out/<dir> --stream  # ... AND WebRTC-serves the
+#                                           #    framebuffer (SSH eyes: the
+#                                           #    NVIDIA Streaming Client
+#                                           #    connects; starts PAUSED)
 #     tmux new -s strata -d ~/Strata/run-iq3_s.sh
 # The out dir must be PREPPED first (CPU, model up):
 #     python3 -I isaac/manifest.py out/<dir>
