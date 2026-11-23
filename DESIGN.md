@@ -888,3 +888,28 @@ scaffold)
    green, it converts FBX/CAD that no playback path ever imports,
    and per the author's law the system libraries stay untouched
    absent a decision.
+10. the playback LIFECYCLE made honest — 2026-11-22, hours after 9,
+    same compatibility family, still zero physics: the second real
+    window booted CLEAN (no HUD/keyboard errors — entry 9's fixes
+    stood) and died ~10 real s in with exactly one HUD line printed.
+    The installed SimulationApp source answered what guessing could
+    not: this build's update call RETURNS NONE — the loop's truth
+    test on it (`not None`) broke the loop on the FIRST rendered
+    frame. Three laws came out of it, pinned in the self-check
+    (9->12): (1) LIFECYCLE — the update call is a STATEMENT, the
+    loop lives on is_running alone, the ONLY quit path is the Q/Esc
+    key, and nothing auto-closes at the end: the viewer is a
+    mission PLAYBACK application, so the window STAYS OPEN at the
+    final frame, keys/cams/scrub/replay all work there, and Q quits
+    when the HUMAN is done. (2) the CLOCK — one frame's real dt is
+    clamped (0.5 s x speed): the GUI's first-frame warmup froze ~10 s
+    once, and unclamped wall time would teleport 400 sim s past every
+    frame the viewer never saw; a 40x mission really does finish in
+    ~10 REAL s, and the banner says that ETA UP FRONT. (3) the
+    console must ANSWER, not shrug — ETA at start, a t=NN/400
+    heartbeat every 10 SIM s while playing (proof time advances and
+    bodies ride it), PLAYBACK_ENDED with wall time, SESSION_ENDED
+    naming the exit reason and whether playback COMPLETED or NOT,
+    and an early end nobody asked for exits 1. The lesson generalizes
+    entry 9's: the installed build defines not only WHICH names exist
+    but WHAT they return — read the shipped source, then pin it.

@@ -80,6 +80,24 @@ they never come back:
     crashed recording carries clean_exit:false in its meta — partial,
     never a claim). An exception must never strand the GPU while the
     author waits to put the model back.
+  * the LIFECYCLE law, learned on the second real window (2026-11-22):
+    this build's SimulationApp.update() returns None (pinned in the
+    installed source — exts/isaacsim.simulation_app .../simulation_app.py,
+    "def update(self) -> None"). The loop tested the TRUTHINESS of the
+    update call — `not None` is True — so the loop died on the FIRST
+    rendered frame: one HUD line, ~10 real s (startup + warmup),
+    silent clean exit. The law now: the update call is a STATEMENT;
+    the loop lives on app.is_running() alone; NOTHING auto-closes at
+    the end of the
+    timeline — the window stays open at the final frame until Q/Esc or
+    the window X, and the console says so (ETA at start, a t-heartbeat
+    while playing, PLAYBACK_ENDED with the wall clock, SESSION_ENDED
+    naming the exit reason and whether playback COMPLETED or not).
+    And the CLOCK honesty law: one frame's sim-time advance is capped
+    at MAX_FRAME_DT real s x speed — the GUI's first-frame warmup can
+    freeze the wall clock for ~10 s, and unrendered wall time must
+    never buy playback time (that would teleport the whole mission
+    past frames the viewer never saw).
   * the asset_converter / asset_importer startup ERRORS are NOT
     ours and NOT this window's: they sit in the PINNED offline-batch
     logs (2026-11-22, every gate OK) too. cause: this wheel's
@@ -140,6 +158,13 @@ BODY_COLOR_FALLBACK = [(0.90, 0.75, 0.20), (0.25, 0.60, 0.60),
 BOUND_KEYS = ("SPACE", "C", "COMMA", "PERIOD", "LEFT_BRACKET",
               "RIGHT_BRACKET", "MINUS", "EQUAL", "R", "I", "L", "Q",
               "ESCAPE")
+
+# the clock honesty law: at most this many REAL seconds may buy playback
+# time in ONE frame (x speed). the GUI's first update of the app warms
+# up RTX for seconds on end — unclamped, a 10 s freeze at 40x would
+# teleport a 400 s mission to its end in ONE iteration, past every
+# frame the viewer never saw. (second real window, 2026-11-22.)
+MAX_FRAME_DT = 0.5
 
 
 def _caption(lines):
@@ -263,7 +288,8 @@ def _session(app, mission, args) -> int:
 
     state = {"t": mission.t0, "playing": True, "speed": args.speed,
              "rec": args.record, "ended_printed": False, "rec_n": 0,
-             "last_rec": 0.0, "last_overlay": 0.0, "hud_sig": None}
+             "last_rec": 0.0, "last_overlay": 0.0, "hud_sig": None,
+             "quit_by_key": False}
 
     def next_row(t, fwd=True):
         cand = []
@@ -338,6 +364,7 @@ def _session(app, mission, args) -> int:
         elif e.input == K.L:
             dump_log()
         elif e.input in (K.Q, K.ESCAPE):
+            state["quit_by_key"] = True
             app.quit()
 
     if keyboard is not None:
@@ -425,12 +452,24 @@ def _session(app, mission, args) -> int:
                     Gf))                                 # listed order)
 
     clean = False
+    t_start = time.monotonic()
+    clamp_said = False
+    hb_10s = int(mission.t0 // 10)             # heartbeat: one line per 10 sim s
     try:
         last = time.monotonic()
         while app.is_running():
             now = time.monotonic()
             dt = now - last
             last = now
+            if dt > MAX_FRAME_DT:              # the clock honesty law: wall
+                if not clamp_said:             # time spent NOT rendering is
+                    clamp_said = True          # never playback time
+                    print(f"NOTE: one real frame took {dt:.1f} s (first-"
+                          "frame warmup?) — sim time is clamped to "
+                          f"{MAX_FRAME_DT:.1f} real s x speed per frame; "
+                          "the timeline never teleports past unrendered "
+                          "frames", flush=True)
+                dt = MAX_FRAME_DT
             if state["playing"] and state["t"] < mission.t_end:
                 state["t"] = min(mission.t_end, state["t"] + state["speed"] * dt)
             apply()
@@ -457,14 +496,32 @@ def _session(app, mission, args) -> int:
                     and now - state["last_rec"] > 0.2):
                 state["last_rec"] = now
                 rec_step()
+            # progress proof (request of the second real window): one compact
+            # line every 10 SIM s while playing — the viewer can see the
+            # clock advancing even when NO ledger row has changed.
+            h = int(state["t"] // 10)
+            if (state["playing"] and state["t"] < mission.t_end
+                    and h != hb_10s):
+                hb_10s = h
+                print(f"  t={state['t']:7.1f}/{mission.t_end:.1f}  "
+                      f"{100.0 * state['t'] / mission.t_end:5.1f}%  wall "
+                      f"{now - t_start:6.1f} s  at {state['speed']:.0f}x",
+                      flush=True)
             if (state["t"] >= mission.t_end and not state["ended_printed"]):
                 state["ended_printed"] = True
                 state["playing"] = False
-                print("PLAYBACK_ENDED — mission complete at the last row. "
-                      "The window stays open: orbit freely, L for the log, "
-                      "I to inspect, Q to exit.")
-            if not app.update():
-                break
+                print(f"PLAYBACK_ENDED — mission complete at the last row "
+                      f"(t={mission.t_end:.1f}, wall {now - t_start:.1f} s). "
+                      "The window STAYS OPEN at the final frame: orbit "
+                      "freely, C cams, , . [ ] scrub back into the story, "
+                      "SPACE replays from there, L log, I inspect — Q "
+                      "quits when you are done.", flush=True)
+            app.update()                       # 6.2 LIFECYCLE law: the update
+                                               # call returns None — it is a
+                                               # STATEMENT, never a truth test
+                                               # (that killed the loop on the
+                                               # FIRST frame, 2nd real window).
+                                               # the loop lives on is_running.
         clean = True
     finally:
         # the session's OWN cleanup (main() owns the close): the
@@ -490,7 +547,18 @@ def _session(app, mission, args) -> int:
             print(f"RECORDING: {state['rec_n']} frames -> {rec_dir} "
                   f"(meta.json rides it, clean_exit={clean}; encode with "
                   "ffmpeg later if wanted)")
-    return 0
+        # the lifecycle truth line (second real window asked: did it
+        # COMPLETE or exit early? the log must ANSWER, not shrug):
+        wall = time.monotonic() - t_start
+        why = ("quit by Q/Esc key" if state["quit_by_key"]
+               else "window closed / kit quit was requested (window X or kit)")
+        print(f"SESSION_ENDED — t={state['t']:.1f}/{mission.t_end:.1f}  "
+              f"playback "
+              f"{'COMPLETE' if state['ended_printed'] else 'NOT COMPLETE'}  "
+              f"exit reason: {why}  wall {wall:.1f} s", flush=True)
+    if clean and not (state["ended_printed"] or state["quit_by_key"]):
+        return 1        # the loop ended early and NOBODY asked — that is
+    return 0            # a failure, and the exit code says so
 
 
 def main() -> int:
@@ -524,6 +592,10 @@ def main() -> int:
     print("controls: SPACE pause | C next cam | , . step row | [ ] "
           "seek +-10s | - = speed | R record | I inspect | L log | Q quit")
     print("viewport is a normal isaac viewport: drag orbit, wheel zoom.")
+    span = mission.t_end - mission.t0
+    print(f"at {args.speed:g}x the {span:.0f} sim s of mission finish in "
+          f"~{span / args.speed:.1f} REAL s — and at the end the window "
+          "STAYS OPEN at the final frame until Q (or Esc, or window X).")
     print("=" * 78)
 
     from isaacsim import SimulationApp            # EULA gate: venv only
@@ -619,6 +691,24 @@ def _self_check() -> int:
         "ONE close call, in main(), on EVERY path — clean end, early "
         "return or crash: an exception can never strand the GPU, and a "
         "crashed recording says PARTIAL in its meta")
+    upd = [ln for ln in src.splitlines()
+           if ln.split("#")[0].strip() == lit("app.upda", "te()")]
+    say(len(upd) == 1 and lit("if not app.up", "date()") not in src
+        and src.count(lit("app.qui", "t()")) == 1,
+        "the 6.2 LIFECYCLE law: the update call appears EXACTLY ONCE, as a "
+        "statement, and its truthiness is NEVER tested — this build's "
+        "update call returns None, and `not None` ended the SECOND real "
+        "window on its first rendered frame. the loop lives on "
+        "is_running alone; the ONLY quit path is the Q/Esc key (count 1).")
+    say(lit("MAX_FRAME", "_DT") in src and lit("dt = MAX_FRAME", "_DT") in src,
+        "the clock honesty law: one frame's real dt is CLAMPED before it "
+        "buys sim time — first-frame warmup freezes (seconds!) can never "
+        "teleport the timeline past frames the viewer never saw")
+    say(lit("SESS", "ION_ENDED") in src and lit("NOT COMPL", "ETE") in src
+        and lit("STAYS OP", "EN") in src,
+        "the console ANSWERS the lifecycle question: SESSION_ENDED names "
+        "the exit reason and says playback COMPLETE or NOT COMPLETE; the "
+        "end print promises STAYS OPEN; an unrequested early end exits 1")
     print(f"VISUAL_PLAYBACK_CHECK_OK ({len(ok)} items)")
     return 0
 

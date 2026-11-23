@@ -222,15 +222,18 @@ render's FINAL verification — now a PINNED offline batch (trap-4's
 fix is committed but NOT yet re-rendered; the first offline GPU
 session, `./isaac/offline_batch.sh`, is PREPPED and PENDING —
 procedure above; video only after the frames prove the law; the
-VISUAL window (isaac/visual.sh) RAN once 2026-11-22: it
-booted and painted the RIGHT world (law swap 778/0), then
-died on UI API drift — fixed to the INSTALLED law (Label.text;
+VISUAL window (isaac/visual.sh) RAN TWICE 2026-11-22: it
+booted and painted the RIGHT world (law swap 778/0) both times;
+run 1 died on UI API drift (fixed: Label.text;
 get_default_app_window + carb.input.subscribe_to_keyboard_events),
-pinned by --self-check (9) and the new CPU --ui-check (16, reads
-the venv's own API stubs BEFORE a GPU session), and main() now
-owns the ONE close call every path takes (a crash cannot strand
-the GPU). it is for watching and adds NO evidence, and its retry
-rides the same author window as the batch) —
+run 2 died on the LIFECYCLE (this build's update call returns None;
+the loop's truth test broke it on the first frame — fixed:
+statement-only update, is_running-only loop, the window STAYS OPEN
+at the end, dt clamp, COMPLETE/NOT-COMPLETE exit logging). pinned
+by --self-check (12) and the CPU --ui-check (16, reads the venv's
+own API stubs BEFORE a GPU session); main() owns the ONE close call
+every path takes. it is for watching and adds NO evidence, and its
+PROVING run rides the same author window as the batch) —
 each gets un-marked as-stated, in the commit that makes it work.
 the isaac pixel audit is NOT a blocking dependency for the
 research track.
@@ -693,19 +696,24 @@ python3 -I isaac/replay_law.py      # REAL: gate — REPLAY_LAW_CHECK_OK (21 ite
                                     # edits, goal, mode+wh ride their own rows; HUD text
                                     # deterministic; the PLAYBACK honesty line rides every render.
 python3 isaac/visual_playback.py --self-check
-                                    # REAL: gate — VISUAL_PLAYBACK_CHECK_OK (9 items; was 6 —
-                                    # the first real visual run 2026-11-22 died on API drift,
-                                    # and the three new items pin the INSTALLED shapes): the
-                                    # window file's CPU laws WITHOUT a GPU: the stage/camera/
-                                    # material math is IMPORTED from render_playback
-                                    # (law_world/law_visible/look_at_orient/preview_material —
-                                    # never redefined here), the mission truth comes from
-                                    # isaac/replay_law only, the honesty line is in the code, a
-                                    # burned caption can never escape saying PLAYBACK — PLUS
-                                    # Label.text (no model path in this build), the installed
-                                    # keyboard law (get_default_app_window +
+                                    # REAL: gate — VISUAL_PLAYBACK_CHECK_OK (12 items; 6->9 on
+                                    # API drift from run 1, 9->12 on the LIFECYCLE bug from run
+                                    # 2, same day): the window file's CPU laws WITHOUT a GPU:
+                                    # the stage/camera/material math is IMPORTED from
+                                    # render_playback (law_world/law_visible/look_at_orient/
+                                    # preview_material — never redefined here), the mission truth
+                                    # comes from isaac/replay_law only, the honesty line is in
+                                    # the code, a burned caption can never escape saying
+                                    # PLAYBACK — PLUS Label.text (no model path in this build),
+                                    # the installed keyboard law (get_default_app_window +
                                     # subscribe_to_keyboard_events; the old pair must NEVER
-                                    # return), and ONE close call in main() on every path.
+                                    # return), ONE close call in main() on every path, the
+                                    # LIFECYCLE law (the update call is a STATEMENT, exactly one,
+                                    # its truthiness NEVER tested — this build's update() returns
+                                    # None; the loop lives on is_running alone; the ONLY quit is
+                                    # Q/Esc), the CLOCK law (one frame's dt is clamped — a
+                                    # warmup freeze can never teleport the timeline), and
+                                    # SESSION_ENDED COMPLETE/NOT-COMPLETE + STAYS OPEN logging.
 python3 isaac/visual_playback.py --ui-check
                                     # REAL: gate — UI_COMPAT_CHECK_OK (16 items) NEW 2026-11-22:
                                     # the CPU class-guard BEFORE a GPU session — reads the VENV's
@@ -965,6 +973,36 @@ tmux kill-session -t strata          # free the GPU (author's hands)
                              # WITH every gate green; FBX/CAD import is
                              # on NO playback path; system libraries
                              # stay untouched absent an author decision.
+                             # SECOND RUN 2026-11-22 (the user's):
+                             # booted clean — no HUD/keyboard errors —
+                             # but died ~10 s in with only t=0.1/400
+                             # printed. THE TRUTH, pinned by reading
+                             # the INSTALLED SimulationApp source: its
+                             # update call returns None, and the loop's
+                             # `if not app.update(): break` tested that
+                             # None -> `not None` is True -> the loop
+                             # broke on the FIRST rendered frame. So
+                             # the ~10 s was startup+warmup, NOT the
+                             # mission finishing (note: at --speed 40 a
+                             # 400 s mission IS ~10 REAL s — the
+                             # banner now PRINTS that ETA up front).
+                             # Fixed: the update call is a STATEMENT;
+                             # the loop lives on app.is_running() alone;
+                             # NOTHING auto-closes at the end — the
+                             # window STAYS OPEN at the final frame
+                             # (C/scrub/SPACE/L/I still work there, Q
+                             # quits). NEW lifecycle logs: ETA at start,
+                             # a t=NN/400 heartbeat every 10 SIM s while
+                             # playing (proof the clock advances),
+                             # PLAYBACK_ENDED with wall time, and
+                             # SESSION_ENDED naming the exit reason and
+                             # playback COMPLETE vs NOT COMPLETE; an
+                             # early end nobody asked for exits 1. And
+                             # the CLOCK law: one frame's real dt is
+                             # clamped to 0.5 s x speed — the GUI's
+                             # first-frame warmup froze ~10 s once;
+                             # unclamped that would teleport the whole
+                             # timeline past frames never rendered.
 tmux new -s strata -d ~/Strata/run-iq3_s.sh   # model back when done
 
 # WHAT THE WINDOW ACTUALLY SHOWS (said plainly, level 2 — PLAYBACK):
@@ -1027,10 +1065,13 @@ cross-arm claim of ANY kind stands until batch_check reports over
 real renders. Video stays PLANNED: the capture list is the contract;
 a clip writer is a later consumer of the same manifest. 2026-11-22
 SAME DAY: the visual window (./isaac/visual.sh) makes the SAME
-level-2 stage WATCHABLE — the first run PROVED the stage law on the
-GPU (778 map prims swapped behind 778 law cubes) and then died on UI
-API drift, now fixed and pinned (gates menu above); retry pending —
-but it is not evidence: the pinned offline batch remains the ONLY way
+level-2 stage WATCHABLE — TWO runs 2026-11-22 PROVED the stage law
+and the boot path on the GPU (778 map prims swapped behind 778 law
+cubes; run 2 booted with no UI errors), while each run then exposed
+a real bug — run 1 UI API drift, run 2 the update-call-returns-None
+lifecycle break — both fixed and pinned (gates menu above); the
+window itself (keys/cams/overlay/recorder in one live session) is
+STILL owed its proving run — but it is not evidence: the pinned offline batch remains the ONLY way
 this repo asks for GPU evidence, a visual recording is for REVIEW
 (burned PLAYBACK caption, meta.json naming the manifest digest it
 replayed, clean_exit flagging a crashed one), and no isaac pixel or

@@ -1,10 +1,12 @@
 # PROGRESS.md — where we left off (write this file fresh each close)
 
-written 2026-11-22, closing the ISAAC VISUAL-COMPAT session — the
-FIRST visual window ran (the author's), proved the stage law on the
-GPU ("law swap: 778 map prims hidden behind 778 cubes; 0 names
-unresolvable"), and died on the UI, not the story (DESIGN §12.5
-entry 9; a compatibility step): the installed Isaac Sim 6.2 build's
+written 2026-11-22, closing the ISAAC VISUAL-COMPAT session (TWO
+author runs, same day, both CPU-fixed after) — the visual window
+proved the stage law on the GPU ("law swap: 778 map prims hidden
+behind 778 cubes; 0 names unresolvable") and then, run after run,
+died on the PLATFORM, never on the story (DESIGN §12.5 entries 9+10;
+compatibility steps): run 1 on UI API drift — the installed Isaac
+Sim 6.2 build's
 omni.ui Label has no model-attribute path (text is a PROPERTY) and
 omni.appwindow 1.2.2 dropped its old module getter + per-window
 keyboard-interface pair (law now: get_default_app_window().
@@ -23,7 +25,22 @@ VERDICT — this wheel's bundled libassimp wants libxml2.so.2 while
 wheel+system ship libxml2.so.16, they were ALREADY in the pinned
 batch logs with every gate green, they convert FBX/CAD no playback
 path imports, and the system libraries stay UNTOUCHED absent an
-author decision. the mode itself, from the same-day prior close:
+author decision. run 2 then booted CLEAN (entry 9's fixes HELD) and
+died ~10 real s in with ONE HUD line printed: the installed
+SimulationApp's update call RETURNS None — the loop's truthiness
+test on it broke the loop on the FIRST rendered frame (entry 10).
+Fixed + pinned (self-check 9->12): the update call is a STATEMENT,
+the loop lives on is_running alone, the ONLY quit path is Q/Esc,
+the window STAYS OPEN at the final frame until the HUMAN quits
+(every control works there), one frame's dt is CLAMPED (0.5 s x
+speed — first-frame warmup froze ~10 s once; unrendered wall time
+never buys playback time), and the console ANSWERS instead of
+shrugging: ETA banner, a t=NN/400 heartbeat every 10 SIM s while
+playing, PLAYBACK_ENDED with wall time, SESSION_ENDED naming the
+exit reason + playback COMPLETE vs NOT COMPLETE; an early end
+nobody asked for EXITS 1. (--speed 40 over a 400 s mission being
+~10 REAL s is ARITHMETIC — the banner says it UP FRONT now.) the
+mode itself, from the same-day prior close:
 `./isaac/visual.sh out/<dir>` opens
 an interactive isaac WINDOW — 3D overview + agent-pov cams,
 agents moving on the recorded ledger rows, a HUD naming which
@@ -40,11 +57,13 @@ CODE: the window preflights before any GPU boot, the HUD's own
 text shouts PLAYBACK (overlay, console, every recorded frame),
 and level 3 (isaac feeding observations to deciding agents)
 remains NOT BUILT. the offline batch's GPU session is still the
-author's PENDING one command; the window RAN ONCE (the author's
-first attempt) — the GPU geometry and preflight law are PROVEN, the
-UI law was wrong for this build and is now fixed + pinned; the
-window's RETRY (viewport/keys/overlay/recorder still never
-exercised) rides the same strata-down author window.
+author's PENDING one command; the window RAN TWICE (the author's
+attempts) — the GPU geometry, preflight and clean-boot path are
+PROVEN; run 1's UI-law death (entry 9) and run 2's lifecycle death
+(entry 10) are both fixed + pinned; the window's PROVING RUN — a
+whole mission played to PLAYBACK_ENDED with the window staying
+open, keys/cams/overlay/recorder exercised (still never seen in a
+live session) — rides the same strata-down author window.
 
 ## the one-line state
 
@@ -60,18 +79,23 @@ battery/edits/goal from their rows, missing links say NONE), and
 isaac/visual_playback.py paints exactly that state in an
 interactive window using the RENDERER'S OWN stage law imported
 (law_world/law_visible/look_at_orient/preview_material — one
-world, not two pretending to match) — and the window's FIRST run
-proved THAT stage law on the GPU (778/0 swap), then died on UI API
-drift since FIXED + pinned to the installed build (entry 9; a CPU
---ui-check now guards the venv's API shapes before any window).
-what isaac still cannot
+world, not two pretending to match) — and TWO author runs proved
+THAT stage law and the clean boot path on the GPU (778/0 swap; no
+API errors on run 2) while each exposed a platform bug since FIXED +
+pinned: entry 9's API drift (Label.text, the installed keyboard law,
+--ui-check guarding the venv's shapes before any window) and entry
+10's lifecycle break (update()-returns-None truth test; now a
+statement-only loop on is_running, the window STAYS OPEN at the
+final frame, dt clamp, COMPLETE/NOT-COMPLETE exit logging). what
+isaac still cannot
 say: ANYTHING about policy — pixels and windows see geometry +
 replayed poses; the ledgers remain the only judge. what x1 still
 lacks: the PARAMETER SWEEP (each arm ran ONCE at ONE setting).
 
 ## HEAD
 
-this commit (isaac visual COMPAT, entry 9) sits on `603000b` (isaac
+this commit (isaac visual compat LIFECYCLE, entry 10) sits on
+`ab79203` (isaac visual COMPAT, entry 9) on `603000b` (isaac
 visual mode, entry 8) on `2b088a4` (isaac
 offline cycle, entry 7) on `e4b3251` (x1, entry 6) on `aaaa6b8`
 (s4 discovery response, entry 5), `d3c1088` (capability, step 3),
@@ -149,16 +173,22 @@ python3 -I isaac/replay_law.py  # REPLAY_LAW_CHECK_OK (21)  NEW: chain
                                 # edits/goal from rows, NONE not fiction,
                                 # deterministic HUD, PLAYBACK line rides text
 python3 isaac/visual_playback.py --self-check
-                                # VISUAL_PLAYBACK_CHECK_OK (9; was 6) NEW
-                                # items pin the INSTALLED API shapes:
-                                # Label.text (no model path), the 6.2
-                                # keyboard law (get_default_app_window +
-                                # subscribe_to_keyboard_events; old pair
-                                # must NEVER return), ONE close call in
-                                # main() on every path. pins written with
-                                # SPLIT literals — a check that spells
-                                # its own forbidden token is no check,
-                                # and the gate caught exactly that draft.
+                                # VISUAL_PLAYBACK_CHECK_OK (12; 6->9->12
+                                # the same day) — run-1 items pin the
+                                # INSTALLED API shapes: Label.text (no
+                                # model path), the 6.2 keyboard law (old
+                                # pair must NEVER return), ONE close call
+                                # in main() on every path; run-2 items
+                                # pin the LIFECYCLE: update call appears
+                                # EXACTLY ONCE as a STATEMENT, truthiness
+                                # NEVER tested (this build's returns
+                                # None!), loop lives on is_running alone,
+                                # ONE quit path (Q/Esc), dt CLAMP present,
+                                # SESSION_ENDED + NOT COMPLETE + STAYS
+                                # OPEN logged. pins written with SPLIT
+                                # literals — a check that spells its own
+                                # forbidden token is no check, and the
+                                # gate caught exactly that draft.
 python3 isaac/visual_playback.py --ui-check
                                 # UI_COMPAT_CHECK_OK (16) NEW: reads the
                                 # VENV's OWN shipped declarations CPU-side
@@ -194,11 +224,17 @@ ONLY path to GPU evidence; PREPPED with digests pinned, GPU
 session PENDING, the 22 old frames' audit still stands FAILED —
 the audit is RIGHT, the frames are OLD) and VISUAL (./isaac/
 visual.sh out/<prepped-dir> — watch/scrub/inspect/record; makes
-NO claims; its HUD shouts PLAYBACK; RAN ONCE 2026-11-22: booted,
-law swap 778/0 — the stage law is PROVEN on the box — then died
-on UI API drift, now fixed + pinned (entry 9); RETRY: visual.sh
-on out/x1_centralized_base_20261122_134043 — viewport/keys/
-overlay/recorder STILL never exercised). (3) INTERACTIVE isaac
+NO claims; its HUD shouts PLAYBACK; RAN TWICE 2026-11-22: both
+runs booted, law swap 778/0 — the stage law is PROVEN on the box;
+run 1 died on UI API drift (entry 9), run 2 booted clean and died
+~10 s in on the LIFECYCLE bug — the update call returns None and
+the loop tested it (entry 10); NOW the loop is statement-only on
+is_running, the window STAYS OPEN at the end, dt is clamped, and
+the console prints ETA/heartbeat/PLAYBACK_ENDED/SESSION_ENDED
+(COMPLETE vs NOT COMPLETE); PROVING RUN owed: visual.sh on
+out/x1_centralized_base_20261122_134043 — a whole mission played
+in front of a human, viewport/keys/overlay/recorder exercised,
+heartbeats seen, END observed with the window still open). (3) INTERACTIVE isaac
 experiments (isaac feeds observations, the agents decide): NOT
 BUILT, and no frame, window or recording sells it. the three
 launchers the author owns — run.sh, offline_batch.sh, visual.sh —
@@ -239,6 +275,18 @@ chat.
   playback path — already in the pinned batch logs with all gates
   green — and system libraries stay untouched absent an author
   decision.
+- PLAYBACK LIFECYCLE law (entry 10, same day): the app-update call
+  is a STATEMENT — this build's returns None, and a truthiness test
+  on it silently killed the loop on the FIRST frame; the loop lives
+  on is_running() alone; the ONLY quit path is Q/Esc; the window
+  STAYS OPEN at the final frame until the HUMAN quits (a playback
+  viewer, not a script that quits when the timeline ends); one
+  frame's real dt is CLAMPED (0.5 s x speed) — unrendered wall time
+  never buys playback time, and the first-frame warmup freeze is
+  the reason; and the console must ANSWER, not shrug: ETA up
+  front, a t=NN/400 heartbeat while playing, PLAYBACK_ENDED with
+  wall time, SESSION_ENDED naming the reason + COMPLETE/NOT
+  COMPLETE; an unrequested early end exits 1.
 - ONE yaw law (manifest._yaw_stream), ONE mission-state law
   (isaac/replay_law) — overlay, console and recording captions all
   print the same hud_lines text; a HUD fact with no ledger row
@@ -289,13 +337,16 @@ chat.
    proposals. un-mark each in the commit that implements it.
 5. the author's isaac windows, in order: FIRST the pinned offline
    batch (`./isaac/offline_batch.sh`, then `isaac/batch_check.py
-   latest`) — the owed evidence; THEN the visual RETRY
-   (`./isaac/visual.sh out/x1_centralized_base_20261122_134043`)
-   — geometry is ALREADY proven (run 1: swap 778/0), what the retry
-   must prove is the FIXED UI law: pause/resume, cam switching,
-   stepping/seeking, the overlay, the recorder. BEFORE burning the
-   window, the model-up CPU guard: `python3
-   isaac/visual_playback.py --ui-check`. only THEN does any isaac
+   latest`) — the owed evidence; THEN the visual PROVING RUN
+   (`./isaac/visual.sh out/x1_centralized_base_20261122_134043
+   --speed 40`) — geometry and the clean boot are ALREADY proven
+   (runs 1+2: swap 778/0, no API errors); what the proving run must
+   show: the ETA line, t-heartbeats every 10 sim s (~10 real s to
+   the end at 40x), PLAYBACK_ENDED then the window STILL OPEN with
+   pause/resume, cam switching, stepping/seeking, the overlay and
+   the recorder all working AT the end, and SESSION_ENDED naming
+   your exit. BEFORE burning the window, the model-up CPU guard:
+   `python3 isaac/visual_playback.py --ui-check`. only THEN does any isaac
    pixel claim count, and multi-cam/level-3 ideas wait their turn.
    never the other way around.
 

@@ -284,14 +284,23 @@ SAME DAY (2026-11-22) the playback track got its VISIBLE mode:
 window — 3D overview + agent-pov cams, pause/step/seek, a HUD that
 names which agent acts, what task it has and WHO AUTHORIZED it (the
 run's own dumped authority map at each decision's t), and optional
-recording whose every frame carries the HUD burned in. The first
-window run proved the stage law on the GPU (778 map prims swapped
-behind 778 law cubes) and then died on Isaac Sim 6.2 UI API drift —
-fixed to the installed API law, with a CPU `--ui-check` probe that
-re-reads the venv's own shipped API declarations BEFORE any GPU
-session, a clean one-close shutdown on any exception, and a
-documented verdict on the pre-existing asset_converter startup noise
-(a pip-wheel libxml2 mismatch, on no playback path). Two execution
+recording whose every frame carries the HUD burned in. Two
+window runs on 2026-11-22 proved the stage law and the boot path on
+the GPU (778 map prims swapped behind 778 law cubes) and exposed two
+real bugs, each found by READING THE INSTALLED SOURCES and then
+pinned: run 1 died on Isaac Sim 6.2 UI API drift (fixed to the
+installed shapes — Label.text, the current keyboard law); run 2
+died on the playback LIFECYCLE (this build's app-update call returns
+None, and a truth test on it broke the loop on the first frame —
+fixed: the loop lives on `is_running()`, the window STAYS OPEN at
+the final frame until you quit, one frame's dt is clamped so warmup
+stalls can't teleport the timeline, and the console states the ETA,
+a t-heartbeat, PLAYBACK_ENDED and SESSION_ENDED COMPLETE/NOT
+COMPLETE). A CPU `--ui-check` probe re-reads the venv's own shipped
+API declarations BEFORE any GPU session; main() owns one clean close
+on every path; and a documented verdict stands on the pre-existing
+asset_converter startup noise (a pip-wheel libxml2 mismatch, on no
+playback path). Two execution
 modes coexist — headless batch for automated validation, visual for
 watching — and NEITHER needs Claude or the local model. the three
 testing levels stay separate: pytest (never needs Isaac), isaac

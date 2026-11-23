@@ -1,6 +1,77 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-22 (latest) — the FIRST visual window ran and died on the
+## 2026-11-22 (latest) — the SECOND visual window booted clean and
+died on the LIFECYCLE: the update call returns None, the loop tested
+it, and the viewer quit on the FIRST frame (DESIGN §12.5 entry 10;
+compatibility + lifecycle honesty — physics, scenarios, shipped data,
+the offline batch and the renderer ALL untouched; batch uses the
+orchestrator and was never in this path)
+
+what the user reported: rerun after ab79203 — Isaac starts, all 778
+cubes load, NO HUD/keyboard errors (entry 9's fixes STOOD), but the
+app quits ~10 s in with only "t=0.1/400.0" printed; can't tell
+complete from early exit; want a real playback APP — stays open at
+the final frame, controls live, honest lifecycle logging, small
+changes, CPU tests, docs, commit; GPU test is theirs.
+
+the six questions, answered WITH EVIDENCE, then fixed:
+  1. does --speed 40 finish 400 s in ~10 s? YES — 400/40 = 10 REAL s,
+     arithmetic; the banner now PRINTS that ETA up front so no session
+     is ever a surprise again.
+  2. does the app auto-close at the end? NO — nothing in our code
+     closes at end (the loop just kept updating and told the user the
+     window stays open). The REAL killer: the installed SimulationApp
+     source (exts/isaacsim.simulation_app) says "def update(self) ->
+     None" — the loop's `if not app.update(): break` evaluated NOT
+     NONE = True and broke the loop on the FIRST RENDERED FRAME. One
+     HUD line + startup+warmup (~10 s) + clean silent exit — exactly
+     the author's log. The mission never played; the clock never ran.
+  3. does sim time advance / positions update? NOT PAST FRAME ONE
+     under that bug (apply() is driven by state[t], positions from the
+     RECORDED rows — the math is a CPU replay: clamped dt, 60 fps,
+     40x -> ~20 frames/s of wall, verified by simulation). Now the
+     console PROVES the clock: a t=NN/400 heartbeat every 10 SIM s
+     while playing, wall-time riding.
+  4. STAYS OPEN at the final frame: yes — PLAYBACK_ENDED prints with
+     wall time and the window keeps running; the ONLY exits are the
+     Q/Esc key (pinned count: ONE quit path in the file) or the
+     window X.
+  5. controls at the end: SAME loop, all live — C cams, , . [ ] scrub
+     back into the story, SPACE replays from wherever you seek, L log,
+     I inspect; the ticker/overlay keep updating.
+  6. lifecycle logs distinguish the story: ETA line at start; NOTE
+     line the first time a frame exceeds the dt clamp; PLAYBACK_ENDED
+     (complete, wall s); SESSION_ENDED — t=.../400.0, playback
+     COMPLETE or NOT COMPLETE, exit reason (Q/Esc vs window closed /
+     kit quit), wall s; and an early end NOBODY asked for EXITS 1.
+  the CLOCK law (pinned): one frame's sim advance = clamped real dt
+  (0.5 s) x speed — the GUI's first-frame RTX warmup froze ~10 s once;
+  unclamped, 40x would teleport a 400 s mission past frames never
+  rendered — a timeline must never outrun what the viewer SAW.
+
+gates: VISUAL_PLAYBACK_CHECK_OK 9->12 (NEW pins: update-call-appears-
+exactly-once-as-a-statement + truthiness-never-tested + is_running-
+only loop + ONE quit path; dt clamp present; SESSION_ENDED / NOT
+COMPLETE / STAYS OPEN logged) + UI_COMPAT_CHECK_OK 16 UNCHANGED +
+manifest 13 + pixel_audit 7 + offline_batch 9 + batch_check 7 +
+replay_law 21 UNCHANGED + ALL TEN src gates UNCHANGED (src/ never
+touched; the headless batch was verified never to use this loop at
+all — it steps the orchestrator) + pytest 160 (the probe test now
+also pins the lifecycle shapes) + a CPU arithmetic replay of the
+fixed time math (warmup-stall + 60 fps frames).
+
+meta-lesson (again, same shape as entry 9's pin lesson): the second
+bug hid in the ONE assumption I did not read — what the installed
+update call RETURNS. "Check the installed API" means signatures AND
+return values AND who owns the loop; then pin all three.
+
+NOT this step: the window's PROVING run (the third attempt is the
+first one meant to play a whole mission in front of a human:
+heartbeat lines, PLAYBACK_ENDED, keys, cams, overlay, recorder); the
+REAL offline batch GPU session (still owed, entry 7); video; level 3;
+x1's PARAMETER SWEEP — still the next RESEARCH milestone regardless.
+
+## 2026-11-22 — the FIRST visual window ran and died on the
 UI, not the story: the isaac 6.2 API law, the crash-shutdown law, and
 a CPU probe that reads the venv's OWN declarations
 (DESIGN §12.5 entry 9; a compatibility step — physics, scenarios,

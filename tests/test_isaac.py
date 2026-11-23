@@ -38,7 +38,12 @@ isaacsim prompts the EULA). What these tests DO hold to law:
     to the INSTALLED shapes (Label.text; get_default_app_window +
     carb.input.subscribe_to_keyboard_events; ONE close call in main()
     on every path) and --ui-check re-reads the venv's shipped
-    declarations CPU-side BEFORE any GPU cycle.
+    declarations CPU-side BEFORE any GPU cycle. The SECOND run booted
+    clean and died on the LIFECYCLE: this build's update call returns
+    None, and testing it for truthiness broke the loop on the first
+    frame — so the pins now also hold the loop open (statement-only
+    update, is_running-only, STAYS OPEN at the end, dt clamp, COMPLETE
+    vs NOT COMPLETE in the exit line).
 """
 import json
 import py_compile
@@ -384,3 +389,10 @@ def test_visual_ui_compat_probe_reads_the_installed_build():
     assert ("lab" + ".text = lines") in src               # Label.text law
     assert ("KEY_RELEAS" + "ED") not in src               # no dead enums
     assert src.count("app." + "close()") == 1            # ONE close, main's
+    # the LIFECYCLE law (second real window, 2026-11-22): this build's
+    # SimulationApp.update() returns None — a truth test on it ended the
+    # loop on the FIRST frame; the window is a STATEMENT, the loop lives
+    # on is_running, the end keeps the window OPEN, and an early exit
+    # nobody asked for returns 1:
+    assert ("if not app.up" + "date()") not in src
+    assert "STAYS OPEN" in src and "MAX_FRAME_DT" in src
