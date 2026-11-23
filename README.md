@@ -186,7 +186,10 @@ later."
                 BACK, never live control; --stream serves that same
                 picture (HUD included) over WebRTC to the NVIDIA
                 Isaac Sim Streaming Client for SSH sessions, paused
-                until a client connects (a validation track, not
+                until a client connects; --gfx-check constructs the
+                window's transforms against the installed pxr
+                bindings before any GPU session (entry 13) (a
+                validation track, not
                 the critical path; both execution modes are in RUN.md)
     docs: README.md (this), DESIGN.md (the brainstorm + §12 the
           realignment), SCENARIOS.md (the test cases + x1), RUN.md
@@ -325,8 +328,18 @@ view), and the overhead cam framed the 1000 m stage instead of the
 ~350 m mission (now it fits the action box, and `F` follows one
 agent); agents get distinct colors + heading cones + ground rings,
 task sites ride green beacons, and the debris pile is painted amber
-and announced as it clears. All of it is paint on the recorded
-rows — the simulation, decisions and digests never see it. Two execution
+and announced as it clears. The SECOND stream session then crashed
+before connect on OUR OWN transform code: the heading cones used a
+`Gf.Quatf(axis, angle)` constructor the installed pxr bindings DO
+NOT have — fixed via `cone_orient()` (degrees end-to-end; explicit
+Quatf convert, since the orient op rejects the double quaternion),
+and the probe became a gate: `--gfx-check` (venv python, pxr only,
+NO Isaac launch — runs while Strata is up) CONSTRUCTS the whole
+view surface against the installed bindings, because the
+text-reading guards (`--ui-check`, `--stream-check`) were GREEN
+while our call died — only executing the bindings catches that
+class. All of the view work is paint on the recorded rows — the
+simulation, decisions and digests never see it. Two execution
 modes coexist — headless batch for automated validation, visual for
 watching — and NEITHER needs Claude or the local model. the three
 testing levels stay separate: pytest (never needs Isaac), isaac

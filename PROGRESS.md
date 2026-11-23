@@ -1,17 +1,47 @@
 # PROGRESS.md — where we left off (write this file fresh each close)
 
-written 2026-11-22, closing the ISAAC VIEW-FIX session (the stream
-CONNECTED — the author confirmed the client — and what it exposed
-was the VIEW, not the wire: all-black rover cams (the window's own
-markers occluded its own eye cameras — the camera sits inside its
-own single-sided sphere) and an overhead framing the 1000 m stage
-instead of the ~350 m mission. Both fixed on the CPU + pinned
-(DESIGN §12.5 entry 12): own_vis hides the viewer's own paint in its
-eye view; overhead frames the ACTION box with explicit 24/24 optics;
-F follows one agent on the SAME scripted ops; distinct palette per
-agent + yaw cones + ground rings + legend; 90 m green beacons at the
-scenario's OWN task_cap sites; the edited boxes painted AMBER with
-one [edit] line per cleared time. Before it, the STREAM session
+written 2026-11-23, closing the isaac TRANSFORM-COMPAT session (the
+SECOND stream session CRASHED before any client could connect — at
+apply()'s FIRST frame, on OUR OWN constructor: "Boost.Python.
+ArgumentError: Quatf.__init__(Quatf, Vec3d, float)" — the heading
+cones entry 12 had just added spoke an axis-angle Gf.Quatf, a ctor
+these installed pxr bindings DO NOT HAVE. Fixed by cone_orient(),
+every fact MEASURED against the installed bindings BEFORE writing
+the fix (DESIGN §12.5 entry 13): the shipped axis-angle tool is
+Gf.Rotation(axis, DEGREES) — the yaw stream is ALREADY degrees, so
+radians-vs-degrees is answered with evidence, no conversion
+anywhere; pxr's Rotation operator* applies the LEFT rotation FIRST
+to a vector (VERIFIED numerically — opposite of the math
+convention); and the SECOND trap: GetQuaternion() returns the
+DOUBLE quaternion that UsdGeom's orient op REJECTS ("expected
+'GfQuatf'") — the convert is an explicit Quatf(real, Vec3f(imag)).
+Every OTHER new transform from entry 12 (cam optics + Gf.Vec2f
+clip ranges, marker prims + attrs, translates, materials,
+visibility ops) probed on an in-memory Usd stage: CLEAN, no second
+landmine; a bonus fact surfaced: MakeVisible RESETS visibility to
+'inherited' (visible by default), NOT a 'visible' token. The probe
+became the GATE isaac/visual_playback.py --gfx-check (venv python,
+pxr only, NO Kit kernel/GPU/Isaac launch — runs with strata UP):
+--ui-check/--stream-check READ shipped text and were GREEN while
+OUR call was dying — text guards cannot catch a bad call in OUR
+code; only EXECUTING the installed bindings can. self-check 22->25
+(crash-ctor ban SCOPED to the window code — the probe inside
+_gfx_check EXECUTES it deliberately). PAINT + PROBE only: clock,
+lifecycle, ledgers, physics, streaming, src/, pinned digests
+UNTOUCHED; the asset_converter startup noise stays pre-existing
+and untouched, as ruled.). Before it, the same-day VIEW-FIX
+session (the stream CONNECTED — the author confirmed the client —
+and what it exposed was the VIEW, not the wire: all-black rover
+cams (the window's own markers occluded its own eye cameras — the
+camera sits inside its own single-sided sphere) and an overhead
+framing the 1000 m stage instead of the ~350 m mission. Both fixed
+on the CPU + pinned (DESIGN §12.5 entry 12): own_vis hides the
+viewer's own paint in its eye view; overhead frames the ACTION box
+with explicit 24/24 optics; F follows one agent on the SAME
+scripted ops; distinct palette per agent + yaw cones + ground
+rings + legend; 90 m green beacons at the scenario's OWN task_cap
+sites; the edited boxes painted AMBER with one [edit] line per
+cleared time. Before it, the STREAM session
 (entry 11: --stream WebRTC-serves the SAME picture for the author's
 SSH-only access — an ENABLE of the livestream stack this 6.2 wheel
 ships, not a feature we built) — before that, the VISUAL-COMPAT
@@ -120,7 +150,13 @@ connects; nothing physics-side changed; its own CPU guard is
 --stream-check — and the client DID connect; what that first stream
 session exposed was the VIEW itself, now fixed + pinned (entry 12:
 own-marker eye blindness, action-box overhead, F follow, readable
-agents, beacons, amber pile — all paint, no physics). what
+agents, beacons, amber pile — all paint, no physics; and the
+SECOND stream session then died BEFORE connect on OUR OWN
+Gf.Quatf axis-angle ctor — no such constructor exists in these
+bindings — fixed by cone_orient + --gfx-check, the gate that
+EXECUTES the installed pxr bindings on an in-memory stage instead
+of reading their text (entry 13; paint + probe, digests stand by
+construction)). what
 isaac still cannot
 say: ANYTHING about policy — pixels and windows see geometry +
 replayed poses; the ledgers remain the only judge. what x1 still
@@ -128,8 +164,9 @@ lacks: the PARAMETER SWEEP (each arm ran ONCE at ONE setting).
 
 ## HEAD
 
-this commit (isaac VIEW fixes, entry 12) sits on `f53e3fc` (isaac
-STREAM serve, entry 11) on `b9bae02` (isaac
+this commit (isaac TRANSFORM compat + the --gfx-check gate,
+entry 13) sits on `82f6749` (isaac VIEW fixes, entry 12) on
+`f53e3fc` (isaac STREAM serve, entry 11) on `b9bae02` (isaac
 visual compat LIFECYCLE, entry 10) on
 `ab79203` (isaac visual COMPAT, entry 9) on `603000b` (isaac
 visual mode, entry 8) on `2b088a4` (isaac
@@ -209,8 +246,9 @@ python3 -I isaac/replay_law.py  # REPLAY_LAW_CHECK_OK (21)  NEW: chain
                                 # edits/goal from rows, NONE not fiction,
                                 # deterministic HUD, PLAYBACK line rides text
 python3 isaac/visual_playback.py --self-check
-                                # VISUAL_PLAYBACK_CHECK_OK (22; 6->9->12
-                                # ->17->22 the same day) — run-1 items pin the
+                                # VISUAL_PLAYBACK_CHECK_OK (25; 6->9->12
+                                # ->17->22->25 over the same two days) —
+                                # run-1 items pin the
                                 # INSTALLED API shapes: Label.text (no
                                 # model path), the 6.2 keyboard law (old
                                 # pair must NEVER return), ONE close call
@@ -246,6 +284,18 @@ python3 isaac/visual_playback.py --self-check
                                 # task_cap sites (never an invented
                                 # position); amber DebrisMat + one
                                 # [edit] line per cleared edit time.
+                                # the 3 CRASH items (entry 13): NO
+                                # axis-angle Gf.Quatf in the WINDOW
+                                # code (ban SCOPED before _gfx_check
+                                # — its probe EXECUTES the bad ctor
+                                # on purpose to keep the proof
+                                # live); ONE heading law,
+                                # cone_orient(p[3], Gf), degrees
+                                # end-to-end, ctor-verified calls
+                                # only; and --gfx-check EXISTS and
+                                # its body carries NO
+                                # SimulationApp/isaacsim/carb — it
+                                # CANNOT launch isaac.
 python3 isaac/visual_playback.py --ui-check
                                 # UI_COMPAT_CHECK_OK (16) NEW: reads the
                                 # VENV's OWN shipped declarations CPU-side
@@ -280,12 +330,37 @@ python3 isaac/visual_playback.py --stream-check
                                 # streaming. NAMES proven — the wire
                                 # (firewall/NAT, first real client) is
                                 # the author's SSH run, never claimed.
+$V/bin/python isaac/visual_playback.py --gfx-check
+                                # VENV python (the VENV= line in
+                                # isaac/visual.sh), strata UP — VIEW_
+                                # GFX_CHECK_OK (9) NEW (entry 13): the
+                                # gate that EXECUTES the installed pxr
+                                # bindings on an in-memory Usd stage
+                                # (no Kit kernel, no GPU, NO isaac
+                                # launch): crash ctor re-checked STILL
+                                # rejected (measured, not remembered);
+                                # cone law VERIFIED at yaws 0/90/
+                                # 137.5/-60 against (cos, sin, 0) —
+                                # degrees in, LEFT rotation first, the
+                                # orient op REJECTS GetQuaternion()'s
+                                # double quat so the Quatf convert is
+                                # load-bearing; every OTHER new
+                                # transform constructed for real
+                                # (marker prims + attrs, 24/24 optics
+                                # + Vec2f clip ranges, look_at_orient
+                                # through a real op, materials incl.
+                                # the opacity knob + Bind, own_vis
+                                # round-trip — logged fact: MakeVisible
+                                # RESETS to 'inherited'). NOTE, never
+                                # FAIL, if a future wheel ACCEPTS a
+                                # shape this code avoids: drift to
+                                # re-read, not our break.
 python3 isaac/visual_playback.py /tmp/nope   # REFUSED, nothing opened —
                                 # preflight BEFORE any GPU boot (real check)
 ALL TEN src gates re-ran UNCHANGED (src/ untouched): world 17,
 comms 11, rollout 15, capability 11, agent 36, uav 44, c2 23,
 authority 26, run_mission 42, check 12.
-PYTHONHASHSEED=0 python3 -m pytest tests/ -q    # 161 passed (was 160)
+PYTHONHASHSEED=0 python3 -m pytest tests/ -q    # 162 passed (was 161)
 ```
 
 the five new tests read the REAL pinned dirs (from offline_batch.
@@ -327,8 +402,13 @@ their own body spheres (black), the overhead framed the stage bounds
 not the action, agents were same-colored and the crash site small —
 now own_vis, action-box fit, F-follow, colors/cones/rings, green
 beacons, amber pile + [edit] callouts (all window paint, physics
-untouched); OWED live: the author's RE-LOOK at those fixes through
-the client, and keys/cams/overlay/recorder exercised in front of a
+untouched); then the SECOND stream session CRASHED before connect
+on our OWN heading-cone ctor (entry 13 — fixed the same seam:
+cone_orient + the EXECUTING gate --gfx-check; the retry now
+preflights with it, physics and digests never touched); OWED live:
+the author's RE-LOOK at those fixes through the client (one crash
+later than planned — the fixed views are CPU-pinned, never yet
+SEEN), and keys/cams/overlay/recorder exercised in front of a
 human. (3) INTERACTIVE isaac
 experiments (isaac feeds observations, the agents decide): NOT
 BUILT, and no frame, window or recording sells it. the three
@@ -369,7 +449,20 @@ chat.
   wants libxml2.so.2; wheel+system ship libxml2.so.16) are on NO
   playback path — already in the pinned batch logs with all gates
   green — and system libraries stay untouched absent an author
-  decision.
+  decision. ENTRY 13 EXTENDS this law: text guards were GREEN
+  while OUR OWN call died — these pxr bindings have NO Gf.Quatf
+  axis-angle ctor, and --ui-check/--stream-check cannot see that
+  because they READ declarations. --gfx-check is the third guard
+  and it CONSTRUCTS: it EXECUTES the installed bindings on an
+  in-memory Usd stage (venv python, no Kit/GPU/isaac, strata up) —
+  run it before any visual/stream session. Facts this build
+  etched: Gf.Rotation(axis, DEGREES) — the yaw stream is degrees,
+  no radians anywhere; its operator* applies the LEFT rotation
+  first to a vector; GetQuaternion() returns the DOUBLE quat the
+  orient op REJECTS (convert via Quatf(real, Vec3f(imag)));
+  MakeVisible RESETS visibility to 'inherited', not 'visible';
+  ONE heading law — cone_orient(p[3], Gf) — rides the same yaw
+  stream the eye cams use.
 - PLAYBACK LIFECYCLE law (entry 10, same day): the app-update call
   is a STATEMENT — this build's returns None, and a truthiness test
   on it silently killed the loop on the FIRST frame; the loop lives
@@ -440,8 +533,14 @@ chat.
    the end at 40x), PLAYBACK_ENDED then the window STILL OPEN with
    pause/resume, cam switching, stepping/seeking, the overlay and
    the recorder all working AT the end, and SESSION_ENDED naming
-   your exit. BEFORE burning the window, the model-up CPU guard:
-   `python3 isaac/visual_playback.py --ui-check`. only THEN does any isaac
+   your exit — and for THIS author the run rides `--stream` (SSH
+   eyes). BEFORE burning the window, the CPU guards (all with
+   strata UP): `python3 isaac/visual_playback.py --ui-check`,
+   `python3 -I isaac/visual_playback.py --stream-check`, and
+   `$V/bin/python isaac/visual_playback.py --gfx-check` (VENV
+   python — the view's transforms EXECUTED against the installed
+   bindings, entry 13; the session that skipped it died on exactly
+   that). only THEN does any isaac
    pixel claim count, and multi-cam/level-3 ideas wait their turn.
    never the other way around.
 

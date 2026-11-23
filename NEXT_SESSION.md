@@ -1,6 +1,72 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-22 (latest) — the stream CONNECTED but the VIEW was
+## 2026-11-23 (latest) — the SECOND stream session crashed BEFORE
+connect, on OUR OWN constructor: Gf.Quatf(axis, angle) does not
+exist in these bindings (DESIGN §12.5 entry 13; a COMPATIBILITY
+step — paint + probe only; clock, ledgers, physics, streaming,
+src/, pinned digests ALL UNTOUCHED)
+
+what the user reported: exts loaded, environment initialized, then
+the blocking error at visual_playback.py:786 —
+"Boost.Python.ArgumentError: Quatf.__init__(Quatf, Vec3d, float)"
+from the heading-cone line `orn.Set(Gf.Quatf(Gf.Vec3d(0,0,1),
+yaw))`; the demand: fix with the CORRECT installed pxr APIs, check
+radians-vs-degrees, inspect the OTHER new transforms for the same
+class of mistake, and add a compatibility test that ACTUALLY
+CONSTRUCTS these transforms with the installed bindings WITHOUT
+launching Isaac ("I don't want another GPU session failing because
+of an API call that could have been checked against the installed
+Python bindings"). The asset importer error: pre-existing, left
+alone (as ruled).
+
+measured against the installed pxr BEFORE writing the fix (venv
+python, no Kit): (a) the ctor is really absent (ArgumentError, and
+Boost's ArgumentError IS a TypeError — the probe can assert on it);
+(b) the shipped axis-angle tool is Gf.Rotation(axis, DEGREES) — the
+yaw stream is ALREADY degrees (manifest._yaw_stream), so the
+answer to radians-vs-degrees is degrees end-to-end, no conversion;
+(c) pxr's Rotation operator* applies the LEFT rotation first
+(opposite of the math convention — VERIFIED numerically); (d) the
+SECOND trap: Rotation.GetQuaternion() returns the DOUBLE quat and
+UsdGeom's orient op REJECTS it ("expected 'GfQuatf'") — convert via
+Quatf(real, Vec3f(imag)); (e) bonus fact: MakeVisible RESETS to
+'inherited' (visible by default), not a 'visible' token.
+
+the fix (cone_orient(), paint-only): Rotation(Y,90)*Rotation(Z,
+yaw_deg) -> Quatf convert; apply() calls cone_orient(p[3], Gf) —
+ONE heading law, the eye cams ride the same stream through
+look_at_orient. EVERY other new transform probed on an in-memory
+Usd stage: clean, no second landmine. THE STRUCTURAL POINT:
+--ui-check/--stream-check READ shipped text and were GREEN while
+our call died — the only guard for THIS class EXECUTES the
+bindings, so the probe became the gate isaac/visual_playback.py
+--gfx-check (venv python; pxr only; NO Kit kernel/GPU/Isaac — runs
+with strata UP): crash ctor re-checked still-rejected; cone law
+verified at yaws 0/90/137.5/-60 against (cos, sin, 0); every
+prim/op/material/visibility call constructed for real. Future
+wheels that ACCEPT an avoided shape print a NOTE, never a FAIL —
+drift to re-read, not our break.
+
+gates: VISUAL_PLAYBACK_CHECK_OK 22->25 (crash-ctor ban SCOPED to
+the window code — the probe inside _gfx_check EXECUTES it
+deliberately; cone_orient def+call pins; the guard exists AND its
+body carries no SimulationApp/isaacsim/carb) + VIEW_GFX_CHECK_OK
+(9) NEW + UI_COMPAT 16 + STREAM_COMPAT 16 + manifest 13 +
+pixel_audit 7 + offline_batch 9 + batch_check 7 + replay_law 21 +
+ALL TEN src gates UNCHANGED + pytest 161->162 (new test
+subprocesses --gfx-check under the venv python, skips without it).
+
+NEXT (the retry, strata up first for the CPU pre-flight):
+$V/bin/python isaac/visual_playback.py --gfx-check, then
+python3 -I isaac/visual_playback.py --stream-check, then the
+author's stream session (tmux kill strata; ./isaac/visual.sh
+out/x1_centralized_base_20261122_134043 --stream --speed 40; model
+back). STILL owed, unchanged: the author's RE-LOOK (fixed views
+never yet SEEN), keys/overlay/recorder live, the REAL offline batch
+GPU session (entry 7), video, level 3, x1's PARAMETER SWEEP — the
+next RESEARCH milestone regardless.
+
+## 2026-11-22 — the stream CONNECTED but the VIEW was
 unusable: all-black rover cams (the window's own paint occluded its
 own cameras) and a bounds-centered overhead over an empty map
 (DESIGN §12.5 entry 12; a pure VISIBILITY step — physics, ledgers,

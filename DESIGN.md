@@ -351,8 +351,12 @@ rollout must be bit-identical across every ledger file. gates print
                     --stream adds the WebRTC serve for SSH sessions,
                     entry 11 — the first client run CONNECTED; entry
                     12 fixed the views it exposed (own-marker eye
-                    blindness, action-box overhead, follow, beacons)
-                    — awaiting the author's re-look).
+                    blindness, action-box overhead, follow, beacons);
+                    entry 13 fixed the transform ctor the view code
+                    crashed on and gates the whole view surface by
+                    CONSTRUCTING it against the installed pxr
+                    bindings — --gfx-check — awaiting the author's
+                    re-look).
 
 ## 10. visualization — "what charts to show what is happening"
 
@@ -986,3 +990,41 @@ scaffold)
     KeyboardInput enum too. The lesson rhymes with 9 and 10: the
     platform was right again — our OWN camera geometry was the bug,
     and "inspect the installed APIs" must include inspecting OURS.
+13. the OTHER way OUR code can die: a CONSTRUCTOR that does not
+    exist — 2026-11-22, the second stream session. The exts loaded,
+    the environment initialized, and the run CRASHED before any
+    client connected, at apply()'s FIRST frame:
+    "Boost.Python.ArgumentError: Quatf.__init__(Quatf, Vec3d,
+    float)" — the heading cones entry 12 had just added written as
+    an axis-angle Gf.Quatf, a ctor these pxr bindings DO NOT HAVE.
+    Three binding facts, MEASURED against the installed pxr (never
+    from memory): the axis-angle tool here is Gf.Rotation(axis,
+    DEGREES) — the yaw stream is ALREADY degrees, so no radians
+    conversion anywhere — pxr's Rotation operator* applies the LEFT
+    rotation first to a vector (opposite of the math convention;
+    verified numerically, not assumed), and Rotation.GetQuaternion
+    () returns the DOUBLE quaternion that UsdGeom's orient op
+    REJECTS ("expected 'GfQuatf'") — so cone_orient() converts
+    explicitly via Quatf(real, Vec3f(imag)). Every OTHER new
+    transform from entry 12 (camera optics, Gf.Vec2f clip ranges,
+    marker prims + attrs, translates, materials, visibility ops)
+    was probed the same way on an in-memory Usd stage — all clean,
+    no second landmine — and one more fact got logged: MakeVisible
+    RESETS visibility to 'inherited' (visible by default), NOT a
+    'visible' token. THE STRUCTURAL LESSON, and why it is a gate:
+    --ui-check and --stream-check READ shipped text — they prove
+    NVIDIA's names exist, and they were GREEN while OUR call was
+    dying; the only guard for this class EXECUTES the bindings.
+    So isaac/visual_playback.py --gfx-check (venv python, pxr only,
+    an in-memory Usd stage — NO Kit kernel, NO GPU, NO Isaac launch,
+    runs with strata UP) now CONSTRUCTS every transform the view
+    fixes make: the crash ctor re-checked (still rejected), the
+    cone law verified at four yaws against (cos, sin, 0), and each
+    prim/op/material built for real. Where a future wheel accepts
+    a shape this code avoids, the gate prints a NOTE, never a FAIL:
+    drift to re-read, not our break. Self-check 22->25 (crash-ctor
+    ban scoped to the window code — the probe inside _gfx_check
+    deliberately EXECUTES it to keep the proof live; ONE heading
+    law cone_orient(p[3], Gf); the guard exists AND cannot launch
+    Isaac). Physics, ledgers, digests, src/: UNTOUCHED — paint and
+    a probe only.

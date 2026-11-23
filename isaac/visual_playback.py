@@ -179,6 +179,23 @@ black screens, and the overhead camera doesn't give a useful view"):
     loop also prints one [edit] line per cleared box-time). All of
     it is window-side paint: law_world, the evidence renders and the
     pinned digests are UNTOUCHED.
+  * the TRANSFORM-CONSTRUCTION law, learned when the SECOND stream
+    session (2026-11-22) died at apply()'s FIRST frame with
+    "Boost.Python.ArgumentError: Quatf.__init__(Quatf, Vec3d, float)":
+    I had written the cone heading as an axis-angle Gf.Quatf — a
+    constructor these bindings DO NOT HAVE. Two traps, both measured
+    against the installed pxr instead of trusted from memory: the
+    axis-angle tool here is Gf.Rotation(axis, DEGREES) (the yaw
+    stream is already degrees — no radians conversion anywhere), and
+    Rotation.GetQuaternion() returns the DOUBLE quaternion that
+    UsdGeom's orient op REJECTS ("expected 'GfQuatf'"), so
+    cone_orient() converts explicitly to Gf.Quatf. Every OTHER new
+    transform (camera optics + clip ranges, marker prims, the
+    materials, visibility ops) was probed the same way and is clean.
+    That probe is now a GATE: --gfx-check (venv python, pxr only, NO
+    Isaac launch, runs with strata UP) CONSTRUCTS all of them on an
+    in-memory Usd stage — so the next author session is never the
+    place an API typo is found.
 
 input (printed at startup): SPACE pause/resume · C next camera
 (overhead -> each agent's eyes) · F follow (overhead tracks an agent)
@@ -240,6 +257,29 @@ def agent_colors(mission):
             out[a] = AGENT_PALETTE[pi % len(AGENT_PALETTE)]
             pi += 1
     return out
+
+
+def cone_orient(yaw_deg, Gf):
+    """heading quaternion for the cone markers (apex axis = USD +Z).
+
+    THE INSTALLED-BINDING LAW, proven by --gfx-check (this is the call
+    that crashed the 2026-11-22 stream session at apply()'s FIRST
+    frame): these python bindings have NO Gf.Quatf(axis, angle) ctor
+    (Boost.Python.ArgumentError), the shipped axis-angle tool is
+    Gf.Rotation(axis, DEGREES) — and Rotation.GetQuaternion() returns
+    the DOUBLE quaternion, which UsdGeom's orient op REJECTS
+    ("expected 'GfQuatf'"), so convert via Quatf(real, Vec3f(imag)).
+    pxr's Rotation operator* applies the LEFT rotation first to a
+    vector (VERIFIED, not assumed): Ry(+90) takes the cone's +Z to
+    +X, then Rz(yaw_deg) puts it on the derived heading — checked at
+    yaw 0/90/137.5/-60 against (cos, sin, 0) in --gfx-check. The yaw
+    arrives in DEGREES (manifest._yaw_stream law), exactly as
+    Gf.Rotation wants — no math.radians here; the eye cams consume
+    the SAME yaw stream through look_at_orient's own trig."""
+    rot = (Gf.Rotation(Gf.Vec3d(0, 1, 0), 90.0)
+           * Gf.Rotation(Gf.Vec3d(0, 0, 1), float(yaw_deg)))
+    q = rot.GetQuaternion()
+    return Gf.Quatf(q.GetReal(), Gf.Vec3f(*q.GetImaginary()))
 
 
 def own_vis(marker_prims, UsdGeom, hide_for):
@@ -778,13 +818,10 @@ def _session(app, mission, args) -> int:
             if p:
                 ops[a].Set(Gf.Vec3f(p[0], p[1], p[2]))
                 ctr, orn, rtr = mops[a]
-                yaw = math.radians(p[3])
                 ctr.Set(Gf.Vec3f(p[0], p[1], p[2]))
-                # the cone's apex axis is USD +Z: Ry(+90deg) takes +Z to
-                # +X, then Rz(yaw) puts it in the plane of travel — the
-                # SAME derived yaw the eye cams ride (one heading law).
-                orn.Set(Gf.Quatf(Gf.Vec3d(0, 0, 1), yaw)
-                        * Gf.Quatf(Gf.Vec3d(0, 1, 0), math.pi / 2))
+                # the SAME derived yaw the eye cams ride (one heading
+                # law), through the installed-binding-safe cone law:
+                orn.Set(cone_orient(p[3], Gf))
                 rtr.Set(Gf.Vec3f(p[0], p[1], p[2] - 2.1))
         who = follows[state["follow_i"]]
         if who and views[v_i] == "overhead":       # F-follow: the SAME
@@ -1172,6 +1209,32 @@ def _self_check() -> int:
         "among the law cubes, and the loop shouts ONE [edit] line per "
         "cleared ledger time — the shove is findable BEFORE it happens "
         "and announced as it happens")
+    say(lit("Gf.Quatf(Gf.Vec3", "d") not in
+        src[:src.find(lit("def _gfx", "_check"))],
+        "the CRASH law (second stream session, 2026-11-22): NO axis-"
+        "angle Gf.Quatf in the window code — these bindings have no "
+        "such ctor (Boost.Python.ArgumentError killed apply()'s first "
+        "frame). the probe INSIDE _gfx_check deliberately EXECUTES it "
+        "to prove it is still rejected, so the ban is scoped to the "
+        "window code")
+    say(lit("def cone_orient", "(") in src
+        and lit("cone_orient(p[3]", ", Gf)") in src,
+        "ONE heading law for the cones: the marker loop calls "
+        "cone_orient with the SAME degrees-yaw stream the eye cams "
+        "ride, and cone_orient spells only ctor-verified installed "
+        "calls (Rotation takes DEGREES and composes LEFT-first; "
+        "Quatf(real, Vec3f(imag)) converts the double quat)")
+    say(lit("def _gfx_ch", "eck") in src
+        and lit("VIEW_GFX_CH", "ECK_OK") in src
+        and lit("--gfx-", "check") in src
+        and "SimulationApp" not in src[src.find(lit("def _gfx", "_check")):]
+        and "isaacsim" not in src[src.find(lit("def _gfx", "_check")):]
+        and "carb." not in src[src.find(lit("def _gfx", "_check")):],
+        "the transform class-guard exists AND cannot launch Isaac: it "
+        "is pxr-only on an in-memory stage (no SimulationApp, no "
+        "isaacsim, no carb), runs under the venv python with strata "
+        "UP, and CONSTRUCTS the exact Gf/UsdGeom/UsdShade calls the "
+        "view fixes make — this class of crash is caught pre-session")
     print(f"VISUAL_PLAYBACK_CHECK_OK ({len(ok)} items)")
     return 0
 
@@ -1349,6 +1412,148 @@ def _stream_check() -> int:
     return 0
 
 
+# ------------------------------------------------------------ --gfx-check
+# the TRANSFORM class-guard, added the day the second stream session
+# died on its first apply() frame (Boost.Python.ArgumentError on a
+# Gf.Quatf(axis, angle) ctor this build does not have). --ui-check and
+# --stream-check READ shipped text; this one CONSTRUCTS: it executes
+# the installed python bindings for real on an in-memory Usd stage —
+# pxr only, NO Kit kernel, NO GPU, NO Isaac launch — so it runs under
+# the VENV python with strata UP, and every Gf/UsdGeom/UsdShade call
+# the VIEW fixes make is proven before the author's next session:
+#     VENV/bin/python isaac/visual_playback.py --gfx-check
+
+def _gfx_check() -> int:
+    ok = []
+    def say(c, m):
+        ok.append(m) if c else (print(f"FAIL: {m}"), sys.exit(1))
+    try:
+        from pxr import Usd, UsdGeom, UsdShade, Sdf, Gf
+    except Exception as e:
+        print(f"FAIL: pxr not importable ({e}) — run this with the "
+              "isaaclab VENV python (pxr only; it never launches "
+              "Isaac, so strata can stay up)")
+        return 1
+
+    # 1. the ctor that KILLED the session must still be a lie here.
+    #    (if a future wheel starts accepting it that is platform
+    #    drift to RE-READ, not our break — cone_orient avoids it
+    #    either way — so this prints a NOTE, never a FAIL.)
+    note = ""
+    try:
+        Gf.Quatf(Gf.Vec3d(0, 0, 1), 1.0)
+        note = ("  NOTE: this build ACCEPTS the axis-angle ctor — "
+                "cone_orient stays right, but re-read the law")
+    except TypeError:      # Boost.Python.ArgumentError IS a TypeError
+        pass
+    say(True, "the crash ctor re-checked against THIS build: "
+              "Gf.Quatf(axis, angle) rejected exactly as the GPU "
+              "session saw it" + note)
+
+    # 2. the CONE law, numerically: degrees in, LEFT rotation first,
+    #    explicit Quatf convert — four yaws against (cos, sin, 0).
+    for ydeg in (0.0, 90.0, 137.5, -60.0):
+        q = cone_orient(ydeg, Gf)
+        v = Gf.Rotation(q).TransformDir(Gf.Vec3d(0, 0, 1))
+        say(abs(v[0] - math.cos(math.radians(ydeg))) < 1e-4
+            and abs(v[1] - math.sin(math.radians(ydeg))) < 1e-4
+            and abs(v[2]) < 1e-4,
+            f"cone_orient({ydeg} deg) points the cone apex along the "
+            "derived heading (Gf.Rotation wants DEGREES — the yaw "
+            "stream is degrees; and pxr's operator* applies the LEFT "
+            "rotation first: VERIFIED here, not assumed)")
+
+    # 3. every NEW prim the view fixes paint, constructed and STORED:
+    stage = Usd.Stage.CreateInMemory()
+    cone = UsdGeom.Cone.Define(stage, "/GfxCheck/cone")
+    cone.GetRadiusAttr().Set(1.1)
+    cone.GetHeightAttr().Set(5.0)
+    sph = UsdGeom.Sphere.Define(stage, "/GfxCheck/body")
+    sph.GetRadiusAttr().Set(2.0)
+    ring = UsdGeom.Cylinder.Define(stage, "/GfxCheck/ring")
+    ring.GetRadiusAttr().Set(4.5)
+    ring.GetHeightAttr().Set(0.4)
+    beacon = UsdGeom.Cylinder.Define(stage, "/GfxCheck/beacon")
+    beacon.GetRadiusAttr().Set(3.0)
+    beacon.GetHeightAttr().Set(90.0)
+    UsdGeom.Xformable(cone).AddTranslateOp().Set(
+        Gf.Vec3f(-25.0, 190.0, 32.0))
+    UsdGeom.Xformable(ring).AddTranslateOp().Set(Gf.Vec3f(1.0, 2.0, 30.0))
+    say(abs(cone.GetRadiusAttr().Get() - 1.1) < 1e-6
+        and abs(ring.GetHeightAttr().Get() - 0.4) < 1e-6
+        and abs(beacon.GetHeightAttr().Get() - 90.0) < 1e-3,
+        "cone/sphere/cylinder Defines, radius/height attrs and Vec3f "
+        "translate ops construct AND store: every marker prim the "
+        "view fixes paint exists in the installed bindings")
+
+    # 4. the orient ops — including the SECOND trap the probe found:
+    #    GetQuaternion()'s DOUBLE quaternion is REJECTED by this
+    #    USD ("expected 'GfQuatf'"), so cone_orient's explicit
+    #    convert is load-bearing. accepted someday = drift: NOTE.
+    op = UsdGeom.Xformable(cone).AddOrientOp()
+    q0 = cone_orient(137.5, Gf)
+    op.Set(q0)
+    rt = op.Get()
+    dn = ""
+    try:
+        if UsdGeom.Xformable(ring).AddOrientOp().Set(
+                Gf.Rotation(Gf.Vec3d(0, 0, 1), 90.0).GetQuaternion()):
+            dn = ("  NOTE: this build also takes the DOUBLE quat — "
+                  "the Quatf convert in cone_orient stays right")
+    except Exception:
+        pass
+    say(max([abs(rt.GetReal() - q0.GetReal())]
+            + [abs(a - b) for a, b in zip(rt.GetImaginary(),
+                                          q0.GetImaginary())]) < 1e-6,
+        "the orient op HOLDS cone_orient's GfQuatf (round-trip), and "
+        "the double quat from GetQuaternion() is rejected by this "
+        "build — the convert is load-bearing" + dn)
+
+    # 5. the camera optics: explicit overhead 24/24/24 + both clip
+    #    ranges + an orient from the SHARED look_at_orient law:
+    oh = UsdGeom.Camera.Define(stage, "/GfxCheck/overhead")
+    oh.GetFocalLengthAttr().Set(24.0)
+    oh.GetHorizontalApertureAttr().Set(24.0)
+    oh.GetVerticalApertureAttr().Set(24.0)
+    oh.GetClippingRangeAttr().Set(Gf.Vec2f(10.0, 1e6))
+    xf = UsdGeom.Xformable(oh)
+    xf.AddTranslateOp().Set(Gf.Vec3f(287.5, 275.0, 620.0))
+    oset = xf.AddOrientOp().Set(rpmod.look_at_orient(0.0, 0.0, -1.0, Gf))
+    eye = UsdGeom.Camera.Define(stage, "/GfxCheck/eye")
+    eye.GetClippingRangeAttr().Set(Gf.Vec2f(0.5, 3000.0))
+    say(oset and abs(oh.GetFocalLengthAttr().Get() - 24.0) < 1e-6
+        and oh.GetClippingRangeAttr().Get()[1] > 9e5
+        and abs(eye.GetClippingRangeAttr().Get()[0] - 0.5) < 1e-6,
+        "camera focal/aperture attrs, the Gf.Vec2f clip shape and the "
+        "shared look_at_orient quaternion pass through real ops — the "
+        "overhead's explicit 24 mm optics exist, no hidden default")
+
+    # 6. the materials + the own_vis visibility law on REAL prims:
+    mat = rpmod.preview_material(UsdShade, Sdf, Gf, stage,
+                                 "/GfxCheck/DebrisMat",
+                                 (0.95, 0.60, 0.10), 2.0)
+    bmat = rpmod.preview_material(UsdShade, Sdf, Gf, stage,
+                                  "/GfxCheck/BeaconMat",
+                                  (0.10, 0.85, 0.30), 6.0, opacity=0.55)
+    UsdShade.MaterialBindingAPI.Apply(beacon.GetPrim()).Bind(bmat)
+    own_vis({"a": [sph.GetPrim()], "b": [cone.GetPrim()]}, UsdGeom, "a")
+    hidden = UsdGeom.Imageable(sph.GetPrim()).GetVisibilityAttr().Get()
+    shown = UsdGeom.Imageable(cone.GetPrim()).GetVisibilityAttr().Get()
+    own_vis({"a": [sph.GetPrim()]}, UsdGeom, None)
+    back = UsdGeom.Imageable(sph.GetPrim()).GetVisibilityAttr().Get()
+    say(hidden == UsdGeom.Tokens.invisible
+        and shown == UsdGeom.Tokens.inherited
+        and back == UsdGeom.Tokens.inherited,
+        "preview_material's opacity knob (the translucent beacon), "
+        "MaterialBindingAPI.Apply/Bind, and the own_vis round-trip on "
+        "REAL prims — and the probe logged one more binding fact: "
+        "MakeInvisible stores 'invisible' but MakeVisible RESETS to "
+        "'inherited' (visible by default), NOT a 'visible' token")
+
+    print(f"VIEW_GFX_CHECK_OK ({len(ok)} items)")
+    return 0
+
+
 if __name__ == "__main__":
     if "--self-check" in sys.argv:
         sys.exit(_self_check())
@@ -1356,4 +1561,6 @@ if __name__ == "__main__":
         sys.exit(_ui_check())
     if "--stream-check" in sys.argv:
         sys.exit(_stream_check())
+    if "--gfx-check" in sys.argv:
+        sys.exit(_gfx_check())
     sys.exit(main())

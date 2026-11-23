@@ -52,11 +52,18 @@ isaacsim prompts the EULA). What these tests DO hold to law:
     keycode→KeyboardInput translation, and the carb call shapes the
     window speaks — streamed keys are the SAME bindings, playback
     starts PAUSED until a client connects, and NOTHING physics-side
-    changes.
+    changes. Then the CLIENT CONNECTED and the first frames died on
+    OUR OWN transform code — a Gf.Quatf(axis, angle) ctor these
+    bindings DO NOT have — so --gfx-check (venv python, pxr only, NO
+    Isaac launch, strata up) CONSTRUCTS every Gf/UsdGeom/UsdShade
+    call the view fixes make on an in-memory Usd stage: reading
+    shipped text was not enough; the transforms must be EXECUTED
+    against the installed bindings.
 """
 import json
 import py_compile
 import re
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -436,3 +443,38 @@ def test_visual_stream_probe_reads_the_installed_build():
     assert "client_connected" in src                   # detection events
     assert "subscribe_to_input_" + "events" in src      # streamed-key law
     assert "stream_" + "wait" in src                    # paused-until-connect
+
+
+def test_visual_gfx_probe_constructs_transforms_with_installed_pxr():
+    # the first STREAM session that got a client to connect died at
+    # apply()'s FIRST frame on a Boost.Python.ArgumentError — these
+    # bindings have NO Gf.Quatf(axis, angle) ctor. --ui-check/--stream-
+    # check read shipped TEXT; that class of bug needs EXECUTION:
+    # --gfx-check runs under the VENV python (pxr is a plain package
+    # there — no Kit kernel, no GPU, no Isaac launch, so strata can
+    # stay UP) and CONSTRUCTS every transform the view fixes make on
+    # an in-memory Usd stage: the cone heading law verified
+    # numerically at four yaws (degrees in, LEFT rotation first, the
+    # double-quat orient rejection), marker prims + attrs, the
+    # overhead's explicit 24/24 optics + clip ranges, the shared
+    # look_at_orient quat, materials incl. the opacity knob, and the
+    # own_vis visibility round-trip.
+    sh = (ROOT / "isaac" / "visual.sh").read_text()
+    venv = [ln.split("=", 1)[1].strip() for ln in sh.splitlines()
+            if ln.startswith("VENV=")]
+    if not (venv and Path(venv[0]).is_dir()):
+        pytest.skip("no isaacsim venv on this box — the probe is about "
+                    "the installed bindings")
+    r = subprocess.run([str(Path(venv[0]) / "bin" / "python"),
+                        "isaac/visual_playback.py", "--gfx-check"],
+                       cwd=str(ROOT), capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "VIEW_GFX_" + "CHECK_OK" in r.stdout
+    # the window file must never RESURRECT the crashing ctor (split so
+    # this test line cannot be the match):
+    src = (ROOT / "isaac" / "visual_playback.py").read_text()
+    window = src[:src.find("def _gfx" + "_check")]
+    assert ("Gf.Quatf(Gf.Vec3" + "d") not in window
+    # and heading quats ride the ONE law, degrees end to end:
+    assert ("def cone_orient" + "(") in src
+    assert ("cone_orient(p[3]" + ", Gf)") in src

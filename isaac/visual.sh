@@ -11,6 +11,11 @@
 #     tmux new -s strata -d ~/Strata/run-iq3_s.sh
 # The out dir must be PREPPED first (CPU, model up):
 #     python3 -I isaac/manifest.py out/<dir>
+# BEFORE burning the GPU window, the CPU guards (all run with strata UP;
+# the second uses THIS venv's python — pxr only, it never launches Isaac):
+#     python3 isaac/visual_playback.py --ui-check
+#     python3 isaac/visual_playback.py --stream-check
+#     "$VENV/bin/python" isaac/visual_playback.py --gfx-check
 # visual_playback.py PREFLIGHTS that (the Mission load happens BEFORE any
 # GPU work) and refuses a dir with no isaac_manifest.json — no window on a
 # broken story. The HEADLESS batch mode for automated validation is the

@@ -239,9 +239,24 @@ THIRD need was the author's own: SSH means the window can never be
 SEEN, so --stream serves it over WebRTC via the livestream stack
 THIS wheel ships (the ext owns the capture; nothing rebuilt); the
 SSH run — client connect, keys through the stream, PAUSED-until-
-connect — is the author's and PENDING. pinned by --self-check (17)
-and the CPU --ui-check (16) + --stream-check (16, both read the
-venv's OWN declarations/stub/binaries BEFORE a GPU session); main()
+connect — proven by the FIRST stream session (the client CONNECTED,
+the WIRE held); what that session then exposed was the VIEW — black
+rover cams + useless overhead, both OURS, fixed + pinned (own_vis,
+action-box overhead, F follow, cones/rings/legend, beacons, amber
+pile). the SECOND stream session then CRASHED before connect — at
+apply()'s first frame, on OUR OWN transform code: Gf.Quatf axis-
+angle is a ctor these installed bindings DO NOT HAVE (the heading
+cones just added). Fixed by cone_orient (DEGREES in — the yaw
+stream is degrees; explicit Quatf convert, because the orient op
+rejects GetQuaternion()'s double quat); every OTHER new transform
+probed the same way (clean), and the probe promoted to a GATE:
+--gfx-check (9) EXECUTES the installed pxr bindings on an in-memory
+stage — no Isaac launch, strata UP — where --ui-check (16) +
+--stream-check (16) only read shipped TEXT: declarations were not
+enough for OUR calls. pinned by --self-check (25); what remains
+PENDING is the author's RE-LOOK through the client (the fixed
+views are CPU-pinned but never yet SEEN; keys/overlay/recorder
+still never exercised live); main()
 owns the ONE close call every path takes. it is for watching and
 adds NO evidence, and its PROVING run rides the same author window
 as the batch) —
@@ -707,10 +722,11 @@ python3 -I isaac/replay_law.py      # REAL: gate — REPLAY_LAW_CHECK_OK (21 ite
                                     # edits, goal, mode+wh ride their own rows; HUD text
                                     # deterministic; the PLAYBACK honesty line rides every render.
 python3 isaac/visual_playback.py --self-check
-                                    # REAL: gate — VISUAL_PLAYBACK_CHECK_OK (22 items; 6->9 on
+                                    # REAL: gate — VISUAL_PLAYBACK_CHECK_OK (25 items; 6->9 on
                                     # API drift from run 1, 9->12 on the LIFECYCLE bug from run
                                     # 2, 12->17 on --stream, 17->22 on the VIEW laws from the
-                                    # first stream sessions, all the SAME day): the window
+                                    # first stream sessions, 22->25 on the Gf CRASH law from
+                                    # the second stream session, all the SAME day): the window
                                     # file's CPU laws WITHOUT a GPU:
                                     # the stage/camera/material math is IMPORTED from
                                     # render_playback (law_world/law_visible/look_at_orient/
@@ -743,7 +759,48 @@ python3 isaac/visual_playback.py --self-check
                                     # bounds; F-follow rides the SAME scripted overhead ops;
                                     # beacons at the scenario's OWN task_cap sites (never an
                                     # invented position); amber DebrisMat paint + one shouted
-                                    # [edit] line per cleared edit time.
+                                    # [edit] line per cleared edit time. The 3 NEWEST items
+                                    # pin the Gf CRASH law: NO axis-angle Gf.Quatf in the
+                                    # window code (these bindings have NO such ctor — it
+                                    # killed the second stream session at apply()'s first
+                                    # frame); ONE heading law (cone_orient, called with the
+                                    # SAME degrees-yaw stream the eye cams ride, spelling
+                                    # only ctor-verified installed calls); and --gfx-check
+                                    # exists AND can never launch Isaac (pxr-only body: no
+                                    # SimulationApp, no isaacsim, no carb).
+$V/bin/python isaac/visual_playback.py --gfx-check
+                                    # REAL: gate — VIEW_GFX_CHECK_OK (9 items) NEW
+                                    # 2026-11-22, where $V is the isaaclab VENV (the VENV=
+                                    # line in isaac/visual.sh). the class the TEXT guards
+                                    # (--ui-check/--stream-check) CANNOT catch: the second
+                                    # stream session died at apply()'s FIRST frame on
+                                    # Gf.Quatf(Gf.Vec3d...) — an axis-angle ctor these
+                                    # bindings DO NOT HAVE (Boost.Python.ArgumentError).
+                                    # this gate EXECUTES the installed python bindings:
+                                    # pxr ONLY on an in-memory Usd stage — no Kit kernel,
+                                    # no GPU, NO Isaac launch — so it runs with strata UP.
+                                    # it re-checks that the crash ctor is STILL rejected;
+                                    # verifies the CONE heading law NUMERICALLY at four
+                                    # yaws (0/90/137.5/-60) against (cos, sin, 0): DEGREES
+                                    # in (the yaw stream is degrees — no radians anywhere),
+                                    # pxr's Rotation operator* applies the LEFT rotation
+                                    # FIRST (verified, not assumed), and the orient op
+                                    # REJECTS GetQuaternion()'s DOUBLE quat ("expected
+                                    # 'GfQuatf'") — cone_orient's Quatf(real, Vec3f(imag))
+                                    # convert is load-bearing; it CONSTRUCTS every other
+                                    # new transform too — marker prims + radius/height
+                                    # attrs + Vec3f translates, the overhead's explicit
+                                    # 24/24 optics + both Gf.Vec2f clip ranges, the shared
+                                    # look_at_orient quat through a real op,
+                                    # preview_material's opacity knob (the translucent
+                                    # beacon) + MaterialBindingAPI.Apply/Bind, and the
+                                    # own_vis visibility round-trip (one MORE binding fact
+                                    # logged: MakeInvisible stores 'invisible', but
+                                    # MakeVisible RESETS to 'inherited' — visible by
+                                    # default — NOT a 'visible' token). where a future
+                                    # wheel ACCEPTS a shape this code avoids, the gate
+                                    # prints a NOTE, never a FAIL: platform drift to
+                                    # re-read, not our break.
 python3 isaac/visual_playback.py --ui-check
                                     # REAL: gate — UI_COMPAT_CHECK_OK (16 items) NEW 2026-11-22:
                                     # the CPU class-guard BEFORE a GPU session — reads the VENV's
@@ -1165,6 +1222,42 @@ tmux kill-session -t strata          # free the GPU (author's hands)
                              # ledger time — the debris find is findable
                              # before it happens and vanishes in plain
                              # sight when it does.
+                             # SECOND STREAM SESSION, SAME DAY (the
+                             # author, 2026-11-22): the exts LOADED,
+                             # the environment initialized — then the
+                             # run CRASHED before any client could
+                             # connect: at apply()'s FIRST frame,
+                             # "Boost.Python.ArgumentError:
+                             # Quatf.__init__(Quatf, Vec3d, float)".
+                             # The failing call was OUR OWN brand-new
+                             # heading-cone code: an axis-angle
+                             # Gf.Quatf — a constructor these pxr
+                             # bindings DO NOT HAVE. The fix (small,
+                             # paint-only, physics untouched):
+                             # cone_orient() — Gf.Rotation(axis,
+                             # DEGREES) (the yaw stream is ALREADY
+                             # degrees; no radians conversion
+                             # anywhere), composed LEFT-first as pxr's
+                             # operator* actually applies it, then an
+                             # EXPLICIT Gf.Quatf(real, Vec3f(imag))
+                             # because UsdGeom's orient op REJECTS
+                             # Rotation.GetQuaternion()'s DOUBLE quat
+                             # ("expected 'GfQuatf'"). Every OTHER
+                             # new transform (cameras, optics, clip
+                             # ranges, marker prims, materials,
+                             # visibility) was probed against the
+                             # installed bindings the same way —
+                             # clean, no second landmine. AND the
+                             # probe became a gate: the lesson is
+                             # that --ui-check/--stream-check READ
+                             # shipped text, which cannot catch a bad
+                             # call in OUR code — --gfx-check (gates
+                             # menu above) EXECUTES the installed
+                             # pxr bindings for real on an in-memory
+                             # Usd stage (no Isaac launch, strata up:
+                             # run it BEFORE the next session). The
+                             # asset_converter startup noise: still
+                             # pre-existing, still untouched.
 tmux new -s strata -d ~/Strata/run-iq3_s.sh   # model back when done
 
 # WHAT THE WINDOW ACTUALLY SHOWS (said plainly, level 2 — PLAYBACK):
