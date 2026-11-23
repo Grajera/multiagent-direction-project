@@ -1111,3 +1111,152 @@ scaffold)
     accommodates it honestly instead). pytest 162->172. Physics,
     comms law, authority law, all six ledgers: UNTOUCHED — new
     records are appended data, and the six gates never read them.
+15. THE OBSERVABILITY WRAPS UP, THE SWEEP GROWS THREE AXES, AND Q
+    DIES ON A THIRD INSTALLED-API LIE — 2026-11-23 (entry 15; a
+    RESEARCH + small COMPATIBILITY step: src physics/comms/authority
+    laws, the six ledgers, scenarios/, and the streaming stack ALL
+    UNTOUCHED — the pinned digests stand; s1/s2/s4/x1 digests and the
+    offline batch ride on unchanged): the author CONFIRMED the stream
+    end-to-end (client connected, cams switched, mission played to
+    completion) and asked for three things — finish observability,
+    expand the sweep (comms interval, observation freshness, ANSWER
+    timeout), and a live-Isaac DESIGN ONLY (no implementation).
+    (a) OBSERVABILITY, two honest gaps closed in the SAME layer:
+    the merged feed never showed NON-HELLO landings (a relayed TASK
+    arriving was invisible — the knowledge clock starts at DELIVERY,
+    not at send) and the panel had no heard-line (what actually
+    landed, most recent first, with send stamps). observe 10->12
+    items: the pins cite the REAL rows on the delegated arm — the
+    TASK that landed at rover_b at 132.4 beside its accept_task at
+    133, and UNKNOWN for c2 at t=0.5. TAB/I/L/V were audited against
+    the six viewer requirements and were ENOUGH — nothing else
+    changed in the window's information design.
+    (b) THE SWEEP, 12 cells -> 30 (CONDITIONS + six PARAMETER POINTS
+    on three AXES — hello_s (comms interval), max_fix_age_s
+    (freshness), answer_timeout_s (the tasking law's patience); every
+    axis runs on top of the SHIPPED fault pair (equivalent comms
+    stress) and the SAME value into every arm (equivalent conditions);
+    points equal to the shipped value are NOT re-run — that cell IS
+    the point). New per-row metrics: tx_bytes (overhead),
+    decision_latency_s n/min/med/max (the scoreboard's own formula),
+    and an explain dict (waits, rescues, stale acts, the notes'
+    candidate rows) so every metric cites its OWN trace.
+    viz/x1_charts.py — the PIL-only charts §10 planned are now EARNED
+    (completion / latency / comms-overhead grouped bars, unfinished
+    cells drawn as honest NEVER bars; CHARTS_OK gate; charts are a
+    VIEW of summary.json, never a second measurement). MEASURED,
+    from the decision records, nothing tuned:
+      * the centralized arm is INERT to freshness/timeout — its
+        digest is BYTE-IDENTICAL to the pinned hash under age15/60 +
+        timeout10/40 (c2 tasks on its OWN fix; the knobs it never
+        reads cannot move it — the strongest possible "authority cost
+        ≠ comms cost" statement); hello_s is its only axis
+        (170@5 s / 180@10 / 200@30 — the ORDER rides the freshest
+        beacon it can get, and tx bytes 6.8k→37.6k show what that
+        freshness COSTS);
+      * delegated: the ANSWER-timeout axis buys/blocks the doomed-
+        task rescue almost EXACTLY at its own value — 270/290/330 at
+        10/20(ship)/40 with medlat 11.4/21.4/41.4 (≈ timeout+1.4):
+        the timeout IS the patience the doomed rover_a gets before
+        the re-pick, and the decision records show it (task_retry →
+        task_timed_out → task:rover_b); the medlat JUMP itself is
+        the SIGNATURE of taking the doomed detour (21.4 vs 1.4);
+      * age15 SKIPS the doomed task entirely (fix too stale to
+        task on) and lands 250 — STRICTER freshness was FASTER here,
+        a measured accident of this fault pair, reported as found;
+      * adaptive ≡ delegated on 29 of 30 cells EXCEPT timeout40,
+        which NEVER finishes — and the trace says why, so the
+        finding needs no tuning to be honest: the slow rescue
+        delivers uav-issued work to rover_b at 245, AFTER the grant
+        window [10,235) closed; the work law obeys the ISSUER'S
+        CURRENT hold, so rover_b REFUSES its own accepted task (note
+        rover.work_authority_check refused_work_ok,
+        issuer_holds_work_action False); c2's own rescue then hits a
+        BANNED stale rover_b and the mission fails. A slow handover
+        crossing an authority handoff is a REAL structural risk of
+        this policy — the opposite of "adaptive wins", stated from
+        the ledger, not adjusted away (the author's law: "Don't
+        adjust policy behavior just to make adaptive autonomy win").
+    tests/test_x1_sweep.py grew the FULL-sweep test: all 30 goal
+    times pinned, the inert-digest pins, the medlat/tx monotonicities,
+    the charts gate (1->2 tests; pytest 172->173).
+    (c) Q's AttributeError — the THIRD installed-API lesson in this
+    series (9, 10, 13 said: names, then RETURNS and loop ownership,
+    then OUR calls): SimulationApp has NO quit() (its own source
+    says close/is_running/is_exiting); Q now fires the SUPPORTED
+    Kit stop — omni.kit.app.get_app().post_quit(), declared in the
+    installed _app.pyi and NAMED IN NVIDIA'S OWN COMMENT beside
+    simulation_app.py's close(); carb.app.set_should_quit(True) as
+    fallback; main() still owns the ONE close(). --ui-check 16->20:
+    four NEW items read the installed stubs (post_quit declared;
+    simulation_app source readable; NO def quit( on SimulationApp;
+    close/is_running present). NVST_R_BUSY: DOCUMENTED, NOT touched —
+    NVIDIA's own 10.1.2 changelog DOWNGRADED it to info ("consistently
+    spammed while a client is disconnecting") and troubleshooting.md
+    says one client only; the author's kit log shows the 16 errors
+    ~11 ms apart at one disconnect moment. The viewer works; the
+    streaming stack stays untouched (the author's law).
+
+### 12.6 live Isaac integration — the smallest practical seam (PROPOSAL ONLY, entry 15: NOT BUILT, NOT started)
+
+the author's demand, honored as a PROPOSAL this milestone: "propose
+the smallest practical way to connect Isaac Sim observations to our
+agent decision-making system… We still cannot run Isaac Sim and
+Strata at the same time, so any future Isaac tests must work
+independently without the AI model running." The level-3 list from
+§12.5 entry 8 (isaac observations as the brains' INPUT, isaac-side
+action EXECUTION, a brain clock on isaac time, fresh digests) is the
+requirement; this is the smallest seam that satisfies it WITHOUT
+touching the research laws. ONE new file, ZERO src/ changes:
+
+1. WHERE THE SEAM LIVES: an isaac-side module (isaac/live_seam.py in
+   the proposal — inside the Kit process, like visual_playback).
+   The src/ brains are PURE PYTHON and never import pxr/carb (an
+   existing law) — so the seam goes isaac→ledger-shape, NEVER
+   isaac→src internals: it feeds the SAME Msg shapes the brains
+   already consume (REPORT for sites seen, HELLO for positions) by
+   CALLING THE COMMS NET like a radio does. Nothing bypasses the
+   comms ledger: the audit, observe, notes and digest laws keep
+   working with NO changes, because they read rows, not code paths.
+2. THE CLOCK: visual_playback ALREADY owns the right loop (entry 10
+   made it live on is_running alone) — the live change is one line of
+   law: the recorded-row advance (state["t"] += speed*dt) is replaced
+   by one Rollout.step() per isaac frame (dt clamp stays). The brain
+   clock becoming isaac's frame clock IS the level-3 requirement,
+   and the loop that does it already exists and is pinned.
+3. SENSORS (the real work): today positions/visibility come from the
+   headless world law. In live mode the seam READS isaac's truth —
+   the stage the offline batch/manifest already pins (same map files;
+   the STRATA constraint is PROCESS separation, the data files are
+   shared and digest-pinned) — and emits observations: agent HELLO
+   fixes from isaac prim transforms; site REPORTs from the SAME
+   visibility machinery the evidence frames use (law_visible's
+   marker visibility + occlusion state, camera resolve). KNOWN DIFF
+   becomes the SUBJECT: stage mesh vs sampled grid, pixel vs pinhole
+   — that difference stops being a caveat and becomes the experiment.
+4. ACTUATORS (later stage): work DONE is already a world_edits row
+   (and the window already renders the clear); the seam subscribes to
+   those rows and executes them on prims. Motion stays headless-law
+   driven at first (positions.jsonl → prims is already the playback
+   direction, reversed).
+5. DETERMINISM, honestly: a live run is SEEDED, not digest-pinned —
+   isaac frame order is the clock, and its digests are marked live
+   (a live stamp in scenario.json) and NEVER rebaselined against the
+   six shipped hashes. The pinned digests guard the RESEARCH; live
+   runs add a new family that must earn its own pins.
+6. THE SMALLEST TESTABLE INCREMENT — stage A, no brain acts yet:
+   isaac-in-the-loop REPLAY. Keep decisions replayed from the ledgers
+   and compute ONLY the detections from isaac; compare isaac's
+   camera/LOS verdicts against the recorded saw/REPORT rows — a CPU-
+   law-vs-GPU-truth audit, the sibling of the pixel audit. It
+   validates the sensor seam's SHAPE (what a REPORT from isaac would
+   look like, what it costs, where the worlds disagree) while the
+   agents watch and never act — exactly "independent of the model,
+   without the AI running". Stages B (brains consume seam REPORTs,
+   headless still actuates) and C (isaac executes the acts) each get
+   their own gate BEFORE the next opens, same ladder as levels 1→3.
+NOT THIS MILESTONE: none of it is built — no live_seam.py, no isaac
+import in any brain, no src/ file touched for it. The proposal's
+value is that the seam is ONE file + TWO one-line law swaps, because
+the comms-net entry point, the loop, the manifest and the audit were
+all built as if this day would come.

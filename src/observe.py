@@ -307,6 +307,18 @@ class Trace:
             if e["kind"] != "HELLO" and t_lo <= e["t_sent"] <= t_hi:
                 out.append((e["t_sent"], f"[send] {e['frm']}->{e['to']} "
                                          f"{e['kind']} {e['mid']}"))
+        # a send is only half a comms event: WHAT AN AGENT KNOWS starts
+        # at the DELIVERY (latency/queue can separate them by minutes —
+        # x1's t=10 ORDER landed at 90.2). Non-HELLO deliveries ride
+        # the feed too; HELLOs stay out for the same keepalive reason.
+        for e in self.comms:
+            if e.get("ev") == "deliver" and e["kind"] != "HELLO" \
+                    and t_lo <= e["t"] <= t_hi:
+                out.append((e["t"], f"[deliver] {e['frm']}->{e['to']} "
+                                    f"{e['kind']} {e['mid']}"
+                                    + (f" (sent {e['t_sent']:g})"
+                                       if e.get("t_sent") is not None
+                                       else "")))
         for e in self.links:
             if t_lo <= e["t"] <= t_hi:
                 who = "-".join(e["pair"]) if e.get("pair") else \
@@ -515,6 +527,16 @@ class Trace:
         lines += [f"task      : {l}" for l in self.task_at(agent, t)]
         lines += [f"authority : {l}" for l in self.authority_lines(agent, t)]
         lines += [f"comms     : {l}" for l in self.comms_lines(agent, t)]
+        # what messages LANDED at this agent, most recent first (the
+        # knowledge clock starts at delivery, not at send):
+        hx = self.heard(agent, t)[-3:]
+        lines.append("heard     : " + ("; ".join(
+            f"{e['frm']} {e['kind']} {e['mid']} landed t={e['t']:g}"
+            + (f" (sent {e['t_sent']:g})"
+               if e.get("t_sent") is not None else "")
+            for e in reversed(hx))
+            or UNKNOWN + f" — nothing landed at {agent} by t={t:g} "
+            "(its own beacons are not msgs it heard)"))
         fx = self.fixes_held(agent, t)
         if fx:
             for src, f in sorted(fx.items()):
@@ -604,6 +626,25 @@ def _check() -> list:
         len(t2.scen["authority"]) and any("seat=" in l for l in p),
         "the agent panel scores authority from scenario.json's dumped map "
         "+ grant windows (the same data the brains' holds() consulted)")
+
+    # --- the knowledge clock SHOWS landings (entry 15 additions): the
+    #     merged feed carries NON-HELLO deliveries, and the panel's
+    #     heard line names the rows that actually landed.
+    dels = [l for _, l in t1.feed() if l.startswith("[deliver] ")]
+    say(dels and all("HELLO" not in l for l in dels)
+        and all("->" in l and "landed" not in l for l in dels),
+        "the merged feed carries the non-HELLO LANDINGS (relayed "
+        "TASK/ORDER rows, with their send stamps) — knowledge starts "
+        "at delivery, not at send")
+    acc = [d for d in t1.decisions if d["chosen"].startswith("accept_task")]
+    pr = t1.panel(acc[0]["agent"], acc[0]["t"]) if acc else []
+    say(any(l.startswith("heard     : ") and " TASK " in l
+            and "landed t=" in l for l in pr)
+        and any(l.startswith("heard     : ") and UNKNOWN in l
+                for l in t1.panel("c2", 0.5)),
+        "the panel's heard line cites the TASK that landed at the "
+        "accepting rover, and answers UNKNOWN for an agent that has "
+        "heard NOTHING yet (c2 at t=0.5 — its first beacon lands at 10)")
 
     # --- Trace.load round-trips the sweep's dumped cells exactly.
     import glob

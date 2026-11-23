@@ -41,8 +41,10 @@ landed alongside §12.5 step 3 the same realignment day. **2026-11-22:
 x1 RAN** — its three arms shipped, its faults injected for the first
 time in a real scenario, and the ANSWER timeout (`answer_timeout_s`)
 landed as the last missing leg (§12.5 entry 6). What remains on the
-old list: s3's own mechanisms, and x1's PARAMETER SWEEP (the arms
-each ran once — the curves are the experiment's next half).
+old list: s3's own mechanisms. x1's PARAMETER SWEEP is DONE and
+EXTENDED — entry 14 ran the comms-condition grid, and 2026-11-23
+added three PARAMETER AXES (comms interval, fix freshness, ANSWER
+timeout) + the three §10 charts: see the sweep subsection below.
 
 ---
 
@@ -345,6 +347,77 @@ consumption law, authority seat from the dumped map, and the
 seven why-questions answered from rows — with an explicit UNKNOWN
 where nothing was recorded, and scenario faults always labeled as
 scenario-authored ground truth, never as agent knowledge).
+
+THE PARAMETER AXES (2026-11-23, same tool, 12 cells -> 30): three
+AXES — `hello_s` (comms INTERVAL), `max_fix_age_s` (observation
+FRESHNESS for the tasker), `answer_timeout_s` (the tasking law's
+PATIENCE) — each axis riding on top of the SHIPPED fault pair (the
+same comms stress everywhere) and the SAME value into every arm
+(equivalent conditions); points equal to a shipped value are NOT
+re-run (that cell IS the point). `goal | medlat (s) | tx bytes`
+(full table + digests + audits: `out/x1_sweep_20261123_112557/`,
+charts in its `charts/` via `viz/x1_charts.py`; the goal times are
+PINNED in `tests/test_x1_sweep.py` so no axis finding can drift
+silently):
+
+```
+                 centralized        delegated           adaptive
+shipped          180 |  9.7 | 13.6k  290 | 21.4 | 14.0k  290 | 21.4 | 14.1k
+clean_sky        180 |  9.7 | 24.5k  120 |  1.3 | 24.6k  120 |  1.3 | 24.6k
+cut_only         180 |  9.7 | 24.6k  200 |  1.4 | 24.6k  200 |  1.4 | 24.6k
+dead_a_only      180 |  9.7 | 13.6k  120 |  1.3 | 13.5k  120 |  1.3 | 13.5k
+hello5            170 |  8.6 | 37.6k 290 | 21.4 | 38.0k  290 | 21.4 | 38.2k
+hello30           200 |  9.7 |  6.8k 250 |  1.4 |  6.8k  250 |  8.6 |  7.0k
+age15        180 (digest==shipped) 250 | 1.4 | 13.7k    250 |  8.6 | 13.9k
+age60        180 (digest==shipped) 290 (digest==shipped)  290 (digest==shipped)
+timeout10    180 (digest==shipped) 270 | 11.4 | 13.9k    270 | 11.4 | 14.1k
+timeout40    180 (digest==shipped) 330 | 41.4 | 14.0k    NEVER | 59.7 | 13.6k
+```
+
+WHAT THE AXES SAY — and every sentence below is traceable to ROWS
+of the cell it describes (the `explain` dict + notes in each cell's
+dump; the author's law honored: nothing was tuned to make any arm
+win):
+
+* **Centralization pays in FIXED costs, not knob costs.** The
+  centralized digest is BYTE-IDENTICAL to the pinned hash under
+  age15/age60 AND timeout10/timeout40 — the knobs of the tasking
+  law cannot move an arm whose c2 tasks on its OWN fresh HELLO fix.
+  Its only live axis is the beacon interval: 170/180/200 at
+  hello_s 5/10/30 — the ORDER rides the freshest fix c2 can get —
+  and the tx column PRICES that freshness (6.8k -> 13.6k -> 37.6k
+  bytes).
+* **The ANSWER timeout is a LITERAL patience budget for the low
+  tiers.** delegated: 270/290/330 at timeout 10/20/40, medlat
+  11.4/21.4/41.4 — each point is `timeout + ~1.4 s`: the timeout
+  IS the time the doomed rover_a gets before the law bans it and
+  re-picks rover_b. The medlat JUMP itself is the SIGNATURE of
+  taking that detour (21.4 vs 1.4 when no doomed task is ever
+  sent).
+* **Stricter freshness was FASTER here — a measured accident,
+  reported as found.** age15 makes the uav REFUSE to task on a
+  fix older than 15 s; with the shipped faults that means the
+  doomed rover_a (its radio already dying in the ledger's blind
+  spot) never gets a task at all — goal 250 instead of 290. No
+  law was changed to make this happen; the trace shows the
+  skip (`none_*` wait rows) and the re-pick onto rover_b.
+* **Slow rescues collide with authority handoffs — the adaptive
+  arm's real risk, found by the sweep, NOT tuned away.** adaptive
+  equals delegated on 29 of 30 cells EXCEPT timeout40, which
+  NEVER meets the goal. The record: uav tasks rover_a t=92,
+  retry 132, timed_out + re-pick rover_b t=172, rover_b accepts
+  173 — but with a 40 s patience the uav-issued WORK reaches
+  rover_b at t=245, AFTER the scenario's grant window [10,235)
+  closed; the work law obeys the ISSUER'S CURRENT hold, so
+  rover_b REFUSES its own accepted task (note
+  `rover.work_authority_check refused_work_ok`,
+  `issuer_holds_work_action: False`); c2's re-task at 240/280
+  then times out at 320 on a now-BANNED, 100 s-stale rover_b —
+  `none_eligible`, honest stall, goal None. A handover in flight
+  across a policy seam invalidates itself: a STRUCTURAL property
+  of adaptive authority under slow comms, stated from the
+  ledgers, the opposite of "adaptive wins", and left standing
+  exactly as measured.
 
 The arms are ALSO proven equivalent at the render-contract level
 (2026-11-22, isaac offline batch prep): each arm's

@@ -1,20 +1,68 @@
 # PROGRESS.md — where we left off (write this file fresh each close)
 
-written 2026-11-23, closing the KNOWLEDGE-LAYER + x1 SWEEP session
-(entry 14: the `instrument: true` knob + notes.jsonl — a SEVENTH
-ledger digest() cannot see, all pinned digests byte-identical ON
-vs OFF; src/observe.py answering the seven why-questions from
-rows ONLY with honest UNKNOWNs; the window's TAB/V/panel/feed/
-events-sidecar; and the 12-cell x1 PARAMETER SWEEP whose shipped
-cells re-digest the pinned trio exactly — MEASURING that the
-entry-6 "centralized wins" result is a comms-condition artifact:
-centralized t=180 in ALL FOUR conditions, delegated/adaptive
-290/200/120/120, faults COMBINE for +170 s, adaptive ≡ delegated
-except under the shipped pair — plus TWO sweep-FOUND laws FIXED:
-named-kind-without-brain now RAISES instead of scripting, and the
-audit scores the EARLIEST landing of a reused mid; both pinned,
-pytest 162->172). Before it, the same-day isaac TRANSFORM-COMPAT
-session (the
+written 2026-11-23, closing the STREAM-PROVEN + SWEEP-AXES +
+Q-SHUTDOWN session (entry 15: the THIRD stream session PLAYED THE
+MISSION THROUGH TO COMPLETION through the Streaming Client — the
+author's remote eyes are REAL. What that session handed back was
+two log lines, both answered with EVIDENCE: Q raised AttributeError
+— this build has NO SimulationApp.quit() (its own source names
+close/is_running/is_exiting) — Q now calls the SUPPORTED
+omni.kit.app.get_app().post_quit() with a carb fallback, main()
+still owns the ONE close(), and --ui-check 16->20 READS the
+shutdown law off the installed stubs BEFORE the next session (the
+9/10/13 guard series covered names, returns and OUR calls — the
+shutdown path was the hole left, and a real session found it);
+NVST_R_BUSY = NVIDIA's own disconnect-spam (10.1.2 changelog
+downgraded it to info), DOCUMENTED, stack UNTOUCHED per the
+author's law. The x1 sweep grew THREE PARAMETER AXES — 12 cells
+-> 30: hello_s (comms INTERVAL), max_fix_age_s (observation
+FRESHNESS), answer_timeout_s (the tasking law's PATIENCE) — each
+axis on top of the SHIPPED fault pair, the SAME value into EVERY
+arm (equivalent conditions), every finding explained from the
+cell's own rows: the centralized digest is BYTE-IDENTICAL under
+the age/timeout axes (the tasker's knobs cannot move an arm that
+tasks on its OWN fix; its only axis is beacon freshness —
+170/180/200 at hello_s 5/10/30, PRICED 6.8k->37.6k tx bytes);
+delegated's timeout axis is a LITERAL patience budget (270/290/330
+at 10/20/40, medlat 11.4/21.4/41.4 ~= timeout+1.4 — the medlat
+JUMP is the signature of the doomed-hand detour); age15 SKIPS the
+doomed task and lands 250 (stricter freshness FASTER — a measured
+accident of this fault pair, reported as found); adaptive ≡
+delegated on 29/30 cells EXCEPT timeout40 = honest NEVER: the slow
+rescue delivers uav-issued work AFTER the [10,235) grant window
+closes, the work law obeys the ISSUER'S CURRENT hold, the rover
+REFUSES its own accepted task (note refused_work_ok) and c2's own
+rescue hits the BANNED stale hand — slow handovers colliding with
+authority handoffs is a STRUCTURAL risk of this policy, left
+standing exactly as measured ("Don't adjust policy behavior just
+to make adaptive autonomy win"). viz/x1_charts.py BUILT §10's
+first charts (PIL only, palette validated with the dataviz
+skill's checker, unfinished cells = honest NEVER bars, CHARTS_OK
+gate, charts read summary.json — a VIEW, never a second
+measurement); observe 10->12 (the merged feed carries NON-HELLO
+LANDINGS with send stamps; the panel's heard line cites what
+actually LANDED — knowledge starts at delivery); TAB/I/L/V audited
+against the six viewer requirements — ENOUGH, nothing else added;
+DESIGN §12.6 WRITES the live-Isaac integration as a PROPOSAL ONLY
+(one isaac-side seam through the comms net, the loop as brain
+clock, stage A = isaac-in-the-loop REPLAY with NO brain running —
+NOT built; the strata/isaac never-concurrently constraint stands).
+pytest 172->173 — the FULL sweep is now a test, so no axis finding
+can drift silently. Before it, the SAME-DAY KNOWLEDGE-LAYER + x1
+SWEEP session (entry 14: the `instrument: true` knob + notes.jsonl
+— a SEVENTH ledger digest() cannot see, all pinned digests
+byte-identical ON vs OFF; src/observe.py answering the seven
+why-questions from rows ONLY with honest UNKNOWNs; the window's
+TAB/V/panel/feed/ events-sidecar; and the 12-cell x1 PARAMETER
+SWEEP whose shipped cells re-digest the pinned trio exactly —
+MEASURING that the entry-6 "centralized wins" result is a comms-
+condition artifact: centralized t=180 in ALL FOUR conditions,
+delegated/adaptive 290/200/120/120, faults COMBINE for +170 s,
+adaptive ≡ delegated except under the shipped pair — plus TWO
+sweep-FOUND laws FIXED: named-kind-without-brain now RAISES
+instead of scripting, and the audit scores the EARLIEST landing
+of a reused mid; both pinned, pytest 162->172). Before THAT, the
+isaac TRANSFORM-COMPAT session (the
 SECOND stream session CRASHED before any client could connect — at
 apply()'s FIRST frame, on OUR OWN constructor: "Boost.Python.
 ArgumentError: Quatf.__init__(Quatf, Vec3d, float)" — the heading
@@ -129,9 +177,14 @@ eye cam sits inside its own single-sided body sphere — the window's
 own paint occluded its own cameras) and an overhead framing the
 1000 m stage bounds, not the ~350 m mission; now own_vis, an action-
 box overhead fit, F-follow, per-agent colors/cones/rings, green
-task-site beacons and the amber pile with [edit] callouts. still
-owed live: the author's RE-LOOK at those fixes through the client,
-and keys/cams/overlay/recorder EXERCISED in front of a human.
+task-site beacons and the amber pile with [edit] callouts. the RE-LOOK HAS
+HAPPENED (entry 15, THIRD stream session 2026-11-23): the client
+connected, cams switched, the mission played THROUGH TO
+COMPLETION — the fixed views were SEEN; Q's shutdown bug and the
+NVST_R_BUSY noise came back from that session, both answered with
+evidence (post_quit + --ui-check 16->20; NVST documented as
+NVIDIA's own disconnect spam, stack untouched). still owed live:
+the overlay + recorder exercised in front of a human.
 
 ## the one-line state
 
@@ -188,13 +241,25 @@ of reading their text (entry 13; paint + probe, digests stand by
 construction)). what
 isaac still cannot
 say: ANYTHING about policy — pixels and windows see geometry +
-replayed poses; the ledgers remain the only judge. what x1 still
-lacks: the PARAMETER SWEEP (each arm ran ONCE at ONE setting).
+replayed poses; the ledgers remain the only judge. what x1 now
+HAS (entry 15): the PARAMETER CURVES — three axes (comms
+interval / fix freshness / ANSWER timeout), 30 cells, shipped
+fault pair under every cell, same value into every arm;
+centralization is INERT to the tasker's knobs (digest byte-
+identical under the age/timeout axes), the timeout is the low
+tiers' LITERAL patience budget (goal and medlat both track it),
+stricter freshness can SKIP a doomed task (age15 -> 250), and a
+slow rescue can collide with an authority handoff (adaptive
+timeout40 = honest NEVER — left standing, NOT tuned); the three
+§10 charts (viz/x1_charts.py) print it, and tests/ pin every
+number.
 
 ## HEAD
 
-this commit (the KNOWLEDGE layer + the x1 PARAMETER SWEEP,
-entry 14) sits on `bbea701` (isaac TRANSFORM compat + the
+this commit (the stream PROOF + the sweep AXES + the Q
+shutdown law + the charts + the live-integration PROPOSAL,
+entry 15) sits on `8d56646` (the KNOWLEDGE layer + the x1
+PARAMETER SWEEP, entry 14) on `bbea701` (isaac TRANSFORM compat + the
 --gfx-check gate, entry 13) on `82f6749` (isaac VIEW fixes,
 entry 12) on
 `f53e3fc` (isaac STREAM serve, entry 11) on `b9bae02` (isaac
@@ -271,7 +336,15 @@ python3 -I isaac/manifest.py  # ISAAC_MANIFEST_CHECK_OK (13) UNCHANGED
 python3 -I isaac/pixel_audit.py  # PIXEL_AUDIT_CHECK_OK (7) UNCHANGED
 python3 -I isaac/offline_batch.py --self-check   # OFFLINE_BATCH_CHECK_OK (9) UNCHANGED
 python3 -I isaac/batch_check.py --self-check     # BATCH_CHECK_CHECK_OK (7) UNCHANGED
-python3 -I src/observe.py  # OBSERVE_CHECK_OK (10) NEW (entry 14): the
+python3 -I src/observe.py  # OBSERVE_CHECK_OK (10->12, entry 15: the
+                                # NON-HELLO LANDINGS — the merged feed
+                                # carries relayed TASK/ORDER deliveries
+                                # with their send stamps, and the panel
+                                # heard-line cites the TASK that landed
+                                # at the accepting rover at 132.4 beside
+                                # its accept at 133 — knowledge starts
+                                # at DELIVERY; UNKNOWN for c2 at t=0.5)
+                                # NEW (entry 14): the
                                 # knowledge layer answers the seven why-
                                 # questions from ROWS ONLY — beliefs
                                 # replayed by each brain's own consumption
@@ -279,13 +352,33 @@ python3 -I src/observe.py  # OBSERVE_CHECK_OK (10) NEW (entry 14): the
                                 # window, ground truth LABELED, UNKNOWN
                                 # where nothing was recorded; a run
                                 # without notes answers UNKNOWN.
-python3 -I tools/x1_sweep.py  # X1_SWEEP_OK (12 cells): 3 arms × 4 comms
-                                # conditions, instrument ON, all audits
-                                # clean, the three shipped cells MUST
-                                # re-digest the pinned trio (exit 1 if a
-                                # hash moves). MEASURED: centralized
-                                # t=180 in all four; delegated/adaptive
-                                # 290/200/120/120 — faults COMBINE.
+python3 -I tools/x1_sweep.py  # X1_SWEEP_OK (12->30 cells, entry 15):
+                                # 3 arms × (4 comms conditions + SIX
+                                # POINTS on THREE AXES — hello_s 5/30,
+                                # max_fix_age_s 15/60, answer_timeout_s
+                                # 10/40; axes ride the shipped fault
+                                # pair, same value into every arm),
+                                # instrument ON, all 30 audits clean,
+                                # the three shipped cells MUST re-digest
+                                # the pinned trio (exit 1 if a hash
+                                # moves). MEASURED: centralized t=180
+                                # in all four conditions AND digest-
+                                # INERT under the age/timeout axes;
+                                # hello_s moves it 170/180/200 (tx
+                                # 6.8k->37.6k prices freshness);
+                                # delegated's timeout 270/290/330 with
+                                # medlat 11.4/21.4/41.4; age15 -> 250
+                                # (skips the doomed task); adaptive ≡
+                                # delegated EXCEPT timeout40 = NEVER
+                                # (grant-window collision, see
+                                # SCENARIOS x1 for the row-by-row why).
+python3 -I viz/x1_charts.py --check  # CHARTS_OK NEW (entry 15): the
+                                # §10 charts read a sweep dir's
+                                # summary.json ONLY (never re-simulate)
+                                # -> charts/{completion,latency,comms}.
+                                # png; unfinished cells are NEVER bars;
+                                # palette passed the dataviz validator
+                                # (first amber FAILED 3:1 -> re-stepped).
 python3 -I isaac/replay_law.py  # REPLAY_LAW_CHECK_OK (21->25, entry 14
                                 # knowledge view: panel/feed DELEGATED to
                                 # observe, unknowns keep their tag, the
@@ -355,7 +448,14 @@ python3 isaac/visual_playback.py --self-check
                                 # SimulationApp/isaacsim/carb — it
                                 # CANNOT launch isaac.
 python3 isaac/visual_playback.py --ui-check
-                                # UI_COMPAT_CHECK_OK (16) NEW: reads the
+                                # UI_COMPAT_CHECK_OK (16->20, entry 15:
+                                # the SHUTDOWN law read off installed
+                                # stubs — _app.pyi DECLARES post_quit;
+                                # the simulation_app source is readable;
+                                # SimulationApp has close/is_running/
+                                # is_exiting and NO quit( at all — the
+                                # third session hit app.quit() on Q)
+                                # NEW: reads the
                                 # VENV's OWN shipped declarations CPU-side
                                 # (omni.appwindow python_api.md, carb/
                                 # input.pyi kinds + every bound key, omni.
@@ -415,10 +515,14 @@ $V/bin/python isaac/visual_playback.py --gfx-check
                                 # re-read, not our break.
 python3 isaac/visual_playback.py /tmp/nope   # REFUSED, nothing opened —
                                 # preflight BEFORE any GPU boot (real check)
-ALL TEN src gates re-ran UNCHANGED (src/ untouched): world 17,
-comms 11, rollout 15, capability 11, agent 36, uav 44, c2 23,
-authority 26, run_mission 42, check 12.
-PYTHONHASHSEED=0 python3 -m pytest tests/ -q    # 162 passed (was 161)
+ALL TEN src gates re-ran UNCHANGED (physics/comms/authority law
+untouched all entry; entry 15 touched only observe.py inside src/):
+world 17, comms 11, rollout 19, capability 11, agent 36, uav 44,
+c2 23, authority 26, run_mission 44, check 12.
+PYTHONHASHSEED=0 python3 -m pytest tests/ -q    # 173 passed (was 172;
+                                # the NEW test runs the FULL 30-cell
+                                # sweep and re-measures the pinned
+                                # axis findings + the charts gate)
 ```
 
 the five new tests read the REAL pinned dirs (from offline_batch.
@@ -463,13 +567,26 @@ beacons, amber pile + [edit] callouts (all window paint, physics
 untouched); then the SECOND stream session CRASHED before connect
 on our OWN heading-cone ctor (entry 13 — fixed the same seam:
 cone_orient + the EXECUTING gate --gfx-check; the retry now
-preflights with it, physics and digests never touched); OWED live:
-the author's RE-LOOK at those fixes through the client (one crash
-later than planned — the fixed views are CPU-pinned, never yet
-SEEN), and keys/cams/overlay/recorder exercised in front of a
-human. (3) INTERACTIVE isaac
+preflights with it, physics and digests never touched); the RE-LOOK
+HAPPENED (entry 15, THIRD stream session): client connected, cams
+switched, the mission played THROUGH TO COMPLETION — remote
+viewing is REAL. Its two log lines, both evidence-first: Q's
+AttributeError (no quit() in this build — now the supported
+post_quit + --ui-check pins the shutdown law up front, 16->20;
+the lesson: the 9/10/13 guard series covered NAMES, RETURNS and
+OUR calls — the shutdown path was the remaining hole, found only
+by a session), and NVST_R_BUSY (NVIDIA's own changelog downgraded
+it to disconnect-spam; one client at a time; DOCUMENTED, stack
+untouched). still owed live: the overlay + recorder exercised in
+front of a human. (3) INTERACTIVE isaac
 experiments (isaac feeds observations, the agents decide): NOT
-BUILT, and no frame, window or recording sells it. the three
+BUILT, and no frame, window or recording sells it — but as of
+entry 15 it is DESIGNED on paper (DESIGN §12.6): ONE isaac-side
+seam feeding the SAME REPORT/HELLO shapes through the comms net
+(audit/observe/digest keep working untouched), the is_running
+loop becomes the brain clock, stage A = isaac-in-the-loop REPLAY
+(detections only, no brain acts — the sensor seam validated while
+the model stays off, honoring the never-concurrently constraint). the three
 launchers the author owns — run.sh, offline_batch.sh, visual.sh —
 are the ONLY places the EULA is set; isaac is NEVER launched from
 chat.
@@ -567,16 +684,29 @@ chat.
 
 ## next queue (the realigned order — design one module BEFORE coding it)
 
-1. x1's OTHER half — the PARAMETER SWEEP: LANDED 2026-11-23
-   (entry 14): `tools/x1_sweep.py`, 3 arms × 4 comms conditions,
-   instrumented, pinned-digest backstop. The measured answer to
-   "does the ranking invert?": NO on these four conditions —
-   centralized stays t=180 everywhere while delegated/adaptive
-   run 290→200→120→120; the margin (not the order) is what the
-   comms condition buys. NEXT within the same seam: hello_s /
-   answer_timeout_s sweeps as axes (the current four conditions
-   only SUBTRACT faults — adding sweep axes means new cells, the
-   same backstop law applies), then §10's charts of these rows.
+1. x1's OTHER half — the PARAMETER SWEEP: FULLY LANDED 2026-11-23
+   (entry 14 the comms grid, entry 15 the THREE AXES — comms
+   interval / fix freshness / ANSWER timeout — + §10's three
+   charts): 30 instrumented cells, pinned-digest backstop, every
+   axis goal pinned in tests/test_x1_sweep.py so nothing drifts
+   silently. The measured answers: the ranking does NOT invert
+   (centralized stays t=180 on every fault condition); the
+   centralized digest is INERT to the tasker's knobs (it tasks on
+   its OWN fix — the strongest separation of authority-cost from
+   comms-cost the sweep can state); the ANSWER timeout is the low
+   tiers' LITERAL patience (270/290/330 with medlat ≈ timeout +
+   1.4); age15 SKIPS the doomed task (250 — stricter freshness
+   faster, reported as found); and adaptive's ONE honest NEVER
+   (timeout40) is a GRANT-WINDOW COLLISION — a slow handover
+   crossing an authority handoff invalidates itself. NEXT
+   research question inside the same seam (scenario DATA only,
+   zero policy code): re-run the adaptive arm with the grant
+   window EXTENDED past the rescue (e.g. [10,340)) — does the
+   collision hypothesis hold? If the arm finishes at ~330, the
+   finding is confirmed as TIMING, not wisdom; if not, the trace
+   says what else bit. That experiment is the next RESEARCH
+   milestone: it turns the strongest x1 result into a measured,
+   falsifiable claim.
 2. s3 uplink_cut — s3's OWN mechanisms: mesh `vote`, `auto`,
    comms-loss HOLD on a cut (two candidate sites, decoy scoring).
    the authority map, fault injection and the timeout law RUN;
@@ -615,8 +745,12 @@ to start the next build per the queue above:
 go ahead with s3
 ```
 
-(or `go ahead with x1's sweep` if the curves come before s3's mesh
-machinery — both unblocked; and whenever the GPU window comes:
+(or `go ahead with the grant-window experiment` — PROGRESS queue
+1's falsification run: extend the adaptive arm's declared window
+past the slow rescue, re-run the sweep, and the timeout40 NEVER
+either confirms as authority-TIMING or the trace says what else
+bit; one yaml line + one sweep run, zero policy code — my
+recommended next research milestone; and whenever the GPU window comes:
 `./isaac/offline_batch.sh` then `python3 -I isaac/batch_check.py
 latest` — the evidence cycle, one command each way — and to just
 WATCH a prepped run: `./isaac/visual.sh out/<dir>` in the same

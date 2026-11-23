@@ -36,9 +36,14 @@ what is SHIPPED vs PLANNED)
   issuer the map unseats; grant windows move the issuer mid-run at
   runtime). what RAN 2026-11-22: **x1 itself** — the three arms
   on one map, scoreboard printed (SCENARIOS x1: centralized WON
-  that stage by 110 s; DESIGN §12.5 entry 6). what stays PLANNED:
-  the arms' PARAMETER SWEEP (the metric curves over settings —
-  each arm ran ONCE at ONE knob setting), and a comms-TRIGGERED
+  that stage by 110 s; DESIGN §12.5 entry 6). the arms' PARAMETER
+  SWEEP RAN 2026-11-23 (entry 14's comms grid + three PARAMETER
+  AXES + charts — SCENARIOS x1 carries the 30-cell table:
+  centralization is INERT to the tasker's freshness/timeout knobs;
+  the ANSWER timeout is a literal patience budget for the low
+  tiers; and a slow rescue can collide with an authority handoff —
+  the adaptive arm's honest NEVER at timeout40). what stays
+  PLANNED: a comms-TRIGGERED
   adaptive arm stays forbidden by law — grants are declared time
   windows only.
 - **B multi-agent coordination** — cooperative search, shared
@@ -95,8 +100,9 @@ the policy
   drive — the TASK queued behind the occluder that hid the
   rover's radio and delivered only after the shove reopened LOS
   (the MAP absorbed the predicted collision, zero extra work).
-  what stays PLANNED here: s3's own fault variants and the arms'
-  parameter sweep.
+  what stays PLANNED here: s3's own fault variants. (the arms'
+  parameter sweep RAN 2026-11-23 — the three axes and their comms
+  findings are in SCENARIOS x1.)
 
 ## the questions that started it (the user's words, kept verbatim
 where possible — the realignment re-forges them as area lines above,
@@ -167,8 +173,12 @@ later."
                 rollout, check, run_mission, observe (the KNOWLEDGE
                 layer, entry 14 — pure read over one trace)) —
                 see DESIGN.md for what each owns and what each will
-    viz/        one script per chart (mission map, who-decides,
-                message flow, energy, link health, scoreboard)
+    viz/        one script per chart — x1_charts.py BUILT 2026-11-23
+                (completion/latency/comms-overhead from a sweep dir's
+                rows, PIL only, palette validated with the dataviz
+                skill's checker, honest NEVER bars); mission map,
+                who-decides, message flow, energy, link health:
+                still planned
     tools/      scenario sweeps, comparisons — anything that drives
                 runs but is not the sim
     tests/      pytest battery, incl. the comms/authority wire audits
@@ -187,7 +197,13 @@ later."
                 BACK, never live control; --stream serves that same
                 picture (HUD included) over WebRTC to the NVIDIA
                 Isaac Sim Streaming Client for SSH sessions, paused
-                until a client connects; --gfx-check constructs the
+                until a client connects — the THIRD stream session
+                (2026-11-23) played the mission THROUGH TO
+                COMPLETION through the client: the remote viewer is
+                REAL; Q's shutdown uses the supported post_quit
+                (this build has no quit() — a session caught it,
+                --ui-check 16->20 now pins the shutdown law up
+                front); --gfx-check constructs the
                 window's transforms against the installed pxr
                 bindings before any GPU session (entry 13) (a
                 validation track, not
@@ -250,7 +266,7 @@ own tier, authority 26, run_mission 44), `src/check.py`'s five
 research gates (its AUTHORITY gate now also scores retry/timeout
 rows behind their knob, and its forged-timeout catch is the 10th)
 plus its own 12-check self-check (on a fresh dir
-too) and the 172-test pytest battery green — RUN.md's menu reproduces every
+too) and the 173-test pytest battery green — RUN.md's menu reproduces every
 claim, CPU-only, in seconds. **entry 14 LANDED 2026-11-23 — the
 KNOWLEDGE layer + the x1 PARAMETER SWEEP** (the directive: "we need
 visibility into the decision process, not just the final result"):
@@ -283,6 +299,53 @@ silently scripting (digest must never depend on import order); the
 decision audit accommodates the known HELLO mid-reuse quirk by
 scoring the EARLIEST landing, not the last (it had turned honest
 citations into false violations on the dead_a_only cells).
+**entry 15 LANDED the same day (2026-11-23) — the stream WORKED,
+the sweep grew THREE AXES, and the charts were EARNED**: the
+author's THIRD stream session connected, switched cams and played
+the mission THROUGH TO COMPLETION in the client — level-2 remote
+viewing is REAL, and it handed back exactly two log lines, both
+answered with evidence: Q's AttributeError (SimulationApp has no
+quit() in this build — Q now calls the supported
+omni.kit.app.get_app().post_quit(), and --ui-check 16->20 reads
+that shutdown law off the installed stubs BEFORE the next session;
+the lesson: guards 9/10/13 caught names/returns/our-calls — the
+shutdown path was the one they had not covered) and NVST_R_BUSY
+(NVIDIA's own changelog downgraded it to disconnect-spam;
+DOCUMENTED, stack untouched — the author's law). The sweep: 12
+cells -> 30 — the shipped fault pair stays under every cell and
+three PARAMETER AXES go SAME-value-into-every-arm: the centralized
+digest is BYTE-IDENTICAL under age15/60 + timeout10/40 (the
+tasker's knobs cannot move an arm that tasks on its OWN fix —
+freshness only moves its ORDER: 170/180/200 at hello_s 5/10/30,
+priced by tx bytes 6.8k→37.6k); delegated's timeout axis is a
+LITERAL patience budget (270/290/330 at 10/20/40, medlat
+11.4/21.4/41.4 ≈ timeout+1.4 — the doomed-hand detour IS the
+medlat jump); age15 SKIPS the doomed task and lands 250 (stricter
+freshness FASTER — a measured accident of this fault pair,
+reported as found, not tuned); adaptive ≡ delegated on 29/30
+cells EXCEPT timeout40 = honest NEVER: the slow rescue delivers
+uav-issued work AFTER the [10,235) grant window closes, the work
+law obeys the issuer's CURRENT hold, the rover refuses its own
+accepted task, and c2's follow-up rescue hits the BANNED stale
+hand — slow handovers colliding with authority handoffs is a
+STRUCTURAL finding, stated from the rows, exactly as the author's
+"Don't adjust policy behavior just to make adaptive autonomy win"
+demands. `viz/x1_charts.py` (the §10 charts, first chart written
+after loading the dataviz skill — its palette validator FIXED an
+amber that failed 3:1 contrast) draws completion/latency/comms
+from summary.json only; unfinished cells are NEVER bars, never
+gaps. Observability closed its two honest gaps: the merged feed
+carries NON-HELLO LANDINGS and the panel's heard line cites what
+actually LANDED (observe 10→12); TAB/I/L/V were audited against
+the six viewer requirements and were ENOUGH — nothing else was
+added. And DESIGN §12.6 now WRITES the live-Isaac integration as a
+PROPOSAL ONLY — one isaac-side seam feeding the SAME REPORT/HELLO
+shapes through the comms net (rows never change, so audit/observe/
+digest keep working), the is_running loop as the brain clock,
+stage A = isaac-in-the-loop REPLAY with detections only and NO
+brain running — because the author's constraint stands: Isaac and
+Strata never run at once, and any future Isaac test must work
+WITHOUT the model. Nothing of §12.6 is built.
 
 what is STILL planned, said plainly: the delegation LOOSE ENDS
 (the ANSWER timeout LANDED 2026-11-22 — behind the tasker's
@@ -298,16 +361,19 @@ seven metrics off the dumps (goals 180/290/290, first command
 20/92/92 — centralized WON this stage on its DIRECT fix on
 rover_b; the low tiers' doomed nearest-first tasking of the
 radio-dead hand was rescued ONLY by the timeout law; the knob-
-stripped twin pends forever, pinned; adaptive did NOT win); what
-x1 still needs is the PARAMETER SWEEP — each arm ran ONCE at ONE
-knob setting, and the CURVES over window/fault/hello_s settings
-are the experiment's other half; on the SHIPPED s1/s2 radios the
+stripped twin pends forever, pinned; adaptive did NOT win); the
+PARAMETER SWEEP HAS SINCE RUN — entry 14's comms grid (2026-11-
+23) and then THREE AXES on 2026-11-23 (comms interval, fix
+freshness, ANSWER timeout; 30 cells, SCENARIOS x1 carries the
+table + the row-by-row WHY, tests/test_x1_sweep.py pins the
+findings so they cannot drift); on the SHIPPED s1/s2 radios the
 centralized arm still honest-STALLS because c2 can never reach a
 rover radio — measured, not hidden; s3/s5 — and s4's own hello_s/R
 SWEEP + gap/enter_gap variant (the discovery LAW RUNS on the real
 map; the sweep never has); the
 enter_gap law (only push_debris is shipped); the generic sweep tool
-+ charts;
++ the REST of §10's charts (x1's three are BUILT —
+viz/x1_charts.py);
 and the isaac render's final verification — the bridge and its CPU
 gates are real, 22 frames exist from the 2026-11-20 author renders,
 but they predate the last renderer fix and the audit currently fails

@@ -1,6 +1,148 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-23 (latest) — the KNOWLEDGE layer + the x1 PARAMETER
+## 2026-11-23 (latest) — the stream WORKED end to end, the sweep
+grew THREE PARAMETER AXES, and a session (not a guard) caught the
+next installed-API lie (DESIGN §12.5 entry 15; a RESEARCH +
+small COMPATIBILITY + one-line PROPOSAL step — the six ledgers'
+laws, the comms law, the authority law, the physics, the pinned
+digests and the STREAMING STACK ALL UNTOUCHED)
+
+what the user asked: the streaming test WORKED (client connected,
+cams switched, mission played to completion — the author's RE-LOOK
+happened). Three focuses: (1) FINISH observability — verify per-
+agent knowledge reconstruction, make it available in the stream +
+with recordings, reuse what exists, only change TAB/I/L/V where
+something is genuinely missing; (2) EXPAND the sweep — comms
+interval, observation freshness, ANSWER timeout; all three arms
+under equivalent conditions; charts; explain every difference
+from the DECISION RECORDS; "Don't adjust policy behavior just to
+make adaptive autonomy win"; (3) live Isaac integration as a
+DESIGN PROPOSAL ONLY — smallest practical seam, and the hard
+constraint: Isaac and Strata never run at once, future Isaac tests
+must work WITHOUT the model. Plus two viewer issues: Q's
+AttributeError (SimulationApp has no quit()) and intermittent
+NVST_R_BUSY — investigate, but don't touch a working streaming
+stack. Keep scope controlled; CPU tests; six docs; commit.
+
+what LANDED:
+(a) observability, two honest gaps — and NOTHING else: the merged
+feed never carried NON-HELLO deliveries (a relayed TASK arriving
+was invisible: the knowledge clock starts at DELIVERY not send),
+and the panel had no heard-line. observe 10->12 items, pinned on
+REAL rows: the TASK that landed at rover_b at 132.4 beside its
+accept at 133, send stamps shown, UNKNOWN for c2 at t=0.5 (heard
+nothing yet). TAB/I/L/V were audited against the six viewer
+requirements and were ENOUGH — the panel/feed already ride into
+the stream (HUD) and the recording sidecar (entry 14), so
+"available in the stream + saved with recordings" needed zero new
+surface.
+(b) the sweep, 12 -> 30 cells: THREE AXES — hello_s 5/30 (comms
+INTERVAL), max_fix_age_s 15/60 (observation FRESHNESS),
+answer_timeout_s 10/40 (the tasking law's PATIENCE) — each axis
+riding on top of the SHIPPED fault pair (equivalent comms stress
+under every cell) and the SAME value into EVERY arm (equivalent
+conditions); points equal to a shipped value are NOT re-run (that
+cell IS the point). Rows grew tx_bytes, decision_latency_s
+(n/min/med/max, the scoreboard's own landed-cite formula) and an
+explain dict (waits/rescues/stale acts/the notes' candidate rows)
+so EVERY metric cites its own trace. viz/x1_charts.py: §10's
+planned charts, PIL only, read summary.json ONLY (a VIEW, never a
+second measurement), unfinished cells drawn as honest NEVER bars;
+the repo's own rule ("load the dataviz skill before the first
+chart") was HONORED — the skill's validator REJECTED my first
+amber (2.28:1 contrast) and I re-stepped it (#a8762a passes all
+six checks); CHARTS_OK gate.
+MEASURED (out/x1_sweep_20261123_112557; all 30 audits clean; the
+three shipped cells re-digest the pinned trio — the sweep touched
+nothing shipped): (1) the centralized digest is BYTE-IDENTICAL to
+the pinned hash under age15/age60 AND timeout10/timeout40 — the
+tasker's knobs cannot move an arm that tasks on its OWN fresh fix
+(the cleanest authority-cost-vs-comms-cost statement the sweep
+can make); its only axis is beacon freshness: 170/180/200 at 5/
+10/30 s, and the tx column PRICES it (6.8k -> 37.6k bytes).
+(2) delegated's timeout axis is a LITERAL patience budget:
+270/290/330 at 10/20/40 with medlat 11.4/21.4/41.4 (≈ timeout +
+1.4) — the patience the doomed rover_a gets IS the delay before
+rover_b is re-picked, and the medlat jump itself is the SIGNATURE
+of taking that detour (21.4 vs 1.4 when no doomed task is sent).
+(3) age15 makes the uav REFUSE to task on a >15 s fix, which in
+this fault pair SKIPS the doomed task entirely: 250 — stricter
+freshness FASTER, a measured accident of this stage, reported as
+found. (4) adaptive ≡ delegated on 29 of 30 cells EXCEPT
+timeout40 = honest NEVER: uav tasks rover_a 92 / retry 132 /
+timed_out + re-pick 172 / rover_b accepts 173 — but the 40 s
+patience delivers uav-issued WORK to rover_b at 245, AFTER the
+scenario's grant window [10,235) closed; the work law obeys the
+ISSUER'S CURRENT hold, so the rover REFUSES its own accepted task
+(note rover.work_authority_check refused_work_ok,
+issuer_holds_work_action False); c2's re-task 240/280 times out
+at 320 on a now-BANNED 100 s-stale rover_b -> none_eligible, goal
+None. A handover in flight across an authority handoff
+invalidates itself: a STRUCTURAL risk of adaptive authority under
+slow comms, the opposite of "adaptive wins", stated from the
+ledger and LEFT STANDING (the author's law, honored: no policy
+code was touched to fix or flatter any arm).
+(c) tests: tests/test_x1_sweep.py 1 -> 2 — the FULL sweep is now
+a pinned test: all 30 goal times, the inert-digest pins, the
+medlat/tx monotonicities, and the charts gate (so no axis finding
+can drift silently). pytest 172->173.
+(d) the Q shutdown law — the THIRD installed-API lesson after 9
+(NAMES), 10 (RETURNS + who owns the loop), 13 (EXECUTE OUR
+calls): the stream session itself found this one — Q called
+app.quit() and this build's SimulationApp HAS NO quit() (its own
+installed source declares close/is_running/is_exiting, with
+NVIDIA's own comment naming the Kit stop). Q now fires the
+SUPPORTED omni.kit.app.get_app().post_quit() (fallback
+carb.app.set_should_quit(True), final NOTE if both drift), main()
+still owns the ONE close() every path takes, and --ui-check 16->
+20 now READS the shutdown law off the installed stubs BEFORE the
+next session: post_quit declared in _app.pyi; the simulation_app
+source readable (the glob needed fixing — no version dir in this
+wheel's layout — a guard that cannot find its file FAILS LOUDLY,
+good); NO def quit( on SimulationApp; close/is_running present.
+(e) NVST_R_BUSY — the evidence-backed verdict was NO ACTION:
+NVIDIA's own 10.1.2 changelog DOWNGRADED NVST_R_BUSY to info
+("consistently spammed while a client is disconnecting") and the
+stream docs say one client at a time; the author's kit log shows
+the 16 errors ~11 ms apart at ONE disconnect moment — one client
+leaving, not a second joining. A working streaming stack stays
+untouched (the author's law); documented in RUN.md's record.
+(f) DESIGN §12.6 — the live-Isaac seam, PROPOSAL ONLY, nothing
+built: ONE isaac-side module feeding the SAME REPORT/HELLO shapes
+through the comms net (the rows never change, so audit/observe/
+notes/digest keep working with ZERO src/ change — the comms net
+was built as if this day would come); the entry-10 is_running loop
+becomes the brain clock (one Rollout.step per isaac frame, the dt
+clamp stays); sensors = the visibility machinery the evidence
+frames already compute, and the KNOWN py-vs-isaac DIFFERENCES
+stop being a caveat and become the SUBJECT; actuators = the
+world_edits rows the window already renders; live runs are SEEDED,
+never digest-pinned against the shipped six; STAGE A first =
+isaac-in-the-loop REPLAY (detections ONLY from isaac, compared
+against recorded saw/REPORT rows — the sensor seam's shape
+validated with NO brain running: exactly the "independent, without
+the model" constraint).
+
+LESSON (the series keeps rhyming — 9, 10, 13, 15): the guards
+caught the NAMES, then the RETURNS and loop ownership, then OUR
+calls — but the shutdown path needed a REAL session to surface
+it; when a session finds what a guard missed, the guard CLASS
+grows to cover it, which is what --ui-check 16->20 does.
+Second lesson, from the sweep itself: the strongest x1 result is
+NOT a ranking — it is the MECHANISM the rows name: an authority
+handoff timed against a rescue is a COMMS risk, and the sweep
+found it without being told to look (the axis grid did what one
+setting never could).
+
+NOT this step (pinned, not silently skipped): the grant-window
+falsification run (extend the adaptive window past the rescue —
+queue 1, next RESEARCH milestone); the REAL offline batch GPU
+session (still owed, entry 7); video; overlay/recorder exercised
+live; level 3 (DESIGN §12.6 = proposal, no line of code); s3's
+own mechanisms; s4's own sweep.
+
+## 2026-11-23 (earlier the same day) — the KNOWLEDGE layer + the x1
+PARAMETER
 SWEEP: "visibility into the decision process, not just the final
 result" (DESIGN §12.5 entry 14; an OBSERVABILITY + RESEARCH step —
 the six ledgers' laws, the comms law, the authority law and every

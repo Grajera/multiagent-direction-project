@@ -59,7 +59,37 @@ from rollout import Rollout
 from run_mission import goal_met, load_scenario, scenario_path
 
 ARMS = ("centralized", "delegated", "adaptive")
-CONDITIONS = ("shipped", "clean_sky", "cut_only", "dead_a_only")
+CONDITIONS = ("shipped", "clean_sky", "cut_only", "dead_a_only",
+              # PARAMETER AXES (the 2026-11-23 extension): each axis is
+              # applied on top of the SHIPPED fault pair (equivalent
+              # comms stress everywhere) and the SAME value into every
+              # arm — equivalent conditions, no arm gets a private
+              # setting. Points equal to the shipped value are NOT
+              # re-run (the shipped cell IS that point; same inputs =
+              # same digest, so re-running it would only cost time).
+              "hello5", "hello30",          # comms interval (beacon s)
+              "age15", "age60",             # observation freshness
+                                            # (tasker max_fix_age_s)
+              "timeout10", "timeout40")     # ANSWER timeout law
+
+# each axis mutator edits the RAW yaml (the loader stays the law):
+def _axis(name, raw):
+    fleet = raw["fleet"]
+    if name.startswith("hello"):
+        v = float(name[5:])
+        for spec in fleet.values():
+            spec.setdefault("radio", {})["hello_s"] = v
+    elif name.startswith("age"):
+        v = float(name[3:])
+        for who in ("uav", "c2"):
+            fleet[who]["max_fix_age_s"] = v
+    elif name.startswith("timeout"):
+        v = float(name[7:])
+        for who in ("uav", "c2"):
+            fleet[who]["answer_timeout_s"] = v
+    else:
+        raise KeyError(f"unknown axis {name!r}")
+    return raw
 
 # the three hashes tests/test_x1.py pins; duplicated ON PURPOSE as an
 # independent backstop — if the sweep and the test can ever disagree,
@@ -84,10 +114,15 @@ def _faults_for(raw, cond):
 
 def run_cell(arm: str, cond: str, outdir: str) -> dict:
     """one cell: load through the REAL loader (temp yaml with the
-    condition's faults + instrument on), run, dump, measure."""
+    condition's faults — and for a PARAMETER AXIS, the shipped faults
+    KEPT plus the axis value — instrument on), run, dump, measure."""
     with open(scenario_path(f"x1_{arm}")) as f:
         raw = yaml.safe_load(f)
-    raw["faults"] = _faults_for(raw, cond)
+    axis = cond not in ("shipped", "clean_sky", "cut_only", "dead_a_only")
+    raw["faults"] = (raw.get("faults", []) if axis
+                     else _faults_for(raw, cond))
+    if axis:
+        _axis(cond, raw)
     raw["instrument"] = True
     with tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False) as g:
         yaml.safe_dump(raw, g)
@@ -105,8 +140,32 @@ def run_cell(arm: str, cond: str, outdir: str) -> dict:
     gm_agent, gm_t = goal_met(ro)
     audit = ro.audit_decisions()
     comms = ro.net.ledger
+    # decision LATENCY, the scoreboard's own formula (task/answer rows
+    # minus the LATEST enabled_by cite that LANDED on the decider):
+    landed = {}
+    for e in comms:
+        if e["ev"] == "deliver":
+            landed.setdefault((e["to"], e["mid"]), e["t"])
+    lat = []
+    for d in ro.decisions:
+        ch = d["chosen"]
+        if ch.startswith(("task:", "answer_yes", "answer_no",
+                          "task_accepted", "task_rejected",
+                          "task_retry", "task_timed_out")):
+            cites = [landed.get((d["agent"], m))
+                     for m in (d.get("enabled_by") or [])]
+            cites = [c for c in cites if c is not None]
+            if cites:
+                lat.append(round(d["t"] - max(cites), 3))
+    lat.sort()
+    # the WHY record (from the notes: the rules' own candidate rows):
+    picks = [{"t": n["t"], "rule": n["rule"], "chosen": n["chosen"],
+              "considered": n.get("considered")}
+             for n in ro.notes
+             if n.get("rule") in ("uav._pick_rover", "c2.rule4_pick")]
     row = {
         "arm": arm, "condition": cond,
+        "axis": axis,
         "faults": raw["faults"],
         "digest": ro.digest(),
         "pinned_match": (cond == "shipped" and ro.digest() == PINNED[arm]),
@@ -115,9 +174,25 @@ def run_cell(arm: str, cond: str, outdir: str) -> dict:
         "decisions": len(ro.decisions),
         "notes": len(ro.notes),
         "sends": sum(1 for e in comms if e["ev"] == "send"),
+        "tx_bytes": sum(e.get("bytes", 0) for e in comms
+                        if e["ev"] == "send"),
         "drops": sum(1 for e in comms if e["ev"] == "drop"),
         "link_downs": sum(1 for e in comms if e["ev"] == "link_down"),
         "world_edits": len(ro.world_edits),
+        "decision_latency_s": {
+            "n": len(lat),
+            "min": lat[0] if lat else None,
+            "med": lat[len(lat) // 2] if lat else None,
+            "max": lat[-1] if lat else None},
+        "explain": {
+            "waits": [d["chosen"] for d in ro.decisions
+                      if d["chosen"].startswith("none_")],
+            "rescues": [d["chosen"] for d in ro.decisions
+                        if d["chosen"].startswith(("task_retry",
+                                                   "task_timed_out"))],
+            "stale_acts": [d["chosen"] for d in ro.decisions
+                           if ":stale" in d["chosen"]],
+            "picks": picks},
         "ttf": uav.time_to_first_command(ro),
     }
     return row
@@ -144,10 +219,12 @@ def main() -> int:
             rows.append(row)
             goal = (f"t={row['goal_met_s']:g} by {row['goal_by']}"
                     if row["goal_met_s"] is not None else "NEVER")
+            med = row["decision_latency_s"]["med"]
             print(f"{arm:12s} {cond:11s} digest {row['digest'][:12]}… "
                   f"{'PINNED-MATCH' if row['pinned_match'] else 'new'}  "
                   f"audit {'clean' if row['audit_clean'] else 'VIOLATIONS'}  "
-                  f"goal {goal}  dec {row['decisions']} notes {row['notes']} "
+                  f"goal {goal}  medlat {med if med is not None else '-'}  "
+                  f"tx {row['sends']}msg/{row['tx_bytes']}B  "
                   f"drops {row['drops']}")
 
     with open(os.path.join(outdir, "rows.jsonl"), "w") as f:

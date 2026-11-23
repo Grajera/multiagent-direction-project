@@ -735,7 +735,29 @@ def _session(app, mission, args) -> int:
             dump_log()
         elif e.input in (K.Q, K.ESCAPE):
             state["quit_by_key"] = True
-            app.quit()
+            # THE SUPPORTED SHUTDOWN (the author's stream session: Q
+            # crashed with AttributeError — this build's SimulationApp
+            # has NO quit() method at all; its shipped surface is
+            # close()/is_running()/is_exiting(), and NVIDIA's OWN
+            # comment in simulation_app.py names post_quit() as the
+            # way Kit's run loop stops before close()). Q stops the
+            # LOOP only: is_running() flips False, the while exits
+            # clean, and main() still owns the ONE close() call —
+            # the shutdown law unchanged.
+            try:
+                import omni.kit.app
+                omni.kit.app.get_app().post_quit()
+            except Exception as ex:
+                print(f"NOTE: omni.kit.app post_quit unavailable ({ex}) "
+                      "— trying the carb quit flag")
+                try:
+                    import carb.app
+                    carb.app.set_should_quit(True)
+                except Exception:
+                    print("NOTE: no loop-stop flag available — Q set the "
+                          "key flag; close the window (or the client) to "
+                          "end the session — the ONE close() in main() "
+                          "still owns teardown")
 
     # ---- subscribe DEVICE-AGNOSTIC: the webrtc ext's InputHandler maps
     # the client's keycodes to carb::input::KeyboardInput and injects
@@ -1219,12 +1241,18 @@ def _self_check() -> int:
     upd = [ln for ln in src.splitlines()
            if ln.split("#")[0].strip() == lit("app.upda", "te()")]
     say(len(upd) == 1 and lit("if not app.up", "date()") not in src
-        and src.count(lit("app.qui", "t()")) == 1,
+        and src.count(lit("app.qui", "t()")) == 0
+        and lit("post_qui", "t()") in src,
         "the 6.2 LIFECYCLE law: the update call appears EXACTLY ONCE, as a "
         "statement, and its truthiness is NEVER tested — this build's "
         "update call returns None, and `not None` ended the SECOND real "
         "window on its first rendered frame. the loop lives on "
-        "is_running alone; the ONLY quit path is the Q/Esc key (count 1).")
+        "is_running alone; the ONLY quit path is the Q/Esc key — and Q "
+        "stops the LOOP via the kit app's post_quit() (a THIRD real "
+        "session: Q hit AttributeError, this build's SimulationApp has NO "
+        "quit() method — the shipped loop-stop NVIDIA's own comment names "
+        "is post_quit; close() stays the ONE call in main(), never called "
+        "from the key).")
     say(lit("MAX_FRAME", "_DT") in src and lit("dt = MAX_FRAME", "_DT") in src,
         "the clock honesty law: one frame's real dt is CLAMPED before it "
         "buys sim time — first-frame warmup freezes (seconds!) can never "
@@ -1431,6 +1459,29 @@ def _ui_check() -> int:
     say(any(sp.glob("extscache/omni.kit.viewport.utility*/omni/kit/viewport/"
                      "utility/__init__.py")),
         "omni.kit.viewport.utility ships (the viewport cam switch's home)")
+
+    # the SHUTDOWN law (third real session): Q hit AttributeError —
+    # SimulationApp has no quit(); the supported loop-stop is the kit
+    # app's post_quit(), declared in the installed stub, and close()
+    # stays SimulationApp's ONLY teardown entry.
+    ki = sp / "kit/kernel/py/omni/kit/app/_app.pyi"
+    say(ki.is_file(), "omni.kit.app stub present in the kit kernel")
+    ktxt = ki.read_text()
+    say("def post_quit(self" in ktxt,
+        "omni.kit.app exposes post_quit() — the loop-stop Q now calls "
+        "(NVIDIA's own comment in simulation_app.py names it: post_quit "
+        "stops Kit's run loop before callers reach close())")
+    sai = None
+    for cand in sp.glob("exts/isaacsim.simulation_app/**/"
+                        "simulation_app.py"):
+        sai = cand
+    say(sai is not None, "the installed simulation_app source is readable")
+    satxt = sai.read_text()
+    say("def quit(" not in satxt and "def close(" in satxt
+        and "def is_running(" in satxt,
+        "SimulationApp really has NO quit() in this build (close/is_running "
+        "only) — the AttributeError the author hit is the build, not a "
+        "typo; a revived quit() would say so HERE, before a session burns")
 
     print(f"UI_COMPAT_CHECK_OK ({len(ok)} items)")
     print("NOTE (not an item, pinned 2026-11-22): omni.kit.asset_converter "
