@@ -1,7 +1,44 @@
 # PROGRESS.md — where we left off (write this file fresh each close)
 
-written 2026-11-23, closing the STREAM-PROVEN + SWEEP-AXES +
-Q-SHUTDOWN session (entry 15: the THIRD stream session PLAYED THE
+written 2026-11-23, closing the GRANT-WINDOW FALSIFICATION session
+(entry 16: the CONTROLLED experiment the author asked for — was
+adaptive's timeout40 NEVER the 40 s PATIENCE, or the [10,235)
+HANDOVER biting an in-flight task? ONE experimental scenario
+(scenarios/x1_adaptive_w340.yaml — the adaptive body with ONE
+authority leaf moved, window END 235 -> 340; the tool GATES parsed-
+yaml parity: two leaves and no others), ONE tool
+(tools/x1_window_falsify.py: three cells through the SAME
+x1_sweep.run_cell and the SAME timeout40 axis — baseline adaptive
+(MUST re-digest the pinned entry-15 hash 3723de5d…, failure kept
+exactly as found), variant w340, delegated arm as REFERENCE; the
+comparison read back through observe.Trace: task/work rows, TASK
+delivery truth per mid, the rover's OWN authority notes, and the
+seat REPLAYED at 172/235/245; X1_WINDOW_OK gates parity + baseline
+re-digest + all audits + the variant==reference collapse, all
+measured live), ONE pinned test (tests/test_x1_window.py; pytest
+173->174). MEASURED (out/x1_window_20261123_122829): goal NEVER ->
+330, and the ONE row that inverts is at t=245 — refused_work_ok
+(the note: flag TRUE, issuer_holds_work_action FALSE — the seat
+lost at 235, the drive ended at 245) becomes work_start (SAME task,
+SAME instant, issuer seated). THE SETTLE-ME FACT: the variant's SIX
+LEDGERS are BYTE-IDENTICAL to the delegated timeout40 cell
+(aea8db40…) — with no handover inside the decisive span the two
+DECLARED maps trace the SAME run. VERDICT: the patience knob
+STAGED the failure; the HANDOVER BOUNDARY is the CAUSE — the
+queue's TIMING-not-wisdom hypothesis CONFIRMED. The honest other
+half: w340 only OUTRAN the boundary (joule 245 inside [10,340) by
+drive-time luck of THIS stage) — nothing makes the law safe for a
+mid-flight handover; the terminal lock COMPOUNDS three row-named
+mechanisms (refusal once / c2's rescue TASKs never land — the
+forbidden shove was what would reopen the radio LOS — then c2's own
+timeout law BANS its only eligible hand / NO REVOKE exists).
+DESIGN §12.7 DISCUSSES the three HANDOFF rules (execution-time =
+today's law, issue-time = the flag as receipt, explicit handoff =
+re-sign at the boundary) — consequences pinned to rows, ZERO
+implementation; the failure LEFT STANDING and zero policy code
+touched (the author's law). Before it, SAME DAY, the STREAM-PROVEN
++ SWEEP-AXES + Q-SHUTDOWN session (entry 15: the THIRD stream
+session PLAYED THE
 MISSION THROUGH TO COMPLETION through the Streaming Client — the
 author's remote eyes are REAL. What that session handed back was
 two log lines, both answered with EVIDENCE: Q raised AttributeError
@@ -372,6 +409,26 @@ python3 -I tools/x1_sweep.py  # X1_SWEEP_OK (12->30 cells, entry 15):
                                 # delegated EXCEPT timeout40 = NEVER
                                 # (grant-window collision, see
                                 # SCENARIOS x1 for the row-by-row why).
+python3 -I tools/x1_window_falsify.py
+                                # REAL (entry 16): the GRANT-WINDOW
+                                # falsification — 3 cells, ONE code path
+                                # (x1_sweep.run_cell) + the SAME timeout40
+                                # axis: baseline adaptive (digest MUST
+                                # re-measure 3723de5d… — shipped path
+                                # intact), experimental w340 (window END
+                                # 340; parsed-parity GATED at 2 leaves),
+                                # delegated REFERENCE (uav seated all
+                                # through). Comparison via observe.Trace:
+                                # rows, delivery truth, the rover's OWN
+                                # authority notes, seats at 172/235/245.
+                                # MEASURED (out/x1_window_20261123_
+                                # 122829): NEVER -> 330; the 245 row
+                                # INVERTS (refused_work_ok/issuer FALSE ->
+                                # work_start/TRUE); variant's six ledgers
+                                # BYTE-IDENTICAL to delegated timeout40
+                                # (aea8db40…) — the HANDOVER, not the
+                                # patience, is the cause. X1_WINDOW_OK
+                                # gates all four claims LIVE.
 python3 -I viz/x1_charts.py --check  # CHARTS_OK NEW (entry 15): the
                                 # §10 charts read a sweep dir's
                                 # summary.json ONLY (never re-simulate)
@@ -516,13 +573,19 @@ $V/bin/python isaac/visual_playback.py --gfx-check
 python3 isaac/visual_playback.py /tmp/nope   # REFUSED, nothing opened —
                                 # preflight BEFORE any GPU boot (real check)
 ALL TEN src gates re-ran UNCHANGED (physics/comms/authority law
-untouched all entry; entry 15 touched only observe.py inside src/):
-world 17, comms 11, rollout 19, capability 11, agent 36, uav 44,
-c2 23, authority 26, run_mission 44, check 12.
-PYTHONHASHSEED=0 python3 -m pytest tests/ -q    # 173 passed (was 172;
-                                # the NEW test runs the FULL 30-cell
-                                # sweep and re-measures the pinned
-                                # axis findings + the charts gate)
+untouched all entry; entry 15 touched only observe.py inside src/,
+entry 16 touched NO file inside src/ AT ALL — scenario DATA +
+tools + tests only): world 17, comms 11, rollout 19, capability 11,
+agent 36, uav 44, c2 23, authority 26, run_mission 44, check 12.
+PYTHONHASHSEED=0 python3 -m pytest tests/ -q    # 174 passed (was 173;
+                                # the NEW test pins the WHOLE grant-
+                                # window falsification contrast: goal
+                                # pair None/330, the digest trio, the
+                                # 245 row inverting with its recorded
+                                # cause, c2's never-landed rescue
+                                # TASKs, the seat replay, and the
+                                # byte-collapse to the delegated
+                                # reference cell)
 ```
 
 the five new tests read the REAL pinned dirs (from offline_batch.
@@ -698,15 +761,27 @@ chat.
    1.4); age15 SKIPS the doomed task (250 — stricter freshness
    faster, reported as found); and adaptive's ONE honest NEVER
    (timeout40) is a GRANT-WINDOW COLLISION — a slow handover
-   crossing an authority handoff invalidates itself. NEXT
-   research question inside the same seam (scenario DATA only,
-   zero policy code): re-run the adaptive arm with the grant
-   window EXTENDED past the rescue (e.g. [10,340)) — does the
-   collision hypothesis hold? If the arm finishes at ~330, the
-   finding is confirmed as TIMING, not wisdom; if not, the trace
-   says what else bit. That experiment is the next RESEARCH
-   milestone: it turns the strongest x1 result into a measured,
-   falsifiable claim.
+   crossing an authority handoff invalidates itself. THAT
+   falsification RAN 2026-11-23 (entry 16, one leaf of scenario
+   DATA — the window END 235->340 — in tools/x1_window_falsify.py):
+   CONFIRMED as TIMING, not wisdom. NEVER -> 330; the t=245 row
+   inverts (refused_work_ok/issuer-unseated -> work_start/issuer
+   seated); and the variant's six ledgers are BYTE-IDENTICAL to
+   delegated's timeout40 cell — remove the boundary from the
+   decisive span and the two maps trace the SAME run. The patience
+   knob STAGED it; the HANDOVER BOUNDARY is the CAUSE. The law is
+   NOT made safe (w340 outpaced the boundary by drive-time luck),
+   and the terminal lock COMPOUNDS refusal + c2's self-ban (its
+   rescue TASKs never land) + the absence of any REVOKE. NEXT
+   inside the same seam (scenario DATA only, zero policy code):
+   the window-END AXIS (end in {200, 220, 235, 244, 245, 260}) to
+   pin the EXACT flip band between ACCEPT (173) and joule (245) —
+   ~6 cells x 1.6 s. THEN the three HANDOFF rules of DESIGN §12.7
+   await the author's CHOICE (sequencing from rows: band first;
+   execution-time+REVOKE first if any rule gets a prototype;
+   explicit handoff LAST — it mutates the issuer, and every gate
+   must score that from day one; issue-time needs a double-tasking
+   probe or its toothlessness goes unmeasured).
 2. s3 uplink_cut — s3's OWN mechanisms: mesh `vote`, `auto`,
    comms-loss HOLD on a cut (two candidate sites, decoy scoring).
    the authority map, fault injection and the timeout law RUN;
@@ -745,12 +820,14 @@ to start the next build per the queue above:
 go ahead with s3
 ```
 
-(or `go ahead with the grant-window experiment` — PROGRESS queue
-1's falsification run: extend the adaptive arm's declared window
-past the slow rescue, re-run the sweep, and the timeout40 NEVER
-either confirms as authority-TIMING or the trace says what else
-bit; one yaml line + one sweep run, zero policy code — my
-recommended next research milestone; and whenever the GPU window comes:
+(or `run the window-END band sweep` — PROGRESS queue 1's NEXT
+step after the falsification: a window-end axis {200, 220, 235,
+244, 245, 260} on the adaptive map pins the EXACT band where the
+current execution-time law flips between NEVER and completion
+(~6 cells x 1.6 s, scenario DATA only, zero policy code — my
+recommended next research milestone; the DESIGN §12.7 handoff
+rules wait for the band to be measured, then the CHOICE is the
+author's); and whenever the GPU window comes:
 `./isaac/offline_batch.sh` then `python3 -I isaac/batch_check.py
 latest` — the evidence cycle, one command each way — and to just
 WATCH a prepped run: `./isaac/visual.sh out/<dir>` in the same

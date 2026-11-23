@@ -42,7 +42,14 @@ what is SHIPPED vs PLANNED)
   centralization is INERT to the tasker's freshness/timeout knobs;
   the ANSWER timeout is a literal patience budget for the low
   tiers; and a slow rescue can collide with an authority handoff —
-  the adaptive arm's honest NEVER at timeout40). what stays
+  the adaptive arm's honest NEVER at timeout40). that NEVER got its
+  OWN falsification run (entry 16, same day): ONE scenario leaf —
+  the grant window's END, 235 -> 340 — moves the goal from NEVER to
+  330, and with no handover inside the mission's decisive span the
+  adaptive arm's six ledgers are BYTE-IDENTICAL to delegated's: the
+  HANDOVER BOUNDARY was the cause, the timeout only staged it
+  (SCENARIOS x1; DESIGN §12.7 discusses the three handoff rules —
+  consequences measured from rows, zero implementation). what stays
   PLANNED: a comms-TRIGGERED
   adaptive arm stays forbidden by law — grants are declared time
   windows only.
@@ -184,7 +191,10 @@ later."
     tests/      pytest battery, incl. the comms/authority wire audits
     scenarios/  one yaml per test case (s1 + s2 + s4 + THE x1 TRIO
                 shipped — x1_centralized / x1_delegated /
-                x1_adaptive; s3/s5 stubs)
+                x1_adaptive; plus the EXPERIMENTAL
+                x1_adaptive_w340 — the entry-16 falsification
+                variant, ONE authority leaf moved, NOT an arm;
+                s3/s5 stubs)
     out/        runs land here, gitignored
     isaac/      the evidence-frame bridge — manifest + pixel audit are
                 CPU gates; render_playback + run.sh are author-run;
@@ -266,7 +276,7 @@ own tier, authority 26, run_mission 44), `src/check.py`'s five
 research gates (its AUTHORITY gate now also scores retry/timeout
 rows behind their knob, and its forged-timeout catch is the 10th)
 plus its own 12-check self-check (on a fresh dir
-too) and the 173-test pytest battery green — RUN.md's menu reproduces every
+too) and the 174-test pytest battery green — RUN.md's menu reproduces every
 claim, CPU-only, in seconds. **entry 14 LANDED 2026-11-23 — the
 KNOWLEDGE layer + the x1 PARAMETER SWEEP** (the directive: "we need
 visibility into the decision process, not just the final result"):
@@ -346,6 +356,43 @@ stage A = isaac-in-the-loop REPLAY with detections only and NO
 brain running — because the author's constraint stands: Isaac and
 Strata never run at once, and any future Isaac test must work
 WITHOUT the model. Nothing of §12.6 is built.
+
+**entry 16 LANDED the same day (2026-11-23) — the GRANT-WINDOW
+FALSIFICATION run** (the author: establish whether the [10,235)
+authority transition actually CAUSED the timeout40 failure, before
+anything else moved; "Don't modify the authority implementation or
+force either scenario to succeed"). ONE experimental scenario
+(`scenarios/x1_adaptive_w340.yaml`: the adaptive body with ONE
+authority leaf moved — the grant window's END 235 → 340; the tool
+GATES the parsed-yaml parity, checked not trusted), ONE tool
+(`tools/x1_window_falsify.py`: three cells — baseline adaptive,
+variant w340, the delegated arm as REFERENCE — through the SAME
+`x1_sweep.run_cell` and the SAME timeout40 axis, every comparison
+read back through `observe.Trace`: task/work rows, TASK delivery
+truth per mid, the rover's OWN work-authority notes, and the seat
+REPLAYED at the issue/handover/joule instants 172/235/245; exit 0
+requires the baseline cell to re-digest the entry-15 hash AND the
+variant to collapse to the delegated reference), ONE pinned test
+(`tests/test_x1_window.py`; pytest 173→174). MEASURED
+(`out/x1_window_20261123_122829`): goal NEVER → 330, and the ONE
+row that inverts is at t=245 — `refused_work_ok` (its own note:
+flag TRUE, the issuer had LOST the seat) becomes `work_start` (the
+SAME accepted task, the SAME instant, the uav still seated) — and
+the variant's SIX LEDGERS are BYTE-IDENTICAL to delegated's
+timeout40 cell (aea8db40…): remove the handover boundary from the
+decisive span and the two declared maps trace the SAME run. The
+patience knob was the STAGE; the HANDOVER BOUNDARY is the CAUSE —
+the queue's falsifiable claim, confirmed as TIMING. The honest
+other half, in the same breath: w340 only OUTRAN the boundary by
+the luck of this stage's drive time — the law is NOT made safe for
+a window ending mid-flight, the failure stands untouched in the
+baseline cell (zero policy code; the author's law), and DESIGN
+§12.7 weighs the three HANDOFF rules — execution-time (today's
+law; measured failure band), issue-time (in-flight survives;
+revocation goes toothless), explicit handoff (safe but buys comms
+cost AT the boundary — and the ledgers already hold everything a
+handoff needs; no law reads across the boundary) — DISCUSSION
+ONLY.
 
 what is STILL planned, said plainly: the delegation LOOSE ENDS
 (the ANSWER timeout LANDED 2026-11-22 — behind the tasker's

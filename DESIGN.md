@@ -1196,6 +1196,60 @@ scaffold)
     says one client only; the author's kit log shows the 16 errors
     ~11 ms apart at one disconnect moment. The viewer works; the
     streaming stack stays untouched (the author's law).
+16. THE GRANT-WINDOW FALSIFICATION RUN: THE HANDOVER BOUNDARY IS THE
+    CAUSE — AND REMOVING IT COLLAPSES ADAPTIVE TO DELEGATED BYTE-FOR-
+    BYTE — 2026-11-23 (entry 16; a RESEARCH step, scenario DATA only:
+    ONE experimental yaml + ONE comparison tool + ONE pinned test —
+    src/ policy code, the authority law, the comms law, the six
+    ledgers, every pinned digest and the streaming stack UNTOUCHED):
+    the author asked to establish whether the [10,235) authority
+    transition actually CAUSED the timeout40 mission failure, before
+    anything else moved (the queue had already named this run).
+    BUILT: scenarios/x1_adaptive_w340.yaml — x1_adaptive.yaml with
+    THREE honest deltas (scenario name, the grant window's END
+    235.0 -> 340.0, an experimental banner; the tool GATES the parsed
+    dicts agree at every other leaf — parity checked, not trusted) —
+    and tools/x1_window_falsify.py: THREE cells through the SAME
+    tools/x1_sweep.run_cell with the SAME timeout40 axis (equivalent
+    conditions): baseline adaptive/timeout40 (its digest MUST
+    re-measure the entry-15 hash 3723de5d… — proof the experiment
+    leaked nothing into the shipped path), variant w340/timeout40,
+    reference delegated/timeout40 (uav seated THROUGHOUT). The
+    comparison reads each cell's dump back through observe.Trace —
+    decision rows, TASK DELIVERY truth (landed_at per mid), the
+    rover's OWN work-authority notes, and the seat REPLAYED at the
+    issue (172), handover (235) and joule (245) instants; exit 0 only
+    if parity + baseline re-digest + all audits + the boundary claim
+    all hold. MEASURED (out/x1_window_20261123_122829): goal
+    NEVER -> 330, and the ONE row that inverts is at t=245: baseline
+    refused_work_ok (flag TRUE, issuer_holds_work_action FALSE — the
+    uav lost the seat at 235 BEFORE the drive ended), variant
+    work_start (SAME accepted task, SAME instant, issuer still
+    seated). The settling fact: the variant's six ledgers are BYTE-
+    IDENTICAL to the delegated timeout40 cell (aea8db40…) even though
+    its DECLARED map differs outside the window ([0,10) and [340,400)
+    seat c2 — no decision ever fired in those spans). So the patience
+    knob was the STAGE (it set WHEN the in-flight task crossed the
+    boundary), the HANDOVER BOUNDARY is the CAUSE — confirmed as
+    TIMING, not wisdom, exactly the queue's hypothesis. The honest
+    OTHER half: w340 does not make the law SAFE — it OUTRUNS the
+    boundary (the joule at 245 lands inside [10,340) by the luck of
+    this stage's drive time); the flip band between ACCEPT (173) and
+    joule (245) is NOT yet swept, and the terminal lock in the
+    baseline is COMPOUNDED by two more mechanisms the rows name:
+    (i) the shove that would reopen c2's LOS to rover_b's radio was
+    precisely the work the refusal forbade — c2's own TASKs (240/280)
+    NEVER LANDED, so c2's answer-timeout law BANNED the only eligible
+    hand it had and none_eligible is honest AND terminal; (ii) NO
+    REVOKE exists — rover_b holds an accepted task it can never
+    lawfully execute and nothing cancels it (the refusal is once,
+    the chase stands). The author's law honored again: the failure is
+    LEFT STANDING in the baseline cell; zero policy code touched to
+    fix or flatter any arm. tests/test_x1_window.py pins the whole
+    contrast (goal pair, the digest trio, the inverting note and its
+    recorded cause, c2's never-landed rescue TASKs, the seat replay);
+    pytest 173->174. §12.7 DISCUSSES the three handoff rules the
+    finding raises — DISCUSSION ONLY, zero implementation.
 
 ### 12.6 live Isaac integration — the smallest practical seam (PROPOSAL ONLY, entry 15: NOT BUILT, NOT started)
 
@@ -1260,3 +1314,97 @@ import in any brain, no src/ file touched for it. The proposal's
 value is that the seam is ONE file + TWO one-line law swaps, because
 the comms-net entry point, the loop, the manifest and the audit were
 all built as if this day would come.
+
+
+### 12.7 authority HANDOFF rules — the three options entry 16 raises (DISCUSSION ONLY — nothing chosen, nothing built)
+
+what the sim ACTUALLY runs today is option (a) — and it is worth
+saying precisely: agent.py's work trigger verifies the TASK's ISSUER
+against map_at(t) at the instant the joule is spent, so authority is
+checked at EXECUTION time, per-joule, against the CURRENT map. Entry
+16 measured both that law's virtue and its price on the real ledgers;
+the three rules below are what the author asked to weigh BEFORE any
+code. Not implementations — consequences, each pinned to rows.
+
+(a) EXECUTION-TIME authority (today's law). The issuer must hold
+work_action WHEN THE WORK EXECUTES.
+  * what it BUYS: NO revoked authority can EVER buy a joule — a
+    window that closes at T guarantees nothing after T rides a
+    pre-T delegation; and every work_start row is re-scoreable at
+    its OWN instant, which is exactly what check.py's authority
+    gate does for free today. The audit story stays one line.
+  * what it COSTS (measured, entry 16): every delegation lives only
+    as long as its window — accepted, in-flight work CROSSING a
+    handover self-invalidates (refused_work_ok at 245 with the
+    accept at 173 on the same task), and the invalidation is
+    SILENT at mission level: the hand keeps the task, keeps
+    chasing, and no law ever tells it the pretense is over.
+  * the SMALLER sibling that fixes the deadlock, NOT the handover:
+    a REVOKE leg — at the boundary the outstanding tasks are
+    marked dead (issuer cancels, or the map transition itself), so
+    the hand stops chasing and the incoming tier sees an ELIGIBLE
+    hand instead of re-tasking blind into its own timeout law (the
+    240/280/320 rows). Execution-time + teardown NEVER executes a
+    revoked order, so every audit invariant survives.
+
+(b) ISSUE-TIME authority. A task stays valid if the issuer held the
+class AT ISSUE; execution checks nothing new (the flag is a RECEIPT).
+  * what it BUYS: in-flight work SURVIVES every handover — entry 16's
+    baseline cell WOULD have completed (work_ok rode a TASK issued
+    at 172, when the uav held the seat; the joule at 245 rides that
+    receipt). It is also the most literal fit with authority.py's
+    DELEGATION SPLIT: may_delegate answers PERMISSION to delegate,
+    never who executes — under (b) permission is evaluated once,
+    at the moment delegation actually happens.
+  * what it COSTS: revocation becomes TOOTHLESS — the boundary
+    cannot stop an order it is supposedly closing (in a richer map
+    where a window closes because the issuer LOST standing, the
+    dead issuer's orders keep spending joules). The comms law says
+    comms never GRANTS authority; (b)'s mirror is the CLOCK NEVER
+    STOPS it, past issuance. The audit grows: the issuer check must
+    cite map_at(t_issue), which today's gate never replays.
+  * second-order, measurable: DOUBLE tasking across the boundary —
+    c2 DID re-task the same site at 240 under (a); under (b) both
+    chains are valid at once, and only the one-task law at the
+    hand prevents the same site being shoveled twice by orders of
+    two issuers. A two-issuer probe would price that.
+
+(c) EXPLICIT HANDOFF. Outstanding tasks are TRANSFERRED or
+REAFFIRMED when authority changes.
+  * what it BUYS: keeps (a)'s guarantee (a task executes only while
+    the CURRENT seated tier stands behind it) while repairing the
+    entry-16 accident at its source: at 235 c2 would reaffirm or
+    re-sign the outstanding uav->rover_b task instead of tasking
+    blind. And entry 16 shows the BLIND version already ran and
+    failed FOR EVIDENCE-BACKED REASONS: c2 never learns the task
+    exists (the accept landed on the UAV), and its invented TASK
+    never lands (the pile hides the radio, and only the refused
+    shove could reopen it).
+  * what it COSTS: the exchange must happen AT the boundary and
+    costs COMMS at exactly the moments transitions are most likely
+    under degraded links — this stage shows the failure mode: an
+    outgoing tier that cannot reach the incoming one hands off
+    NOTHING, and the deadlock returns through the radio instead
+    of the map. It also adds state the audit must score: the
+    TASK's issuer becomes MUTABLE (re-sign = a generation), every
+    issuer-check row cites a generation, and check.py's one-line
+    authority story grows a third act.
+  * honest observation from the ledgers: everything a handoff NEEDS
+    is ALREADY RECORDED (the TASK send, its landing at 172.4, the
+    task_accepted row at 174 — the uav KNOWS the task is
+    outstanding; c2 does not). The gap is not observability; it is
+    that NO LAW READS ACROSS THE BOUNDARY.
+
+what entry 16 says about SEQUENCING the probes (opinion from rows,
+not a decision): first the WINDOW-END axis on this same map (end in
+{200, 220, 235, 244, 245, 260} — scenario DATA only, ~6 cells x
+1.6 s) to pin the EXACT flip band between accept (173) and joule
+(245): it measures WHERE (a) is fragile before any law is chosen to
+soften it. If a rule gets a prototype first, (a)+REVOKE is the
+smallest change that turns the terminal lock into a visible wait
+the seated tier can act on, with every audit invariant preserved.
+(b) should not be adopted without the two-issuer double-tasking
+probe, or its toothlessness goes unmeasured. (c) LAST: it is the
+only one that adds ledger state (issuer generations) every gate
+must score from day one. The choice should ride measured numbers,
+not taste — and per this repo's law, whatever is tested must be

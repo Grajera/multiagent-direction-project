@@ -76,7 +76,7 @@ the 10 pre-shove controls show the map's own rocks where the law
 demands blindness. one more strata-down run is owed before the
 render is trusted — and per the 2026-11-20 realignment this is a
 VALIDATION track, NOT a research blocker (DESIGN §12.4),
-and the 159-test pytest battery is green, all CPU-only. SINCE
+and the 174-test pytest battery is green, all CPU-only. SINCE
 2026-11-22 CLOSE that owed run IS a pinned offline batch:
 `./isaac/offline_batch.sh` (one command, no Claude, no local model)
 renders the dirs pinned in `isaac/offline_batch.json` — digests
@@ -213,8 +213,12 @@ planned (the 2026-11-20 realignment — DESIGN §12, SCENARIOS.md x1):
 x1's sweep is DONE and EXTENDED (entry 14: 3 arms × 4 comms
 conditions; 2026-11-23: three PARAMETER AXES — comms interval,
 fix freshness, ANSWER timeout — 30 cells, + the three §10 charts,
-viz/x1_charts.py); the other §10 charts (mission map, msg swim-
-lanes, link health...) remain unbuilt; s3's own mechanisms
+viz/x1_charts.py), AND the sweep's strongest finding — adaptive's
+ONE honest NEVER — has its OWN falsification run (entry 16:
+tools/x1_window_falsify.py, one experimental scenario leaf, the
+HANDOVER BOUNDARY confirmed as cause — see the falsify entry and
+SCENARIOS x1); the other §10 charts (mission map, msg swim-lanes,
+link health...) remain unbuilt; s3's own mechanisms
 (`--variant vote` etc. still refuse at load: their owners are not
 even tiers, and the mesh-vote/auto/comms-HOLD machinery is s3's
 work), the delegation LOOSE ENDS (the ANSWER timeout LANDED
@@ -614,6 +618,40 @@ python3 -I tools/x1_sweep.py  # REAL: the x1 PARAMETER SWEEP (entry 14;
 #                             # scenario x1_search_delegate that was never built: the
 #                             # shipped trio is x1_centralized / x1_delegated /
 #                             # x1_adaptive)
+python3 -I tools/x1_window_falsify.py
+                             # REAL: the GRANT-WINDOW FALSIFICATION run
+                             # (entry 16): THREE cells, ONE code path
+                             # (x1_sweep.run_cell) and the SAME timeout40
+                             # axis — baseline x1_adaptive (MUST re-digest
+                             # the entry-15 cell 3723de5d…: the experiment
+                             # leaked nothing into the shipped path), the
+                             # EXPERIMENTAL x1_adaptive_w340 (window END
+                             # 235 -> 340; parsed-yaml parity is GATED —
+                             # exactly two leaves may differ: the name and
+                             # window_s[1]), and the reference x1_delegated
+                             # (uav seated THROUGHOUT, no window). The
+                             # comparison reads the cell dumps back through
+                             # observe.Trace — task/work rows, TASK
+                             # delivery truth (landed_at per mid), the
+                             # rover's OWN work-authority notes, and the
+                             # authority seat REPLAYED at the issue/
+                             # handover/joule instants 172/235/245 — never
+                             # a second measurement. Writes out/
+                             # x1_window_<stamp>/ (cell dumps + rows.jsonl
+                             # + comparison.json); exit 0 only if parity +
+                             # baseline re-digest + all audits + the
+                             # variant==reference collapse ALL hold:
+                             # X1_WINDOW_OK. MEASURED
+                             # (out/x1_window_20261123_122829): goal
+                             # NEVER -> 330; the ONE row inverts at 245
+                             # (refused_work_ok, issuer_holds FALSE ->
+                             # work_start, TRUE), and the variant's SIX
+                             # LEDGERS are BYTE-IDENTICAL to the delegated
+                             # reference: the [10,235) HANDOVER BOUNDARY,
+                             # not the 40 s patience, is the CAUSE
+                             # (SCENARIOS x1 carries the row-by-row why;
+                             # DESIGN §12.7 discusses the three handoff
+                             # rules — consequences only, nothing built).
 ```
 
 scenarios live in `scenarios/*.yaml` (s1..s5, see SCENARIOS.md for
@@ -663,7 +701,7 @@ python3 -I tools/x1_scoreboard.py  # REAL: the x1 comparison table, READ FROM TH
 ## the gates (all CPU, deterministic, re-run after ANY change)
 
 ```bash
-python3 -I -m pytest tests/ -q      # REAL (159 tests): world LOS/camera law,
+python3 -I -m pytest tests/ -q      # REAL (174 tests): world LOS/camera law,
                                     # comms laws, rollout laws (capped energy,
                                     # death = frozen+silent, relay chain,
                                     # decision audit), the BRAINS battery
@@ -756,6 +794,26 @@ python3 -I -m pytest tests/ -q      # REAL (159 tests): world LOS/camera law,
                                     # and ONE world edit, goal 290.0; every arm
                                     # double-runs to ITS pinned digest, and the
                                     # three digests are pairwise distinct), the
+                                    # FULL-SWEEP battery (test_x1_sweep.py: all
+                                    # 30 cells re-run — every axis goal time,
+                                    # the centralized arm's INERT digests under
+                                    # age*/timeout*, medlat/tx monotonicities,
+                                    # and the charts gate on the same dir), the
+                                    # GRANT-WINDOW battery (test_x1_window.py:
+                                    # the falsification contrast pinned — the
+                                    # two scenario yamls differ at EXACTLY the
+                                    # window-end leaf (tool-gated parity),
+                                    # baseline adaptive/timeout40 re-digests
+                                    # 3723de5d… with goal None while the w340
+                                    # variant lands 330, the ONE row inverting
+                                    # at 245 (refused_work_ok -> work_start,
+                                    # the rover's OWN note naming
+                                    # issuer_holds_work_action False/True),
+                                    # c2's rescue TASKs never landed in the
+                                    # baseline, the seats replayed at
+                                    # 172/235/245, and the variant's six
+                                    # ledgers BYTE-IDENTICAL to the delegated
+                                    # timeout40 reference aea8db40…), the
                                     # WRECK battery (test_s2.py:
                                     # wreck+shovel laws refuse a lying yaml;
                                     # the push is once, PAIRED and ledgered;

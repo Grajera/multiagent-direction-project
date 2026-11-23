@@ -219,7 +219,10 @@ fleet, same objective, SAME faults: the [c2,uav] uplink CUT for
 [10,90) and rover_a's radio PERMANENTLY DOWN at t=75
 (`node_down`). The first line of the realignment named the scenario
 `x1_search_delegate` — that name was never built; the trio is what
-shipped.
+shipped. A FOURTH file, `x1_adaptive_w340.yaml`, is the EXPERIMENTAL
+variant of the grant-window falsification run below (entry 16) — NOT
+a fourth arm: the adaptive body with ONE authority leaf moved (a
+grant window's END), pinned by `tests/test_x1_window.py`.
 
 The stage (measured with `tools/x1_probe.py` against the real
 cache, the loader re-asserts at load):
@@ -418,6 +421,47 @@ win):
   of adaptive authority under slow comms, stated from the
   ledgers, the opposite of "adaptive wins", and left standing
   exactly as measured.
+
+THE GRANT-WINDOW FALSIFICATION RUN (2026-11-23, entry 16;
+`tools/x1_window_falsify.py` + the experimental
+`x1_adaptive_w340.yaml`, procedure in RUN.md): the question the
+bullet above LEAVES OPEN — was timeout40's NEVER the 40 s PATIENCE,
+or the [10,235) HANDOVER biting an in-flight task? A CONTROLLED
+contrast with exactly ONE authored leaf of difference — the grant
+window's END (235.0 -> 340.0; the tool walks the parsed yamls and
+GATES that parity, checked not trusted) — three cells through the
+SAME `tools/x1_sweep.run_cell` with the SAME timeout40 axis: the
+baseline adaptive/timeout40 (its digest MUST re-measure the pinned
+entry-15 hash 3723de5d… — the shipped path is intact), the variant
+w340/timeout40, and the REFERENCE delegated/timeout40 (uav seated
+THROUGHOUT, no window). MEASURED
+(`out/x1_window_20261123_122829`; all audits clean; the whole
+contrast PINNED in `tests/test_x1_window.py`): goal NEVER -> 330,
+and the ONE row that inverts is at t=245 — baseline
+`refused_work_ok:crash_w` (its own note records flag TRUE,
+`issuer_holds_work_action` FALSE: the seat was lost at 235 and the
+drive ended at 245) vs variant `work_start` (SAME task, SAME
+instant, issuer still seated). The settling fact: the variant's
+SIX LEDGERS are BYTE-IDENTICAL to the delegated timeout40 cell
+(digest aea8db40…) even though its DECLARED map differs at [0,10)
+and [340,400) — no decision ever fired in those spans. Remove the
+handover boundary from the mission's decisive span and the two maps
+trace the SAME run: the timeout knob was the STAGE (it set WHEN the
+flight crossed the boundary); the HANDOVER BOUNDARY is the CAUSE.
+The honest other half: w340 does not make the law SAFE — it
+OUTRUNS the boundary (the joule at 245 lands inside [10,340) by the
+luck of this stage's drive time), and the flip band between ACCEPT
+(173) and joule (245) is NOT yet swept (DESIGN §12.7 names the
+cheap window-end axis). And the baseline's terminal LOCK is
+COMPOUNDED by three mechanisms the rows name: the refusal (ONCE,
+the chase stands), c2's rescue TASKs that NEVER LAND (the shove the
+refusal forbade was exactly what would reopen rover_b's radio LOS —
+then c2's own timeout law BANS its only eligible hand, so
+`none_eligible` is honest AND terminal), and the ABSENCE of any
+REVOKE path. Nothing was tuned; the failure stands in the baseline
+cell exactly as found. DESIGN §12.7 DISCUSSES the three handoff
+rules this raises (execution-time / issue-time / explicit handoff)
+— discussion only, zero implementation.
 
 The arms are ALSO proven equivalent at the render-contract level
 (2026-11-22, isaac offline batch prep): each arm's

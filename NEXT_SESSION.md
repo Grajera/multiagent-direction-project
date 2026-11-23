@@ -1,6 +1,107 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-23 (latest) — the stream WORKED end to end, the sweep
+## 2026-11-23 (latest) — the GRANT-WINDOW falsification run: the
+handover BOUNDARY is the cause, and with the window open the whole
+span adaptive ≡ delegated BYTE-FOR-BYTE (DESIGN §12.5 entry 16 +
+§12.7; a RESEARCH step — scenario DATA ONLY: src/ policy code, the
+authority law, the comms law, the six ledgers, every pinned digest
+and the streaming stack UNTOUCHED; the failure LEFT STANDING in the
+baseline cell)
+
+what the user asked: investigate the adaptive authority failure
+BEFORE moving on — timeout40's NEVER confounds the 40 s patience
+with the [10,235) handover landing inside an accepted task's
+flight. Run a CONTROLLED experiment: preserve the original scenario
+and its results; a SEPARATE experimental variant extends the window
+to [10,340); environment/faults/timeouts/agent behavior identical;
+both at answer_timeout_s=40; compare decision traces, deliveries,
+authority checks, rejection reasons, completion; explain whether
+the extension RESOLVES the failure or another mechanism is
+responsible. "Don't modify the authority implementation or force
+either scenario to succeed." Then a brief DESIGN discussion of
+three handoff rules (execution-time / issue-time / explicit
+handoff) — consequences before choosing, NOTHING implemented.
+Reuse existing experiment + observability tools; small changes;
+docs; commit; report the EXPERIMENT, not the code. (This was
+literally PROGRESS queue 1's named falsification run — "if the arm
+finishes at ~330, the finding is confirmed as TIMING, not wisdom.")
+
+what LANDED (out/x1_window_20261123_122829; pytest 173->174; all
+layer gates + every pinned digest untouched):
+(a) scenarios/x1_adaptive_w340.yaml — the experimental variant:
+x1_adaptive.yaml's bytes + an experimental banner, and EXACTLY
+three honest deltas (scenario name, the grant window's END
+235.0 -> 340.0). The parity is GATED by the tool (the parsed yamls
+are walked; two leaves and no others may differ), not trusted.
+(b) tools/x1_window_falsify.py — THREE cells, ONE code path
+(the shipped x1_sweep.run_cell) and the SAME timeout40 axis
+mutator: baseline x1_adaptive/timeout40 (its digest MUST re-
+measure the entry-15 hash 3723de5d… — proof the experiment leaked
+nothing and the failure is preserved exactly), variant
+x1_adaptive_w340/timeout40, reference x1_delegated/timeout40 (the
+uav SEATED THROUGHOUT — entry 15 measured it at 330). The
+comparison is read back from the cell dumps via observe.Trace —
+never a second measurement: task/work/authority decision rows,
+TASK DELIVERY truth per mid, the rover's OWN work_authority_check
+notes, q_why_was_a_task_rejected, and the authority SEAT REPLAYED
+at the issue (172), handover (235) and joule (245) instants.
+X1_WINDOW_OK gate = parity + baseline re-digest + all audits clean
++ variant digest == reference digest, all FOUR measured live.
+(c) THE ANSWER: the extension resolves THIS failure, and the
+handover boundary is the CAUSE — the patience knob only STAGED it
+(it set WHEN the flight crossed the boundary). The ONE row that
+inverts is at t=245: baseline refused_work_ok (its own note:
+work_ok_flag TRUE — the flag arrived; issuer_holds_work_action
+FALSE — the map unseated the uav at 235 BEFORE the drive ended);
+variant work_start — SAME task, SAME instant, issuer still seated.
+Goal NEVER -> 330 by c2. THE SETTLE-ME AS A LAW fact: the
+variant's SIX LEDGERS are BYTE-IDENTICAL to the delegated
+timeout40 cell (aea8db40…), even though its DECLARED map differs
+at [0,10) and [340,400) — no decision ever fired in those spans.
+Remove the boundary from the decisive span and the two maps trace
+the SAME run.
+(d) the OTHER mechanisms the rows name — why NEVER is TERMINAL,
+not a delay: c2's rescue TASKs (240/280) NEVER LAND — the shove
+that would reopen rover_b's radio LOS is exactly the work the
+refusal forbade; c2's own answer-timeout law then BANS its only
+eligible hand (retry 280, timed_out 320) so none_eligible is
+honest AND terminal; and NO REVOKE exists — rover_b keeps an
+accepted task it can never lawfully execute ("the chase stands",
+the refusal is ONCE). The lock is refusal + self-ban + no-revoke
+COMPOUNDED; the extension removed the first and the other two
+never fired.
+(e) the honest half the user must hear: w340 only OUTRAN the
+boundary — the joule (245) lands inside [10,340) by the luck of
+THIS stage's drive time. The law is NOT made safe for a window
+ending mid-flight; the flip band between ACCEPT (173) and joule
+(245) is UNSWEPT — the cheap follow-up (queued, not run): a
+window-END axis {200,220,235,244,245,260} on this map, scenario
+DATA only, 6 cells x 1.6 s.
+(f) tests/test_x1_window.py pins the WHOLE contrast (goal pair,
+the digest trio, the inverting note + its recorded cause, c2's
+never-landed rescue TASKs, the seat replay, the collapse to the
+delegated reference). DESIGN §12.7 DISCUSSES the three handoff
+rules, each pinned to measured rows: (a) EXECUTION-TIME (today's
+law — one-line audit story and NO joule after a revoke ever;
+measured cost: in-flight work self-invalidates and the deadlock
+is SILENT; its smaller sibling is a REVOKE teardown, the smallest
+change that turns the terminal lock into a visible wait with
+every audit invariant intact); (b) ISSUE-TIME (the flag is a
+RECEIPT — in-flight survives every handover, baseline WOULD have
+finished; but revocation goes TOOTHLESS, the audit must replay
+map_at(t_issue), and the boundary opens a DOUBLE-tasking window
+— an issuer-two probe must price it); (c) EXPLICIT HANDOFF
+(re-sign/cancel outstanding tasks AT the boundary — the ledgers
+ALREADY hold everything it needs (the uav KNOWS the task is
+outstanding; c2 never learns), the blind version (c2's 240
+re-task) already ran and failed for EVIDENCE-backed reasons; it
+costs COMMS exactly when transitions are most likely under
+degraded links, and makes the issuer MUTABLE — a generation the
+audit must score from day one). SEQUENCING opinion from rows:
+window-END band first; REVOKE first if any rule gets a prototype;
+(c) LAST. NOTHING implemented — the author chooses.
+
+## 2026-11-23 (same day, before it) — the stream WORKED end to end, the sweep
 grew THREE PARAMETER AXES, and a session (not a guard) caught the
 next installed-API lie (DESIGN §12.5 entry 15; a RESEARCH +
 small COMPATIBILITY + one-line PROPOSAL step — the six ledgers'
