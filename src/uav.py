@@ -145,6 +145,9 @@ class UAV(Clocked):
         self.ineligible: dict = {}       # site -> rovers that REJECTED it
                                          # (the retry law's memory)
         self._wait_logged: set = set()   # (reason:site) stalls rown ONCE (s4)
+        self._pick_facts: list = []      # entry 14: last pick's candidate
+                                         # field (notes; never read by
+                                         # any law)
         self.fix: dict = {}              # rover -> {pos, stamped_s}
         self.dwell = Dwell(self.tempo_s, self.lock_law)
 
@@ -178,17 +181,38 @@ class UAV(Clocked):
         On no pick, (None, why) with why in none_heard / none_fix /
         none_eligible — the dispatcher rows the honest reason once and
         the task WAITS; never a doomed order."""
+        # INSTRUMENTATION (DESIGN §12.5 entry 14): every candidate this
+        # rule LOOKED at, with the exact facts the rule read (fix age,
+        # distance, declared cap, banned set) and the grade the fix got.
+        # Pure data appended beside the pick — nothing here reads it
+        # back, so shipped runs (knob off) are untouched by construction.
+        self._pick_facts = []
         fresh, outdated = [], []
         for r in self._rovers(ctx):
             age = ctx.net.fix_age(self.name, r, t)
+            declared = cap is None or cap in ctx.capset(r)
             if age is None:
+                self._pick_facts.append(
+                    {"rover": r, "fix_age_s": None,
+                     "grade": "never_heard", "cap_declared": declared,
+                     "banned": r in banned})
                 continue                       # never heard: INSUFFICIENT
             if age > self.max_fix_age_s and not (
                     self.stale_task_ok_s is not None
                     and age <= self.stale_task_ok_s):
+                self._pick_facts.append(
+                    {"rover": r, "fix_age_s": age,
+                     "grade": "outdated_refused",   # past my tier, past
+                     "cap_declared": declared,     # my knob (or no knob)
+                     "banned": r in banned})
                 continue                       # stale beyond what I'll act on
             d = ((self.pos[0] - self.fix[r]["pos"][0]) ** 2
                  + (self.pos[1] - self.fix[r]["pos"][1]) ** 2) ** 0.5
+            self._pick_facts.append(
+                {"rover": r, "fix_age_s": age, "dist_m": round(d, 2),
+                 "grade": "current" if age <= self.max_fix_age_s
+                          else "outdated_ok",
+                 "cap_declared": declared, "banned": r in banned})
             (fresh if age <= self.max_fix_age_s else outdated).append((r, d))
 
         def _pick(cands):
@@ -270,6 +294,12 @@ class UAV(Clocked):
                     ctx.decide(klass="assignment",
                                chosen=f"answer_{'yes' if yes else 'no'}:{site}",
                                basis="own", enabled_by=[m.mid])
+                    # the rule that judged the ask, with its two inputs.
+                    ctx.note("assignment", "uav._answer_query",
+                             chosen=f"answer_{'yes' if yes else 'no'}:{site}",
+                             site=site, asker=m.frm,
+                             goal_in_hand=self.goal_mid is not None,
+                             already_dispatched=site in self.dispatched)
                 elif ctx.holds(self.up_to, "assignment", t):
                     # the map moved this leg UP (policy: centralized):
                     # the ask rides the multihop law like every msg
@@ -405,6 +435,13 @@ class UAV(Clocked):
                         self._wait_logged.add(key)
                         ctx.decide(klass="assignment", chosen=key,
                                    basis="order", enabled_by=[self.goal_mid])
+                        # the wait IS a rule outcome: note who I looked
+                        # at and why none of them could be pointed (the
+                        # grade/banned/cap facts rode the pick above).
+                        ctx.note("assignment", "uav._pick_rover",
+                                 chosen=key, site=name, cap=cap,
+                                 considered=self._pick_facts,
+                                 why=why)
                         # the task WAITS. comms are fine, authority is
                         # fine — no candidate in reach DECLARES the cap,
                         # or the ones that do have already REJECTED it
@@ -439,10 +476,22 @@ class UAV(Clocked):
                 # (agent.py) and THIS same ANSWER branch bans it and
                 # retries — one tracking law, not a competing one.
                 # A lingering entry costs memory, nothing else.
-                ctx.decide(klass="assignment",
-                           chosen=f"task:{r}:{name}"
-                                  + (":stale" if age is not None else ""),
+                chosen = f"task:{r}:{name}" + (":stale" if age is not None
+                                               else "")
+                ctx.decide(klass="assignment", chosen=chosen,
                            basis="order", enabled_by=[self.goal_mid])
+                # entry 14: the pick that WON, beside every candidate
+                # the rule saw — the full "why rover_b not rover_a"
+                # answer rides this one row plus the comms ledger.
+                ctx.note("assignment", "uav._pick_rover", chosen=chosen,
+                         site=name, cap=cap,
+                         grade=("outdated_ok" if age is not None
+                                else "current"),
+                         stale_s=age, chosen_dist_m=round(
+                             ((self.pos[0] - self.fix[r]["pos"][0]) ** 2
+                              + (self.pos[1] - self.fix[r]["pos"][1]) ** 2
+                              ) ** 0.5, 2),
+                         considered=self._pick_facts)
 
         # ---- with a goal in hand the UAV stares at the believed site
         chase = None

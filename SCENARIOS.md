@@ -308,13 +308,43 @@ arm did NOT win. On this stage CENTRALIZED won by 110 s, and it
 won on a single leg — c2's direct HELLO fix on rover_b — not on
 policy wisdom; the low tiers' 40 s-ago fix + nearest-first roster
 law sent a doomed TASK the timeout law then had to rescue. One
-run per arm at ONE knob setting: the table is a DATA POINT, not
-the curve. The hypothesis's surviving half — that the adaptive arm
-may well do WORSE — stands confirmed; its winning half is dead on
-this stage. The experiment's next half is the PARAMETER SWEEP
-(window/fault settings, hello_s vs these seven metrics) and the
-charts: the arms' ranking may well invert at other settings, and
-nothing here is claimed beyond the three digests above.
+run per arm at ONE knob setting: the table was a DATA POINT, not
+the curve — THE CURVE LANDED 2026-11-23 (entry 14,
+`tools/x1_sweep.py`, RUN.md): 3 arms × 4 COMMS conditions (the
+arms' own fault block SUBTRACTED: shipped / clean_sky / cut_only
+/ dead_a_only), 12 full instrumented runs, every cell audited
+clean, and the three shipped cells re-digesting the pinned trio
+BYTE-EXACTLY (the sweep touches no shipped path — a moving hash
+exits 1). WHAT THE CURVE SAYS: centralized finishes t=180 in ALL
+FOUR conditions — its ORDER was authorized before the uplink cut,
+so comms cost that arm NOTHING; delegated/adaptive run shipped
+290, cut_only 200, dead_a_only 120, clean_sky 120 — the TWO
+faults COMBINE for +170 s where either alone costs 80 s or
+nothing (when only the dead hand is removed, the timeout law's
+re-pick finds rover_b instantly); and adaptive is byte-IDENTICAL
+to delegated in every condition EXCEPT the shipped pair — the
+grant window only MATTERS when both faults bite at once. So the
+"centralized wins" finding of the first table was REAL but
+CONDITIONAL: it is a comms-condition artifact, now MEASURED as
+one — the ranking itself does not invert (no condition gets the
+delegated arm under 120), but the MARGIN collapses to nothing
+when the uplink stays alive. WHY is answerable from the trace,
+not just WHAT: the `instrument: true` scenario knob (a top-level
+loader key — an unknown top-level key now DIES at the loader)
+grows the seventh ledger notes.jsonl: every tasking decision
+carries the candidates it actually weighed (fix age, distance,
+cap, ban, grade — e.g. the delegated arm's t=132 pick records
+rover_a "fix 62 s, outdated_refused, BANNED" vs rover_b "fix 2 s,
+current, 178.7 m" — that row IS the answer to "why rover_b and
+not rover_a"). The knob NEVER moves a digest: digest() hashes the
+six ledgers and cannot see notes (pinned on s1 AND the x1 arms,
+ON vs OFF byte-identical). `src/observe.py` turns those rows plus
+the six ledgers into per-agent knowledge views (beliefs with
+ages/grades replayed from the delivery rows by each brain's own
+consumption law, authority seat from the dumped map, and the
+seven why-questions answered from rows — with an explicit UNKNOWN
+where nothing was recorded, and scenario faults always labeled as
+scenario-authored ground truth, never as agent knowledge).
 
 The arms are ALSO proven equivalent at the render-contract level
 (2026-11-22, isaac offline batch prep): each arm's

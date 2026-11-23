@@ -98,6 +98,18 @@ REAL_BOUNDS = [-500, -500, 500, 500]      # world_v1 grid: X0 -500, 201x5 m
 SITE_KEYS = {"name", "kind", "pos", "beacon",            # s1 contract, plus
              "wreck_footprint", "rover_only_lock",       # the s2 declarations
              "task_cap"}                                 # s3 delegation (step 3)
+# The loader validates TOP level the way it validates sites (step: an
+# unknown top-level key is a typo pretending to be a law). variants and
+# metrics are the descriptive blocks DESIGN §5 / SCENARIOS.md already
+# carry — the loader reads neither, and always hasn't; they join the
+# allowed set so s3/s5 load exactly as before. instrument is the
+# observability knob (entry 14): Rollout turns it on, and NOTHING in the
+# control path reads it — the same scenario re-digests byte-identical
+# with it on or off (pinned in this file's own gate and in
+# tests/test_observe.py).
+TOP_KEYS = {"scenario", "variant", "variants", "seed", "mission_s", "dt_s",
+            "world", "fleet", "sites", "faults", "authority", "confirm",
+            "metrics", "instrument"}
 WRECK_GRID_M = 20.0        # vantage sampling for the loader's aerial_blind
 SHOVE_MAST_M = 1.0         # an armed shovel's plane must clear the marker
 
@@ -220,6 +232,18 @@ def load_scenario(path: str) -> dict:
             f"decision site runs — lawful owners per klass are "
             f"{_authority.ALLOWED_OWNERS} (grant tiers checked too); a "
             f"map slot whose owner has no brain is refused, never faked")
+
+    # entry 14: the OBSERVABILITY knob rides the scenario dict into Rollout.
+    # Unknown top-level keys die (the site-level law, promoted upward);
+    # a truthy instrument is coerced to bool so a "true" yaml scalar can
+    # never become a string that Rollout misreads.
+    unknown = set(raw) - TOP_KEYS
+    if unknown:
+        raise NotImplementedError(
+            f"unknown top-level key(s) {sorted(unknown)} (allowed: "
+            f"{sorted(TOP_KEYS)}) — a knob the loader does not translate "
+            f"is a typo pretending to be a law")
+    instrument = bool(raw.get("instrument", False))
 
     conf = raw.get("confirm", {})
     if conf.get("need", "one") != "one":
@@ -347,6 +371,11 @@ def load_scenario(path: str) -> dict:
         "authority": authp.map,
         "authority_policy": authp.name,
         "authority_grants": [list(g) for g in authp.grants],
+        # entry 14: the observability knob (see TOP_KEYS). Rollout reads
+        # ONLY this to decide whether brains may record rule evaluations;
+        # digest() never sees it, so the four pinned digests are frozen
+        # no matter what the yaml says here.
+        "instrument": instrument,
     }
     return scen
 
@@ -408,6 +437,10 @@ def run(scenario: str, variant: str | None, outdir: str | None) -> int:
                               f"{scenario}_{scen['variant']}_{stamp}")
     ro = Rollout(scen).run()
     ro.dump(outdir)
+    if ro.instrument:  # say so out loud: a 7th file landed next to the six
+        print(f"notes       {len(ro.notes)} rule evaluations -> "
+              f"{outdir}/notes.jsonl (NOT hashed: the six-ledger digest "
+              f"is unchanged)")
     # the trace must be SELF-CONTAINED: check.py re-runs and re-scores
     # from this dir alone — no cli args, no hunting for the yaml.
     with open(os.path.join(outdir, "scenario.json"), "w") as f:
@@ -691,6 +724,37 @@ def _check() -> int:
              and Rollout(load_scenario(pc)).run().digest() == zc.digest())
     finally:
         os.unlink(pc)
+
+    # entry 14: the OBSERVABILITY contract, loaded off the REAL yaml file.
+    # The knob must be a loader citizen (unknown top-level keys die the
+    # way unknown site keys always have) and it must be HARMLESS: the
+    # same scenario re-digests byte-identical with it on, because notes
+    # are recorded data, never a law the control path reads.
+    refuses2("unknown top-level key (instrumentt: true) -> NotImplementedError "
+             "(TOP level is validated the way site level always was)",
+             lambda r: r.__setitem__("instrumentt", True))
+    with open(scenario_path("s1_hier_control")) as f:
+        rawi = yaml.safe_load(f)
+    rawi["instrument"] = True
+    with tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False) as g:
+        yaml.safe_dump(rawi, g)
+        pi = g.name
+    try:
+        si = load_scenario(pi)
+        ri = Rollout(si).run()
+        r0 = Rollout(load_scenario(scenario_path("s1_hier_control"))).run()
+        cond("instrument: true on the REAL s1 yaml loads (coerced to bool), "
+             "reaches Rollout, and the DIGEST DOES NOT MOVE: instrumented "
+             "s1 == plain s1 digest exactly, audit clean — and the notes "
+             "ledger is NON-EMPTY on the real mission (the rule "
+             "evaluations were really recorded, not a stub knob). "
+             "Instrumentation observes, it never acts.",
+             si.get("instrument") is True and ri.instrument is True
+             and ri.digest() == r0.digest()
+             and ri.audit_decisions() == []
+             and len(ri.notes) > 0)
+    finally:
+        os.unlink(pi)
 
     if fail:
         print("RUN_MISSION_CHECK_FAILED")

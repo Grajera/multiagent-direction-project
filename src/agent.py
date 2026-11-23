@@ -207,6 +207,18 @@ class Rover(Clocked):
     def _sees(self, ctx, site) -> bool:
         return site_visible(ctx.world, self.cam, self.pos, site["pos"])
 
+    def _ladder_note(self, ctx, chosen, unconf):
+        """entry 14: what the leeway ladder weighed at the instant —
+        its rung, the task it already carried, the unconfirmed beliefs
+        (what it did NOT chase), and whether an ask was in flight."""
+        ctx.note("assignment", "rover.leeway_ladder", chosen=chosen,
+                 roe=self.roe,
+                 task=self.task["site"] if self.task else None,
+                 pursue=self.pursue,
+                 query_open=self.query is not None,
+                 grace_s=self.grace_s, grace_proceed=self.grace_proceed,
+                 unconfirmed=list(unconf))
+
     def _accept_task(self, m, ctx):
         """obey the order: the task PERSISTS (the wheels law) and the
         comply row cites the delivered TASK. shipped law VERBATIM."""
@@ -253,6 +265,14 @@ class Rover(Clocked):
                                    chosen=f"reject_task:busy:none:"
                                           f"{m.payload['site']}",
                                    basis="order", enabled_by=[m.mid])
+                        # entry 14: the refusal's actual input — a job
+                        # was RUNNING (one hand, one job), no guessing:
+                        ctx.note("assignment", "rover.busy_law",
+                                 chosen="reject_task:busy:none:"
+                                        + m.payload["site"],
+                                 site=m.payload["site"], cap=None,
+                                 running_work=self.work["kind"],
+                                 running_site=self.work["site"])
                     else:
                         self._accept_task(m, ctx)   # shipped law VERBATIM
                 else:
@@ -266,12 +286,11 @@ class Rover(Clocked):
                     # demanded. Absent work_ok defaults True = shipped
                     # step-3 semantics (every capped TASK there orders
                     # work), so those traces are byte-identical.
+                    work_required = bool(m.payload.get("work_ok", True))
                     yes, why = capability.judge(ctx.capset(self.name),
                                                 self.work_action,
                                                 self.work is not None, cap,
-                                                work_required=bool(
-                                                    m.payload.get(
-                                                        "work_ok", True)))
+                                                work_required=work_required)
                     ans = {"q_mid": m.mid, "yes": yes,
                            "answered_s": round(t, 4)}
                     if why:
@@ -283,14 +302,26 @@ class Rover(Clocked):
                                    chosen=f"accept_task:{cap}:"
                                           f"{m.payload['site']}",
                                    basis="order", enabled_by=[m.mid])
+                        chosen = f"accept_task:{cap}:{m.payload['site']}"
                     else:
                         # honest REJECT: no task is set (a good task is
                         # never evicted by a doomed request); the why is
                         # ledgered on BOTH sides — my row and the ANSWER.
-                        ctx.decide(klass="assignment",
-                                   chosen=f"reject_task:{why}:{cap}:"
-                                          f"{m.payload['site']}",
+                        chosen = f"reject_task:{why}:{cap}:{m.payload['site']}"
+                        ctx.decide(klass="assignment", chosen=chosen,
                                    basis="order", enabled_by=[m.mid])
+                    # entry 14: the judge's OWN three facts — declared?
+                    # armed? busy? — on the record beside its verdict,
+                    # so "why did an agent reject a task" answers from
+                    # the executor's inputs, not from a guess.
+                    ctx.note("assignment", "rover.capability.judge",
+                             chosen=chosen, site=m.payload["site"],
+                             issuer=m.frm, cap=cap,
+                             capset=sorted(ctx.capset(self.name)),
+                             armed=(self.work_action or {}).get("kind"),
+                             busy=self.work is not None,
+                             work_required=work_required,
+                             verdict_yes=yes, verdict_why=why)
             elif m.kind == "ANSWER" and self.query and \
                     m.payload.get("q_mid") == self.query["mid"]:
                 site, self.query = self.query["site"], None
@@ -342,6 +373,7 @@ class Rover(Clocked):
                 self.pursue = chase = unconf[0]
                 ctx.decide(klass="assignment", chosen=f"pursue:{chase}",
                            basis="own", enabled_by=None)
+                self._ladder_note(ctx, f"pursue:{chase}", unconf)
             elif self.roe == 1:
                 if self.query is None:
                     site = unconf[0]
@@ -350,6 +382,7 @@ class Rover(Clocked):
                     self.query = {"site": site, "mid": mid, "asked_t": t}
                     ctx.decide(klass="assignment", chosen=f"ask:{site}",
                                basis="own", enabled_by=None)
+                    self._ladder_note(ctx, f"ask:{site}", unconf)
                 elif t - self.query["asked_t"] >= self.grace_s - 1e-9:
                     site, self.query = self.query["site"], None
                     if self.grace_proceed == "anyway" and site in unconf:
@@ -357,14 +390,21 @@ class Rover(Clocked):
                         ctx.decide(klass="assignment",
                                    chosen=f"pursue:{site}:after_grace",
                                    basis="own", enabled_by=None)
+                        self._ladder_note(ctx, f"pursue:{site}:after_grace",
+                                          unconf)
                     else:
                         ctx.decide(klass="assignment",
                                    chosen=f"hold:{site}:asked",
                                    basis="standing", enabled_by=None)
+                        self._ladder_note(ctx, f"hold:{site}:asked", unconf)
             elif self.roe == 0 and not self._hold_logged:
                 self._hold_logged = True       # inaction is a decision
                 ctx.decide(klass="assignment", chosen="hold:orders_only",
                            basis="standing", enabled_by=None)
+                # entry 14: even the HOLD is a rung — the ladder's state
+                # at the instant of inaction is what "what were its
+                # alternatives" asks, and inaction is a decision too.
+                self._ladder_note(ctx, "hold:orders_only", unconf)
 
         # ---- the commanded target PERSISTS between acts (rollout law).
         #      a rover drives ON ITS SENSOR PLANE (z_m): the camera mast
@@ -392,6 +432,14 @@ class Rover(Clocked):
                     ctx.decide(klass="work",
                                chosen=f"refused_work_ok:{chase}",
                                basis="order", enabled_by=[self.task["mid"]])
+                    # entry 14: the refusal names its cause — the flag
+                    # was True, the MAP unseated the issuer. Those are
+                    # different facts and the note separates them.
+                    ctx.note("work", "rover.work_authority_check",
+                             chosen=f"refused_work_ok:{chase}",
+                             site=chase, issuer=self.task["issuer"],
+                             work_ok_flag=True,
+                             issuer_holds_work_action=False)
                 # no work starts; the chase stands — authority gates
                 # the SHOVEL, not the wheels or the eyes.
             else:
@@ -402,6 +450,11 @@ class Rover(Clocked):
                 self.work_mode = kind
                 ctx.decide(klass="work", chosen=f"work_start:{kind}:{chase}",
                            basis="order", enabled_by=[self.task["mid"]])
+                ctx.note("work", "rover.work_authority_check",
+                         chosen=f"work_start:{kind}:{chase}",
+                         site=chase, issuer=self.task["issuer"], kind=kind,
+                         secs=float(self.work_action["secs"]),
+                         work_ok_flag=True, issuer_holds_work_action=True)
 
         # ---- the 40 s law: every CONFIRMED is a camera dwell
         for s in ctx.sites:

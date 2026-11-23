@@ -1,6 +1,101 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-23 (latest) — the SECOND stream session crashed BEFORE
+## 2026-11-23 (latest) — the KNOWLEDGE layer + the x1 PARAMETER
+SWEEP: "visibility into the decision process, not just the final
+result" (DESIGN §12.5 entry 14; an OBSERVABILITY + RESEARCH step —
+the six ledgers' laws, the comms law, the authority law and every
+pinned digest UNTOUCHED; the two behaviors that did change are
+bugs the sweep FOUND, both pinned below)
+
+what the user asked: return to the x1 sweep, but first make the
+decision process VISIBLE — what every agent knows, is trying to
+do, and why it decides, throughout a mission; BUILD ON the existing
+ledgers/replay_law/HUD, no separate logging system; record the
+ACTUAL rule evaluations if anything; "if something isn't recorded,
+display it as unknown rather than guessing"; six HUD/feed/scrub/
+clean-view/recording requirements; then the 3-arm × comms-condition
+sweep with existing metrics, answerable why-questions, determinism
+preserved, CPU tests + six docs + commit.
+
+what LANDED, in three parts:
+(a) instrumentation, opt-in: the scenario key `instrument: true`
+(loader top-level contract — unknown top-level keys now DIE; the
+run_mission gate loads `instrument: true` off the REAL s1 yaml and
+demands the digest does NOT MOVE while notes stay NON-EMPTY) lets
+the brains call `ctx.note(klass, rule, chosen, **facts)` at the SIX
+sites where alternatives are actually weighed (uav._pick_rover,
+c2 rule-4 pick, the QUERY answer rules at both tiers, the rover
+capability handshake, the leeway ladder, the work-authority check).
+Notes ride a SEVENTH file, notes.jsonl, which digest() cannot see
+— pinned twice (rollout 15->19: s1 ON-vs-OFF byte-identical + the
+dump law + set-facts raise; run_mission 42->44). Event-driven only:
+a note rides a decision act, never a per-tick firehose.
+(b) src/observe.py (OBSERVE_CHECK_OK, 10 items): the knowledge
+layer, PURE READ. beliefs reconstructed by replaying each brain's
+OWN consumption law over delivered rows (last-HELLO fix uav/c2,
+c2 min-stamp first-report-wins, uav setdefault, ORDER = tier-1,
+own REPORT = own pixels and RELAYS are NOT relabeled), fix ages
+graded by the agent's OWN max_fix_age_s; authority at t from the
+dumped map + grant windows; the seven why-questions are methods
+with cited rows — the t=132 delegated pick literally carries
+"rover_a fix 62 s outdated_refused BANNED" vs "rover_b fix 2 s
+current 178.7 m": that row IS "why rover_b not rover_a". Scenario
+faults always print as LABELED ground truth ("NOT necessarily
+agent knowledge"); unrecorded answers carry the UNKNOWN tag; an
+uninstrumented run answers the candidates question UNKNOWN.
+(c) the view + the sweep: replay_law 21->25 (panel_lines/feed_lines
+DELEGATED to observe — one knowledge law, the painter stays a
+painter; HELLOs ride the fix view, not the feed); visual window
+25->29 (TAB focus agent, V clean view = OVERLAY ONLY so the burned
+caption law is untouched, panel on I, merged feed on L, recording
+events sidecar + ledger counts in meta; TAB/V joined BOUND_KEYS so
+--ui-check (16, unchanged) validated their NAMES against the
+installed KeyboardInput enum BEFORE any session); tools/x1_sweep.py
+3 arms × 4 comms conditions (faults only SUBTRACTED — inventing a
+fault is not a parameter), instrument ON everywhere, X1_SWEEP_OK
+only when the three shipped cells re-digest the pinned trio and
+all 12 audits are clean.
+
+WHAT THE CURVE MEASURED (the SCENARIOS/README/RUN tables now carry
+it): centralized t=180 in ALL FOUR conditions (its ORDER was
+pre-authorized — comms cost it NOTHING); delegated/adaptive
+shipped 290 / cut_only 200 / dead_a_only 120 / clean_sky 120 —
+the two faults COMBINE (+170) where either alone costs 80 s or
+nothing; adaptive is byte-IDENTICAL to delegated EXCEPT under the
+shipped pair (the grant window only matters when both faults
+bite). The entry-6 "centralized won" stands but is now MEASURED
+as the comms-condition artifact it was.
+
+TWO BUGS THE SWEEP FOUND, both FIXED + pinned (and both are laws,
+not typos): (1) a NAMED fleet kind with no registered brain SILENTLY
+scripted itself — a cold-process replay of an x1 cell digested to
+SCRIPTED STUBS (the digest depended on which brain modules the
+process imported!). The loader already refused unknown kinds at
+load; the hole was in DIRECT Rollout(dict) paths (check.py, tools,
+any bare replay). Rollout now raises; the gate pins the raise.
+(2) the decision audit kept LAST landing per mid, so the known
+HELLO mid-reuse quirk turned honest citations into FALSE
+violations on dead_a_only cells. The audit now scores the EARLIEST
+landing ("the earliest chance to know, not the last delivery");
+fixing the mid quirk itself would re-baseline every digest — ruled
+out, the audit accommodates it honestly. Lesson (rhymes with 9/10/
+12/13): a gate that reads text passes while an unwritten assumption
+kills — here the assumption was "the replay process looks like the
+run process". Gates + pytest re-measured: OBSERVE_CHECK_OK (10)
+NEW + ROLLOUT 15->19 + RUN_MISSION 42->44 + REPLAY_LAW 21->25 +
+VISUAL_PLAYBACK 25->29 + UI/STREAM/GFX/manifest/pixel/offline/
+batch/replay UNCHANGED elsewhere + ALL other src gates UNCHANGED
++ pytest 162->172 (new test_observe.py: the pinned digests EQUAL
+with the knob ON, note candidates cross-checked against the HELLO
+rows they came from, the seven questions answered from rows,
+UNKNOWN honesty; test_x1_sweep.py: --quick re-proves the pinned
+trio). NOT this step (pinned, not silently skipped): the author's
+RE-LOOK through the client (TAB/V/panel/feed are CPU-pinned, never
+yet SEEN); the offline GPU batch (entry 7, still owed); video;
+level 3; hello_s/answer_timeout_s sweep AXES (the four conditions
+subtract faults; axes add cells — same backstop law); the charts.
+
+## 2026-11-23 — the SECOND stream session crashed BEFORE
 connect, on OUR OWN constructor: Gf.Quatf(axis, angle) does not
 exist in these bindings (DESIGN §12.5 entry 13; a COMPATIBILITY
 step — paint + probe only; clock, ledgers, physics, streaming,

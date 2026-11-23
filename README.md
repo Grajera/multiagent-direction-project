@@ -164,7 +164,8 @@ later."
 
     src/        one module per concern (world, comms, c2, uav, agent,
                 authority + capability (both LANDED 2026-11-20),
-                rollout, check, run_mission) —
+                rollout, check, run_mission, observe (the KNOWLEDGE
+                layer, entry 14 — pure read over one trace)) —
                 see DESIGN.md for what each owns and what each will
     viz/        one script per chart (mission map, who-decides,
                 message flow, energy, link health, scoreboard)
@@ -197,7 +198,7 @@ later."
           newest first), PROGRESS.md (where we left off — written
           fresh each close)
 
-## status (2026-11-22 — every line re-measured the day it was written)
+## status (2026-11-23 — every line re-measured the day it was written)
 
 the sim is REAL end-to-end: `src/world.py` (real terrain + 778
 radio-cutting AABBs + the camera resolve law), `src/comms.py`
@@ -243,14 +244,45 @@ BYTE-IDENTICAL, pairwise distinct, every out dir ALL GATES OK; the
 new ANSWER-timeout law (`answer_timeout_s`, both tiers) rides the
 x1 arms ONLY — no shipped s1/s2/s4 fleet sets it, so every new
 branch stays unreachable there; all
-nine law self-checks (rollout 15, capability 11, agent 36, uav 44,
-c2 23 — +3 this step, the mirror timeout law now GRADED at c2's
-own tier, authority 26, run_mission 42), `src/check.py`'s five
+nine law self-checks (rollout 19, capability 11, agent 36, uav 44,
+c2 23 — +3 that step, the mirror timeout law now GRADED at c2's
+own tier, authority 26, run_mission 44), `src/check.py`'s five
 research gates (its AUTHORITY gate now also scores retry/timeout
 rows behind their knob, and its forged-timeout catch is the 10th)
 plus its own 12-check self-check (on a fresh dir
-too) and the 149-test pytest battery green — RUN.md's menu reproduces every
-claim, CPU-only, in seconds.
+too) and the 172-test pytest battery green — RUN.md's menu reproduces every
+claim, CPU-only, in seconds. **entry 14 LANDED 2026-11-23 — the
+KNOWLEDGE layer + the x1 PARAMETER SWEEP** (the directive: "we need
+visibility into the decision process, not just the final result"):
+an OPT-IN `instrument: true` scenario knob grows a SEVENTH ledger,
+notes.jsonl — the ACTUAL rule evaluations (candidates weighed, fix
+ages, distances, caps, bans, grades) recorded at the six real
+decision sites — and it is NEVER hashed by `digest()`: the s1/s2/s4/
+x1 pinned digests are BYTE-IDENTICAL with the knob ON or OFF
+(pinned twice — module gate + tests). `src/observe.py` answers the
+seven WHY-questions from the ledgers ONLY (replaying each brain's
+own consumption law for beliefs; ages graded by the agent's OWN
+window; scenario faults labeled as ground truth, never as agent
+knowledge; unknown when nothing was recorded — no invented
+thoughts, and an uninstrumented run answers UNKNOWN, not a guess).
+`isaac/replay_law.py` gained the per-agent knowledge panel + the
+merged timestamped feed (HELLO keepalives ride the fix view, not
+the feed), and the visual window gained TAB (focus agent), V (clean
+view — the overlay only; the burned caption still shouts PLAYBACK),
+panel/feed on I/L, and a recording EVENTS SIDECAR. The sweep
+(`tools/x1_sweep.py`, 3 arms × 4 comms conditions, all audits
+clean, the three shipped cells re-digesting the pinned trio exactly)
+MEASURED what ONE setting could not: centralized finishes t=180 in
+ALL FOUR conditions (its ORDER was pre-authorized — comms cost it
+NOTHING); delegated/adaptive shipped 290 vs cut_only 200 vs
+dead_a_only 120 vs clean_sky 120 — the two faults COMBINE for
++170 s; adaptive is byte-identical to delegated EXCEPT under the
+shipped pair. Two laws found on the way and FIXED (both pinned): a
+NAMED fleet kind with no registered brain now RAISES instead of
+silently scripting (digest must never depend on import order); the
+decision audit accommodates the known HELLO mid-reuse quirk by
+scoring the EARLIEST landing, not the last (it had turned honest
+citations into false violations on the dead_a_only cells).
 
 what is STILL planned, said plainly: the delegation LOOSE ENDS
 (the ANSWER timeout LANDED 2026-11-22 — behind the tasker's

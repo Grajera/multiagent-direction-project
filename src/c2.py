@@ -146,6 +146,18 @@ class C2(Clocked):
                 ctx.decide(klass="assignment",
                            chosen=f"answer_{'yes' if yes else 'no'}:{site}",
                            basis="own", enabled_by=[m.mid])
+                # entry 14: every input the fresh-fix law actually read.
+                # fix_age_s None is not a zero — it is NEVER HEARD: the
+                # reason a YES died, on the record (no invention).
+                ctx.note("assignment", "c2._answer_query",
+                         chosen=f"answer_{'yes' if yes else 'no'}:{site}",
+                         site=site, asker=asker,
+                         fix_age_s=age,
+                         fix_current=(age is not None
+                                      and age <= self.max_fix_age_s),
+                         has_order=self.order_mid is not None,
+                         goal_met=self.goal_met,
+                         already_tasked=site in self.tasked)
                 continue
             if (m.kind == "ANSWER"
                     and m.payload.get("q_mid") in self.delegate):
@@ -257,14 +269,35 @@ class C2(Clocked):
             if s is not None:
                 cap = s.get("task_cap")   # None on every shipped site
                 cands = []
+                cand_facts = []           # entry 14: every hand the
+                banned = self.ineligible.get(self.target_site, ())
+                # selection rule actually looked at, fix-first.
                 for r in sorted(ctx.net.names):
                     if r == self.name or r == self.up_to:
                         continue        # the middle man is not a hand
                     fx = self.fix.get(r)
+                    declared = cap is None or cap in ctx.capset(r)
                     if fx is None or ctx.net.fix_age(self.name, r, t) is None:
+                        cand_facts.append(
+                            {"rover": r, "fix_age_s": None,
+                             "grade": "never_heard",
+                             "cap_declared": declared, "banned": r in banned})
                         continue        # never heard -> untaskable
                     d = ((s["pos"][0] - fx["pos"][0]) ** 2
                          + (s["pos"][1] - fx["pos"][1]) ** 2) ** 0.5
+                    cand_facts.append({"rover": r,
+                                       "fix_age_s": ctx.net.fix_age(
+                                           self.name, r, t),
+                                       "dist_m": round(d, 2),
+                                       # c2's tasking law grades ONLY
+                                       # heard-vs-never (no age window
+                                       # here — c2's fresh-fix WINDOW is
+                                       # on its QUERY answer, not its
+                                       # task pick; the note reports
+                                       # what THIS rule read, not more):
+                                       "grade": "heard",
+                                       "cap_declared": declared,
+                                       "banned": r in banned})
                     cands.append((r, d))
                 # the SAME selection law as the UAV dispatcher (step 3):
                 # cap None reproduces this loop's strict-< nearest
@@ -282,6 +315,14 @@ class C2(Clocked):
                                    chosen=f"none_eligible:{self.target_site}",
                                    basis="standing",
                                    enabled_by=None)
+                        # who the tier with no eyes actually saw, and
+                        # why none of them could be pointed (never a
+                        # silent stall — entry 14):
+                        ctx.note("assignment", "c2.rule4_pick",
+                                 chosen=f"none_eligible:{self.target_site}",
+                                 site=self.target_site, cap=cap,
+                                 considered=cand_facts,
+                                 why="none_eligible")
                         # the task WAITS — the tier with no eyes cannot
                         # invent a hand either. no fallback, no re-row.
                         # standing basis cites NOTHING: the goal here is
@@ -309,6 +350,20 @@ class C2(Clocked):
                     ctx.decide(klass="assignment",
                                chosen=f"task:{best}:{self.target_site}",
                                basis="own", enabled_by=[self.fix[best]["mid"]])
+                    # entry 14: the choice AND the field it was picked
+                    # from — "did c2 even know rover_a existed?" answers
+                    # itself: a never-heard hand sits in considered
+                    # with grade never_heard, never chosen, never lied.
+                    ctx.note("assignment", "c2.rule4_pick",
+                             chosen=f"task:{best}:{self.target_site}",
+                             site=self.target_site, cap=cap,
+                             chosen_dist_m=round(
+                                 ((s["pos"][0] - self.fix[best]["pos"][0]) ** 2
+                                  + (s["pos"][1] - self.fix[best]["pos"][1]) ** 2
+                                  ) ** 0.5, 2),
+                             considered=cand_facts,
+                             banned=sorted(self.ineligible.get(
+                                 self.target_site, ())))
 
 
 AGENT_KINDS["c2"] = C2

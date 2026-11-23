@@ -1,6 +1,20 @@
 # PROGRESS.md — where we left off (write this file fresh each close)
 
-written 2026-11-23, closing the isaac TRANSFORM-COMPAT session (the
+written 2026-11-23, closing the KNOWLEDGE-LAYER + x1 SWEEP session
+(entry 14: the `instrument: true` knob + notes.jsonl — a SEVENTH
+ledger digest() cannot see, all pinned digests byte-identical ON
+vs OFF; src/observe.py answering the seven why-questions from
+rows ONLY with honest UNKNOWNs; the window's TAB/V/panel/feed/
+events-sidecar; and the 12-cell x1 PARAMETER SWEEP whose shipped
+cells re-digest the pinned trio exactly — MEASURING that the
+entry-6 "centralized wins" result is a comms-condition artifact:
+centralized t=180 in ALL FOUR conditions, delegated/adaptive
+290/200/120/120, faults COMBINE for +170 s, adaptive ≡ delegated
+except under the shipped pair — plus TWO sweep-FOUND laws FIXED:
+named-kind-without-brain now RAISES instead of scripting, and the
+audit scores the EARLIEST landing of a reused mid; both pinned,
+pytest 162->172). Before it, the same-day isaac TRANSFORM-COMPAT
+session (the
 SECOND stream session CRASHED before any client could connect — at
 apply()'s FIRST frame, on OUR OWN constructor: "Boost.Python.
 ArgumentError: Quatf.__init__(Quatf, Vec3d, float)" — the heading
@@ -121,13 +135,28 @@ and keys/cams/overlay/recorder EXERCISED in front of a human.
 
 ## the one-line state
 
-THE PROJECT HAS ITS FIRST MEASURED COMPARISON (x1: centralized
-WON this stage 180 vs 290/290 on ONE comms leg — PROGRESS/journal
-entry 6, unchanged), the isaac validation cycle is ONE pinned
-offline command + ONE CPU checker (entry 7, GPU session PENDING),
-AND SINCE TODAY the replayed missions are WATCHABLE: isaac/
-replay_law.py derives "the state at t" from the ledgers alone
-(21-item law: task chains via msg cites + handoff windows,
+THE PROJECT HAS ITS FIRST MEASURED COMPARISON — AND NOW ITS FIRST
+MEASURED CURVE (x1 entry 6: centralized WON the shipped stage 180
+vs 290/290; entry 14's SWEEP — 3 arms × 4 comms conditions, 12
+instrumented cells, shipped three re-digesting the pinned trio
+exactly — showed that WIN IS A COMMS ARTIFACT: centralized t=180
+in ALL FOUR conditions, delegated/adaptive 290 shipped / 200
+cut_only / 120 dead_a_only / 120 clean_sky: the two faults COMBINE
+for +170 s, either alone costs 80 or nothing; adaptive ≡ delegated
+byte-identically EXCEPT under the shipped pair), AND THE WHY IS
+NOW ON LEDGER: the `instrument: true` knob grows notes.jsonl (the
+seventh ledger — actual candidates with fix age/distance/cap/ban/
+grade at the six real decision sites) that digest() cannot see
+(all pinned digests byte-identical ON vs OFF, pinned twice), and
+src/observe.py answers the seven why-questions from rows ONLY,
+UNKNOWN where nothing was recorded (entry 14; OBSERVE_CHECK_OK
+10; the window shows it: TAB focus, V clean view, panel on I,
+merged feed on L, recording events sidecar). The isaac validation
+cycle is ONE pinned offline command + ONE CPU checker (entry 7,
+GPU session PENDING), and the replayed missions are WATCHABLE:
+isaac/replay_law.py derives "the state at t" from the ledgers
+alone (25-item law now: +the knowledge panel/feed DELEGATED to
+observe; task chains via msg cites + handoff windows,
 authority seat = the run's own map's map_at(t), faults/mode/
 battery/edits/goal from their rows, missing links say NONE), and
 isaac/visual_playback.py paints exactly that state in an
@@ -164,8 +193,10 @@ lacks: the PARAMETER SWEEP (each arm ran ONCE at ONE setting).
 
 ## HEAD
 
-this commit (isaac TRANSFORM compat + the --gfx-check gate,
-entry 13) sits on `82f6749` (isaac VIEW fixes, entry 12) on
+this commit (the KNOWLEDGE layer + the x1 PARAMETER SWEEP,
+entry 14) sits on `bbea701` (isaac TRANSFORM compat + the
+--gfx-check gate, entry 13) on `82f6749` (isaac VIEW fixes,
+entry 12) on
 `f53e3fc` (isaac STREAM serve, entry 11) on `b9bae02` (isaac
 visual compat LIFECYCLE, entry 10) on
 `ab79203` (isaac visual COMPAT, entry 9) on `603000b` (isaac
@@ -240,14 +271,41 @@ python3 -I isaac/manifest.py  # ISAAC_MANIFEST_CHECK_OK (13) UNCHANGED
 python3 -I isaac/pixel_audit.py  # PIXEL_AUDIT_CHECK_OK (7) UNCHANGED
 python3 -I isaac/offline_batch.py --self-check   # OFFLINE_BATCH_CHECK_OK (9) UNCHANGED
 python3 -I isaac/batch_check.py --self-check     # BATCH_CHECK_CHECK_OK (7) UNCHANGED
-python3 -I isaac/replay_law.py  # REPLAY_LAW_CHECK_OK (21)  NEW: chain
-                                # rebuild from msg facts ONLY, handoff
+python3 -I src/observe.py  # OBSERVE_CHECK_OK (10) NEW (entry 14): the
+                                # knowledge layer answers the seven why-
+                                # questions from ROWS ONLY — beliefs
+                                # replayed by each brain's own consumption
+                                # law, ages graded by the agent's own
+                                # window, ground truth LABELED, UNKNOWN
+                                # where nothing was recorded; a run
+                                # without notes answers UNKNOWN.
+python3 -I tools/x1_sweep.py  # X1_SWEEP_OK (12 cells): 3 arms × 4 comms
+                                # conditions, instrument ON, all audits
+                                # clean, the three shipped cells MUST
+                                # re-digest the pinned trio (exit 1 if a
+                                # hash moves). MEASURED: centralized
+                                # t=180 in all four; delegated/adaptive
+                                # 290/200/120/120 — faults COMBINE.
+python3 -I isaac/replay_law.py  # REPLAY_LAW_CHECK_OK (21->25, entry 14
+                                # knowledge view: panel/feed DELEGATED to
+                                # observe, unknowns keep their tag, the
+                                # feed merges decisions + net rows in t
+                                # order and HELLOs ride the fix view,
+                                # deterministic across fresh loads) — the
+                                # 21 from before stand: chain rebuild from
+                                # msg facts ONLY, handoff
                                 # windows, map_at authority seat, faults/
                                 # edits/goal from rows, NONE not fiction,
                                 # deterministic HUD, PLAYBACK line rides text
 python3 isaac/visual_playback.py --self-check
-                                # VISUAL_PLAYBACK_CHECK_OK (25; 6->9->12
-                                # ->17->22->25 over the same two days) —
+                                # VISUAL_PLAYBACK_CHECK_OK (25->29, entry
+                                # 14: TAB/V on the SAME keyboard law +
+                                # BOUND_KEYS, panel/feed CALLED here but
+                                # DERIVED in replay_law->observe, clean
+                                # view flips the OVERLAY only (caption
+                                # law untouched), recording events sidecar
+                                # + ledger counts in meta; 6->9->12
+                                # ->17->22->25 over the two isaac days) —
                                 # run-1 items pin the
                                 # INSTALLED API shapes: Label.text (no
                                 # model path), the 6.2 keyboard law (old
@@ -509,11 +567,16 @@ chat.
 
 ## next queue (the realigned order — design one module BEFORE coding it)
 
-1. x1's OTHER half — the PARAMETER SWEEP: walk the window / fault
-   / hello_s settings per arm and print the metric CURVES (a
-   `tools/x1_sweep.py` over the shipped trio), then §10's charts.
-   the arms RAN once each at one setting; the ranking may invert
-   at other settings — that is the actual experiment.
+1. x1's OTHER half — the PARAMETER SWEEP: LANDED 2026-11-23
+   (entry 14): `tools/x1_sweep.py`, 3 arms × 4 comms conditions,
+   instrumented, pinned-digest backstop. The measured answer to
+   "does the ranking invert?": NO on these four conditions —
+   centralized stays t=180 everywhere while delegated/adaptive
+   run 290→200→120→120; the margin (not the order) is what the
+   comms condition buys. NEXT within the same seam: hello_s /
+   answer_timeout_s sweeps as axes (the current four conditions
+   only SUBTRACT faults — adding sweep axes means new cells, the
+   same backstop law applies), then §10's charts of these rows.
 2. s3 uplink_cut — s3's OWN mechanisms: mesh `vote`, `auto`,
    comms-loss HOLD on a cut (two candidate sites, decoy scoring).
    the authority map, fault injection and the timeout law RUN;

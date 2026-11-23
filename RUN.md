@@ -274,7 +274,7 @@ python3 -I src/comms.py      # COMMS_CHECK_OK (11 items): latency never bypassed
                              # exactly once, range/hold caps, uplink_cut,
                              # store-and-forward, one-shot beacons, fix_age truth,
                              # double run byte-identical
-python3 -I src/rollout.py    # ROLLOUT_CHECK_OK (15 items): double-run digest identical over
+python3 -I src/rollout.py    # ROLLOUT_CHECK_OK (19 items): double-run digest identical over
                              # SIX ledgers — positions, energy, decisions, shutdowns,
                              # comms, world_edits (DETERMINISM, even through the
                              # real map), fixed tick order, capped death draw (battery never
@@ -430,7 +430,7 @@ python3 -I src/authority.py  # AUTHORITY_CHECK_OK (26 items): the who-decides-wh
                              # refuses (NotImplementedError = knob with no law,
                              # ValueError = lie: discrimination moved, overlapping
                              # windows, non-delegable grant)
-python3 -I src/run_mission.py # RUN_MISSION_CHECK_OK (42 items): loads the REAL s1 AND s2
+python3 -I src/run_mission.py # RUN_MISSION_CHECK_OK (44 items): loads the REAL s1 AND s2
                              # yamls — uplink->radio merge, confirm block injected on
                              # uav+rovers, work ARMS only with lane_r_m (80 Wh/40 s DERIVES
                              # 7200 W; a lane-less block stays inert-but-derived); the WRECK
@@ -515,11 +515,33 @@ python3 src/run_mission.py --scenario s3_uplink_cut --variant vote   # refuses A
                              # policies all RUN now (centralized included; its stall
                              # on shipped radios is measured, see the gate)
 python3 tools/sweep.py --scenario s3_uplink_cut        # all variants, one seed -> scoreboard rows
-# PLANNED for x1 too: the PARAMETER sweep (a tools/x1_sweep.py that walks the
-#                             # window/fault settings and prints the metric CURVE per
-#                             # arm). the three x1 arms RAN (above) at ONE setting
-#                             # each — the scoreboard is the table, the CURVE is the
-#                             # experiment's other half. (the old planned line named a
+python3 -I tools/x1_sweep.py  # REAL: the x1 PARAMETER SWEEP (entry 14, the
+                             # experiment's other half): 3 authority arms × 4
+                             # COMMS conditions (faults only ever SUBTRACTED
+                             # from the arms' own block: shipped / clean_sky /
+                             # cut_only / dead_a_only), every cell a FULL
+                             # headless run with instrument ON (notes ride,
+                             # digests cannot move — digest() never hashes
+                             # them). THE PROOF IT NEVER TOUCHED THE SHIPPED
+                             # PATHS: the three shipped cells re-digest the
+                             # three PINNED hashes exactly, exit non-zero
+                             # otherwise; all 12 audits clean. --quick runs
+                             # the three shipped cells only. writes
+                             # out/x1_sweep_<stamp>/<arm>_<condition>/ (full
+                             # dumps + notes, openable by observe.Trace.load)
+                             # + rows.jsonl + summary.json. MEASURED (2026-
+                             # 11-23, the table the arms never showed at ONE
+                             # setting): centralized t=180 in ALL FOUR
+                             # conditions (its ORDER was pre-authorized
+                             # before the cut — comms cost it NOTHING);
+                             # delegated/adaptive shipped 290, cut_only 200,
+                             # dead_a_only 120, clean_sky 120 — the two
+                             # faults COMBINE for +170 s, either alone costs
+                             # 80 s or nothing (the timeout rescue re-picks
+                             # instantly when only the hand died); adaptive
+                             # is byte-IDENTICAL to delegated except under
+                             # the shipped pair (the grant window only
+                             # matters when both faults bite). (the old planned line named a
 #                             # scenario x1_search_delegate that was never built: the
 #                             # shipped trio is x1_centralized / x1_delegated /
 #                             # x1_adaptive)
@@ -712,7 +734,8 @@ python3 -I isaac/batch_check.py --self-check
                                     # control blob, a deleted frame and an x1 env-drift all
                                     # FAIL it — the cross-arm blob probe on identical capture lists
                                     # catches the one-sided forgery too.
-python3 -I isaac/replay_law.py      # REAL: gate — REPLAY_LAW_CHECK_OK (21 items) NEW 2026-11-22:
+python3 -I isaac/replay_law.py      # REAL: gate — REPLAY_LAW_CHECK_OK (25 items; 21->25 on the
+                                    # KNOWLEDGE view, entry 14) NEW 2026-11-22:
                                     # the VISUAL mode's HUD law (CPU): task chains rebuilt ONLY from
                                     # msg facts (TASK send -> deliver -> ANSWER citing q_mid -> the
                                     # hand's accept/reject CITING the mid) with handoff windows so a
@@ -722,7 +745,7 @@ python3 -I isaac/replay_law.py      # REAL: gate — REPLAY_LAW_CHECK_OK (21 ite
                                     # edits, goal, mode+wh ride their own rows; HUD text
                                     # deterministic; the PLAYBACK honesty line rides every render.
 python3 isaac/visual_playback.py --self-check
-                                    # REAL: gate — VISUAL_PLAYBACK_CHECK_OK (25 items; 6->9 on
+                                    # REAL: gate — VISUAL_PLAYBACK_CHECK_OK (29 items; 6->9 on
                                     # API drift from run 1, 9->12 on the LIFECYCLE bug from run
                                     # 2, 12->17 on --stream, 17->22 on the VIEW laws from the
                                     # first stream sessions, 22->25 on the Gf CRASH law from
@@ -767,7 +790,20 @@ python3 isaac/visual_playback.py --self-check
                                     # SAME degrees-yaw stream the eye cams ride, spelling
                                     # only ctor-verified installed calls); and --gfx-check
                                     # exists AND can never launch Isaac (pxr-only body: no
-                                    # SimulationApp, no isaacsim, no carb).
+                                    # SimulationApp, no isaacsim, no carb). The 4 NEWEST items
+                                    # pin the OBSERVABILITY laws (entry 14): TAB focus + V
+                                    # clean view join the SAME device-agnostic keyboard law
+                                    # (and BOUND_KEYS, so --ui-check validates their NAMES
+                                    # against the installed enum before any GPU session); the
+                                    # knowledge panel + merged feed are CALLED from the window
+                                    # but DERIVED in replay_law -> observe (the window never
+                                    # re-derives beliefs — it stays a painter); clean view
+                                    # flips the OVERLAY only (the burned caption law in
+                                    # rec_step is untouched, so a clean-view recording still
+                                    # shouts PLAYBACK); and the recording grows an events
+                                    # sidecar (per-frame caption rows + the merged feed +
+                                    # ledger counts in meta.json — a future video carries its
+                                    # event record in the ledgers' own words).
 $V/bin/python isaac/visual_playback.py --gfx-check
                                     # REAL: gate — VIEW_GFX_CHECK_OK (9 items) NEW
                                     # 2026-11-22, where $V is the isaaclab VENV (the VENV=
@@ -901,6 +937,35 @@ python3 -I src/check.py             # REAL: no args = CHECK_CHECK_OK (12 checks:
                                     # saved scenario, REPLAYS its world_edits,
                                     # re-detects the confirms by geometry on
                                     # the OPENED world, re-derives every Wh.
+python3 -I src/observe.py           # REAL: no args = OBSERVE_CHECK_OK (10 items) NEW
+                                    # 2026-11-23 (entry 14, the KNOWLEDGE layer): a
+                                    # pure READ layer over one trace (six ledgers +
+                                    # notes.jsonl when present + scenario.json) — it
+                                    # simulates NOTHING and re-derives no physics.
+                                    # beliefs REPLAY each brain's OWN consumption law
+                                    # from delivered rows (last-HELLO fix uav/c2,
+                                    # first-report-wins min-stamp c2, setdefault
+                                    # first-contact uav, ORDER-named = tier-1, own
+                                    # REPORT = own pixels while RELAYS are not), fix
+                                    # ages GRADED by the agent's own max_fix_age_s
+                                    # window; authority at t from the dumped map +
+                                    # grant windows (the same data holds() consulted);
+                                    # the seven research questions (what the
+                                    # delegator knew at its delegation time; why
+                                    # rover_b and not rover_a — the note's candidate
+                                    # rows carry fix age / grade / distance / cap /
+                                    # ban; link-awareness separating LEDGER evidence
+                                    # from LABELED scenario ground truth; stale
+                                    # acting; rejection reasons with the rule that
+                                    # recorded them; wait-reason attribution; the
+                                    # cite-chain from the confirm-accept row back
+                                    # through delivered mids) answer from ROWS — and
+                                    # where nothing was recorded they print the
+                                    # UNKNOWN tag, never an invented thought; a run
+                                    # without notes answers the candidates question
+                                    # UNKNOWN. Trace.load opens a dumped sweep cell
+                                    # and reproduces the live Trace decisions
+                                    # exactly.
 ```
 
 ## the charts (planned — offline, PIL only; no matplotlib on this box)
@@ -1042,6 +1107,9 @@ tmux kill-session -t strata          # free the GPU (author's hands)
                              # keys: SPACE pause/resume, C next cam
                              # (overhead -> each agent's eyes), F follow
                              # (overhead tracks one agent, cycles off),
+                             # TAB cycle the FOCUS agent, V clean view
+                             # (hides the overlay; burned captions keep
+                             # the PLAYBACK line — honesty unaffected),
                              # , / . step one LEDGER row back/fwd, [ / ]
                              # seek +-10 sim s, - / = half/double speed,
                              # R record on/off, I inspect (state + chain

@@ -105,16 +105,36 @@ class Mission:
         self.dec.sort(key=lambda r: (r["t"], r["_i"]))
 
         self.sends, self.delivers, self.deliver_by_mid = [], [], {}
+        self.comms_rows = []
         for line in (out_dir / "comms.jsonl").read_text().splitlines():
             if not line.strip():
                 continue
             r = json.loads(line)
+            self.comms_rows.append(r)
             if r["ev"] == "send":
                 self.sends.append(r)
             elif r["ev"] == "deliver":
                 self.delivers.append(r)
                 if r.get("mid"):
                     self.deliver_by_mid[r["mid"]] = r
+        # entry 14: the knowledge view. replay_law's job is to PAINT, so
+        # the panel/feed DELEGATE to src/observe.py — one knowledge law,
+        # never a second opinion. Optional files: a run that was never
+        # instrumented has no notes.jsonl, and observe answers UNKNOWN.
+        self.notes = ([json.loads(l) for l in
+                       (out_dir / "notes.jsonl").read_text().splitlines()
+                       if l.strip()]
+                      if (out_dir / "notes.jsonl").exists() else [])
+        self.shutdowns = ([json.loads(l) for l in
+                           (out_dir / "shutdowns.jsonl").read_text()
+                           .splitlines() if l.strip()]
+                          if (out_dir / "shutdowns.jsonl").exists() else [])
+        self.ledger_edits = ([json.loads(l) for l in
+                              (out_dir / "world_edits.jsonl").read_text()
+                              .splitlines() if l.strip()]
+                             if (out_dir / "world_edits.jsonl").exists()
+                             else [])
+        self._trace = None
 
         self.edits = self.man["edits"]
         self.faults = self.scen.get("faults", [])
@@ -331,6 +351,29 @@ class Mission:
                            f"{e['boxes']}")
         return out
 
+    # ------------------------------------------------- knowledge view
+    def trace(self):
+        """the observe.Trace over THIS dir's rows — the knowledge layer
+        (src/observe.py) is the ONLY place beliefs/panels/feeds derive;
+        replay_law keeps its hands off the derivation."""
+        if self._trace is None:
+            import observe
+            self._trace = observe.Trace(
+                self.scen, self.dec, self.comms_rows, self.notes,
+                self.ledger_edits, self.shutdowns,
+                [r for rs in self.pos.values() for r in rs])
+        return self._trace
+
+    def panel_lines(self, agent: str, t: float) -> list[str]:
+        """what one agent knew / was doing / was authorized for at t."""
+        return self.trace().panel(agent, t)
+
+    def feed_lines(self, t_hi: float | None = None) -> list:
+        """the merged timestamped feed (decisions, non-HELLO sends,
+        link events, drops, ledgered edits, shutdowns) — HELLOs are
+        keepalives and ride the fix view instead, labeled there."""
+        return self.trace().feed(0.0, self.t_end if t_hi is None else t_hi)
+
 
 # ------------------------------------------------------------- self-check
 # synthetic dir, REAL cache behind the mini yaml (same trick as
@@ -516,6 +559,33 @@ sites:
         say(m.event_lines(25.0) == m.event_lines(25.0)
             and len(m.event_lines(165.0)) >= 5,
             "INSPECT dump = the decision ledger verbatim + edits, ordered")
+        # entry 14: the knowledge view is DELEGATED, not duplicated —
+        # replay_law adds no second law, and unknowns keep their label.
+        ag = m.agents()[0]
+        pl = m.panel_lines(ag, 120.0)
+        say(all(isinstance(l, str) for l in pl)
+            and any(l.startswith("---") and ag in l for l in pl)
+            and any("seat=" in l for l in pl)
+            and not any("PLAYBACK" in l for l in pl),
+            "panel_lines = observe's per-agent view: authority scored "
+            "from the dumped map (seat= lines), and the PLAYBACK honesty "
+            "line stays the VIEWER's job — the panel reports, it does "
+            "not frame")
+        say(all("unknown" not in l or "not in ledger" in l for l in pl),
+            "every unknown in a panel carries the honest tag — nothing "
+            "is half-guessed")
+        fl = m.feed_lines()
+        say(all(t_lo <= m.t_end for t_lo, _ in fl)
+            and [x for x in fl] == sorted(fl, key=lambda x: (x[0], x[1]))
+            and any("[decision]" in ln for _, ln in fl)
+            and not any("[send] HELLO" in ln for _, ln in fl),
+            "feed_lines merges decisions + net rows in timestamp order "
+            "and never lets HELLO keepalives drown the story (they "
+            "ride the fix view, labeled there)")
+        say(m2.panel_lines(ag, 120.0) == Mission(od).panel_lines(ag, 120.0),
+            "the knowledge view is DETERMINISTIC across fresh loads of "
+            "the SAME dir (m2 and a new Mission read the same bytes), "
+            "exactly like the HUD text it hangs beside")
     print(f"REPLAY_LAW_CHECK_OK ({len(ok)} items)")
     return 0
 

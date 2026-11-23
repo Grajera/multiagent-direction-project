@@ -199,11 +199,15 @@ black screens, and the overhead camera doesn't give a useful view"):
 
 input (printed at startup): SPACE pause/resume · C next camera
 (overhead -> each agent's eyes) · F follow (overhead tracks an agent)
-· , / . step one ledger row back/fwd ·
+· TAB cycle the FOCUS agent (the knowledge panel prints on switch) ·
+V clean view (hide the overlay; burned recording captions still carry
+the PLAYBACK line — the honesty law is unaffected) ·
+, / . step one ledger row back/fwd ·
 [ / ] jump -10/+10 sim s · - / = half / double speed · R toggle
-recording (burned HUD captions, PNG sequence) · I inspect (state dump
-now) · L mission log to t · Q quit. The viewport is an ordinary isaac
-viewport: drag to orbit / wheel zoom while paused or playing.
+recording (burned HUD captions, PNG sequence + events sidecar) ·
+I inspect (state dump + the focus agent's knowledge panel now) ·
+L mission log to t (merged feed) · Q quit. The viewport is an ordinary
+isaac viewport: drag to orbit / wheel zoom while paused or playing.
 
 recording: PNG sequence + burned caption per frame ->
 <out>/isaac/visual_recording/<stamp>/ + meta.json (digest of the
@@ -300,8 +304,9 @@ def own_vis(marker_prims, UsdGeom, hide_for):
 # keys the window binds — _ui_check asserts every one EXISTS in the
 # installed build's KeyboardInput enum, so a key that silently stopped
 # existing (or an enum rename) is caught CPU-side.
-BOUND_KEYS = ("SPACE", "C", "F", "COMMA", "PERIOD", "LEFT_BRACKET",
-              "RIGHT_BRACKET", "MINUS", "EQUAL", "R", "I", "L", "Q",
+BOUND_KEYS = ("SPACE", "C", "F", "TAB", "V", "COMMA", "PERIOD",
+              "LEFT_BRACKET", "RIGHT_BRACKET", "MINUS", "EQUAL", "R",
+              "I", "L", "Q",
               "ESCAPE")
 
 # --stream rides the stack THIS 6.2 install ships (--stream-check
@@ -588,7 +593,13 @@ def _session(app, mission, args) -> int:
              "rec": args.record, "ended_printed": False, "rec_n": 0,
              "last_rec": 0.0, "last_overlay": 0.0, "hud_sig": None,
              "quit_by_key": False, "stream_wait": wait_first,
-             "follow_i": 0, "edits_printed": 0}
+             "follow_i": 0, "edits_printed": 0,
+             # entry 14: WHO the viewer is inspecting (TAB cycles the
+             # agents() list), and clean view (V hides the overlay —
+             # the burned caption keeps the honesty line regardless).
+             "focus_i": 0, "clean_view": False,
+             "rec_caps": []}          # per-frame caption rows for the
+                                      # recording events sidecar
     if state["stream_wait"]:
         print("STREAM: playback PAUSED until the Streaming Client "
               "connects (SPACE starts it anyway; --stream-nowait skips "
@@ -607,15 +618,35 @@ def _session(app, mission, args) -> int:
         for ln in mission.hud_lines(state["t"]):
             print(ln)
 
+    def focus_agent():
+        return mission.agents()[state["focus_i"] % len(mission.agents())]
+
     def dump_log():
         print(f"--- mission log to t={state['t']:.1f} ---")
         for ln in mission.event_lines(state["t"]):
             print(ln)
+        # entry 14: the MERGED timestamped feed (requirement 3): one
+        # timeline of decisions + non-HELLO sends + link/drop events +
+        # ledgered edits + shutdowns — HELLOs are keepalives and ride
+        # the fix view instead (the law lives in src/observe.py).
+        print(f"--- merged feed to t={state['t']:.1f} "
+              "(decisions + comms + net; HELLOs ride the fix view) ---")
+        for _, ln in mission.feed_lines(state["t"]):
+            print("  " + ln)
 
     def inspect():
         st = mission.state_at(state["t"])
         print(f"--- inspect @ {state['t']:.1f} ---")
         dump_hud()
+        # entry 14 (requirement 2): the FOCUS agent's knowledge panel —
+        # beliefs with age/grade, task, authority seat, comms status,
+        # recent decisions; anything the ledgers never recorded prints
+        # UNKNOWN (observe.py law — no invented thoughts).
+        who = focus_agent()
+        print(f"--- knowledge panel: {who} @ t={state['t']:.1f} "
+              "(PLAYBACK: recorded rows, not live thought) ---")
+        for ln in mission.panel_lines(who, state["t"]):
+            print("  " + ln)
         for tk in st["tasks"]:
             print(f"  chain {tk['hand']}->{tk['site']} mid={tk['mid']} "
                   f"sent={tk['msg']} delivered={tk['delivered_at']} "
@@ -654,6 +685,27 @@ def _session(app, mission, args) -> int:
                     set_view()
                 print(f"[follow] overhead now tracks {who} "
                       f"({colors[who][1]})")
+        elif e.input == K.TAB:
+            state["focus_i"] = (state["focus_i"] + 1) % len(mission.agents())
+            who = focus_agent()
+            print(f"[focus] {who} — I prints its knowledge panel at the "
+                  "current t (TAB cycles: "
+                  + ", ".join(mission.agents()) + ")")
+        elif e.input == K.V:
+            state["clean_view"] = not state["clean_view"]
+            vis = not state["clean_view"]
+            try:
+                overlay.set_visible(vis)
+            except Exception:
+                try:
+                    overlay.visible = vis
+                except Exception:
+                    pass
+            if state["clean_view"]:
+                print("[clean view] ON — overlay hidden; recordings "
+                      "STILL burn the caption (honesty line included)")
+            else:
+                print("[clean view] OFF — overlay back on")
         elif e.input == K.COMMA:
             state["t"] = next_row(state["t"], fwd=False)
         elif e.input == K.PERIOD:
@@ -800,6 +852,11 @@ def _session(app, mission, args) -> int:
             d.text((6, 4 + i * 16), ln, fill=(255, 255, 0))
         name = f"frame_{state['rec_n']:05d}_{vkey.replace(':', '_')}.png"
         im.save(rec_dir / name)
+        # requirement 6: the recording keeps the EVENT record beside
+        # the video — this frame's sim time, view and exact caption,
+        # so any later ffmpeg copy can be read against the same rows.
+        state["rec_caps"].append({"frame": name, "t": round(state["t"], 3),
+                                  "view": vkey, "caption": cap})
         state["rec_n"] += 1
 
     if state["rec"]:
@@ -910,8 +967,9 @@ def _session(app, mission, args) -> int:
                       f"(t={mission.t_end:.1f}, wall {now - t_start:.1f} s). "
                       "The window STAYS OPEN at the final frame: orbit "
                       "freely, C cams, , . [ ] scrub back into the story, "
-                      "SPACE replays from there, L log, I inspect — Q "
-                      "quits when you are done.", flush=True)
+                      "SPACE replays from there, TAB focus, I panel, L "
+                      "feed, V clean view — Q quits when the HUMAN is "
+                      "done.", flush=True)
             app.update()                       # 6.2 LIFECYCLE law: the update
                                                # call returns None — it is a
                                                # STATEMENT, never a truth test
@@ -940,6 +998,19 @@ def _session(app, mission, args) -> int:
             except Exception:
                 pass                        # app.close owns the teardown
         if rec_dir is not None and state is not None and state["rec_n"]:
+            # events sidecar (requirement 6): per-frame caption rows +
+            # the mission's own merged feed — the video's record, in
+            # the same ledgers' words (replay_law/observe, never a
+            # second narration).
+            feed = mission.feed_lines()
+            with open(rec_dir / "events.jsonl", "w") as f:
+                for fr in state["rec_caps"]:
+                    f.write(json.dumps({"kind": "frame", **fr},
+                                       sort_keys=True) + "\n")
+                for t_f, ln in feed:
+                    f.write(json.dumps({"kind": "event", "t": t_f,
+                                        "text": ln}, sort_keys=True) + "\n")
+            tr = mission.trace()
             (rec_dir / "meta.json").write_text(json.dumps({
                 "mode": "LEVEL-2 PLAYBACK (visual_playback.py) — NOT live "
                         "agent control (level 3 not built)",
@@ -949,6 +1020,14 @@ def _session(app, mission, args) -> int:
                 "clean_exit": clean,
                 "caption_law": "first 4 HUD lines from isaac/replay_law "
                                "burned top-left of every frame",
+                "events": "events.jsonl: per-frame caption rows + the "
+                          "merged mission feed (decisions + comms + "
+                          "net; HELLOs ride the fix view)",
+                "ledgers_at_record": {
+                    "decisions": len(tr.decisions),
+                    "notes_instrumented": len(tr.notes),
+                    "world_edits": len(tr.edits),
+                    "feed_events": len(feed)},
             }, indent=1))
             print(f"RECORDING: {state['rec_n']} frames -> {rec_dir} "
                   f"(meta.json rides it, clean_exit={clean}; encode with "
@@ -1235,6 +1314,34 @@ def _self_check() -> int:
         "isaacsim, no carb), runs under the venv python with strata "
         "UP, and CONSTRUCTS the exact Gf/UsdGeom/UsdShade calls the "
         "view fixes make — this class of crash is caught pre-session")
+    # ---- entry 14: observability through the window.
+    say(lit("e.input == K.TA", "B") in src
+        and lit("e.input == K.", "V:") in src
+        and lit("focus", "_i") in src and lit("clean_", "view") in src
+        and '"TAB"' in src and '"V"' in src,
+        "TAB cycles the focus agent and V toggles clean view; BOTH ride "
+        "the same device-agnostic keyboard law and join BOUND_KEYS, so "
+        "--ui-check validates their NAMES against the installed enum "
+        "BEFORE any GPU session")
+    say(lit("mission.panel_lin", "es(") in src
+        and lit("mission.feed_lin", "es(") in src
+        and lit("import obs", "rve") not in src,
+        "the knowledge panel and merged feed are CALLED from the window "
+        "but DERIVED in replay_law -> observe: the window never "
+        "re-derives beliefs (one knowledge law, and the window stays a "
+        "painter)")
+    say(lit("overlay.set_vis", "ible") in src and lit("overlay.vis", "ible")
+        in src,
+        "clean view flips the OVERLAY visibility only (both installed "
+        "spellings attempted; failure is caught, never a crash) — the "
+        "burned caption law in rec_step is untouched, so a clean-view "
+        "recording still shouts PLAYBACK")
+    say(lit("events.", "jsonl") in src and lit("rec_", "caps") in src
+        and lit("ledgers_at_re", "cord") in src,
+        "the recording grows an events sidecar: every frame's exact "
+        "caption row + the mission's own merged feed + ledger counts "
+        "in meta.json — requirement 6: a future video carries its "
+        "event record, in the ledgers' words, not a second narration")
     print(f"VISUAL_PLAYBACK_CHECK_OK ({len(ok)} items)")
     return 0
 

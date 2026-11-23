@@ -1028,3 +1028,86 @@ scaffold)
     law cone_orient(p[3], Gf); the guard exists AND cannot launch
     Isaac). Physics, ledgers, digests, src/: UNTOUCHED — paint and
     a probe only.
+14. the decision process becomes VISIBLE and COMPARABLE — 2026-11-23,
+    entry 14, on the author's directive: "we need visibility into the
+    decision process, not just the final result… build on the existing
+    decision ledgers… don't invent internal thoughts after the fact…
+    if something isn't recorded, display it as unknown." THREE parts,
+    and NO new logging system:
+    (a) INSTRUMENTATION, opt-in: the scenario knob `instrument: true`
+    lets a brain call `ctx.note(klass, rule, chosen, **facts)` — the
+    ACTUAL rule evaluations at the six sites where candidates really
+    ARE weighed (uav._pick_rover, c2.rule4_pick, c2/uav QUERY answer,
+    the rover capability handshake, the leeway ladder, the work-
+    authority check): every candidate with fix age, distance, cap
+    declared, banned, grade. Notes ride the SEVENTH ledger,
+    notes.jsonl — and digest() hashes ONLY the six, so the knob can
+    never move a pinned digest: pinned TWICE (rollout gate re-digests
+    s1 ON vs OFF byte-identical; run_mission gate loads instrument:
+    true off the REAL s1 yaml and the digest does not MOVE while the
+    notes are NON-EMPTY — the knob records, it never acts). Event-
+    driven only: a note rides a decision act, no per-tick firehose.
+    The dump law: notes.jsonl exists ONLY when asked for; the six
+    files are BYTE-identical under the knob.
+    (b) THE KNOWLEDGE LAYER, `src/observe.py` (OBSERVE_CHECK_OK, 10
+    items): a pure READ layer over one trace — it simulates NOTHING.
+    Beliefs are RECONSTRUCTIONS by replaying each brain's OWN
+    recorded consumption of delivered rows (last-HELLO-wins fix for
+    uav AND c2; c2 sites first-report-wins MIN stamp; uav sites
+    setdefault; ORDER-named site = tier-1 knowledge; the sender's
+    own REPORT = own pixels while RELAYS are NOT relabeled as own
+    eyes); fix ages GRADED by that agent's own max_fix_age_s window
+    — never an invented one. Authority at t comes from scenario.json's
+    dumped map + grant windows (the SAME data holds() consulted —
+    HUD and auditor cannot disagree). The seven research questions
+    are METHODS: what the delegator knew at its delegation time;
+    why THIS hand (the note's candidate rows answer it with the
+    measurements — e.g. at t=132 rover_b over rover_a: rover_a fix
+    62 s outdated_refused AND banned, rover_b fix 2 s current, 178.7 m);
+    link-awareness keeps LEDGER evidence (link_down rows, last msg
+    heard) separate from LABELED scenario ground truth ("the
+    uplink_cut [10,90) is what the SCENARIO authored — NOT what the
+    uav knew"); stale acting, rejection reasons (each row's note
+    carries the verdict + why), wait-reason attribution (none_fix/
+    none_heard/none_eligible + the nearest net event), and the
+    cite-chain from the confirm-accept row backwards through
+    delivered mids — every hop a real deliver row. Where nothing was
+    recorded the answer carries the UNKNOWN tag; a run WITHOUT notes
+    answers the candidates question UNKNOWN — never a guess.
+    (c) THE VIEW + THE SWEEP: replay_law grew panel_lines / feed_lines
+    DELEGATING to observe (one knowledge law; replay_law stays the
+    painter, 21->25 items); the window grew TAB (focus agent), V
+    (clean view — the OVERLAY only; the burned caption law in
+    rec_step is untouched, so a clean-view recording still shouts
+    PLAYBACK), panel on I + merged feed on L (HELLO keepalives ride
+    the fix view, not the feed), and a recording EVENTS SIDECAR
+    (per-frame caption rows + the mission's own feed + ledger
+    counts in meta.json) — 25->29 items; --ui-check validated TAB/V
+    against the installed KeyboardInput enum BEFORE any session
+    (16 items unchanged — BOUND_KEYS makes that automatic).
+    tools/x1_sweep.py: 3 arms × 4 comms conditions (faults only ever
+    SUBTRACTED from the arms' own block — inventing a fault is not a
+    parameter), instrument ON everywhere, and the PROOF the sweep
+    touched nothing shipped: the three shipped cells re-digest the
+    pinned trio EXACTLY, exit 1 otherwise; all 12 audits clean.
+    MEASURED (the CURVE the arms never showed at ONE setting):
+    centralized t=180 in ALL FOUR conditions — its ORDER was pre-
+    authorized, so comms cost it NOTHING; delegated/adaptive
+    shipped 290, cut_only 200, dead_a_only 120, clean_sky 120 — the
+    faults COMBINE (+170) where either alone costs 80 or nothing
+    (the timeout rescue re-picks instantly when only the hand
+    died); adaptive is byte-IDENTICAL to delegated except under the
+    shipped pair — the grant window only MATTERS when both faults
+    bite. Two laws FOUND and FIXED by the sweep, both pinned:
+    a NAMED fleet kind with no registered brain now RAISES instead
+    of silently scripting (a cold replay had digested an x1 cell to
+    scripted stubs — the digest must never depend on import order;
+    loader guard PRE-EXISTED at run_mission:288, the hole was in
+    direct Rollout paths, rollout 15->19); and the decision audit
+    now scores the EARLIEST landing of a mid, not the last — the
+    known HELLO mid-reuse quirk had turned honest citations into
+    false violations on the dead_a_only cells (fixing the quirk
+    itself would re-baseline every digest: ruled out; the audit
+    accommodates it honestly instead). pytest 162->172. Physics,
+    comms law, authority law, all six ledgers: UNTOUCHED — new
+    records are appended data, and the six gates never read them.

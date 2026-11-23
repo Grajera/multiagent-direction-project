@@ -33,6 +33,23 @@ fixed tick order (never reorder — this is what makes runs replayable):
   6) recorder rows: positions + energy every tick, decisions as they
      happen, world edits as pushes COMPLETE (Ctx.push_lane ->
      world_edits.jsonl), the whole comms ledger at the end
+  6b) INSTRUMENTATION (the seventh ledger, opt-in — scen["instrument"]
+     True writes notes.jsonl, absent/off writes NOTHING): ctx.note(...)
+     records WHAT A RULE ACTUALLY EVALUATED at the decision instant —
+     the candidate list with the measured facts the rule read (fix
+     age, distance, declared cap, banned set), the chosen candidate,
+     and the honest no-choice reason. This is the research answer to
+     "what did it consider, where was it evaluated, why that one" —
+     the six ledgers keep ONLY the decision that WON; the notes ledger
+     is DISTINCT from them: never hashed by digest(), never read by
+     the six gates, never written unless the scenario names the knob.
+     Notes ride decision acts (same t, same agent, same klass as a
+     decision row) and append pure data — no control flow reads a
+     note, so the SAME scenario re-digests BYTE-IDENTICAL with the
+     knob on or off (pinned in tests/test_observe.py on s1 AND the
+     x1 arms): instrumentation that moved an outcome would be a new
+     policy, not an observation. Event-driven only — a note exists
+     because a decision fired, never per tick.
 
 the agent contract (the brains land in c2.py/uav.py/agent.py next;
 this module ships Scripted stand-ins so the loop, the energy law, the
@@ -51,7 +68,8 @@ scenario dict = the yaml contract's subset (full loader lives later in
 run_mission.py): mission_s, dt_s, fleet{name: {kind, start:[x,y] or
 [x,y,z], tempo_s, speed_m_s, move_mode, route, periodic:[kind,to],
 relay_to, radio:{r_m,...}, battery_wh, draw_w:{...}}}, sites:[{name,
-kind, pos:[x,y] or [x,y,z]}], faults[]. a 2-D start gets z from the
+kind, pos:[x,y] or [x,y,z]}], faults[], and the optional `instrument`
+flag (see 6b above — observation only, outcome never). a 2-D start gets z from the
 world's ground: +2 m sensor height, +80 m for hover, or the spec's
 own z_m; 2-D site pos gets z = ground + 0.6 (the marker's center).
 
@@ -221,6 +239,30 @@ class Ctx:
             "comms": hashlib.sha1(json.dumps(links).encode()).hexdigest()[:8],
         })
 
+    def note(self, klass, rule, chosen, **facts):
+        """the instrumentation leg (DESIGN §12.5 entry 14): a note says
+        what a rule EVALUATED at this instant — the candidate list with
+        the measurements the rule read, the choice, and the reason.
+        NO-OP unless the scenario set scen["instrument"]: shipped runs
+        never see a note, notes.jsonl is a SEPARATE file that never
+        enters digest(), and no control flow anywhere reads a note back
+        — so flipping the knob cannot move a single measured digest
+        (pinned by tests on s1 AND the x1 arms). Facts must be plain
+        JSON (the writer sorts sets at the call site; a caller passing
+        a set is a bug this file refuses loudly rather than hashing
+        nondeterministic iteration)."""
+        if not self._ro.instrument:
+            return
+        for v in facts.values():
+            if isinstance(v, (set, frozenset)):
+                raise TypeError(f"ctx.note: fact {v!r} is a set — sort it "
+                                "at the call site (iteration order of a "
+                                "set is process-seeded: the note must be "
+                                "as deterministic as every other row)")
+        self._ro.notes.append({"t": round(self._t, 4), "agent": self._ag.name,
+                               "klass": klass, "rule": rule,
+                               "chosen": chosen, **facts})
+
     def push_lane(self, site_name, kind, x, y, lane_r):
         """the s2 work law's MUTATION leg: a completed push_debris shoves
         every AABB whose x-y center lies within lane_r of (x,y) out of
@@ -285,7 +327,22 @@ class Rollout:
         for n in self.names:
             spec = scen["fleet"][n]
             pos = _spawn_z(spec, world, spec.get("start", spec.get("pos")))
-            cls = AGENT_KINDS.get(spec.get("kind"), Scripted)
+            # A NAMED kind that is not registered is a BRAIN IMPORT the
+            # caller forgot — scripting it silently would replay the same
+            # scenario dict to a DIFFERENT digest depending on which
+            # modules the process happened to import (a cold-process
+            # replay of an x1 cell silently became scripted stubs this
+            # way; entry 14's sweep found it). Only specs with NO kind
+            # key are Scripted, per the docstring contract.
+            _k = spec.get("kind")
+            if _k is not None and _k not in AGENT_KINDS:
+                raise KeyError(
+                    f"fleet[{n}].kind {_k!r} has no brain "
+                    f"registered (AGENT_KINDS: {sorted(AGENT_KINDS)}). "
+                    "Import the brain module (agent/uav/c2) BEFORE "
+                    "building the Rollout — a scenario digest must not "
+                    "depend on the process's import order.")
+            cls = AGENT_KINDS[_k] if _k is not None else Scripted
             self.agents[n] = cls(n, pos, spec, world)
         # WHO-MAY-DECIDE-WHAT as scenario data (DESIGN §12.5 step 2).
         # absent keys = the CONTROL map = exactly the behavior the s1/s2
@@ -315,6 +372,12 @@ class Rollout:
         self.decisions: list[dict] = []
         self.shutdowns: list[dict] = []
         self.world_edits: list[dict] = []   # s2: ledgered world mutations
+        # the INSTRUMENTATION knob (entry 14): off for every shipped
+        # scenario (no yaml sets it) — digest() never sees notes, so the
+        # pinned digests stand BY CONSTRUCTION with the key present or
+        # absent; only dump() grows the seventh file when notes exist.
+        self.instrument = bool(scen.get("instrument"))
+        self.notes: list[dict] = []
 
     @staticmethod
     def _radio(n, spec):
@@ -410,17 +473,27 @@ class Rollout:
     def audit_decisions(self) -> list[str]:
         """the audited law upward: no decision may name a msg that had
         not been DELIVERED to that agent by decision time."""
-        delivered: dict[str, dict[str, float]] = {n: {} for n in self.names}
+        # ALL delivery times per mid: the x1 sweep's dead_a_only cell
+        # showed a bare last-write-wins map turning an honest citation
+        # into a false violation — the known quirk that a HELLO can
+        # REUSE the mid of the point-send before it means the same mid
+        # can legitimately land twice. A citation is CLEAN when ANY
+        # delivery of that mid landed at/before the decision; it still
+        # fails when the mid never landed there by then at all. (Fixing
+        # the mid quirk itself would re-baseline every digest — ruled
+        # out; the audit accommodates it honestly instead.)
+        delivered: dict[str, dict[str, list[float]]] = {n: {}
+                                                        for n in self.names}
         for e in self.net.ledger:
             if e.get("ev") == "deliver":
-                delivered[e["to"]][e["mid"]] = e["t"]   # the tick it LANDED
+                delivered[e["to"]].setdefault(e["mid"], []).append(e["t"])
         bad = []
         for d in self.decisions:
             for mid in (d["enabled_by"] or []):
-                got = delivered[d["agent"]].get(mid)
-                if got is None or got > d["t"] + 1e-9:
+                landings = delivered[d["agent"]].get(mid) or []
+                if not any(t <= d["t"] + 1e-9 for t in landings):
                     bad.append(f"{d['agent']} @t={d['t']} cites {mid} "
-                               f"(delivered {got})")
+                               f"(deliveries {landings or 'NEVER'})")
         return bad
 
     def digest(self) -> str:
@@ -434,15 +507,18 @@ class Rollout:
 
     def dump(self, outdir: str):
         os.makedirs(outdir, exist_ok=True)
-        for what, rows in (("positions", self.positions),
-                           ("energy", self.energy),
-                           ("decisions", self.decisions),
-                           ("shutdowns", self.shutdowns),   # digest hashes
-                           ("comms", self.net.ledger),      # these — all 6 dump
-                           ("world_edits", self.world_edits)):
+        six = list(zip(("positions", "energy", "decisions", "shutdowns",
+                        "comms", "world_edits"),
+                       (self.positions, self.energy, self.decisions,
+                        self.shutdowns, self.net.ledger, self.world_edits)))
+        # the seventh file, ONLY when the scenario asked to be observed:
+        # digest() hashes the six above and never this one (entry 14).
+        extra = [("notes", self.notes)] if self.instrument else []
+        for what, rows in six + extra:
             with open(os.path.join(outdir, what + ".jsonl"), "w") as f:
                 for r in rows:
-                    f.write(json.dumps(r, sort_keys=True) + "\n")
+                    f.write(json.dumps(r, sort_keys=True,
+                                       default=sorted) + "\n")
 
 
 # ------------------------------------------------------------------ gate
@@ -573,6 +649,93 @@ def _check() -> bool:
         "beside ctx.holds: rover_b becomes CAPABLE of push_debris "
         "while the map still refuses it every assignment — capable != "
         "authorized, the two seams never touch")
+
+    # the INSTRUMENTATION leg (entry 14): the knob alone decides —
+    # same scenario, key ON vs OFF, digest identical (the six ledgers
+    # cannot see notes), notes.jsonl exists ONLY when asked for, and
+    # note() no-ops clean when off (a shipped run never grows the file).
+    import tempfile as _tf
+    off = Rollout(_demo())
+    on = Rollout(_demo() | {"instrument": True})
+    Ctx(off, off.agents["c2"], 1.0).note("mission_goal", "rule:x", "y")
+    Ctx(on, on.agents["c2"], 1.0).note("mission_goal", "rule:x", "y",
+                                       considered=[("a", 1.0)])
+    try:
+        Ctx(on, on.agents["c2"], 1.0).note("mission_goal", "rule:x", "y",
+                                           banned={"a"})
+        set_raised = False
+    except TypeError:
+        set_raised = True
+    say(not off.notes and len(on.notes) == 1
+        and on.notes[0]["agent"] == "c2"
+        and on.notes[0]["rule"] == "rule:x"
+        and on.notes[0]["considered"] == [("a", 1.0)]
+        and set_raised and len(on.notes) == 1,
+        "ctx.note writes the SEVENTH ledger only when scen[instrument] "
+        "names it: off the list stays empty (every shipped run), on "
+        "the row carries t/agent/klass/rule/chosen plus the rule's own "
+        "facts — and a set fact RAISES, because iteration order of a "
+        "set is process-seeded and a note must be as deterministic as "
+        "every other row")
+    with _tf.TemporaryDirectory() as t1, _tf.TemporaryDirectory() as t2:
+        Rollout(_demo()).run().dump(t1)
+        Rollout(_demo() | {"instrument": True}).run().dump(t2)
+        f1, f2 = set(os.listdir(t1)), set(os.listdir(t2))
+        say(f2 - f1 == {"notes.jsonl"}
+            and open(os.path.join(t2, "notes.jsonl")).read() == ""
+            and open(
+                os.path.join(t1, "decisions.jsonl"), "rb").read()
+            == open(os.path.join(t2, "decisions.jsonl"), "rb").read()
+            and Rollout(_demo()).run().digest()
+            == Rollout(_demo() | {"instrument": True}).run().digest(),
+            "dump grows notes.jsonl ONLY when instrumented, the six "
+            "ledgers are BYTE-identical under the knob, and the digest "
+            "does not move — instrumentation observes, it never acts")
+
+    # entry 14 (sweep-found): a NAMED kind with no registered brain must
+    # DIE, never script silently — otherwise the same scenario dict
+    # digests differently depending on which brain modules the process
+    # happened to import (a cold replay of an x1 cell really did this).
+    try:
+        Rollout(_demo() | {"fleet": {**_demo()["fleet"],
+                                     "c2": {**_demo()["fleet"]["c2"],
+                                            "kind": "nosuchbrain"}}})
+        kind_raised = False
+    except KeyError:
+        kind_raised = True
+    say(kind_raised,
+        "a named fleet kind with no registered brain RAISES instead of "
+        "silently scripting: scenario digest must never depend on the "
+        "process's import order (only a spec with NO kind key is "
+        "Scripted, per the contract)")
+
+    # the audit and the known mid-reuse quirk (entry 14, sweep-found):
+    # a mid that lands TWICE (a HELLO reusing the point-send's mid) must
+    # not turn an honest citation into a violation — but a mid that
+    # never landed by decision time still must.
+    _a = Rollout(_demo()).run()
+    _a.net.ledger.append({"ev": "deliver", "to": "uav", "mid": "mZ",
+                          "t": 50.0})
+    _a.net.ledger.append({"ev": "deliver", "to": "uav", "mid": "mZ",
+                          "t": 80.0})
+    _a.decisions.append({"t": 60.0, "agent": "uav", "klass": "assignment",
+                         "chosen": "cite:reused-mid", "decided_by": "uav",
+                         "basis": "standing", "enabled_by": ["mZ"],
+                         "comms": "0"})
+    _a.decisions.append({"t": 60.0, "agent": "uav", "klass": "assignment",
+                         "chosen": "cite:late-mid", "decided_by": "uav",
+                         "basis": "standing", "enabled_by": ["mLATE"],
+                         "comms": "0"})
+    _a.net.ledger.append({"ev": "deliver", "to": "uav", "mid": "mLATE",
+                          "t": 70.0})
+    _audit = _a.audit_decisions()
+    say(len(_audit) == 1 and "mLATE" in _audit[0]
+        and not any("mZ" in v for v in _audit),
+        "the audit accepts a mid delivered MULTIPLE times when at least "
+        "one landing preceded the decision (the HELLO mid-reuse quirk "
+        "is scenario truth, not a violation) and still rejects a mid "
+        "whose EARLIEST landing postdates it — the law scores the "
+        "earliest chance to know, not the last delivery")
 
     xlo, xhi = X0, X0 + (N - 1) * CELL
     ylo, yhi = YMAX - (N - 1) * CELL, YMAX
