@@ -537,6 +537,14 @@ class Trace:
             if used is not None
             else UNKNOWN + " — this agent has no battery rows (off-map "
             "leg, unpowered)"))
+        # the author's research checklist asks for "processed" data too;
+        # no ledger measures processing, so the card SAYS SO — a field
+        # silently missing from a research card is how a card becomes a
+        # fiction (UNKNOWN with its reason, same law as every line):
+        L.append(f"processing  : {UNKNOWN} — no CPU/processing-cost row "
+                 "exists in these ledgers; the sim bills MOVE and TX "
+                 "energy only (rule-based brains — there is no "
+                 "inference cost to measure)")
         cm = self.comms_tally(agent, t)
         ld = cm["last_delivered"]
         live = sorted("-".join(sorted(p)) for p in self.links_at(t)

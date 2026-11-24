@@ -65,6 +65,16 @@ def test_package_answers_from_the_pinned_arm(tmp_path):
     assert "isaac/frames/rover_b: 11/11 demanded present" in f
     assert "isaac/frames/uav: 11/11 demanded present" in f
     assert "MISSING" not in f
+    # stage A (DESIGN §12.6): the package REPORTS the derived isaac
+    # evidence, it never re-measures pixels:
+    assert "isaac/observations.jsonl" in s and "detected 10" in s
+    assert "22/22 AGREE" in s and "0 DISAGREE" in s
+    assert "isaac flip bracket (243.0, 245.0]" in s
+    assert "NEVER fed" in s and "NOT " in s   # seam + scope honesty lines
+    # derived evidence HASHED into the inventory:
+    assert "isaac/observations.jsonl" in f
+    assert "isaac/observation_compare.jsonl" in f
+    assert "isaac/observation_candidates.jsonl" in f
     # determinism of the index itself: re-run -> byte-identical:
     r2 = _run(ADAPTIVE, "--into", tmp_path / "again")
     assert r2.returncode == 0

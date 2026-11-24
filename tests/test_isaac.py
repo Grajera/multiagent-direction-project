@@ -607,3 +607,76 @@ def test_render_law_check_builds_the_law_world_with_installed_pxr():
     assert blk.find("AddTranslateOp") < blk.find("AddScaleOp"), (
         "occluder ops reverted to [Scale, Translate] — the cube's "
         "center gets SCALED and every box lands center×size off-map")
+
+
+def test_stage_a_observations_on_the_pinned_real_frames():
+    """DESIGN §12.6 STAGE A on the PINNED real frames (out/ is
+    gitignored — skip cleanly when the batch frames are not local, same
+    law as the entry-21 regression). isaac/isaac_observations.py turns
+    pixels into ASSOCIATED observations (the verdict reads pixels ONLY;
+    cap["expect"]/px_pred never touch it), compares them with the
+    recorded saw/REPORT rows, and leaves the six ledgers +
+    scenario.json + isaac_manifest.json byte-frozen.
+
+    Pinned truth, measured 2026-11-23 on the 193341-batch frames of the
+    adaptive arm: 22 observations — 10 detected / 12 not_detected; 22
+    AGREE; rover_b t=245 blob 145 px (entry 21's frame, real marker);
+    uav t=100.66 blob 0 (the rust phantom STAYS scenery under the
+    observer too); the pixel bracket (243.0, 245.0] CONTAINS the sim's
+    flip t=245; first positive == sim saw for BOTH camera agents; 10
+    REPORT-shaped candidates, each costed at exactly comms.py's byte
+    formula, all unrouted."""
+    import hashlib
+    arm = ROOT / "out" / "x1_adaptive_base_20261122_134046"
+    frames = arm / "isaac" / "frames"
+    if not (frames / "rover_b" / "crash_w_t00245.00.png").exists():
+        pytest.skip("no local batch frames — stage A's real-frame teeth "
+                    "stay pinned by the tool's synthetic self-check")
+    frozen = {n: hashlib.sha256((arm / n).read_bytes()).hexdigest()
+              for n in ("positions.jsonl", "energy.jsonl",
+                        "decisions.jsonl", "shutdowns.jsonl",
+                        "comms.jsonl", "world_edits.jsonl",
+                        "scenario.json", "isaac_manifest.json")}
+    r = subprocess.run([sys.executable, "-I",
+                        "isaac/isaac_observations.py", str(arm)],
+                       cwd=str(ROOT), capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "ISAAC_DETECTIONS" + "_OK (22/22" in r.stdout
+    assert "counts: detected 10  not_detected 12" in r.stdout
+    obs = [json.loads(l) for l in (arm / "isaac" / "observations.jsonl")
+           .read_text().splitlines()]
+    assert len(obs) == 22
+    by = {(o["agent"], o["t"]): o for o in obs}
+    r245 = by[("rover_b", 245.0)]
+    assert r245["verdict"] == "detected" and r245["blob_px"] == 145
+    assert r245["frame_sha256"] == hashlib.sha256(
+        (frames / "rover_b" / r245["source_frame"].rsplit("/", 1)[1])
+        .read_bytes()).hexdigest(), "the sha must pin the EXACT bytes"
+    u100 = by[("uav", 100.66)]
+    assert u100["verdict"] == "not_detected" and u100["blob_px"] == 0
+    for o in obs:            # EVERY observation carries its association:
+        assert o["agent"] and o["site"] and o["t"] is not None
+        assert o["pose"] is not None and o["aim_at"] is not None
+        assert o["source_frame"] and o["frame_sha256"]
+    cmp = [json.loads(l) for l in
+           (arm / "isaac" / "observation_compare.jsonl")
+           .read_text().splitlines()]
+    caps = [x for x in cmp if x["kind"] == "capture"]
+    assert len(caps) == 22 and all(x["agreement"] == "AGREE" for x in caps)
+    pairs = {x["agent"]: x for x in cmp if x["kind"] == "pair"}
+    assert set(pairs) == {"rover_b", "uav"}
+    for p in pairs.values():
+        assert p["first_positive_minus_saw"] == 0.0
+        assert any("CONTAINS the sim's flip t=245" in n
+                   for n in p["notes"]), p["notes"]
+    assert pairs["rover_b"]["isaac_last_nonpositive_t"] == 243.0
+    cands = [json.loads(l) for l in
+             (arm / "isaac" / "observation_candidates.jsonl")
+             .read_text().splitlines()]
+    assert len(cands) == 10 and all(c["to"] is None and c["mid"] is None
+                                    for c in cands), "seam shape, unrouted"
+    for c in cands:
+        assert c["bytes"] == len(json.dumps(c["payload"],
+                                            sort_keys=True))
+    assert {n: hashlib.sha256((arm / n).read_bytes()).hexdigest()
+            for n in frozen} == frozen, "stage A writes ONLY into isaac/"

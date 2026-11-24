@@ -104,11 +104,25 @@ VERDICT agreement, not byte-equal blob px (two render sessions of
 one scene jitter ≤3 px at the AA boundary, measured). THE VERDICT
 NOW: batch_check latest on the 193341 frames = PIXEL_AUDIT_OK
 22/22 in EVERY arm (88/88 agree), ZERO verdict flips,
-BATCH_CHECK OK — the §12.6 stage-A readiness gate is SATISFIED,
-opening stage A stays the author's call — and per the 2026-11-20
-realignment this is a VALIDATION track, NOT a research blocker
-(DESIGN §12.4),
-and the 190-test pytest battery is green, all CPU-only. SINCE
+BATCH_CHECK OK — the §12.6 stage-A readiness gate is SATISFIED —
+and per the 2026-11-20 realignment this is a VALIDATION track, NOT
+a research blocker (DESIGN §12.4). STAGE A IS NOW OPENED
+(entry 22, 2026-11-23): isaac/isaac_observations.py derives
+OBSERVATIONS from those REAL pixels (verdict from pixels ONLY,
+five honest categories, every row associated with agent/site/t/
+pose/frame+sha256) and COMPARES them with the recorded saw/
+confirmed/REPORT rows: ISAAC_DETECTIONS_OK 22/22 in EVERY arm
+(88/88 AGREE, 0 below-min_px, 0 unavailable), first positive ==
+sim saw for both camera agents, every sim flip inside the
+pixel-supported bracket, 10 unrouted REPORT-shaped candidates per
+arm costed at the live comms byte law; the six ledgers stay
+byte-frozen (new evidence lives only under isaac/); the SCOPE
+honesty line rides every output — this is target-PLACED marker
+visibility from recorded poses, NOT object detection or
+independent discovery. what the GPU still owes stage A: ONE live
+window for the M-card/recording CHECKLIST (the gates menu's two-
+mode block names it exactly).
+and the 191-test pytest battery is green, all CPU-only. SINCE
 2026-11-23 (entry 20) every run gains a PACKAGE layer —
 tools/experiment_package.py (events index + human summary + hashed
 inventory + multi-run compare with WORLD fingerprints; the five
@@ -376,11 +390,26 @@ event kind + t + agent; the sidecar pairs the frame's crossing t
 with the event ROW's t (row_t), meta.json counts event_shots, and
 events.jsonl carries the FULL index. --self-check 29->34; the
 entry-18 keyboard harness now presses M. what remains PENDING:
-video, level 3 (a WRITTEN proposal — DESIGN §12.6, and since
-entry 21 its stage-A READINESS GATE is SATISFIED, opening it is
-the author's call), and one live window to SEE this entry's M
-card + event shots; the REAL offline batch GPU session (entry 7)
-RAN and is GREEN (entries 19-21); main()
+video, level 3 STAGE B (the §12.6 proposal; stage A itself OPENED
+and is CPU-GREEN — entry 22: isaac/isaac_observations.py derived
+observations from the 193341 batch's REAL pixels and compared them
+with the recorded saw/REPORT rows — 88/88 AGREE, the scope honesty
+baked into every output), the STAGE-A GPU CHECKLIST for ONE live
+window (strata down first, CPU guards first: --ui-check,
+--stream-check, --gfx-check, --self-check — then
+./isaac/visual.sh out/x1_adaptive_base_20261122_134046 --speed 40
+--stream: SEE the M card — every label, the next-recd LEDGER
+FUTURE line, the NEW processing UNKNOWN row entry 22 added — over
+the feed without obscuring it; V clean-cut then M back; TAB focus
+cycle re-cards; C cams; SPACE pause; , . [ ] scrub — confirm the
+BURNED caption's sim-time t never disagrees with the live HUD t
+under pause/scrub/speed change (the recording sidecar rows, not
+wall-clock, are the time law); R record END TO END and leave it
+through the goal at t=290 — then CPU-side the package must COUNT
+that recording: isaac/visual_recording/<stamp>/ frame + event-shot
+counts, events.jsonl rows, ffmpeg encode optional), and one live
+window to SEE this entry's M card + event shots; the REAL offline
+batch GPU session (entry 7) RAN and is GREEN (entries 19-21); main()
 owns the ONE close call every path takes. it is for watching and
 adds NO evidence, and its PROVING run rides the same author window
 as the batch) —
@@ -927,7 +956,7 @@ python3 viz/run_charts.py <run> [--into DIR]
 ## the gates (all CPU, deterministic, re-run after ANY change)
 
 ```bash
-python3 -I -m pytest tests/ -q      # REAL (190 tests): world LOS/camera law,
+python3 -I -m pytest tests/ -q      # REAL (191 tests): world LOS/camera law,
                                     # comms laws, rollout laws (capped energy,
                                     # death = frozen+silent, relay chain,
                                     # decision audit), the BRAINS battery
@@ -1150,17 +1179,68 @@ python3 -I isaac/manifest.py        # REAL: gate — ISAAC_MANIFEST_CHECK_OK (13
                                     # renderer hides THAT mesh prim and stands the
                                     # law cube in the box's AABB; the Pad_H6 cite in
                                     # the gate = the box that contains s2's marker).
-python3 -I isaac/pixel_audit.py     # REAL: gate — PIXEL_AUDIT_CHECK_OK (12 items; was 7
-                                    # until entry 21): the total verdict matrix — blob/
-                                    # resolvable ok, tiny blob/resolvable FAIL, blank/
-                                    # control ok, blob on a control FAIL (that is the
-                                    # geometry-lying catch), missing frame FAIL, the blob
-                                    # measurer, the px law — PLUS the POSITION law: the
-                                    # off-center RUST LEAK REPRODUCED (whole-frame law
-                                    # counts it, center-window law ignores it and the
-                                    # control AGREES), a centered blob counts EVEN
-                                    # rust-hued (position wins, not hue), and aim_at !=
-                                    # marker pos FAILS LOUDLY (AUDIT PREMISE MOVED).
+python3 -I isaac/pixel_audit.py     # REAL: gate — PIXEL_AUDIT_CHECK_OK (14 items; was 7
+                                    # until entry 21, 12->14 entry 22): the total verdict
+                                    # matrix — blob/ resolvable ok, tiny blob/resolvable
+                                    # FAIL, blank/ control ok, blob on a control FAIL
+                                    # (that is the geometry-lying catch), missing frame
+                                    # FAIL, the blob measurer, the px law — PLUS the
+                                    # POSITION law: the off-center RUST LEAK REPRODUCED
+                                    # (whole-frame law counts it, center-window law
+                                    # ignores it and the control AGREES), a centered blob
+                                    # counts EVEN rust-hued (position wins, not hue),
+                                    # aim_at != marker pos FAILS LOUDLY (AUDIT PREMISE
+                                    # MOVED) — and since entry 22 the ONE MARKER LAW:
+                                    # centered_marker is the full face (size + bbox),
+                                    # blob_maxdim its scalar face, the two PINNED equal,
+                                    # so the audit and the stage-A observer (isaac/
+                                    # isaac_observations.py) can never disagree about
+                                    # one frame.
+python3 -I isaac/isaac_observations.py
+                                    # REAL: gate — ISAAC_DETECTIONS_CHECK_OK (17 items)
+                                    # NEW 2026-11-23 (entry 22, §12.6 STAGE A): the
+                                    # pixel->OBSERVATION law on synthetic frames — FIVE
+                                    # honest verdicts (detected / not_detected /
+                                    # below_min_px = insufficient image evidence /
+                                    # unavailable = missing demanded frame /
+                                    # premise_moved), derived from PIXELS ONLY
+                                    # (cap["expect"]/px_pred never enter a verdict —
+                                    # the claim must never contaminate the witness);
+                                    # AGREE both directions; the THREE FORGERY classes
+                                    # each FAIL the run (painted control -> DISAGREE +
+                                    # the failure TRACKS the pixels when restored;
+                                    # missing frame -> unavailable named; moved aim ->
+                                    # the audit's own AUDIT PREMISE MOVED words); the
+                                    # TIMING law: first isaac positive == sim saw row,
+                                    # flip bracket (last non-positive, first positive]
+                                    # CONTAINS the sim's edit t, contact REPORT shares
+                                    # the saw act, measured +0.4 s delivery latency,
+                                    # the 40 s dwell law NAMED; candidate REPORTs
+                                    # mirror agent.py's payload keys and comms.py's
+                                    # byte formula, UNROUTED (to:null, mid:null) —
+                                    # stage A feeds NO brain; ledgers + scenario +
+                                    # manifest byte-frozen after a run; re-derive is
+                                    # byte-identical. pytest +1 runs it on the PINNED
+                                    # REAL frames (adaptive arm: 22 observations, 10
+                                    # detected / 12 not_detected, 22 AGREE, rover_b
+                                    # t=245 blob 145, uav t=100.66 blob 0 — the rust
+                                    # phantom stays scenery — bracket (243, 245]
+                                    # contains edit 245, candidate bytes == the LIVE
+                                    # comms law; skips cleanly without the gitignored
+                                    # frames).
+python3 -I isaac/isaac_observations.py out/<dir>
+                                    # REAL (CPU): STAGE A per arm — derive + compare,
+                                    # writes ONLY isaac/{observations,
+                                    # observation_compare,observation_candidates}
+                                    # .jsonl; prints per-capture AGREE/DISAGREE + the
+                                    # per-agent TIMING story + the scope honesty line;
+                                    # exit 0 only with ZERO disagreements/unavailable/
+                                    # premise-moved. MEASURED VERDICT 2026-11-23 on the
+                                    # four 193341-batch arms: ISAAC_DETECTIONS_OK
+                                    # 22/22 EACH (88/88), detected 10 / not_detected 12
+                                    # per arm, 0 below-min_px, 0 unavailable, first
+                                    # positive == sim saw for BOTH camera agents, every
+                                    # sim flip inside the pixel bracket.
 python3 -I isaac/offline_batch.py --self-check
                                     # REAL: gate — OFFLINE_BATCH_CHECK_OK (9 items): the GPU-session
                                     # driver's laws WITHOUT a GPU (stub renderer): preflight REFUSES a
@@ -1675,6 +1755,34 @@ python3 -I isaac/batch_check.py latest # 4. CPU analysis (safe with strata up):
                              # batch out/isaac_batch_20261123_193341):
                              # BATCH_CHECK OK — 88/88 captures agree, zero
                              # verdict flips; stage-A gate SATISFIED.
+python3 -I isaac/isaac_observations.py out/s2_confirm40_base_20261122_132447
+python3 -I isaac/isaac_observations.py out/x1_centralized_base_20261122_134043
+python3 -I isaac/isaac_observations.py out/x1_delegated_base_20261122_134044
+python3 -I isaac/isaac_observations.py out/x1_adaptive_base_20261122_134046
+                             # 5. STAGE A (entry 22, DESIGN §12.6 — the
+                             # sibling DIRECTION of the audit: pixels ->
+                             # ASSOCIATED observations (agent/site/t/pose/
+                             # frame+sha256/bbox) -> compared against the
+                             # recorded saw:/confirmed:/REPORT rows; CPU,
+                             # strata UP, needs NO new GPU render).
+                             # writes ONLY into isaac/: observations,
+                             # observation_compare, observation_candidates
+                             # (REPORT-shaped seam shape, unrouted, NEVER
+                             # fed — stage B's future input). the six
+                             # ledgers byte-frozen by construction, so
+                             # pinned digests cannot move.
+                             # CURRENT VERDICT (entry 22, same four
+                             # 193341 arms, measured 2026-11-23):
+                             # ISAAC_DETECTIONS_OK 22/22 in EVERY arm —
+                             # 88/88 AGREE; detected 10 / not_detected 12
+                             # per arm; 0 below_min_px, 0 unavailable, 0
+                             # premise_moved; first positive == sim saw
+                             # for BOTH camera agents; every sim flip
+                             # inside the pixel bracket (bracket width =
+                             # the capture grid, 2 s wide at the flip);
+                             # 10 candidates/arm, candidate bytes == the
+                             # LIVE comms formula (87 B for this site's
+                             # contact REPORT).
 # the MANUAL single-dir path stays (author-run, NEVER from chat; the
 # EULA lives in isaac/run.sh, the human's own file):
 tmux kill-session -t strata

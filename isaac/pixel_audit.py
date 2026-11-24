@@ -94,6 +94,28 @@ def _mask(arr):
     return (r > 140) & (r - g > 50) & (r - b > 50)
 
 
+def centered_marker(arr: np.ndarray, center, win: int = 2):
+    """THE marker measure, in full: (max_side, bbox) of the largest
+    marker-chroma component whose bbox overlaps the (win x win) window
+    at the principal point; (0, None) when none does. THE position law
+    lives HERE so the audit and the stage-A observer (isaac/
+    isaac_observations.py) can never tell two stories about one frame
+    — one marker law, two consumers (same law-per-job rule as
+    key_events serves card/shots/package)."""
+    mask = _mask(arr)
+    if not mask.any():
+        return 0, None
+    cx, cy = center
+    best, bbox = 0, None
+    for size, minx, miny, maxx, maxy in components(mask):
+        if maxx < cx - win or minx > cx + win \
+                or maxy < cy - win or miny > cy + win:
+            continue
+        if size > best:
+            best, bbox = size, (minx, miny, maxx, maxy)
+    return best, bbox
+
+
 def blob_maxdim(arr: np.ndarray, center=None, win: int = 2) -> int:
     """largest marker-chroma component's bbox max side, 0 if none.
 
@@ -114,19 +136,15 @@ def blob_maxdim(arr: np.ndarray, center=None, win: int = 2) -> int:
     ONLY a component whose bbox overlaps the (win x win) window at
     `center` counts as the marker; rust anywhere else is scenery.
     center=None keeps the whole-frame measure (diagnostics/tests that
-    want to SEE the leak the fix addresses)."""
-    mask = _mask(arr)
-    if not mask.any():
-        return 0
-    best = 0
-    for size, minx, miny, maxx, maxy in components(mask):
-        if center is not None:
-            cx, cy = center
-            if maxx < cx - win or minx > cx + win \
-                    or maxy < cy - win or miny > cy + win:
-                continue
-        best = max(best, size)
-    return best
+    want to SEE the leak the fix addresses) — with a center, this is
+    centered_marker's scalar face; the self-check pins that the two
+    NEVER disagree."""
+    if center is None:
+        mask = _mask(arr)
+        if not mask.any():
+            return 0
+        return max(size for size, *_ in components(mask))
+    return centered_marker(arr, center, win)[0]
 
 
 def audit_capture(man_path: Path, cap: dict,
@@ -259,6 +277,16 @@ def _self_check() -> int:
         frame(fname(175.0), 6, rust=True)
         say(audit_capture(man_path, cap(175.0, "resolvable"), MPOS)[0],
             "centered blob counts even rust-hued (position wins, not hue)")
+        # one marker law, two consumers: the stage-A observer reads the
+        # SAME window measure as the audit — they can never disagree:
+        arr175 = np.asarray(Image.open(fdir / fname(175.0)))
+        m175 = centered_marker(arr175, center=(31.5, 31.5))
+        say(m175 == (7, (29, 29, 35, 35))
+            and m175[0] == blob_maxdim(arr175, center=(31.5, 31.5)),
+            "centered_marker IS blob_maxdim's full face (same number; "
+            "the 7-px square painted 29..35 gets its real bbox)")
+        say(centered_marker(arr165, center=(31.5, 31.5)) == (0, None),
+            "scenery-only frame: no size, no bbox (never a phantom marker)")
         say(not audit_capture(man_path, cap(175.0, "resolvable",
                                             aim=[75.0, 275.0, 99.0]),
                               MPOS)[0],

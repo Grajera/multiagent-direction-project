@@ -1,6 +1,159 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-23 (latest) — the SECOND audit round fails 0/4, the
+## 2026-11-23 (latest) — §12.6 STAGE A OPENED: isaac pixels become
+OBSERVATIONS, the recorded observations are asked whether they
+agree, and 88/88 do (entry 22; ONE new isaac-side file — the six
+ledgers' laws, the comms + authority laws, the physics, every
+pinned digest, min_px + the chroma thresholds, the camera rigs,
+the scenario files and the streaming stack ALL UNCHANGED; NO new
+GPU render — the detector law RE-SCORES the existing 193341
+frames; no Isaac launched, Strata stayed UP; SCENARIOS carries no
+change)
+
+what the user asked: begin the next research milestone, §12.6
+stage A — "establish a trustworthy connection between Isaac Sim's
+rendered camera evidence and the existing multi-agent observation
+system", while producing complete synchronized research records.
+Review before changing; reuse the existing s2/x1 missions,
+recorded poses, timestamps, geometry and manifests; derive
+detections from the RENDERED pixels INDEPENDENT of the Python LOS
+prediction; convert to the existing observation/REPORT schema
+without changing original ledgers; distinguish positive /
+negative / insufficient-evidence / unavailable; compare with the
+recorded saw/REPORT rows and EXPLAIN agreements, disagreements,
+timing differences, missing evidence; keep raw evidence
+traceable; preserve pinned digests. "Clearly distinguish [the
+marker-aim validation] from realistic object detection or
+independent target discovery. Do not claim broader perception
+capabilities than we have actually demonstrated." Finish/verify
+the HUD, videos/screenshots/recordings, packages — do NOT rebuild
+them; fix only meaningful gaps. Stage A is replay+validation ONLY
+— no brain acts on isaac observations yet (that is stage B).
+"Don't claim that GPU-dependent behavior has been verified using
+CPU-only tests."
+
+(a) THE STATE AUDIT BEFORE building, honestly split: the audit/
+batch machinery GREEN (entries 19-21); the M card + event shots +
+package/charts layer (entry 20) IMPLEMENTED and CPU-guarded,
+GPU-UNVERIFIED; the ONE genuinely missing piece was the
+DIRECTION-FLIP tool — pixels -> observation -> compared against
+the recorded observations. built exactly that; the HUD,
+recorder, package, charts and audit were NOT rebuilt.
+(b) ONE MARKER LAW, TWO CONSUMERS: pixel_audit gains
+centered_marker — size AND bbox, the full face — and blob_maxdim
+delegates to it; the delegation is PINNED (12->14 items) so the
+audit and the observer can NEVER tell two stories about one
+frame (the key_events law-per-job rule, applied to pixels).
+(c) THE OBSERVER, isaac/isaac_observations.py — the audit's
+SIBLING DIRECTION: the audit asks "does the image match the
+claim"; stage A asks "WHAT does the image claim, and does the law
+agree?" FIVE honest verdicts: detected (chroma component at the
+principal point >= rig min_px), not_detected, below_min_px =
+INSUFFICIENT image evidence (chroma at center, too small to
+stand behind — a NOTE, never a flip), unavailable (the demanded
+PNG is not on disk), premise_moved (aim_at != declared marker pos
+— the audit's own AUDIT PREMISE MOVED words: re-derive, never
+retune). THE DECISIVE RULE: cap["expect"] and px_pred NEVER
+enter a verdict — "the claim must never contaminate the witness";
+the compare step reads them ONLY after the verdict exists. EVERY
+observation carries its ASSOCIATION: agent, site, sim t, pose +
+yaw, source frame + sha256 of the EXACT PNG bytes, blob bbox,
+manifest digest, the capture's why; re-derive byte-identical.
+(d) THE COMPARE, against the ORIGINAL records: per-capture
+AGREE/DISAGREE/EVIDENCE GAP; per-(agent,site) TIMING rows whose
+every difference is NAMED by its LAW and cites its row — the
+sim's flip = its world_edit t rode by the saw row; what the
+pixels CAN resolve is the BRACKET (last non-positive, first
+positive] — 2 s wide at these flips; the contact REPORT shares
+the saw act (observation and report are ONE decision — latency
+separates KNOWING from HEARING); delivery adds the MEASURED
++0.4 s; the confirm REPORT rides the 40 s dwell law (a law on
+the agent's COMMANDED GAZE, not re-derivable from stills); the
+1 s rover-vs-uav saw difference is the agents' OWN tempo grid
+(1 s vs 2 s), not a physics disagreement. (e) THE SEAM SHAPE
+without feeding anybody: positives ALSO become REPORT-shaped
+CANDIDATES — payload keys == agent.py's contact law, bytes ==
+comms.py's formula (the real arms' cost 87 B, byte-EQUAL to the
+live sim's contact rows) — UNROUTED (to:null, mid:null),
+labeled, NEVER injected; stage A replays decisions from the
+ledgers; stage B will consume them through the comms net.
+(f) THE VERDICT, measured on the four pinned 193341 arms:
+ISAAC_DETECTIONS_OK 22/22 in EVERY arm — 88/88 AGREE; detected
+10 / not_detected 12 per arm; 0 below_min_px; 0 unavailable; 0
+premise_moved; first isaac positive == sim saw t for BOTH camera
+agents (delta 0.0); every sim flip INSIDE the pixel bracket
+(adaptive rover (243.0, 245.0] ∋ 245.0; uav (244.0, 246.0] ∋
+245.0). The uav t=100.66 control that ENTRY 21's phantom haunted
+is not_detected with blob 0 under the observer too — the rust
+stays scenery. writes go ONLY into isaac/{observations,
+observation_compare,observation_candidates}.jsonl — six ledgers +
+scenario + manifest byte-frozen (teeth EXECUTED). THE SCOPE,
+printed in every output's own line: TARGET-PLACED marker
+visibility from RECORDED poses — NOT object detection, NOT
+classification, NOT independent discovery.
+(g) THE PACKAGE (VIEW only): summary.txt gains the isaac block —
+manifest digest + capture counts; when derived: verdict counts,
+the AGREE/DISAGREE line, per-agent flip brackets, the seam line
+("unrouted and NEVER fed"), the scope line; when NOT derived:
+UNKNOWN + the one command; files.txt HASHES the three new jsonl;
+compare.txt unchanged; the package never re-measures pixels.
+(h) THE HUD AUDIT, field by field against the author's list: the
+M card covered EVERY field except PROCESSING — no ledger measures
+it, so the card now prints `processing : unknown (not in ledger)
+— no CPU/processing-cost row exists...`, UNKNOWN WITH its
+reason; nothing else was added (the card is observe.py's; the
+window still only paints). (i) gates + tests: PIXEL_AUDIT 12->14
+(the centered_marker delegation pinned); NEW gate
+ISAAC_DETECTIONS_CHECK_OK 17 — five verdicts, AGREE both ways,
+all THREE forgery classes FAIL (a painted control DISAGREEs and
+the failure TRACKS the pixels when restored; a missing demanded
+frame is NAMED unavailable; a moved aim trips AUDIT PREMISE
+MOVED), bracket CONTAINS the edit t, candidate payload keys +
+bytes mirror the live comms law, ledgers+scenario+manifest
+byte-frozen, re-derive byte-identical; pytest 190->191 (the
+whole chain on the PINNED adaptive arm's REAL frames — 10/12
+verdicts, rover_b t=245 blob 145 with the sha256 pinned to the
+actual PNG bytes, uav t=100.66 blob 0, bracket contains 245,
+candidate bytes == len(json.dumps(payload)) == the LIVE row's 87
+— skipping CLEANLY where the gitignored out/ frames are not
+local) + isaac-block pins in test_experiment_package + the
+processing pin in test_observe; REPLAY_LAW 30 / VISUAL_PLAYBACK
+34 / UI_COMPAT 20 / STREAM 16 / VIEW_GFX 9 / LAW_CHECK 8 /
+MANIFEST 13 / OFFLINE_BATCH 9 / BATCH_CHECK 7 / OBSERVE 21 / all
+TEN src gates re-measured UNCHANGED (inside src/ ONLY observe.py
+grew the one card line). (j) THE GPU side, handed to the author
+EXACT and UNVERIFIED as demanded (the never-claim-from-CPU rule):
+CPU guards first (--ui-check, --stream-check, --gfx-check,
+--self-check — strata UP), then strata down and
+./isaac/visual.sh out/x1_adaptive_base_20261122_134046 --speed
+40 --stream: SEE the M card over the feed (every label, the
+LEDGER FUTURE line, the NEW processing row), V clean-cut then M
+back, TAB focus, C cams, SPACE pause, , . [ ] scrub — the BURNED
+caption's sim-time t must never disagree with the live HUD t
+under pause/scrub/speed (the recording SIDECAR rows, not wall-
+clock, are the time law), R record THROUGH the goal at t=290;
+afterwards, strata back and CPU-side: experiment_package must
+COUNT that recording (frames + event shots + events.jsonl);
+ffmpeg encode optional. stage A needed NO GPU session — the
+detector law re-scores the pinned frames. (k) docs updated in
+their lifecycle (five; SCENARIOS carries NO scenario change —
+none touched): DESIGN entry 22 + the §12.6 STAGE-A STATUS + the
+honest-state line + the §12.8 PERCEPTION status (KNOWN DIFF now
+MEASURED, not just described); RUN.md head status + the gates
+menu (pixel_audit 14, the new gate + the per-arm command + the
+measured verdict) + the offline-cycle step 5 + the STAGE-A GPU
+CHECKLIST in the two-modes block + 191; README entry-22
+paragraph + head 191 + the folder map; PROGRESS rewritten fresh.
+lesson (the guard series gains its EIGHTH rhyme — 9 NAMES, 10
+RETURNS, 13 OUR CALLS, 18 the CALLBACK, 19 the TRANSFORM, 20 the
+LABEL, 21 the PLACE, 22 the WITNESS): a witness that has READ
+the verdict testifies for free — the 88/88 agreement is worth
+nothing unless the observation was formed WITHOUT cap["expect"]/
+px_pred in scope; asking the IMAGE first, then the law, is what
+makes the sibling of the audit a MEASUREMENT and not a tautology.
+
+
+## 2026-11-23 — the SECOND audit round fails 0/4, the
 diagnosis says the AUDITOR is wrong, not the world, and the pixel
 audit goes GENUINELY GREEN (entry 21; a DETECTOR fix — chroma
 thresholds, min_px, geometry, the scenario, every pinned digest

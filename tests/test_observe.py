@@ -224,6 +224,12 @@ def test_key_events_energy_split_and_card_on_adaptive():
     assert any("WINDOW state" in ln for ln in card)
     assert any(ln.startswith("next recd") and "LEDGER FUTURE" in ln
                for ln in card)
+    # the research checklist asks for PROCESSING data too; no ledger
+    # measures it, so the card must SAY so with its reason (the UNKNOWN
+    # law), never leave the field silently absent:
+    assert any(ln.startswith("processing")
+               and "unknown (not in ledger)" in ln
+               and "no CPU/processing-cost row" in ln for ln in card)
     why_ln = [ln for ln in card if ln.startswith("why")]
     assert len(why_ln) == 1 and ("recorded by rule" in why_ln[0]
                                  or "unknown (not in ledger)"

@@ -15,6 +15,13 @@ existing laws:
                      energy_split, comms_tally, key_events
     goal latch       the key_events mission_complete row (the same
                      goal_met decision the HUD latched)
+    isaac evidence   isaac_manifest.json + isaac/frames/ inventoried;
+                     the stage-A derived layer (isaac/isaac_
+                     observations.py -> isaac/observations.jsonl,
+                     observation_compare.jsonl, observation_candidates
+                     .jsonl) is REPORTED when present and named
+                     UNKNOWN when not — the package never re-measures
+                     pixels, it packages what was measured
 
 Writes <run>/package/ (or --into DIR/<run name>/):
   events.jsonl   observe.key_events index — discoveries, task
@@ -143,6 +150,66 @@ def build_package(run_dir, pkg_dir):
                 if os.path.exists(notes_p) else
                 "ABSENT — this run was NOT instrumented; candidate "
                 "sets and recorded whys are UNKNOWN here, not empty"))
+
+    # ------------- isaac evidence + stage-A derived observations -------
+    man_p = os.path.join(run_dir, "isaac_manifest.json")
+    man = (json.load(open(man_p)) if os.path.exists(man_p) else None)
+    if man is not None:
+        nc = len(man["captures"])
+        nres = sum(1 for c in man["captures"]
+                   if c["expect"] == "resolvable")
+        L.append(f"  isaac      : manifest digest {man['digest']} — "
+                 f"{nc} captures ({nres} resolvable claims / {nc - nres} "
+                 "blind controls); frame presence in files.txt")
+        obs_p = os.path.join(run_dir, "isaac", "observations.jsonl")
+        cmp_p = os.path.join(run_dir, "isaac", "observation_compare.jsonl")
+        cand_p = os.path.join(
+            run_dir, "isaac", "observation_candidates.jsonl")
+        if os.path.exists(obs_p):
+            obs = [json.loads(l) for l in open(obs_p)]
+            vc = collections.Counter(o["verdict"] for o in obs)
+            L.append("    derived   : isaac/observations.jsonl — "
+                     f"{len(obs)} pixel-derived observations: "
+                     + " / ".join(f"{k} {vc[k]}" for k in sorted(vc))
+                     + " (verdict from pixels ONLY, one marker law with "
+                     "isaac/pixel_audit.py — DESIGN §12.6 stage A)")
+            if os.path.exists(cmp_p):
+                cm = [json.loads(l) for l in open(cmp_p)]
+                cps = [r for r in cm if r["kind"] == "capture"]
+                pairs = [r for r in cm if r["kind"] == "pair"]
+                ag = sum(1 for r in cps if r["agreement"] == "AGREE")
+                dis = sum(1 for r in cps if r["agreement"] == "DISAGREE")
+                L.append(f"    compare   : {ag}/{len(cps)} AGREE with the "
+                         f"recorded saw/REPORT claims, {dis} DISAGREE; "
+                         "flips + REPORT timing below, full rows in "
+                         "isaac/observation_compare.jsonl")
+                for p in pairs:
+                    L.append(
+                        f"      {p['agent']}/{p['site']}: isaac first "
+                        f"positive {p['isaac_first_positive_t']} vs sim "
+                        f"saw {p['sim_saw_t']} (delta "
+                        f"{p['first_positive_minus_saw']}); isaac flip "
+                        f"bracket ({p['isaac_last_nonpositive_t']}, "
+                        f"{p['isaac_first_positive_t']}] vs sim flip "
+                        f"{p['sim_edit_ts']}")
+            if os.path.exists(cand_p):
+                L.append("    seam      : isaac/observation_candidates"
+                         f".jsonl — {sum(1 for _ in open(cand_p))} "
+                         "REPORT-shaped candidate observations, unrouted "
+                         "and NEVER fed (stage A replays from ledgers; "
+                         "stage B would consume through the comms net)")
+        else:
+            L.append("    derived   : UNKNOWN — frames rendered but never "
+                     "DERIVED into observations: run "
+                     f"python3 -I isaac/isaac_observations.py {run_dir}")
+        L.append("    scope     : pixels prove a MANIFEST-DECLARED marker "
+                 "from recorded poses — target-placed visibility, NOT "
+                 "object detection or independent discovery; and only the "
+                 "LAW's solids are proven occluders (KNOWN_DIFFERENCES)")
+    else:
+        L.append("  isaac      : NOT PREPPED — no isaac_manifest.json; "
+                 "camera evidence UNKNOWN here (prep: python3 -I "
+                 "isaac/isaac/manifest.py)")
     for n in trace.names:
         kind = trace.kind[n]
         kc = collections.Counter(dc["klass"] for dc in d["decisions"]
@@ -185,10 +252,8 @@ def build_package(run_dir, pkg_dir):
     # ---------------- files.txt (inventory + hashes) ----------------
     I = []
     frames_root = os.path.join(run_dir, "isaac", "frames")
-    man_p = os.path.join(run_dir, "isaac_manifest.json")
     missing_frames = []
-    if os.path.exists(man_p):
-        man = json.load(open(man_p))
+    if man is not None:
         I.append(f"isaac_manifest.json  {os.path.getsize(man_p)}  "
                  f"sha256 {_sha(man_p)}")
         I.append(f"  manifest declares digest {man['digest']} and "

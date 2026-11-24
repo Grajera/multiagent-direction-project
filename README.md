@@ -224,7 +224,12 @@ later."
                 s3/s5 stubs)
     out/        runs land here, gitignored
     isaac/      the evidence-frame bridge — manifest + pixel audit are
-                CPU gates; render_playback + run.sh are author-run
+                CPU gates; isaac_observations.py (STAGE A, entry 22 —
+                the audit's SIBLING DIRECTION: pixels -> associated
+                observations -> compared with the recorded saw/REPORT
+                rows + the unrouted REPORT-shaped seam candidates for
+                stage B; gate + per-arm command, CPU) joins them;
+                render_playback + run.sh are author-run
                 (render_playback --law-check: a CPU guard in the venv,
                 entry 19);
                 offline_batch.{py,sh,json} + batch_check.py run the
@@ -308,7 +313,7 @@ research gates (its AUTHORITY gate now also scores retry/timeout
 rows behind their knob — and since entry 17 also revoke_task rows
 behind `revoke_on_unseat`; its forged-timeout catch was the 10th,
 forge_revoke the 11th) plus its own 13-check self-check (on a fresh
-dir too) and the 190-test pytest battery green — RUN.md's menu reproduces every
+dir too) and the 191-test pytest battery green — RUN.md's menu reproduces every
 claim, CPU-only, in seconds. **entry 14 LANDED 2026-11-23 — the
 KNOWLEDGE layer + the x1 PARAMETER SWEEP** (the directive: "we need
 visibility into the decision process, not just the final result"):
@@ -668,6 +673,57 @@ re-rendering — the detector law re-scores them). pytest 189→190
 real frames — phantom 45 px pinned, centered window 0, rover_b
 t=245 centered 144, premise asserted per capture); PIXEL_AUDIT
 gate 7→12 items; everything else re-measured UNCHANGED.
+
+**entry 22 LANDED the same day (2026-11-23) — §12.6 STAGE A
+OPENED: isaac pixels became OBSERVATIONS, and the recorded
+observations were asked whether they agree.** The same pinned
+frames, no new GPU render: a new isaac-side observer
+(`isaac/isaac_observations.py`) derives, per capture, an
+observation from the PIXELS ALONE — five honest verdicts
+(detected / not_detected / below_min_px = insufficient image
+evidence / unavailable = missing frame / premise_moved = the aim
+law moved, fails loudly with the audit's own words) — and only
+THEN reads the sim's claim: 22/22 AGREE in every arm, 88/88 total,
+0 below_min_px, 0 unavailable. Every observation carries its
+association — agent, site, sim t, pose+yaw, source frame + sha256
+of the exact PNG bytes, blob bbox — and the compare rows explain
+every timing difference BY NAME: the pixel-supported flip bracket
+(last non-positive, first positive] contains the sim's world_edit
+flip; the contact REPORT shares the saw row's act; delivery adds
+the measured +0.4 s latency; the confirm REPORT rides the 40 s
+dwell law; the 1 s rover/uav saw difference is the agents' own
+tempo grid. Positives ALSO become REPORT-shaped CANDIDATES —
+payload keys and byte count mirror the live comms law exactly
+(87 B, byte-equal to the sim's own contact rows) — unrouted,
+labeled, NEVER fed: stage A replays decisions from the ledgers;
+NO brain acts on isaac pixels yet (that is stage B). The scope
+honesty line rides every output: this is TARGET-PLACED marker
+visibility from recorded poses — NOT object detection, NOT
+classification, NOT independent discovery. Writes go only into
+isaac/{observations,observation_compare,observation_candidates}
+.jsonl — the six ledgers + scenario + manifest stay byte-frozen
+(teeth executed; pinned digests cannot move). pixel_audit gained
+the ONE shared marker law (`centered_marker` — size AND bbox;
+`blob_maxdim` is its scalar face; the equality is pinned) so the
+audit and the observer can never disagree about one frame
+(gate 12→14); the new gate `ISAAC_DETECTIONS_CHECK_OK` (17 items)
+carries all three forgery classes (a painted control FAILS as a
+DISAGREE that tracks the pixels; a missing demanded frame is
+NAMED; a moved aim trips AUDIT PREMISE MOVED). experiment_package
+reports the derived evidence (verdict counts, AGREE/DISAGREE,
+flip brackets, the seam line, the scope line; UNKNOWN + the one
+command when not derived) and hashes the three new files; the
+research card gained the one field the author's checklist asked
+that no ledger measures — `processing : unknown (not in ledger),
+no CPU/processing-cost row exists` — UNKNOWN with its reason,
+never silent absence. pytest 190→191 (stage-A's whole chain
+pinned on the REAL adaptive-arm frames, skipping cleanly without
+the gitignored out/); gates: PIXEL_AUDIT 12→14, ISAAC_DETECTIONS
+17 NEW, everything else re-measured UNCHANGED (inside src/ only
+observe.py's card grew a line). The GPU still owes stage A ONE
+live window — the M-card/recording checklist, exact commands in
+RUN.md; nothing GPU-dependent was claimed from CPU tests. No
+scenario touched.
 
 what is STILL planned, said plainly: the delegation LOOSE ENDS
 (the ANSWER timeout LANDED 2026-11-22 — behind the tasker's
