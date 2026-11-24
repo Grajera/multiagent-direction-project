@@ -1,6 +1,72 @@
 # PROGRESS.md — where we left off (write this file fresh each close)
 
-written 2026-11-23, closing the batch AUDIT + the TRANSFORM fix
+written 2026-11-23, closing the RESEARCH-INSTRUMENT + PACKAGE
+session (entry 20: one directive — finish the visualization/
+observability/experiment-data foundation before the real
+experiments; CPU-side only, GPU stays the author's Strata-down
+window; NO scenario touched) — built ON TOP of what already worked,
+ONE law per job: the KNOWLEDGE law in observe.py's read layer
+(energy_at/energy_split — two independent billing paths MEASURED
+EQUAL on pinned rover_b, 85.405 == 83.585 move + 1.82 tx;
+comms_tally — tx/rx/drop counts + BYTES + last delivery with its
+MEASURED latency; key_events — the ONE event law for the whole
+stack: decision heads, first-contact discoveries with relays
+excluded, grant edges replayed through map_at ±eps and labeled
+"scenario-declared window edge — GROUND TRUTH", link cuts, faults,
+debris clears, shutdowns; research_card — ~30 labeled lines where
+every label has a ROW behind it or wears the UNKNOWN tag with its
+reason: NO model runs in this sim so the version line prints the
+six-ledger digest instead of inventing one, the camera is labeled
+WINDOW state, the next RECORDED action is labeled a LEDGER FUTURE);
+the WINDOW's M RESEARCH MODE — clean camera is V, detailed research
+is M, ONE overlay swaps HUD <-> card, M over a clean cut brings the
+overlay BACK — plus AUTOMATIC event SCREENSHOTS: while recording,
+every key-event crossing captures the current view under the SAME
+burned caption law into rec_dir/events/, sidecar pairing the
+frame's crossing t with the event ROW's t (the pause-the-video-to-
+the-ledger-row law in pixels; --self-check 29->34; the entry-18
+keyboard harness EXECUTES M; --ui-check's BOUND_KEYS walk proves
+KeyboardInput.M exists in the installed enum);
+tools/experiment_package.py (per run package/{events.jsonl,
+summary.txt, files.txt}: the FIVE gates RE-RUN live on the rows +
+the six-ledger digest + per-agent rollups + hashed inventory with
+PNG frames checked against isaac_manifest's DEMANDED list; multi-
+run compare.txt with DIGEST + WORLD fingerprint — the x1 trio
+prints SAME WORLD x3, goals 180/290/290 directly comparable; a
+copy with ONE forged revoke_task row EXITS 1 through check.py's
+live catcher — no bypass flag); viz/run_charts.py (four VIEWS
+through the same read layer — energy_wh_left, fleet comms_tx, the
+key-events timeline with LINKS vs GROUND TRUTH lanes SEPARATE,
+authority_steps with half-open rings; dataviz skill loaded first:
+skill default trio validated ALL-PAIRS, three-series cap, aqua's
+contrast WARN answered by direct labels + the summary table; an
+unsupported chart prints SKIPPED with its reason — delegated's
+no-window path proves it; RUN_CHARTS_OK); DESIGN §12.8 ADDED — the
+author's six-stage roadmap as a dependency ladder, DOC ONLY,
+nothing built. P1 NOT rushed: no Isaac launched, Strata stayed UP;
+the commands handed over EXACT — `tmux kill-session -t strata` ->
+`./isaac/offline_batch.sh` -> `tmux new -s strata -d
+~/Strata/run-iq3_s.sh` -> `python3 -I isaac/batch_check.py latest`,
+and physical visibility stays UNCLAIMED until batch_check reports
+4/4 pixel audits GREEN on the FIXED renderer (§12.6 stage A's gate
+untouched). Gates: OBSERVE 12->21, REPLAY_LAW 25->30,
+VISUAL_PLAYBACK 29->34; UI_COMPAT 20 (its key-walk now covers M) /
+STREAM_COMPAT 16 / VIEW_GFX 9 / LAW_CHECK 8 / MANIFEST 13 /
+PIXEL_AUDIT 7 / OFFLINE_BATCH 9 / BATCH_CHECK 7 / CHARTS_OK all
+UNCHANGED; ALL TEN src gates UNCHANGED (inside src/ only
+observe.py's read layer grew); pytest 180->189 (NEW
+test_experiment_package.py 3 + test_run_charts.py 4; test_observe
++1 index/split/card on the instrumented adaptive; test_isaac +1
+card_lines + key_events on the PINNED batch dirs deterministic
+across fresh loads; test_visual_keyboard now presses M).
+LESSON (the guard series gains a new rhyme — 9 NAMES, 10 RETURNS,
+13 OUR CALLS, 18 the CALLBACK, 19 the TRANSFORM, 20 the LABEL):
+every label on the screen needs a ROW behind it, or the label says
+UNKNOWN — key_events + research_card turned "pause the video and
+ask what every agent knew, did, why, spent and heard" from a wish
+into a LOOKUP, one law feeding the card, the screenshots and the
+package so the three can NEVER tell three stories about one
+moment. Before it, SAME DAY, the batch AUDIT + the TRANSFORM fix
 (entry 19: the author's "finish the physical validation before
 adding new features" — ran `python3 -I isaac/batch_check.py latest`
 over the COMPLETED offline GPU batch (summaries 2026-11-22 15:06
@@ -338,12 +404,16 @@ grade at the six real decision sites) that digest() cannot see
 (all pinned digests byte-identical ON vs OFF, pinned twice), and
 src/observe.py answers the seven why-questions from rows ONLY,
 UNKNOWN where nothing was recorded (entry 14; OBSERVE_CHECK_OK
-10; the window shows it: TAB focus, V clean view, panel on I,
-merged feed on L, recording events sidecar). The isaac validation
-cycle is ONE pinned offline command + ONE CPU checker (entry 7,
-GPU session PENDING), and the replayed missions are WATCHABLE:
+21 since entry 20; the window shows it: TAB focus, V clean view,
+M research card, panel on I, merged feed on L, recording events
+sidecar + AUTOMATIC event screenshots while recording). The isaac
+validation cycle is ONE pinned offline command + ONE CPU checker
+(entry 7; the GPU sessions RAN 2026-11-22/23 and the first-ever
+audit FAILED 4/4 on pre-shove occlusion — the re-render GREEN on
+the FIXED law is the owed step, entry 19), and the replayed
+missions are WATCHABLE:
 isaac/replay_law.py derives "the state at t" from the ledgers
-alone (25-item law now: +the knowledge panel/feed DELEGATED to
+alone (30-item law now: +the knowledge panel/feed DELEGATED to
 observe; task chains via msg cites + handoff windows,
 authority seat = the run's own map's map_at(t), faults/mode/
 battery/edits/goal from their rows, missing links say NONE), and
@@ -387,14 +457,27 @@ stricter freshness can SKIP a doomed task (age15 -> 250), and a
 slow rescue can collide with an authority handoff (adaptive
 timeout40 = honest NEVER — left standing, NOT tuned); the three
 §10 charts (viz/x1_charts.py) print it, and tests/ pin every
-number.
+number. And SINCE ENTRY 20 every run also carries its PACKAGE —
+events index + human summary + hashed inventory + multi-run
+compare by DIGEST + WORLD fingerprint — beside PACKAGE charts,
+and the window answers "what does THIS agent know/do/why/spend/
+hear right now" on M: all derived by the SAME laws that paint the
+HUD and score the audit, ZERO new ledgers, every label row-backed
+or UNKNOWN-with-reason.
 
 ## HEAD
 
-this commit (the stream PROOF + the sweep AXES + the Q
-shutdown law + the charts + the live-integration PROPOSAL,
-entry 15) sits on `8d56646` (the KNOWLEDGE layer + the x1
-PARAMETER SWEEP, entry 14) on `bbea701` (isaac TRANSFORM compat + the
+this commit (the RESEARCH INSTRUMENT + the PACKAGE layer — the
+observe research layer, M mode + event screenshots, tools/
+experiment_package.py, viz/run_charts.py, the §12.8 roadmap,
+entry 20) sits on `14a00f4` (the batch AUDIT + the TRANSFORM fix
++ --law-check, entry 19) on `4d1edaa` (the FOURTH stream
+session's keyboard-CALLBACK fix, entry 18) on `86ebf57` (the band
+MEASURED + the release law, entry 17) on `d2bcbbc` (the grant-
+window FALSIFICATION, entry 16) on `192e22b` (the stream PROOF +
+the sweep AXES + the Q shutdown law + the charts + the live-
+integration PROPOSAL, entry 15) on `8d56646` (the KNOWLEDGE layer +
+the x1 PARAMETER SWEEP, entry 14) on `bbea701` (isaac TRANSFORM compat + the
 --gfx-check gate, entry 13) on `82f6749` (isaac VIEW fixes,
 entry 12) on
 `f53e3fc` (isaac STREAM serve, entry 11) on `b9bae02` (isaac
@@ -482,7 +565,19 @@ $V/bin/python isaac/render_playback.py --law-check  # LAW_CHECK_OK (8) NEW entry
                                 # t = CLEAR side; RED-VERIFIED: re-injected bug
                                 # fails exactly the 2 corner checks (2/8). pxr
                                 # only — no Kit kernel, no GPU, no Isaac launch.
-python3 -I src/observe.py  # OBSERVE_CHECK_OK (10->12, entry 15: the
+python3 -I src/observe.py  # OBSERVE_CHECK_OK (21 items; 12->21
+                                # entry 20: the RESEARCH layer —
+                                # energy_at/energy_split (TWO billing
+                                # paths measured EQUAL: rover_b
+                                # 85.405 == 83.585 + 1.82; c2 honest
+                                # None), comms_tally (bytes +
+                                # measured latency), key_events (the
+                                # ONE event law feeding card +
+                                # window shots + packages; GROUND-
+                                # labeled edges/faults), research_card
+                                # (model version UNKNOWN WITH REASON,
+                                # camera WINDOW state, next recd
+                                # LEDGER FUTURE); 10->12, entry 15: the
                                 # NON-HELLO LANDINGS — the merged feed
                                 # carries relayed TASK/ORDER deliveries
                                 # with their send stamps, and the panel
@@ -576,7 +671,16 @@ python3 -I viz/x1_charts.py --check  # CHARTS_OK NEW (entry 15): the
                                 # png; unfinished cells are NEVER bars;
                                 # palette passed the dataviz validator
                                 # (first amber FAILED 3:1 -> re-stepped).
-python3 -I isaac/replay_law.py  # REPLAY_LAW_CHECK_OK (21->25, entry 14
+python3 -I isaac/replay_law.py  # REPLAY_LAW_CHECK_OK (25->30 entry
+                                # 20: card_lines + key_events are
+                                # what the WINDOW FETCHES (M overlay,
+                                # event shots) — index merge/sort +
+                                # no-fabrication (no world_edits ->
+                                # no debris_cleared), GROUND labels,
+                                # declared-window re-seat pair via
+                                # map_at ±eps, LEDGER FUTURE, no
+                                # PLAYBACK inside the card, fresh-
+                                # load determinism; 21->25, entry 14
                                 # knowledge view: panel/feed DELEGATED to
                                 # observe, unknowns keep their tag, the
                                 # feed merges decisions + net rows in t
@@ -613,7 +717,19 @@ python3 isaac/visual_playback.py --self-check
                                 # timecode warning: ZERO timeCode refs,
                                 # playback never samples the timeline —
                                 # harmless today, level 3 only (§12.6).
-                                # VISUAL_PLAYBACK_CHECK_OK (25->29, entry
+                                # VISUAL_PLAYBACK_CHECK_OK (29->34
+                                # entry 20: M's BOUND_KEYS entry +
+                                # the research flag, ONE overlay TWO
+                                # texts (HUD or card, both FETCHED
+                                # via replay_law -> observe — the
+                                # window never authors a HUD fact),
+                                # the event law (key_events fetch,
+                                # capture_event, sidecar row_t beside
+                                # the frame's crossing t, meta
+                                # event_shots), and the caption law
+                                # counted EXACTLY twice (routine
+                                # frame + event shot burn the SAME
+                                # PLAYBACK caption); 25->29, entry
                                 # 14: TAB/V on the SAME keyboard law +
                                 # BOUND_KEYS, panel/feed CALLED here but
                                 # DERIVED in replay_law->observe, clean
@@ -748,8 +864,28 @@ confirms after), uav 44, c2 23, authority 26, run_mission 44,
 check 13 (12->13: forge_revoke — a revoke_task row on a knob-free
 fleet spec is FORGERY). x1_sweep --quick re-proof: 3x PINNED-MATCH
 (the knob is OFF in every shipped arm).
-PYTHONHASHSEED=0 python3 -m pytest tests/ -q    # 180 passed (was 179;
-                                # entry 19 adds the --law-check wrapper
+PYTHONHASHSEED=0 python3 -m pytest tests/ -q    # 189 passed (was 180;
+                                # entry 20 adds test_experiment_
+                                # package.py (the PINNED adaptive
+                                # arm's whole package: kinds +
+                                # GROUND labels + pinned moments
+                                # 235/245/290, frame inventory,
+                                # index determinism; a FORGED
+                                # revoke_task copy -> exit != 0
+                                # citing revoke_on_unseat; the x1
+                                # trio -> SAME WORLD x3 under ONE
+                                # world fingerprint) and
+                                # test_run_charts.py (the validated
+                                # trio hexes re-pinned, a 4th
+                                # series FAILS the cap, four charts
+                                # on the pinned dir with the series
+                                # colors ON the canvas, delegated's
+                                # no-window chart SKIPPED-with-
+                                # reason; plus card/event pins
+                                # inside test_observe + test_isaac
+                                # and the M presses in the keyboard
+                                # battery); 179->180 entry 19: the
+                                # --law-check wrapper
                                 # test: runs the guard under the batch's
                                 # OWN venv python (skips cleanly where
                                 # absent) + an always-ON TRANSLATE-
@@ -845,7 +981,10 @@ OUR calls — the shutdown path was the remaining hole, found only
 by a session), and NVST_R_BUSY (NVIDIA's own changelog downgraded
 it to disconnect-spam; one client at a time; DOCUMENTED, stack
 untouched). still owed live: the overlay + recorder exercised in
-front of a human. (3) INTERACTIVE isaac
+front of a human — and entry 20's M research card + AUTOMATIC
+event screenshots (CPU-guarded, --ui-check already proves the M
+key name exists in the installed enum; no session has SEEN them
+yet) ride that same next window. (3) INTERACTIVE isaac
 experiments (isaac feeds observations, the agents decide): NOT
 BUILT, and no frame, window or recording sells it — but as of
 entry 15 it is DESIGNED on paper (DESIGN §12.6): ONE isaac-side
@@ -958,6 +1097,14 @@ chat.
   shipped digest; fixing means re-baselining all — never silent.
 
 ## next queue (the realigned order — design one module BEFORE coding it)
+
+THE FOUNDATION IS CLOSED (entry 20, 2026-11-23): the viewer shows
+one agent's whole recorded state (M), fires its own event
+screenshots while recording, and every run carries its package
+(index + summary + hashes + compare) with charts built from the
+same rows — DESIGN §12.8 is now the stage-by-stage roadmap. The
+queue below is UNCHANGED, and item 5's FIRST half (the pinned
+re-render) is still the one owed author action.
 
 1. x1's OTHER half — the PARAMETER SWEEP: FULLY LANDED 2026-11-23
    (entry 14 the comms grid, entry 15 the THREE AXES — comms

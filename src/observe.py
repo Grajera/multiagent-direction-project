@@ -57,7 +57,7 @@ class Trace:
     (Trace.build) or a dumped out dir (Trace.load) — identical view."""
 
     def __init__(self, scen, decisions, comms, notes, edits, shutdowns,
-                 positions):
+                 positions, energy=None):
         self.scen = scen
         self.decisions = decisions
         self.comms = comms
@@ -65,6 +65,10 @@ class Trace:
         self.edits = edits
         self.shutdowns = shutdowns
         self.positions = positions
+        # energy rows are OPTIONAL in the constructor (every real run
+        # has them — SIX_FILES demands the file — but the split helper
+        # honestly answers NONE when a caller never loaded them).
+        self.energy = list(energy or ())
         # names come from the FLEET when the dump carries one (every
         # real run does); a minimal synthetic scen falls back to the
         # names the position rows actually have.
@@ -99,7 +103,7 @@ class Trace:
     @classmethod
     def build(cls, ro):
         return cls(ro.scen, ro.decisions, ro.net.ledger, ro.notes,
-                   ro.world_edits, ro.shutdowns, ro.positions)
+                   ro.world_edits, ro.shutdowns, ro.positions, ro.energy)
 
     @classmethod
     def load(cls, outdir):
@@ -117,7 +121,8 @@ class Trace:
                    _rows(notes_p) if os.path.exists(notes_p) else [],
                    _rows(os.path.join(outdir, "world_edits.jsonl")),
                    _rows(os.path.join(outdir, "shutdowns.jsonl")),
-                   _rows(os.path.join(outdir, "positions.jsonl")))
+                   _rows(os.path.join(outdir, "positions.jsonl")),
+                   _rows(os.path.join(outdir, "energy.jsonl")))
 
     # ----------------------------------------------------------- helpers
     def heard(self, agent, t):
@@ -277,6 +282,289 @@ class Trace:
                 f"tx={tx} rx={rx} drops involving it (whole run): {dr}",
                 f"silence: {off or 'no node_down/SHUTDOWN by t'}",
                 f"battery Wh left: {self.battery_at(agent, t)}"]
+
+    # ------------------------------------------- energy + comms tallies
+    # (entry 20: the research card + the experiment package read THESE;
+    # every number below is a COLUMN the sim already bills, never an
+    # estimate.)
+    def energy_at(self, agent, t):
+        """(Wh billed since the agent's first row, Wh left) as of t —
+        both from the position rows' OWN wh_left column (the capped
+        honest energy law is already baked into it). The per-row
+        wh_move/wh_tx split lives in energy.jsonl; the package tool
+        prints that split. None for an agent with no battery rows at
+        all (the off-map c2 leg) — the card then says so."""
+        rows = [p for p in self.positions
+                if p["name"] == agent and p["t"] <= t
+                and p.get("wh_left") is not None]
+        if not rows:
+            return None, UNKNOWN
+        return (round(rows[0]["wh_left"] - rows[-1]["wh_left"], 3),
+                rows[-1]["wh_left"])
+
+    def energy_split(self, agent):
+        """(Wh move, Wh tx, Wh total) over the WHOLE run from
+        energy.jsonl rows — the billed split, not a guess. A Trace
+        built without energy rows answers (None, None, None): the
+        energy line never rides a split it cannot see."""
+        rows = [e for e in self.energy if e["name"] == agent]
+        if not rows:
+            return None, None, None
+        mv = sum(e.get("wh_move", 0.0) for e in rows)
+        tx = sum(e.get("wh_tx", 0.0) for e in rows)
+        return round(mv, 3), round(tx, 3), round(mv + tx, 3)
+
+    def comms_tally(self, agent, t):
+        """measured comms columns at t: sends, deliveries, drops BY
+        THIS AGENT's rows (bytes are on every row — comms.py stamps
+        len(json payload)); plus the last delivered row, whose
+        t - t_sent gap is the measured link latency."""
+        tx = [e for e in self.sends
+              if e["frm"] == agent and e["t_sent"] <= t]
+        rx = self.heard(agent, t)
+        dr = [e for e in self.drops
+              if (e["frm"] == agent or e["to"] == agent)
+              and e["t_sent"] <= t]
+        return {"tx_n": len(tx),
+                "tx_bytes": sum(e.get("bytes", 0) for e in tx),
+                "rx_n": len(rx),
+                "rx_bytes": sum(e.get("bytes", 0) for e in rx),
+                "drop_n": len(dr),
+                "drop_bytes": sum(e.get("bytes", 0) for e in dr),
+                "drop_why": sorted({e.get("dropped", "?") for e in dr}),
+                "last_delivered": rx[-1] if rx else None}
+
+    # ------------------------------------------------------ event index
+    # kind -> the decision-row heads that ARE that moment. Mapping, not
+    # invention: a row either starts with one of these heads or it is
+    # not an event this index lists.
+    _EVENT_HEADS = {
+        "order": "order",                # the ORDER leg of mission_goal
+        "task": "task_issued",
+        "accept_task": "task_accepted",
+        "reject_task": "task_rejected",
+        "task_accepted": "task_accepted", "task_rejected": "task_rejected",
+        "task_retry": "task_retry", "task_timed_out": "task_timed_out",
+        "revoke_task": "task_released",  # the entry-17 release law
+        "refused_work_ok": "work_refused",
+        "work_start": "work_started", "work_done": "work_done",
+        "saw": "sight", "confirmed": "confirmed",
+        "goal_met": "mission_complete",
+    }
+
+    def key_events(self):
+        """the mission's IMPORTANT moments as an INDEX of row pointers —
+        [{t, kind, agent, text}, ...] sorted by time (entry 20). ONE
+        law, three consumers: the window's automatic EVENT SCREENSHOTS,
+        this index written beside a package (events.jsonl), and the
+        card's event line. It duplicates no ledger — every entry cites
+        a row/kind that already exists:
+          decision rows   via _EVENT_HEADS (order, tasking, accept,
+                          retry/timeout, release, refusal, work,
+                          saw/confirmed, goal)
+          discovery       the agent's OWN first REPORT(contact) send
+                          per site (a relay "relays" — that knowledge
+                          belongs to the seer, not the relay)
+          authority_change  a seat flip across a scenario-DECLARED
+                          grant-window edge (map_at(e-eps) vs map_at(e)
+                          — the half-open law; labeled declared, it is
+                          scenario data, never an agent's belief)
+          comms_cut / comms_restore / partition   the net ledger's own
+                          link rows
+          fault           scenario-authored node_down/uplink_cut starts
+                          — text says GROUND TRUTH (what the scenario
+                          knows, not what any agent knew)
+          debris_cleared  world_edits rows (the PHYSICAL moment)
+          shutdown        battery SHUTDOWN rows
+        The ABSENCE of mission_complete is an honest unfinished; the
+        viewers print NEVER, they never fake an event."""
+        out = []
+        for dd in self.decisions:
+            kind = self._EVENT_HEADS.get(dd["chosen"].split(":")[0])
+            if kind:
+                out.append({"t": dd["t"], "kind": kind,
+                            "agent": dd["agent"], "text": dd["chosen"]})
+        seen = set()
+        for e in self.sends:
+            p = e.get("payload", {})
+            if (e["kind"] == "REPORT" and e.get("to")
+                    and "relays" not in p and p.get("note") == "contact"
+                    and p.get("site")):
+                key = (e["frm"], p["site"])
+                if key not in seen:
+                    seen.add(key)
+                    out.append({"t": e["t_sent"], "kind": "discovery",
+                                "agent": e["frm"],
+                                "text": f"own pixels: REPORT contact "
+                                        f"{p['site']}"})
+        edges = sorted({g[0] for g in self.policy.grants}
+                       | {g[1] for g in self.policy.grants})
+        for e in edges:
+            before, after = self.policy.map_at(e - 1e-9), self.policy.map_at(e)
+            for k in sorted(before):
+                if before[k] != after[k]:
+                    out.append({"t": e, "kind": "authority_change",
+                                "agent": after[k],
+                                "text": f"{k}: {before[k]} -> {after[k]} "
+                                        "(scenario-declared window edge — "
+                                        "GROUND TRUTH, not agent "
+                                        "knowledge)"})
+        for e in self.links:
+            who = ("-".join(sorted(e["pair"])) if e.get("pair")
+                   else ",".join(map(str, e.get("comps", []))))
+            kind = {"link_down": "comms_cut", "link_up": "comms_restore",
+                    "partition": "partition"}[e["ev"]]
+            out.append({"t": e["t"], "kind": kind, "agent": who,
+                        "text": f"{e['ev']} {who}"})
+        for f in self.scen.get("faults", ()):
+            who = f.get("radio") or "-".join(f.get("pair", []))
+            out.append({"t": f["at_s"], "kind": "fault", "agent": who,
+                        "text": f"GROUND TRUTH {f['kind']} {who} at "
+                                f"t={f['at_s']:g}"
+                                + (f" until {f['until_s']:g}"
+                                   if f.get("until_s") is not None
+                                   else " (permanent)")})
+        for w in self.edits:
+            out.append({"t": w.get("t", w.get("t_edit", 0)),
+                        "kind": "debris_cleared",
+                        "agent": w.get("agent", "?"),
+                        "text": f"world_edits cleared boxes "
+                                f"{w.get('boxes', '?')} site="
+                                f"{w.get('site', '?')}"})
+        for s in self.shutdowns:
+            out.append({"t": s["t"], "kind": "shutdown", "agent": s["name"],
+                        "text": f"battery SHUTDOWN row "
+                                f"({s.get('wh_capacity')} Wh capacity)"})
+        return sorted(out, key=lambda x: (x["t"], x["kind"], x["agent"]))
+
+    # ---------------------------------------------------- research card
+    def research_card(self, agent, t, cam=None):
+        """the RESEARCH MODE card (entry 20): ONE agent at t, every
+        field the viewer asked for — identifier/type, policy (and its
+        honest model/version answer: this sim runs rule-based brains,
+        there is NO model to invent a version of), current goal,
+        assigned task, current action, the NEXT RECORDED decision
+        (labeled as a ledger future — this is playback, the agent does
+        not know it at t), authority + order sources, observations and
+        their freshness, the candidates/reasons the seventh ledger
+        actually recorded, energy billed/left, tx/rx/drops with bytes,
+        partners/links/measured latency/link state, and recent events.
+        Every line cites a row or says UNKNOWN; the card ASSEMBLES
+        what this layer already derives (objective_at/task_at/
+        fixes_held/site_beliefs/note_for/...), so the panel and the
+        card cannot disagree. `cam=` is the WINDOW's camera name: it
+        rides labeled as VIEWER state — never dressed as a mission
+        fact. The PLAYBACK honesty line stays the viewer's job."""
+        L = [f"--- RESEARCH CARD {agent} (kind {self.kind.get(agent, UNKNOWN)})"
+             f" at t={t:g} ---"]
+        L.append(f"policy    : {self.policy.name} — scenario-declared "
+                 "rule-based brains; NO model runs in this sim, nothing "
+                 "on this card is model output or model reasoning")
+        L.append(f"model ver : {UNKNOWN} — no model exists to version; "
+                 "the run's identity is its six-ledger digest "
+                 "(tools/experiment_package.py recomputes it from the "
+                 "rows; the dump does not store it)")
+        if cam is not None:
+            L.append(f"camera    : {cam} (WINDOW state — the viewer's "
+                     "picture, NOT a ledger fact)")
+        prs = [p for p in self.positions
+               if p["name"] == agent and p["t"] <= t]
+        L.append("action    : " + (
+            f"mode '{prs[-1].get('mode')}' @ position row t="
+            f"{prs[-1]['t']:g}" if prs
+            else UNKNOWN + " — no position row for this agent by t"))
+        last = [d for d in self.decisions
+                if d["agent"] == agent and d["t"] <= t]
+        L.append("last deci : " + (
+            f"t={last[-1]['t']:g} [{last[-1]['klass']}] "
+            f"{last[-1]['chosen']}" if last
+            else UNKNOWN + " — no decision row by t"))
+        nxt = [d for d in self.decisions
+               if d["agent"] == agent and d["t"] > t]
+        L.append("next recd : " + (
+            f"t={nxt[0]['t']:g} {nxt[0]['chosen']} — a LEDGER FUTURE "
+            "(playback shows the recorded mission; the agent cannot "
+            "know this at t)" if nxt
+            else "nothing after t in the ledger"))
+        L.append(f"goal      : {self.objective_at(agent, t)}")
+        L += [f"task      : {x}" for x in self.task_at(agent, t)]
+        L += [f"authority : {x}" for x in self.authority_lines(agent, t)]
+        if last:
+            ns = self.note_for(last[-1])
+            if ns:
+                n = ns[0]
+                L.append(f"why       : recorded by rule "
+                         f"{n.get('rule', '?')} for {n.get('chosen')}")
+                for c in n.get("considered", []):
+                    L.append(f"  candidate: "
+                             + json.dumps(c, sort_keys=True))
+                for k in ("why", "grade", "stale_s", "chosen_dist_m"):
+                    if k in n:
+                        L.append(f"  {k} = {n[k]}")
+            else:
+                L.append(f"why       : {UNKNOWN} — the decision row "
+                         "exists but no note row does: this run was made "
+                         "without instrument: true, so candidates and "
+                         "reasons were NEVER recorded")
+        else:
+            L.append(f"why       : {UNKNOWN} — no decision row for this agent to explain")
+        fx = self.fixes_held(agent, t)
+        if fx:
+            for src, f in sorted(fx.items()):
+                L.append(f"fix {src:8s}: {f['grade']} (stamped "
+                         f"t={f['stamped_s']:g}, age {f['age_s']:g}s, "
+                         f"window {f['window_s']}s, heard t="
+                         f"{f['heard_at']:g})")
+        else:
+            L.append(f"fixes     : {UNKNOWN} — no HELLO fix landed by t")
+        bs = self.site_beliefs(agent, t)
+        if bs:
+            for s, info in sorted(bs.items()):
+                L.append(f"site {s:10s}: " + "; ".join(
+                    f"{h['how']} (stamped {h['seen_s']})"
+                    if h["seen_s"] is not None else h["how"]
+                    for h in info["seen_s"]))
+        else:
+            L.append(f"sites     : {UNKNOWN} — nothing site-shaped "
+                     "landed by t")
+        used, left = self.energy_at(agent, t)
+        mv, tx, _tot = self.energy_split(agent)
+        L.append("energy    : " + (
+            f"Wh billed since t0: {used} | Wh left: {left} (the "
+            "position rows' own wh_left)"
+            + (f" | whole-run billed split from energy.jsonl: move "
+               f"{mv} / tx {tx} Wh" if mv is not None else "")
+            if used is not None
+            else UNKNOWN + " — this agent has no battery rows (off-map "
+            "leg, unpowered)"))
+        cm = self.comms_tally(agent, t)
+        ld = cm["last_delivered"]
+        live = sorted("-".join(sorted(p)) for p in self.links_at(t)
+                      if agent in p)
+        L.append(f"comms     : links live at t: {', '.join(live) or 'NONE'}")
+        L.append(f"          : tx {cm['tx_n']} msg / {cm['tx_bytes']} B "
+                 f"| rx {cm['rx_n']} msg / {cm['rx_bytes']} B | dropped "
+                 f"{cm['drop_n']} / {cm['drop_bytes']} B "
+                 f"({' ,'.join(cm['drop_why']) or 'no drops by t'})")
+        L.append("          : last delivered: " + (
+            f"{ld['frm']} {ld['kind']} {ld['mid']} landed t={ld['t']:g}"
+            + (f" sent t={ld['t_sent']:g} — measured link latency "
+               f"{round(ld['t'] - ld['t_sent'], 3)} s (from these rows)"
+               if ld.get("t_sent") is not None
+               else " (no send stamp on this row — latency not "
+                    "computable from it)")
+            if ld else UNKNOWN + f" — {agent} has heard NOTHING landed "
+            "by t"))
+        off = self.off_at(agent, t)
+        L.append(f"          : silence: {off or 'no node_down/SHUTDOWN by t'} "
+                 "(fault rows are scenario-authored GROUND TRUTH)")
+        ev = [e for e in self.key_events()
+              if e["agent"] == agent or agent in str(e["agent"])]
+        recent = [e for e in ev if e["t"] <= t][-3:]
+        L.append("events    : " + ("; ".join(
+            f"t={e['t']:g} {e['kind']}" for e in recent)
+            or UNKNOWN + " — no key event involving it by t"))
+        return L
 
     # ------------------------------------------------------------ notes
     def notes_at(self, t, agent=None, klass=None):
@@ -668,6 +956,99 @@ def _check() -> list:
         and all(isinstance(p, frozenset) for p in t1.links_at(120)),
         "links_at replays link_up/link_down rows — the layer never "
         "re-derives radio physics")
+
+    # --- entry 20: the EVENT INDEX + the RESEARCH CARD, on real rows.
+    xa = dict(rm.load_scenario(rm.scenario_path("x1_adaptive")),
+              instrument=True)
+    ta = Trace.build(Rollout(xa).run())
+    ev = ta.key_events()
+    kinds = {e["kind"] for e in ev}
+    say(ev == sorted(ev, key=lambda x: (x["t"], x["kind"], x["agent"]))
+        and {"order", "task_issued", "task_accepted", "task_timed_out",
+             "sight", "confirmed", "work_started", "work_done",
+             "debris_cleared", "fault", "comms_cut",
+             "mission_complete"} <= kinds
+        and all({"t", "kind", "agent", "text"} <= set(e) for e in ev),
+        "key_events is THE event index (window screenshots + package "
+        "events.jsonl ride it): on the REAL adaptive arm every named "
+        "kind maps to a real row (sight/confirm 245/285, the shove's "
+        "world_edit, the goal), time-sorted, and absent moments are "
+        "ABSENT — never a faked event")
+    ae = [e for e in ev if e["kind"] == "authority_change"
+          and e["t"] == 235.0]
+    say(len(ae) == 2 and all("uav -> c2" in e["text"]
+                             and "GROUND TRUTH" in e["text"] for e in ae),
+        "the half-open grant close at 235 lands as TWO authority_change "
+        "rows (assignment + work_action flip uav -> c2 ACROSS the edge: "
+        "map_at(235-eps) vs map_at(235)), each labeled scenario-"
+        "declared GROUND TRUTH — never presented as agent knowledge")
+    say(any(e["kind"] == "sight" and e["agent"] == "rover_b"
+            and e["t"] == 245.0 for e in ev)
+        and any(e["kind"] == "confirmed" and e["agent"] == "rover_b"
+                and e["t"] == 285.0 for e in ev)
+        and any(e["kind"] == "debris_cleared" and e["t"] == 245.0
+                for e in ev)
+        and any(e["kind"] == "mission_complete" for e in ev),
+        "the shove's PHYSICAL moment (world_edits @245) and the eyes' "
+        "moments (saw @245, confirmed @285) are SEPARATE indexed kinds "
+        "— screenshots can name each — and the finished arm really "
+        "carries mission_complete (an unfinished run simply lacks it)")
+    say(any(e["kind"] == "fault" and "GROUND TRUTH" in e["text"]
+            and e["agent"] == "rover_a" for e in ev),
+        "the node_down fault rides as kind=fault labeled GROUND TRUTH "
+        "(the scenario's bookkeeping, NOT what any agent knew) — same "
+        "labeled-truth law as q_did_it_know_the_link_was_down")
+    card = ta.research_card("rover_b", 246.0, cam="eye:rover_b")
+    say(all(any(ln.startswith(l) for ln in card)
+            for l in ("policy", "model ver", "camera", "action",
+                      "last deci", "next recd", "goal", "task",
+                      "authority", "why", "energy", "comms", "events"))
+        and any("eye:rover_b" in ln and "WINDOW state" in ln
+                for ln in card)
+        and any("Wh left" in ln for ln in card)
+        and any(" B " in ln and "dropped" in ln for ln in card),
+        "research_card answers EVERY field of the viewer's list — "
+        "policy + honest no-model line, camera labeled as VIEWER state, "
+        "current action, RECORDED next action labeled as a LEDGER "
+        "FUTURE, goal/task/authority/why, energy billed+left from the "
+        "rows' own wh_left, tx/rx/drops in MEASURED bytes — every line "
+        "cited or tagged")
+    say(all(UNKNOWN in ln for ln in card if "unknown" in ln.lower())
+        and any("model runs in this sim" in ln for ln in card)
+        and any(ln.startswith("next recd") and "LEDGER FUTURE" in ln
+                for ln in card),
+        "the card's honesty law: every unknown wears the honest tag; "
+        "the version line states the truth (rule-based brains, NO "
+        "model to version) instead of inventing one; and the recorded "
+        "next action is labeled a LEDGER FUTURE, not an agent's intent")
+    trow = next((d for d in ta.decisions
+                 if d["agent"] == "uav" and d["chosen"].startswith("task:")
+                 and ta.note_for(d)), None)
+    card_u = ta.research_card("uav", trow["t"], cam="overhead") if trow \
+        else []
+    say(trow is not None
+        and any(ln.startswith("why") and "rule" in ln for ln in card_u)
+        and any(ln.startswith("  candidate") for ln in card_u),
+        "beside a tasking decision that HAS a note row, the card's why/"
+        "candidate lines come from THAT note (the seventh ledger's "
+        "actual candidates), never a reconstruction")
+    t2b = Trace.build(
+        Rollout(rm.load_scenario(rm.scenario_path("x1_adaptive"))).run())
+    card2 = t2b.research_card("rover_b", 246.0)
+    say(any(ln.startswith("why") and UNKNOWN in ln and "instrument"
+            in ln for ln in card2)
+        and not any(ln.startswith("  candidate") for ln in card2),
+        "the SAME card on a run made WITHOUT instrument: true answers "
+        "UNKNOWN with the reason named — no candidates invented after "
+        "the fact (the seventh ledger was never written)")
+    mv, tx, tot = t2b.energy_split("rover_b")
+    used_pos, _left = t2b.energy_at("rover_b", float("inf"))
+    say(mv is not None and tot is not None and abs(mv + tx - tot) < 1e-6
+        and round(tot, 1) == 85.4 and round(used_pos, 1) == 85.4,
+        "energy_split sums the energy rows' OWN wh_move/wh_tx and "
+        "energy_at takes the position rows' wh_left DELTA — and both "
+        "paths land on the pinned 85.4 Wh for rover_b (SCENARIOS x1): "
+        "the package's rollups and the card share ONE billed source")
     return (ok, fail)
 
 

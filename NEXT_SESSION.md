@@ -1,6 +1,152 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-23 (latest) — the batch AUDIT is RUN: the pinned offline
+## 2026-11-23 (latest) — the viewer BECOMES a research INSTRUMENT and
+every run gets its PACKAGE: one EVENT law, one CARD law, packages
+that compare (entry 20; INFRASTRUCTURE — observe.py grew a READ-ONLY
+layer; the six ledgers' laws, comms/authority laws, physics, every
+pinned digest and the streaming stack UNCHANGED; NO scenario
+touched)
+
+what the user asked (one directive, four priorities): finish the
+visualization/observability/experiment-data foundation before real
+experiments. P1: prepare the offline batch for re-run, hand the
+exact commands, claim NO physical visibility until the four pixel
+audits pass on the corrected renderer. P2: for a SELECTED agent the
+viewer must clearly show — over the video feed, never obscuring it
+— id/type/camera, policy + its actual version, goal/assigned
+task/current action/recorded next action, decision authority +
+source of orders, observations + freshness, candidates + selection
++ recorded reason, energy, tx/rx/dropped where measured, comms
+partners/latency/link status, recent events — "All of it must come
+from real simulation records. Never invent an agent's thoughts,
+future actions, energy consumption, or model reasoning. Display
+UNKNOWN for missing information." Plus "a clean camera mode and a
+detailed research mode." P3: one consistent reproducible PACKAGE
+per run (raw ledgers + notes + telemetry + comms + screenshots +
+video when recording + charts + config + hashes + a human summary;
+"Do not create duplicate ledgers"), artifacts synchronized to sim
+timestamps so pausing the video reconstructs what each agent
+knew/did/why/spent/heard, multi-policy comparison without opening
+dozens of logs, AUTOMATIC screenshots of important events, charts
+only where measurements support them. P4: the six-stage experiment
+sequence as a ROADMAP DOC ONLY. CPU-side checks + meaningful tests;
+"leave GPU testing for my Strata-down sessions."
+
+state audit BEFORE building, honestly split: level 2 IMPLEMENTED and
+RUN through four real sessions; the physical-validation machinery
+IMPLEMENTED with its verdict OWED (entry 19); research card, event
+index, event screenshots, packages, per-run charts NOT implemented.
+This entry builds exactly those — nothing else.
+
+(a) KNOWLEDGE law (src/observe.py, read layer only; OBSERVE 12->21):
+energy_at + energy_split (TWO independent billing paths MEASURED
+EQUAL on pinned rover_b: wh_left delta 85.405 == 83.585 move +
+1.82 tx; c2 honestly returns the None-triplet — the card then says
+SO); comms_tally (tx/rx/drop counts + BYTES — bytes are on every
+comms row — last delivery with its MEASURED latency t - t_sent);
+key_events (row pointers ONLY: decision heads; first REPORT
+contact per site = discovery, relays excluded; grant-window edges
+replayed through map_at at ±eps, text labeled "scenario-declared
+window edge — GROUND TRUTH, not agent knowledge"; link
+cuts/restores/partitions; faults GROUND-labeled, permanent ones
+say so; debris clears from world_edits; shutdowns); research_card
+(~30 labeled lines; the model line honestly says NO model runs in
+this sim — the six-ledger digest prints in place of an invented
+version; camera labeled "(WINDOW state — the viewer's picture, NOT
+a ledger fact)"; next RECORDED action labeled "a LEDGER FUTURE",
+never an intent; why from notes with candidates, else UNKNOWN +
+the instrument:true explanation).
+
+(b) WINDOW (isaac/visual_playback.py — paint only): M RESEARCH MODE
+(V keeps its clean-camera meaning — entry-14 pins stand) swaps the
+ONE overlay between the mission HUD and the focus agent's card,
+both FETCHED through replay_law -> observe; M over a clean cut
+brings the overlay BACK (a card you cannot see is no card — the
+entry-18 keyboard harness now EXECUTES the whole toggle order and
+the exact set_visible calls). AUTOMATIC EVENT SCREENSHOTS: the
+loop consumes key_events MONOTONICALLY (scrubbing back never re-
+narrates or re-shoots), narrates each crossing in the ledgers'
+words, and WHILE RECORDING captures the current view under the
+SAME 4-line caption law (pinned: the exact call sites counted
+EXACTLY twice) into rec_dir/events/, named by kind/t/agent; the
+sidecar pairs the frame's crossing t with the event ROW's t
+(row_t), meta counts event_shots, events.jsonl carries the full
+index. --self-check 29->34; --ui-check's BOUND_KEYS walk now
+validates M — GREEN: the installed KeyboardInput enum has M.
+
+(c) PACKAGE (tools/experiment_package.py, NEW): per run
+package/{events.jsonl, summary.txt, files.txt} — the SAME event
+law; a summary whose five check.py gates are RE-RUN live on the
+rows (VERBATIM), digest pinned, per-agent rollups (decisions by
+klass, energy billed/left + move/tx split, comms bytes, last msg +
+latency, event count), notes ABSENT/PRESENT honesty; a hashed
+inventory that INVENTORIES PNG frames against isaac_manifest's
+demanded list (loud on a missing frame). 2+ runs -> compare.txt
+with the six-ledger DIGEST + a WORLD fingerprint (scenario minus
+the authority surface and the name): the x1 trio prints SAME WORLD
+x3 — 180/290/290 DIRECTLY comparable; different keys print loudly
+otherwise. Exit 0 ONLY all green + all frames present; a copy with
+ONE forged revoke_task row EXITS 1 through check.py's live forge
+catcher — no bypass flag.
+
+(d) CHARTS (viz/run_charts.py — a VIEW, never a second measurement;
+the dataviz skill LOADED before the first chart): energy_wh_left,
+fleet comms_tx (cumulative sent/delivered/dropped BYTES + drop x
+marks; per-agent tallies live in summary.txt — the table view),
+timeline (key_events lanes with LINKS (measured) and GROUND TRUTH
+(scenario-declared) SEPARATE + authority edges as dashed
+verticals — the picture never blurs "the world changed" with "the
+agent decided"), authority_steps (half-open rings at the edges;
+honestly SKIPPED with a printed reason when no window is declared
+— delegated exercises that path). Palette = the skill's default
+light trio, validated ALL-PAIRS ("#2a78d6,#eb6834,#1baf7a": all
+pass; aqua's 2.74:1 WARN answered by RELIEF — direct labels + the
+summary table); CAP three — a fourth name RAISES. RUN_CHARTS_OK.
+
+(e) ROADMAP (P4): DESIGN §12.8 ADDED — the author's six stages as a
+DEPENDENCY ladder (1 isaac perception behind the entry-19 gate,
+2 multi-agent discovery on the SHIPPED s2 confirm law, 3 comms
+cells on the swept axes, 4 the §12.7 handoff CHOICE now measured-
+informed, 5 replanning as a measured variant when asked, 6
+resource/config via the sweep pattern), rules that hold across all
+(same environment reused; gate BEFORE experiment; GPU only
+author-side; live runs seeded never rebaselined); NOTHING built.
+
+(f) tests +9 (pytest 180->189): test_experiment_package (pinned
+arm's whole package incl. index determinism + the frame inventory;
+FORGED revoke -> exit != 0 citing revoke_on_unseat; trio -> SAME
+WORLD x3 under ONE fingerprint); test_run_charts (validated trio
+re-pinned, cap enforced, four charts on the pinned dir with series
+colors ON the canvas, the SKIPPED path); test_observe +1 (index/
+split/card on the built instrumented adaptive); test_isaac +1
+(card_lines + key_events through Mission on the PINNED batch dirs,
+deterministic across fresh loads); test_visual_keyboard now
+presses M. Gates: OBSERVE 12->21, REPLAY_LAW 25->30,
+VISUAL_PLAYBACK 29->34; UI_COMPAT 20 (walk covers M) /
+STREAM_COMPAT 16 / VIEW_GFX 9 / LAW_CHECK 8 / MANIFEST 13 /
+PIXEL_AUDIT 7 / OFFLINE_BATCH 9 / BATCH_CHECK 7 / CHARTS_OK all
+UNCHANGED; ALL TEN src gates UNCHANGED (inside src/ only
+observe.py's read layer grew).
+
+P1 answered EXACTLY as asked, no Isaac launched, Strata up the
+whole time: the CPU side was already ready (LAW_CHECK_OK 8 runs
+under the batch's OWN venv binary); the commands handed over:
+`tmux kill-session -t strata` -> `./isaac/offline_batch.sh` ->
+`tmux new -s strata -d ~/Strata/run-iq3_s.sh` -> `python3 -I
+isaac/batch_check.py latest` — the batch is ONLY owed by the
+author; physical visibility stays UNCLAIMED until batch_check
+reports 4/4 pixel audits GREEN on the fixed renderer, and §12.6
+stage A stays gated on exactly that.
+
+lesson (a new rhyme joins the series 9/10/13/18/19): every label on
+the screen needs a ROW behind it, or the label says UNKNOWN —
+key_events + research_card turned "pause the video and ask what
+every agent knew, did, why, spent and heard" from a wish into a
+LOOKUP, one law feeding the card, the screenshots and the package,
+so the three can NEVER tell three different stories about one
+moment.
+
+## 2026-11-23 — the batch AUDIT is RUN: the pinned offline
 frames had NEVER been audited; all four arms FAIL on occlusion,
 and the cause is a reversed op order EXECUTED out of the installed
 pxr — the fix ships with a guard that CONSTRUCTS the law world

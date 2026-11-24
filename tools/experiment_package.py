@@ -1,0 +1,322 @@
+#!/usr/bin/env python3
+"""EXPERIMENT PACKAGE — one folder per run that answers every question
+a finished experiment gets asked (DESIGN §12.5 entry 20; the user's
+priority 3: "a consistent reproducible package").
+
+What already existed is kept as the RAW layer, untouched: the six
+ledgers, notes.jsonl (when instrumented), scenario.json, isaac/frames
++ isaac_manifest.json, visual recordings. This tool adds only the
+MISSING pieces — an index, a human summary, an inventory with hashes,
+and a cross-run comparison — and derives every number by CALLING the
+existing laws:
+
+    audit + digest   src/check.py   score()/digest_from_rows()
+    rollups + events src/observe.py Trace.load -> energy_at,
+                     energy_split, comms_tally, key_events
+    goal latch       the key_events mission_complete row (the same
+                     goal_met decision the HUD latched)
+
+Writes <run>/package/ (or --into DIR/<run name>/):
+  events.jsonl   observe.key_events index — discoveries, task
+                 issued/accepted/retried/timed-out/released, work
+                 refused/started/done, authority edges (labeled
+                 scenario-declared GROUND TRUTH), comms cuts, debris
+                 clears, mission completion. Row pointers only: each
+                 entry cites the ledger moment it mirrors, so pausing
+                 a recording at a moment finds the ledger rows for
+                 what every agent knew, did, why, spent and heard.
+  summary.txt    config + policy + grants + faults (GROUND-labeled),
+                 goal time or NEVER, the FIVE-gate verdict VERBATIM,
+                 the six-ledger digest, instrumented-or-NOT, and per
+                 agent: decisions by klass, energy billed/left with
+                 the move/tx split, comms tx/rx/drops in BYTES, last
+                 delivered msg + its measured latency. Missing facts
+                 print the honest UNKNOWN tag, never a guess.
+  files.txt      every file in the run: size + sha256 (ledgers,
+                 config, logs, recording sidecars). PNG frames are
+                 INVENTORIED, not hashed: the isaac_manifest digest
+                 pins them; presence is checked against the manifest
+                's demanded frame list, loud on any missing frame.
+
+Multi-run mode (2+ dirs): prints a comparison table with two
+fingerprints per run — the six-ledger DIGEST and a WORLD fingerprint
+(scenario minus the authority policy surface). Only runs whose WORLD
+fingerprints match are directly comparable — same world, same
+conditions, policy the ONE difference; anything else prints the
+scenario keys that differ and warns against comparing blindly.
+
+Exit is 0 (EXPERIMENT_PACKAGE_OK) only when every run's five-gate
+audit passes AND every manifest-demanded frame is on disk — the
+check.py gates are re-run live, so a tampered ledger fails the
+package exactly as it fails check.py. No bypass flag exists on
+purpose.
+"""
+import argparse
+import collections
+import hashlib
+import json
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "src"))
+
+import check                 # score, digest_from_rows — the law
+from observe import Trace    # the knowledge layer — also the law
+
+
+def _sha(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _world_fp(scen):
+    """scenario fingerprint with the AUTHORITY policy surface and the
+    scenario NAME removed: the parts the x1 arms deliberately vary
+    (the name is an identifier, not a condition). Everything else —
+    world, sites, fleet, faults, clocks — is the condition shared."""
+    s = {k: v for k, v in scen.items()
+         if k not in ("authority", "authority_grants",
+                      "authority_policy", "scenario")}
+    return hashlib.sha256(json.dumps(s, sort_keys=True,
+                                     separators=(",", ":")).encode()
+                          ).hexdigest()
+
+
+def build_package(run_dir, pkg_dir):
+    """one run -> package dir; returns (ok, summary dict) for compare."""
+    name = os.path.basename(run_dir.rstrip("/"))
+    ok_audit, gate_lines = check.score(run_dir, quiet=True)
+    d = check.load_run(run_dir)
+    scen = d["scen"]
+    trace = Trace.load(run_dir)
+    t_end = max((p["t"] for p in d["positions"]), default=0.0)
+    events = trace.key_events()
+    digest = check.digest_from_rows(d)
+
+    # ---------------- events.jsonl (the index, rows only) -----------
+    os.makedirs(pkg_dir, exist_ok=True)
+    with open(os.path.join(pkg_dir, "events.jsonl"), "w") as f:
+        for e in events:
+            f.write(json.dumps(e, sort_keys=True) + "\n")
+
+    # ---------------- summary.txt -----------------------------------
+    L = []
+    L.append(f"EXPERIMENT PACKAGE — {name}")
+    L.append(f"  scenario   : {scen.get('scenario')} (variant "
+             f"{scen.get('variant')}) from "
+             f"{json.load(open(os.path.join(run_dir, 'scenario.json')))['source_path']}")
+    L.append(f"  duration   : {t_end:g} s of sim time (scenario "
+             f"mission_s {scen.get('mission_s')})")
+    L.append(f"  policy     : {scen.get('authority_policy')} — "
+             "rule-based brains; NO model runs in this sim, so there "
+             "is no model version to report")
+    grants = scen.get("authority_grants") or []
+    L.append("  authority  : static map "
+             + json.dumps(scen.get("authority", {}), sort_keys=True))
+    for g in grants:
+        L.append(f"    grant window {g[0]:g} <= t < {g[1]:g}: "
+                 f"{g[2]} -> {g[3]}   (scenario-declared GROUND TRUTH"
+                 " — half-open; agents act on it only as their maps "
+                 "say)")
+    for fl in scen.get("faults") or []:
+        until = (f"until {fl['until_s']:g}" if fl.get("until_s")
+                 is not None else "PERMANENT")
+        L.append(f"    fault {fl['kind']} at {fl['at_s']:g} s "
+                 f"({until}) — GROUND TRUTH, not agent knowledge")
+    goal = next((e for e in events if e["kind"] == "mission_complete"),
+                None)
+    L.append("  goal       : " + (
+        f"REACHED t={goal['t']:g} by {goal['agent']}" if goal
+        else "NEVER (no goal_met decision row in the ledger)"))
+    L.append("  audit      : five gates RE-RUN on these rows "
+             "(check.py live, not a stored verdict)")
+    for line in gate_lines:
+        L.append(f"    {line}")
+    L.append(f"  digest     : {digest}  (six ledgers, check.py's blob)")
+    notes_p = os.path.join(run_dir, "notes.jsonl")
+    L.append("  records    : notes.jsonl "
+             + ("PRESENT — candidate/why notes were instrumented"
+                if os.path.exists(notes_p) else
+                "ABSENT — this run was NOT instrumented; candidate "
+                "sets and recorded whys are UNKNOWN here, not empty"))
+    for n in trace.names:
+        kind = trace.kind[n]
+        kc = collections.Counter(dc["klass"] for dc in d["decisions"]
+                                 if dc["agent"] == n)
+        L.append(f"  agent {n} ({kind}): {sum(kc.values())} decisions "
+                 + ", ".join(f"{k}:{v}" for k, v in sorted(kc.items())))
+        billed, left = trace.energy_at(n, t_end)
+        mv, tx, tot = trace.energy_split(n)
+        cap = (scen.get("fleet", {}).get(n, {}) or {}).get("battery_wh")
+        if left is None or not isinstance(left, (int, float)):
+            L.append(f"    energy   : {left} — no battery rows for "
+                     "this agent in the ledgers"
+                     + ("; its scenario spec declares no battery_wh"
+                        if cap is None else ""))
+        else:
+            split = (f"move {mv} + tx {tx} Wh" if mv is not None
+                     else "split UNKNOWN (no energy rows loaded)")
+            L.append(f"    energy   : billed {billed} Wh of "
+                     f"battery_wh {cap} -> {left:.3f} Wh left; {split}")
+        tall = trace.comms_tally(n, t_end)
+        ld = tall["last_delivered"]
+        lat = (f"latency {round(ld['t'] - ld['t_sent'], 3)} s"
+               if ld and ld.get("t_sent") is not None
+               else "latency not computable (row carries no send stamp)"
+               if ld else "nothing delivered in the ledger")
+        L.append(f"    comms    : tx {tall['tx_n']} msgs "
+                 f"{tall['tx_bytes']} B | rx {tall['rx_n']} msgs "
+                 f"{tall['rx_bytes']} B | dropped {tall['drop_n']} "
+                 f"{tall['drop_bytes']} B "
+                 + (f"({', '.join(tall['drop_why'])})"
+                    if tall["drop_why"] else "(none)"))
+        L.append(f"    last msg : "
+                 + (f"{ld.get('mid', '?')} arrived t={ld['t']:g} — "
+                    f"{lat}" if ld else "UNKNOWN — " + lat))
+        n_ev = sum(1 for e in events if e["agent"] == n)
+        L.append(f"    events   : {n_ev} in events.jsonl index")
+    with open(os.path.join(pkg_dir, "summary.txt"), "w") as f:
+        f.write("\n".join(L) + "\n")
+
+    # ---------------- files.txt (inventory + hashes) ----------------
+    I = []
+    frames_root = os.path.join(run_dir, "isaac", "frames")
+    man_p = os.path.join(run_dir, "isaac_manifest.json")
+    missing_frames = []
+    if os.path.exists(man_p):
+        man = json.load(open(man_p))
+        I.append(f"isaac_manifest.json  {os.path.getsize(man_p)}  "
+                 f"sha256 {_sha(man_p)}")
+        I.append(f"  manifest declares digest {man['digest']} and "
+                 f"{len(man['captures'])} captures — frames are "
+                 "INVENTORIED against that list (the manifest digest "
+                 "pins their content; hashing every PNG would spend "
+                 "time the digest already covers)")
+        want = collections.defaultdict(set)
+        for c in man["captures"]:
+            want[c["agent"]].add(c["frame"])
+        for agent, frames in sorted(want.items()):
+            have = ({f for f in os.listdir(os.path.join(frames_root,
+                                                        agent))}
+                    if os.path.isdir(os.path.join(frames_root, agent))
+                    else set())
+            miss = sorted(frames - have)
+            missing_frames += [f"{agent}/{m}" for m in miss]
+            I.append(f"  isaac/frames/{agent}: {len(have & frames)}/"
+                     f"{len(frames)} demanded present"
+                     + (f"  MISSING {miss}" if miss else ""))
+    for dirpath, dirnames, filenames in os.walk(run_dir):
+        rel = os.path.relpath(dirpath, run_dir)
+        if rel.split(os.sep)[0] in ("package",):
+            continue
+        for fn in sorted(filenames):
+            p = os.path.join(dirpath, fn)
+            rp = "" if rel == "." else rel + "/"
+            if fn.endswith(".png") or (rel == "." and
+                                       fn == "isaac_manifest.json"):
+                continue   # PNGs inventoried via the manifest; and
+                           # the manifest itself was hashed up top
+            I.append(f"{rp}{fn}  {os.path.getsize(p)}  sha256 "
+                     f"{_sha(p)}")
+    # visual recordings: counts + sidecars (frames ride the sidecar rows)
+    rec_root = os.path.join(run_dir, "isaac", "visual_recording")
+    if os.path.isdir(rec_root):
+        for stamp in sorted(os.listdir(rec_root)):
+            rd = os.path.join(rec_root, stamp)
+            n_png = sum(1 for f in os.listdir(rd)
+                        if f.endswith(".png"))
+            ev_p = os.path.join(rd, "events.jsonl")
+            n_ev = (sum(1 for l in open(ev_p) if '"kind": "key_event"'
+                        in l) if os.path.exists(ev_p) else 0)
+            I.append(f"isaac/visual_recording/{stamp}: {n_png} frames "
+                     f"+ event index rows {n_ev} (sidecar rows pin "
+                     "each frame's caption + t; the videos ride them)")
+    ch = os.path.join(run_dir, "package", "charts")
+    if os.path.isdir(ch):
+        n_png = sum(1 for f in os.listdir(ch) if f.endswith(".png"))
+        I.append(f"package/charts: {n_png} PNGs — views built by "
+                 "viz/run_charts.py from these same rows (not hashed: "
+                 "charts are derived views; the ledger digests pin "
+                 "the data underneath)")
+    with open(os.path.join(pkg_dir, "files.txt"), "w") as f:
+        f.write("\n".join(I) + "\n")
+
+    ok = ok_audit and not missing_frames
+    return ok, {"name": name, "policy": scen.get("authority_policy"),
+                "goal": (goal["t"] if goal else None),
+                "digest": digest, "world_fp": _world_fp(scen),
+                "scen": scen}
+
+
+def write_compare(info, path):
+    L = ["MULTI-RUN COMPARISON — only rows sharing a WORLD "
+         "fingerprint are directly comparable (same world/faults/"
+         "fleet; the authority POLICY surface may differ).",
+         ""]
+    for i in info:
+        g = (f"t={i['goal']:g}" if i["goal"] is not None else "NEVER")
+        L.append(f"{i['name']:40s} policy {i['policy']:11s} goal "
+                 f"{g:>8s}\n{'':40s}   digest {i['digest'][:16]}  "
+                 f"world {i['world_fp'][:16]}")
+    L.append("")
+    for a in range(len(info)):
+        for b in range(a + 1, len(info)):
+            x, y = info[a], info[b]
+            if x["digest"] == y["digest"]:
+                L.append(f"  {x['name']} == {y['name']}: identical "
+                         "ledgers (same conditions AND same policy)")
+            elif x["world_fp"] == y["world_fp"]:
+                L.append(f"  {x['name']} vs {y['name']}: SAME WORLD, "
+                         "policy the only surface — goal times are "
+                         "directly comparable")
+            else:
+                keys = sorted(k for k in set(x["scen"]) | set(y["scen"])
+                              if x["scen"].get(k) != y["scen"].get(k))
+                L.append(f"  {x['name']} vs {y['name']}: conditions "
+                         f"differ at {keys} — do NOT compare blindly")
+    with open(path, "w") as f:
+        f.write("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("runs", nargs="+")
+    ap.add_argument("--into", default=None,
+                    help="put package/ dirs under DIR instead of "
+                         "inside each run dir")
+    args = ap.parse_args()
+    info, all_ok = [], True
+    for run in args.runs:
+        if not os.path.exists(os.path.join(run, "scenario.json")):
+            print(f"FAIL: {run} has no scenario.json — that is not a "
+                  "run trace; a package describes a run, it does not "
+                  "invent one")
+            return 1
+        pkg = (os.path.join(args.into,
+                            os.path.basename(run.rstrip("/")))
+               if args.into else os.path.join(run, "package"))
+        ok, i = build_package(run, pkg)
+        all_ok &= ok
+        info.append(i)
+        g = f"t={i['goal']:g}" if i["goal"] is not None else "NEVER"
+        print(f"{'OK ' if ok else 'FAIL'} {run}: goal {g}  "
+              f"digest {i['digest'][:12]}  -> {pkg}")
+    if len(info) > 1:
+        cp = os.path.join(args.into or os.path.join(
+            args.runs[0].rstrip("/"), "package"), "compare.txt")
+        write_compare(info, cp)
+    if not all_ok:
+        print("FAIL: an audit gate or a demanded frame is missing — "
+              "see the gate lines in each summary.txt")
+        return 1
+    print(f"EXPERIMENT_PACKAGE_OK ({len(info)} runs)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

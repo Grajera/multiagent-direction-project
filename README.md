@@ -202,11 +202,19 @@ later."
     viz/        one script per chart — x1_charts.py BUILT 2026-11-23
                 (completion/latency/comms-overhead from a sweep dir's
                 rows, PIL only, palette validated with the dataviz
-                skill's checker, honest NEVER bars); mission map,
-                who-decides, message flow, energy, link health:
-                still planned
+                skill's checker, honest NEVER bars) + run_charts.py
+                BUILT 2026-11-23 (per-run PACKAGE charts: energy,
+                fleet comms bytes, the key-events timeline with
+                LINKS vs GROUND TRUTH lanes separate, authority
+                seat steps — views through the SAME read layer,
+                RUN_CHARTS_OK); mission map, who-decides, message
+                flow, link health: still planned
     tools/      scenario sweeps, comparisons — anything that drives
-                runs but is not the sim
+                runs but is not the sim (incl. experiment_package.py
+                BUILT 2026-11-23: the per-run PACKAGE layer — event
+                index + human summary + hashed inventory + multi-
+                run compare; audits RE-RUN live, forged ledgers
+                exit 1)
     tests/      pytest battery, incl. the comms/authority wire audits
     scenarios/  one yaml per test case (s1 + s2 + s4 + THE x1 TRIO
                 shipped — x1_centralized / x1_delegated /
@@ -300,7 +308,7 @@ research gates (its AUTHORITY gate now also scores retry/timeout
 rows behind their knob — and since entry 17 also revoke_task rows
 behind `revoke_on_unseat`; its forged-timeout catch was the 10th,
 forge_revoke the 11th) plus its own 13-check self-check (on a fresh
-dir too) and the 180-test pytest battery green — RUN.md's menu reproduces every
+dir too) and the 189-test pytest battery green — RUN.md's menu reproduces every
 claim, CPU-only, in seconds. **entry 14 LANDED 2026-11-23 — the
 KNOWLEDGE layer + the x1 PARAMETER SWEEP** (the directive: "we need
 visibility into the decision process, not just the final result"):
@@ -569,6 +577,59 @@ its law cubes were flung too (every window proved WATCHING only).
 Gates: LAW_CHECK_OK 8 NEW; the four visual guards re-measured
 UNCHANGED (29/20/16/9); all ten src gates UNCHANGED (src/
 untouched); pytest 179→180.
+
+**entry 20 LANDED the same day (2026-11-23) — the viewer becomes a
+RESEARCH INSTRUMENT and every run gets its PACKAGE** (the directive:
+finish the visualization/observability/experiment-data foundation;
+"all of it must come from real simulation records… UNKNOWN for
+missing information… a clean camera mode and a detailed research
+mode… do not create duplicate ledgers… charts only where
+measurements support them"). Built on top of what already worked,
+one law per job:
+* the KNOWLEDGE law (`src/observe.py`, read layer only):
+  energy_at/energy_split — two independent billing paths MEASURED
+  equal on the pinned rover_b (wh_left delta 85.405 Wh == 83.585
+  move + 1.82 tx); comms_tally (tx/rx/dropped msgs + BYTES + last
+  delivery with its MEASURED latency); key_events — ONE event law
+  for the whole stack (decision rows, first-contact discoveries
+  with relays excluded, authority edges replayed through the
+  declared half-open windows and labeled GROUND TRUTH, link cuts,
+  faults, debris clears, shutdowns); research_card — the focus
+  agent's ~30 labeled lines where every label has a ROW behind it
+  or wears the UNKNOWN tag with its reason (model version: "NO
+  model runs in this sim" — the six-ledger digest instead of an
+  invented version; camera labeled WINDOW state; the next RECORDED
+  action labeled a LEDGER FUTURE, never an intent).
+* the WINDOW (`isaac/visual_playback.py`): M RESEARCH MODE swaps
+  the ONE overlay between the mission HUD and that card (V stays
+  the clean-camera cut; M over a clean cut brings the overlay
+  back), and AUTOMATIC EVENT SCREENSHOTS — while recording, every
+  key-event crossing captures the current view under the SAME
+  burned caption law into rec_dir/events/, named by kind/t/agent,
+  sidecar pairing the frame's crossing t with the event ROW's t.
+* the PACKAGE (`tools/experiment_package.py`): per run,
+  package/{events.jsonl, summary.txt, files.txt} — hashed
+  inventory, frames checked against isaac_manifest's demanded
+  list; the FIVE gates re-run live and a forged ledger exits 1.
+  Multi-run compare.txt carries each run's six-ledger DIGEST + a
+  WORLD fingerprint: the x1 trio prints SAME WORLD ×3 — goals
+  180/290/290 directly comparable without opening dozens of logs.
+* the CHARTS (`viz/run_charts.py`): energy, fleet comms bytes, the
+  event timeline (measured LINKS vs scenario-declared GROUND TRUTH
+  on SEPARATE lanes), authority seat steps — all VIEWS through the
+  same read layer, palette validated all-pairs with a three-series
+  cap, and a chart whose rows don't support it prints SKIPPED
+  instead of drawing.
+The physical-validation P1 half was NOT rushed: no Isaac was
+launched, the re-render commands go to the author, and physical
+visibility stays UNCLAIMED until 4/4 pixel audits pass on the
+corrected renderer (entry 19's gate). The new window features are
+CPU-guarded (--self-check 29→34; the keyboard harness EXECUTES M;
+--ui-check's BOUND_KEYS walk now proves KeyboardInput.M exists in
+the installed enum) — their live-session check rides the author's
+next Strata-down window. pytest 180→189; gates: OBSERVE 12→21,
+REPLAY_LAW 25→30, VISUAL_PLAYBACK 29→34; everything else
+re-measured UNCHANGED. No scenario touched.
 
 what is STILL planned, said plainly: the delegation LOOSE ENDS
 (the ANSWER timeout LANDED 2026-11-22 — behind the tasker's

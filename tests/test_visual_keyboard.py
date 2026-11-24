@@ -22,8 +22,12 @@ its own locals (faithful to the shipping closure, whose names come in
 as parameters), and CALLS the callback with representative events:
 KEY_REPEAT (the crash line) FIRST, KEY_RELEASE, CHAR, then a
 KEY_PRESS for EVERY bound key — TAB, I, L, V, C, SPACE, Q per the
-author, plus F, COMMA, PERIOD, brackets, MINUS, EQUAL, R, and Q on
-BOTH shutdown paths. The isaac modules are faked in sys.modules ONLY:
+author, plus F, COMMA, PERIOD, brackets, MINUS, EQUAL, R, M and Q on
+BOTH shutdown paths. M joins the battery with entry 20: pressing it
+must toggle the research flag and bring the overlay back over a clean
+cut (a card you cannot see is no card) — the CARD's fields are
+observe's law, pinned elsewhere; the window owns flags + visibility
+only. The isaac modules are faked in sys.modules ONLY:
 no Kit kernel, no GPU, NO Isaac launch; it runs under plain python3
 anywhere (the import machinery accepts preloaded sys.modules entries,
 so `import carb.app as _carb_app` inside the callback resolves to the
@@ -61,8 +65,10 @@ def _fake_carb():
     inp.KeyboardEventType = KET
 
     class KI:
+        # order mirrors BOUND_KEYS (M included, entry 20); values are
+        # arbitrary here — the REAL enum spelling is --ui-check's job
         (SPACE, C, F, TAB, V, COMMA, PERIOD, LEFT_BRACKET, RIGHT_BRACKET,
-         MINUS, EQUAL, R, I, L, Q, ESCAPE) = range(16, 32)
+         MINUS, EQUAL, R, I, L, M, Q, ESCAPE) = range(16, 33)
     inp.KeyboardInput = KI
 
     app = types.ModuleType("carb.app")
@@ -100,7 +106,10 @@ def _harness(tmp_path, carb, **over):
                "ended_printed": False, "rec_n": 0, "last_rec": 0.0,
                "last_overlay": 0.0, "hud_sig": None, "quit_by_key": False,
                "stream_wait": False, "follow_i": 0, "edits_printed": 0,
-               "focus_i": 0, "clean_view": False, "rec_caps": []},
+               "focus_i": 0, "clean_view": False, "rec_caps": [],
+               # entry 20 state (on_key only touches "research"; the
+               # rest rides along so this stub mirrors the live dict):
+               "research": False, "key_ev": [], "ev_i": 0, "ev_shots": 0},
         views=["overhead", "rover_a_eye"],
         set_view=lambda: calls.append("set_view"),
         follows=[None, "rover_a"],
@@ -111,7 +120,8 @@ def _harness(tmp_path, carb, **over):
         focus_agent=lambda: "rover_b",
         inspect=lambda: print("[inspect stub]"),
         dump_log=lambda: print("[dump_log stub]"),
-        overlay=types.SimpleNamespace(set_visible=lambda v: None),
+        overlay=types.SimpleNamespace(
+            set_visible=lambda v: calls.append(("vis", v))),
         args=types.SimpleNamespace(out_dir=str(tmp_path)),
         Path=pathlib.Path, time=real_time)
     stubs.update(over)
@@ -144,6 +154,23 @@ def test_on_key_invoked_every_bound_key_no_exception(tmp_path):
         press(KI.L)                                     # merged feed
         press(KI.V);      assert S["clean_view"] is True
         press(KI.V);      assert S["clean_view"] is False
+        # entry 20: M swaps the overlay's TEXT (mission HUD <-> research
+        # card). The window owns FLAGS + VISIBILITY only — the card's
+        # FIELDS are observe's law, pinned in test_observe/test_isaac.
+        # M TOGGLES, so the order of presses is what is under test:
+        press(KI.M);      assert S["research"] is True   # card ON:
+        assert calls[-1] == ("vis", True)                # it stays visible
+        press(KI.V);      assert S["clean_view"] is True # V hides ALL:
+        assert calls[-1] == ("vis", False)               # via set_visible
+        press(KI.M);      assert S["research"] is False  # M OFF in a
+        assert calls[-1] == ("vis", False)               # clean view is
+        assert S["clean_view"] is True                   # quiet: no show
+        press(KI.M);      assert S["research"] is True   # M ON again:
+        assert S["clean_view"] is False                  # overlay comes
+        assert calls[-1] == ("vis", True)                # BACK — a card
+        press(KI.M);      assert S["research"] is False  # you can't see
+                                                         # is no card;
+                                                         # HUD back
         press(KI.C);      assert "set_view" in calls     # view cycle
         press(KI.F);      press(KI.F)                    # follow ON then OFF
         assert S["follow_i"] == 0

@@ -345,6 +345,38 @@ def test_replay_reads_the_real_x1_dirs():
         assert tk132["work"]["start"] < 240.0
 
 
+def test_card_and_event_index_on_the_pinned_dirs():
+    """entry 20: what M RESEARCH MODE paints and what the window's
+    automatic EVENT SCREENSHOTS fire on ride the same observe laws —
+    pinned HERE against the real batch dirs the GPU sessions rendered
+    and replayed: the re-seat at 235 (ground-labeled), the shove at
+    245 clearing the occluder, goal at 290. The card's honesty labels
+    ride the window path too (cam = WINDOW state; next action = a
+    LEDGER FUTURE; no PLAYBACK line inside the card — that law lives
+    in the caption)."""
+    cfg = json.loads((ROOT / "isaac" / "offline_batch.json").read_text())
+    dirs = {e["arm"]: ROOT / e["dir"] for e in cfg["dirs"]}
+    adp = rlmod.Mission(dirs["adaptive"])
+    card = adp.card_lines("rover_b", 250.0, cam="rover_b_eye")
+    assert any("model runs in this sim" in ln for ln in card)
+    assert any("WINDOW state" in ln for ln in card)
+    assert any(ln.startswith("next recd") and "LEDGER FUTURE" in ln
+               for ln in card)
+    assert any("Wh left" in ln for ln in card)
+    assert not any("PLAYBACK" in ln for ln in card)
+    ev = adp.key_events()
+    assert ev == sorted(ev, key=lambda e: e["t"])
+    ac = [e for e in ev if e["kind"] == "authority_change"
+          and e["t"] == 235.0]
+    assert len(ac) == 2 and all("uav -> c2" in e["text"] and
+                                "GROUND TRUTH" in e["text"] for e in ac)
+    assert [e["t"] for e in ev if e["kind"] == "debris_cleared"] == [245.0]
+    assert [(e["t"], e["agent"]) for e in ev
+            if e["kind"] == "mission_complete"] == [(290.0, "c2")]
+    # deterministic across fresh loads — the window may rebuild:
+    assert rlmod.Mission(dirs["adaptive"]).key_events() == ev
+
+
 def test_visual_playback_compiles_and_holds_its_laws():
     # compiles on system python3 (paints only in the venv); NO forbidden
     # module-level imports; its own CPU self-check pins the reuse of

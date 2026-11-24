@@ -1,0 +1,106 @@
+"""entry 20 — the EXPERIMENT PACKAGE layer (DESIGN §12.5; priority 3).
+
+The package adds an index, a summary and an inventory to a run dir;
+it re-measures nothing. Every assertion below is against the PINNED
+shipped x1 dirs (out/...134043-6) so a drift in observe.key_events,
+check.score or the digest law fails HERE, in plain CPU pytest, with
+the run dirs left read-only (the tool writes only into --into).
+
+The package also FAILS LOUDLY on a forged ledger — the copy test
+injects a revoke_task row the shipped fleet never enabled (entry 17's
+forge_revoke catch) and demands exit != 0: a package that rubber-
+stamps a tampered trace is worse than no package.
+"""
+import json
+import pathlib
+import shutil
+import subprocess
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+TOOL = ROOT / "tools" / "experiment_package.py"
+
+ADAPTIVE = ROOT / "out" / "x1_adaptive_base_20261122_134046"
+DELEGATED = ROOT / "out" / "x1_delegated_base_20261122_134044"
+CENTRALIZED = ROOT / "out" / "x1_centralized_base_20261122_134043"
+
+
+def _run(*extra):
+    return subprocess.run(
+        [sys.executable, "-I", str(TOOL), *[str(p) for p in extra]],
+        capture_output=True, text=True)
+
+
+def test_package_answers_from_the_pinned_arm(tmp_path):
+    r = _run(ADAPTIVE, "--into", tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+    pkg = tmp_path / ADAPTIVE.name
+    s = (pkg / "summary.txt").read_text()
+    # the shipped story, in the package's own words:
+    assert "REACHED t=290 by c2" in s
+    assert "cf50e65936ef92ed946754756a3b175485604eda316f5ac7fd1cd08fb0e9bbef" in s
+    assert "grant window 10 <= t < 235" in s        # half-open printed
+    assert "node_down at 75 s (PERMANENT)" in s     # fault GROUND-labeled
+    assert "billed 85.405" in s                     # the pinned rover_b Wh
+    assert "notes.jsonl ABSENT" in s                # honesty: not instrumented
+    for gate in ("DETERMINISM_OK", "COMMS_AUDIT_OK", "AUTHORITY_OK",
+                 "CONFIRM_LAW_OK", "ENERGY_OK"):
+        assert gate in s, gate                      # five gates, verbatim
+    # events.jsonl = the index: kinds, ground labels, pinned moments:
+    ev = [json.loads(l) for l in (pkg / "events.jsonl").read_text().splitlines()]
+    kinds = {e["kind"] for e in ev}
+    assert {"authority_change", "fault", "comms_cut", "debris_cleared",
+            "sight", "confirmed", "mission_complete", "task_issued",
+            "work_started", "discovery"} <= kinds, kinds
+    assert ev == sorted(ev, key=lambda e: e["t"])
+    ac = [e for e in ev if e["kind"] == "authority_change"
+          and e["t"] == 235.0]
+    assert len(ac) == 2 and all("GROUND TRUTH" in e["text"] for e in ac)
+    assert all("uav -> c2" in e["text"] for e in ac)
+    mc = [e for e in ev if e["kind"] == "mission_complete"]
+    assert [(e["t"], e["agent"]) for e in mc] == [(290.0, "c2")]
+    assert [e["t"] for e in ev if e["kind"] == "debris_cleared"] == [245.0]
+    # files.txt: every demanded frame present, no MISSING anywhere:
+    f = (pkg / "files.txt").read_text()
+    assert "isaac/frames/rover_b: 11/11 demanded present" in f
+    assert "isaac/frames/uav: 11/11 demanded present" in f
+    assert "MISSING" not in f
+    # determinism of the index itself: re-run -> byte-identical:
+    r2 = _run(ADAPTIVE, "--into", tmp_path / "again")
+    assert r2.returncode == 0
+    assert ((tmp_path / "again" / ADAPTIVE.name / "events.jsonl")
+            .read_bytes() == (pkg / "events.jsonl").read_bytes())
+
+
+def test_forged_revoke_row_fails_the_package(tmp_path):
+    """check.py's forge catcher must gate the package: a revoke_task
+    row on a fleet spec that never enabled revoke_on_unseat cannot
+    exist — the package exits non-zero and says why."""
+    forged = tmp_path / "forged"
+    shutil.copytree(ADAPTIVE, forged)
+    rows = [json.loads(l) for l in
+            (forged / "decisions.jsonl").read_text().splitlines()]
+    r0 = next(x for x in rows if x["agent"] == "rover_b"
+              and x["klass"] == "work")
+    rows.append(dict(r0, chosen="revoke_task:crash_w"))
+    (forged / "decisions.jsonl").write_text(
+        "\n".join(json.dumps(x, sort_keys=True) for x in rows) + "\n")
+    r = _run(forged, "--into", tmp_path / "pkg")
+    assert r.returncode != 0
+    s = (tmp_path / "pkg" / "forged" / "summary.txt").read_text()
+    assert "AUTHORITY_FAILED" in s and "revoke_on_unseat" in s
+
+
+def test_three_arms_compare_as_one_world(tmp_path):
+    r = _run(CENTRALIZED, DELEGATED, ADAPTIVE, "--into", tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+    c = (tmp_path / "compare.txt").read_text()
+    assert c.count("SAME WORLD, policy the only surface") == 3
+    for g, name in (("t=180", CENTRALIZED), ("t=290", DELEGATED),
+                    ("t=290", ADAPTIVE)):
+        assert g in c and name.name in c
+    # and the three world fingerprints are ONE value (the trio varies
+    # name + authority surface only — SCENARIOS pins this too):
+    fps = [l for l in c.splitlines() if "world " in l]
+    vals = {l.split("world ")[1][:16] for l in fps}
+    assert vals == {fps[0].split("world ")[1][:16]} and len(fps) == 3

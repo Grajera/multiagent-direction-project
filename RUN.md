@@ -89,8 +89,16 @@ bug). the frames now on disk are INVALID for occlusion claims; the
 re-render that must go GREEN is owed before the render is trusted
 — and per the 2026-11-20 realignment this is a VALIDATION track,
 NOT a research blocker (DESIGN §12.4),
-and the 180-test pytest battery is green, all CPU-only. SINCE
-2026-11-22 CLOSE that owed run IS a pinned offline batch:
+and the 189-test pytest battery is green, all CPU-only. SINCE
+2026-11-23 (entry 20) every run gains a PACKAGE layer —
+tools/experiment_package.py (events index + human summary + hashed
+inventory + multi-run compare with WORLD fingerprints; the five
+gates RE-RUN live, a forged ledger exits 1) and viz/run_charts.py
+(RUN_CHARTS_OK, the dataviz-validated trio, charts ONLY where rows
+support them) — and the viewer gained M RESEARCH MODE + automatic
+event SCREENSHOTS (the same key_events law feeds card, shots and
+package). SINCE 2026-11-22 CLOSE that owed run IS a pinned offline
+batch:
 `./isaac/offline_batch.sh` (one command, no Claude, no local model)
 renders the dirs pinned in `isaac/offline_batch.json` — digests
 frozen CPU-side, preflight REFUSES drift, failures/timeouts/
@@ -278,7 +286,8 @@ probed the same way (clean), and the probe promoted to a GATE:
 --gfx-check (9) EXECUTES the installed pxr bindings on an in-memory
 stage — no Isaac launch, strata UP — where --ui-check (20) +
 --stream-check (16) only read shipped TEXT: declarations were not
-enough for OUR calls. pinned by --self-check (29); the THIRD stream
+enough for OUR calls. pinned by --self-check (29; 34 since entry 20);
+the THIRD stream
 session (2026-11-23) RAN THE MISSION END TO END through the client
 (the author: connected, cams switched, played THROUGH TO
 COMPLETION — the author's RE-LOOK happened, the fixed views were
@@ -322,8 +331,27 @@ DIRECT attribute .Set() per frame and never samples or keys the
 USD timeline, so the warning touches NOTHING on the current path;
 it only earns attention when level 3 (DESIGN §12.6) drives stage
 TIME with sensors — NOTED THERE, scope NOT expanded (the
-asset-importer error stays pre-existing as ruled). what remains
-PENDING: the REAL offline batch GPU session (entry 7), video, and
+asset-importer error stays pre-existing as ruled). the FIFTH
+window change (entry 20, 2026-11-23 — CPU-guarded, NO session run
+yet): M RESEARCH MODE — the ONE overlay swaps its text between the
+mission HUD and the FOCUS agent's research card (every field
+labeled; the ledger's own UNKNOWN tag where nothing was recorded;
+the camera line labeled WINDOW state — the viewer's picture, NOT a
+ledger fact; the next RECORDED action labeled a LEDGER FUTURE,
+never an intent); V still clean-cuts EVERYTHING, and pressing M
+over a clean cut BRINGS the overlay back (a card you cannot see is
+no card — the keyboard test EXECUTES that whole toggle order). The
+window now fires AUTOMATIC EVENT SCREENSHOTS: crossing the
+observe.key_events index (monotonic — scrubbing back never re-
+narrates or re-shoots) narrates in the ledgers' words, and WHILE
+RECORDING captures the current view through the SAME 4-line
+caption law (PLAYBACK honesty line burned — pinned by counting the
+exact call sites EXACTLY twice) into rec_dir/events/ named by the
+event kind + t + agent; the sidecar pairs the frame's crossing t
+with the event ROW's t (row_t), meta.json counts event_shots, and
+events.jsonl carries the FULL index. --self-check 29->34; the
+entry-18 keyboard harness now presses M. what remains PENDING:
+the REAL offline batch GPU session (entry 7), video, and
 level 3 (now a WRITTEN proposal only — DESIGN §12.6); main()
 owns the ONE close call every path takes. it is for watching and
 adds NO evidence, and its PROVING run rides the same author window
@@ -814,12 +842,64 @@ python3 -I tools/x1_scoreboard.py  # REAL: the x1 comparison table, READ FROM TH
                              # check.py's five verdicts per dir VERBATIM: the tool
                              # IMPORTS check.py, so the table can never disagree with
                              # the auditor.
+python3 -I tools/experiment_package.py <run...> [--into DIR]
+                             # REAL (entry 20): the PACKAGE layer — per run
+                             # writes package/{events.jsonl, summary.txt,
+                             # files.txt}: the key_events index (ONE law for
+                             # window event shots + the card + the package),
+                             # the human summary (config, grants printed HALF-
+                             # OPEN + faults GROUND-labeled, goal REACHED t or
+                             # NEVER, check.py's FIVE gates RE-RUN live on the
+                             # rows VERBATIM, the six-ledger digest, notes
+                             # ABSENT/PRESENT honesty, per-agent decisions-by-
+                             # klass + energy billed/left + move/tx split +
+                             # comms bytes + last msg + measured latency +
+                             # event count — honest UNKNOWN rows), the hashed
+                             # inventory (PNG frames INVENTORIED against
+                             # isaac_manifest's demanded list — loud on a
+                             # missing frame — the manifest digest pins their
+                             # content instead of re-hashing pixels). 2+ runs
+                             # also get compare.txt: DIGEST + WORLD fingerprint
+                             # (scenario minus the authority surface and the
+                             # name) per run — the x1 trio prints SAME WORLD x3
+                             # (180/290/290 DIRECTLY comparable), anything else
+                             # prints the differing scenario keys and warns.
+                             # Exit 0 ONLY with every gate green AND every
+                             # demanded frame on disk: a copy with one forged
+                             # revoke_task row EXITS 1 through check.py's live
+                             # forge catcher — no bypass flag exists.
+python3 viz/run_charts.py <run> [--into DIR]
+                             # REAL (entry 20): per-run charts into
+                             # package/charts/ — a VIEW, never a second
+                             # measurement (reads through check.load_run +
+                             # observe.Trace ONLY): energy_wh_left (0 baseline,
+                             # the position rows' own wh_left), comms_tx
+                             # (fleet cumulative sent/delivered/dropped BYTES
+                             # at each flow's own clock + drop x marks; per-
+                             # agent tallies live in summary.txt — the table
+                             # view), timeline (the key_events index on agent
+                             # lanes, LINKS (measured) and GROUND TRUTH
+                             # (scenario-declared) as SEPARATE lanes, authority
+                             # edges as dashed verticals — the picture never
+                             # blurs "the world changed" with "the agent
+                             # decided"), authority_steps (the declared map
+                             # replayed per klass with half-open step rings AT
+                             # the edges; honestly SKIPPED with a printed
+                             # reason when the policy declares no window —
+                             # delegated exercises that path). Palette = the
+                             # dataviz skill's default light trio, validated
+                             # ALL-PAIRS before the first pixel (validator line
+                             # pinned in the docstring AND re-pinned by test
+                             # _run_charts; aqua's contrast WARN answered by
+                             # direct labels + the summary table); the CAP is
+                             # THREE — a fourth series RAISES, never a cycled
+                             # hue. Prints RUN_CHARTS_OK.
 ```
 
 ## the gates (all CPU, deterministic, re-run after ANY change)
 
 ```bash
-python3 -I -m pytest tests/ -q      # REAL (180 tests): world LOS/camera law,
+python3 -I -m pytest tests/ -q      # REAL (189 tests): world LOS/camera law,
                                     # comms laws, rollout laws (capped energy,
                                     # death = frozen+silent, relay chain,
                                     # decision audit), the BRAINS battery
@@ -994,7 +1074,34 @@ python3 -I -m pytest tests/ -q      # REAL (180 tests): world LOS/camera law,
                                     # must not hold `carb`, `carb` stays a
                                     # co_freevar — proven RED by re-injecting
                                     # the bare `import carb.app` VERBATIM
-                                    # raising the author's UnboundLocalError).
+                                    # raising the author's UnboundLocalError;
+                                    # entry 20 adds the M presses — toggle
+                                    # order, re-show over a clean cut, the
+                                    # exact set_visible calls).
+                                    # the PACKAGE + CHARTS battery (entry 20:
+                                    # test_experiment_package.py — the PINNED
+                                    # adaptive arm's whole package (goal/digest/
+                                    # billed 85.405/half-open grants/PERMANENT
+                                    # fault/notes-ABSENT lines; index kinds +
+                                    # GROUND labels + pinned moments 235/245/
+                                    # 290; index byte-identical on re-run; the
+                                    # frame inventory with NOTHING missing),
+                                    # the FORGED revoke_task copy -> exit != 0
+                                    # citing revoke_on_unseat, and the trio
+                                    # compare -> SAME WORLD x3 under ONE world
+                                    # fingerprint; test_run_charts.py — the
+                                    # validated trio hexes re-pinned with the
+                                    # validator line, a 4th series FAILS the
+                                    # cap, four charts on the pinned dir with
+                                    # sizes + the series colors actually ON
+                                    # the canvas, delegated's no-window seat
+                                    # chart SKIPPED-with-reason not drawn;
+                                    # entry-20 pins INSIDE test_observe (split
+                                    # (83.585, 1.82, 85.405), c2 the None-
+                                    # triplet, card labels) and test_isaac
+                                    # (card_lines + key_events through Mission
+                                    # on the PINNED batch dirs, deterministic
+                                    # across fresh loads)).
 python3 -I isaac/manifest.py        # REAL: gate — ISAAC_MANIFEST_CHECK_OK (13 items):
                                     # credited windows sampled exactly saw..confirmed
                                     # every 10 s; controls strictly pre-saw; marker z
@@ -1053,8 +1160,20 @@ $V/bin/python isaac/render_playback.py --law-check
                                     # runs this same probe (test_isaac.py, skips
                                     # without the venv; an always-on op-ORDER
                                     # pin holds TRANSLATE listed before SCALE).
-python3 -I isaac/replay_law.py      # REAL: gate — REPLAY_LAW_CHECK_OK (25 items; 21->25 on the
-                                    # KNOWLEDGE view, entry 14) NEW 2026-11-22:
+python3 -I isaac/replay_law.py      # REAL: gate — REPLAY_LAW_CHECK_OK (30 items;
+                                    # 21->25 on the KNOWLEDGE view, entry 14;
+                                    # 25->30 entry 20 — card_lines + key_events
+                                    # through the Mission (the window's M overlay
+                                    # and event screenshots FETCH these; the
+                                    # mission never re-derives a fact): event-
+                                    # index merge/sort on synthetic dirs, ghost
+                                    # rows surface, NO world_edits -> NO
+                                    # debris_cleared (the index never fabricates),
+                                    # faults GROUND-labeled + "permanent", the
+                                    # declared-window re-seat pair 10/235 via
+                                    # map_at ±eps, LEDGER FUTURE labeling,
+                                    # "PLAYBACK" NOT inside the card,
+                                    # determinism across fresh loads) NEW 2026-11-22:
                                     # the VISUAL mode's HUD law (CPU): task chains rebuilt ONLY from
                                     # msg facts (TASK send -> deliver -> ANSWER citing q_mid -> the
                                     # hand's accept/reject CITING the mid) with handoff windows so a
@@ -1064,11 +1183,22 @@ python3 -I isaac/replay_law.py      # REAL: gate — REPLAY_LAW_CHECK_OK (25 ite
                                     # edits, goal, mode+wh ride their own rows; HUD text
                                     # deterministic; the PLAYBACK honesty line rides every render.
 python3 isaac/visual_playback.py --self-check
-                                    # REAL: gate — VISUAL_PLAYBACK_CHECK_OK (29 items; 6->9 on
+                                    # REAL: gate — VISUAL_PLAYBACK_CHECK_OK (34
+                                    # items; 6->9 on
                                     # API drift from run 1, 9->12 on the LIFECYCLE bug from run
                                     # 2, 12->17 on --stream, 17->22 on the VIEW laws from the
                                     # first stream sessions, 22->25 on the Gf CRASH law from
-                                    # the second stream session, all the SAME day): the window
+                                    # the second stream session, all the SAME day; 29->34
+                                    # entry 20 — the M pins (BOUND_KEYS + the
+                                    # research flag), ONE overlay TWO texts (HUD
+                                    # or card, both FETCHED through replay_law ->
+                                    # observe, the window never authors a HUD
+                                    # fact), the event law (key_events fetch,
+                                    # capture_event, the sidecar's row_t beside
+                                    # the frame's crossing t, meta event_shots)
+                                    # and the caption law counted EXACTLY twice:
+                                    # routine frame + event shot burn the SAME
+                                    # 4-line PLAYBACK caption): the window
                                     # file's CPU laws WITHOUT a GPU:
                                     # the stage/camera/material math is IMPORTED from
                                     # render_playback (law_world/law_visible/look_at_orient/
@@ -1158,7 +1288,11 @@ $V/bin/python isaac/visual_playback.py --gfx-check
                                     # re-read, not our break.
 python3 isaac/visual_playback.py --ui-check
                                     # REAL: gate — UI_COMPAT_CHECK_OK (20 items; 16->20
-                                    # 2026-11-23) NEW 2026-11-22: the CPU class-guard
+                                    # 2026-11-23; the BOUND_KEYS WALK inside it
+                                    # now covers M too, entry 20 — a GREEN 20
+                                    # means the installed KeyboardInput enum
+                                    # carries M's NAME, checked before any GPU
+                                    # session) NEW 2026-11-22: the CPU class-guard
                                     # BEFORE a GPU session — reads the VENV's
                                     # OWN shipped declarations (no kernel, no GPU, strata up):
                                     # omni.appwindow's python_api.md exposes get_default_app_
@@ -1301,7 +1435,21 @@ python3 -I src/check.py             # REAL: no args = CHECK_CHECK_OK (13 checks:
                                     # saved scenario, REPLAYS its world_edits,
                                     # re-detects the confirms by geometry on
                                     # the OPENED world, re-derives every Wh.
-python3 -I src/observe.py           # REAL: no args = OBSERVE_CHECK_OK (12 items;
+python3 -I src/observe.py           # REAL: no args = OBSERVE_CHECK_OK (21 items;
+                                    # 12->21 2026-11-23 entry 20 — the RESEARCH
+                                    # layer: energy_at + energy_split (TWO billing
+                                    # paths MEASURED EQUAL on pinned rover_b:
+                                    # wh_left delta 85.405 == 83.585 move + 1.82
+                                    # tx; c2 honestly None), comms_tally (tx/rx/
+                                    # drop n+bytes + measured latency t-t_sent),
+                                    # key_events (the ONE event law behind window
+                                    # screenshots + package events.jsonl + the
+                                    # card's event line — GROUND-labeled authority
+                                    # edges/faults, relays excluded from
+                                    # discovery), research_card (every label;
+                                    # camera = WINDOW state; next recd = LEDGER
+                                    # FUTURE; model version UNKNOWN WITH REASON —
+                                    # no model runs in this sim) +
                                     # 10->12 2026-11-23: the NON-HELLO LANDINGS —
                                     # the merged feed carries relayed TASK/ORDER
                                     # deliveries with their send stamps, and the

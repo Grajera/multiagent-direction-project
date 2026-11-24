@@ -206,7 +206,20 @@ the PLAYBACK line — the honesty law is unaffected) ·
 [ / ] jump -10/+10 sim s · - / = half / double speed · R toggle
 recording (burned HUD captions, PNG sequence + events sidecar) ·
 I inspect (state dump + the focus agent's knowledge panel now) ·
-L mission log to t (merged feed) · Q quit. The viewport is an ordinary
+L mission log to t (merged feed) ·
+M RESEARCH MODE (entry 20): the overlay text becomes the FOCUS agent's
+labeled research card — id/type, policy (honestly: rule-based brains,
+no model to version), current goal/task/action and the RECORDED next
+decision labeled a ledger future, authority + order sources,
+observations with fix ages/grades, the candidates+reason the seventh
+ledger recorded (UNKNOWN if the run was never instrumented), energy
+billed/left, tx/rx/drops with MEASURED bytes, partners/links/measured
+latency, recent events; every line cites a row or says UNKNOWN (law:
+src/observe.py research_card via replay_law — the window only paints).
+V clean view hides the overlay entirely (the clean CAMERA mode the
+author asked for); M is the detailed RESEARCH mode; the mission HUD is
+the default between them.
+Q quit. The viewport is an ordinary
 isaac viewport: drag to orbit / wheel zoom while paused or playing.
 
 recording: PNG sequence + burned caption per frame ->
@@ -306,7 +319,7 @@ def own_vis(marker_prims, UsdGeom, hide_for):
 # existing (or an enum rename) is caught CPU-side.
 BOUND_KEYS = ("SPACE", "C", "F", "TAB", "V", "COMMA", "PERIOD",
               "LEFT_BRACKET", "RIGHT_BRACKET", "MINUS", "EQUAL", "R",
-              "I", "L", "Q",
+              "I", "L", "M", "Q",
               "ESCAPE")
 
 # --stream rides the stack THIS 6.2 install ships (--stream-check
@@ -598,6 +611,14 @@ def _session(app, mission, args) -> int:
              # agents() list), and clean view (V hides the overlay —
              # the burned caption keeps the honesty line regardless).
              "focus_i": 0, "clean_view": False,
+             # entry 20: RESEARCH MODE (M) — the overlay shows the FOCUS
+             # agent's card instead of the mission HUD; and the EVENT
+             # index the screenshots ride (law: observe.key_events,
+             # reached through replay_law — the window never invents a
+             # moment). The index is monotonic per session: scrubbing
+             # back does NOT re-narrate or re-shoot a crossed moment.
+             "research": False, "key_ev": mission.key_events(),
+             "ev_i": 0, "ev_shots": 0,
              "rec_caps": []}          # per-frame caption rows for the
                                       # recording events sidecar
     if state["stream_wait"]:
@@ -706,6 +727,33 @@ def _session(app, mission, args) -> int:
                       "STILL burn the caption (honesty line included)")
             else:
                 print("[clean view] OFF — overlay back on")
+        elif e.input == K.M:
+            # entry 20 RESEARCH MODE: the overlay text becomes the
+            # FOCUS agent's card (every field labeled, UNKNOWN where
+            # the ledgers never recorded — the law lives in observe,
+            # this file only paints it). V still clean-cuts EVERYTHING;
+            # the burned caption never changes.
+            state["research"] = not state["research"]
+            if state["research"]:
+                who = focus_agent()
+                # a card you cannot see is no card: if V had hidden
+                # the overlay, M brings it back (clean view OFF).
+                state["clean_view"] = False
+                if overlay is not None:
+                    try:
+                        overlay.set_visible(True)
+                    except Exception:
+                        try:
+                            overlay.visible = True
+                        except Exception:
+                            pass
+                print(f"[research card] ON — overlay now shows {who}'s "
+                      f"card at t={state['t']:.1f} (TAB cycles focus: "
+                      + ", ".join(mission.agents()) + "; C cams; I "
+                      "prints it to the console too; V clean-cuts all "
+                      "overlays; M off returns the mission HUD)")
+            else:
+                print("[research card] OFF — mission HUD back")
         elif e.input == K.COMMA:
             state["t"] = next_row(state["t"], fwd=False)
         elif e.input == K.PERIOD:
@@ -838,13 +886,16 @@ def _session(app, mission, args) -> int:
     if not args.no_hud_window:
         try:
             import omni.ui as ui
+            # 34 labels + a taller window: the mission HUD fits ~14,
+            # but the entry-20 RESEARCH CARD runs ~30 labeled lines —
+            # one overlay, two texts, still ONE picture for --stream.
             overlay = ui.Window("LEVEL 2 PLAYBACK — not live isaac control",
-                                width=640, height=340, visible=True)
+                                width=640, height=560, visible=True)
             with overlay.frame:
                 with ui.VStack(spacing=2):
                     labels = [ui.Label("", word_wrap=True,
                                        style={"font_size": 13})
-                              for _ in range(14)]
+                              for _ in range(34)]
         except Exception as e:
             print(f"NOTE: omni.ui overlay unavailable ({e}) — the HUD "
                   "still narrates the console and is burned into "
@@ -891,6 +942,49 @@ def _session(app, mission, args) -> int:
         state["rec_caps"].append({"frame": name, "t": round(state["t"], 3),
                                   "view": vkey, "caption": cap})
         state["rec_n"] += 1
+
+    def capture_event(evd):
+        """entry 20: an automatic SCREENSHOT of an important moment,
+        taken the frame the clock crosses its row (the index is
+        observe.key_events — the same law the package's events.jsonl
+        writes). The frame is the CURRENT view at the crossing (no
+        re-staging: the eye cams look along the recorded motion, and a
+        shot is honest about the view it saw); the caption law is
+        unchanged (first 4 hud lines AT the crossing t, so caption and
+        picture agree); the sidecar row carries the ROW's t next to the
+        frame's t — that is the video-pause-to-ledger-row sync the
+        author asked for."""
+        vkey = views[v_i]
+        ensure_rp(vkey)
+        rep.orchestrator.step()
+        arr = anns[vkey].get_data(do_array_copy=True)
+        if arr is None:
+            print(f"RECORD: event shot {evd['kind']}@{evd['t']:g} "
+                  "skipped (annotator gave no frame) — never silent, "
+                  "never a black stand-in", flush=True)
+            return
+        arr = np.asarray(arr)
+        if arr.dtype != np.uint8:
+            arr = np.clip(arr, 0, 255).astype(np.uint8)
+        im = Image.fromarray(np.ascontiguousarray(arr[..., :3]))
+        d = ImageDraw.Draw(im)
+        cap = _caption(mission.hud_lines(state["t"]))
+        d.rectangle([0, 0, im.width, 16 * len(cap) + 8], fill=(0, 0, 0))
+        for i, ln in enumerate(cap):
+            d.text((6, 4 + i * 16), ln, fill=(255, 255, 0))
+        evdir = rec_dir / "events"
+        evdir.mkdir(parents=True, exist_ok=True)
+        name = (f"event_{evd['kind']}_t{evd['t']:08.1f}_"
+                f"{str(evd['agent']).replace('-', '_')}.png")
+        im.save(evdir / name)
+        state["ev_shots"] += 1
+        state["rec_caps"].append({"frame": f"events/{name}",
+                                  "t": round(state["t"], 3),
+                                  "row_t": evd["t"], "view": vkey,
+                                  "event_kind": evd["kind"],
+                                  "event_agent": evd["agent"],
+                                  "event_text": evd["text"],
+                                  "caption": cap})
 
     if state["rec"]:
         rec_dir = (Path(args.out_dir) / "isaac" / "visual_recording" /
@@ -972,10 +1066,35 @@ def _session(app, mission, args) -> int:
             if sig != state["hud_sig"]:
                 state["hud_sig"] = sig
                 dump_hud()
+            # entry 20: the EVENT INDEX narrates the mission's key
+            # moments as the clock crosses them — and with recording on,
+            # each gets its own labeled still (discovery, tasking,
+            # authority edge, comms loss, confirm, clear, goal…). One
+            # law (observe.key_events through replay_law); the prints
+            # and the shots name the ROW, and the index never fires for
+            # a moment the ledgers do not hold.
+            while (state["ev_i"] < len(state["key_ev"])
+                   and state["key_ev"][state["ev_i"]]["t"]
+                   <= state["t"]):
+                evd = state["key_ev"][state["ev_i"]]
+                state["ev_i"] += 1
+                print(f"[event] t={evd['t']:7.1f} {evd['kind']:<17}"
+                      f" {str(evd['agent']):<14} {evd['text']}",
+                      flush=True)
+                if state["rec"] and rec_dir is not None:
+                    capture_event(evd)
             if (overlay is not None and labels
                     and now - state["last_overlay"] > 0.5):
                 state["last_overlay"] = now
-                lines = mission.hud_lines(state["t"])
+                # entry 20: ONE overlay, two texts — the mission HUD,
+                # or (M on) the FOCUS agent's research card with its
+                # OWN camera name riding labeled as viewer state. Both
+                # texts come from replay_law -> observe; the window
+                # adds no fact of its own either way.
+                lines = (mission.card_lines(focus_agent(), state["t"],
+                                            cam=views[v_i])
+                         if state["research"]
+                         else mission.hud_lines(state["t"]))
                 for i, lab in enumerate(labels):
                     lab.text = lines[i] if i < len(lines) else ""
             if (state["rec"] and rec_dir is not None and state["playing"]
@@ -1000,9 +1119,9 @@ def _session(app, mission, args) -> int:
                       f"(t={mission.t_end:.1f}, wall {now - t_start:.1f} s). "
                       "The window STAYS OPEN at the final frame: orbit "
                       "freely, C cams, , . [ ] scrub back into the story, "
-                      "SPACE replays from there, TAB focus, I panel, L "
-                      "feed, V clean view — Q quits when the HUMAN is "
-                      "done.", flush=True)
+                      "SPACE replays from there, TAB focus, M research "
+                      "card, I panel, L feed, V clean view — Q quits "
+                      "when the HUMAN is done.", flush=True)
             app.update()                       # 6.2 LIFECYCLE law: the update
                                                # call returns None — it is a
                                                # STATEMENT, never a truth test
@@ -1040,6 +1159,14 @@ def _session(app, mission, args) -> int:
                 for fr in state["rec_caps"]:
                     f.write(json.dumps({"kind": "frame", **fr},
                                        sort_keys=True) + "\n")
+                # entry 20: the full key-event index rides the video
+                # too — every automatic shot names one of these rows,
+                # and a viewer can pause the clip at any row's t and
+                # find the matching frame (frames carry t, shots carry
+                # row_t beside the frame's crossing t).
+                for e in mission.key_events():
+                    f.write(json.dumps({"kind": "key_event", **e},
+                                       sort_keys=True) + "\n")
                 for t_f, ln in feed:
                     f.write(json.dumps({"kind": "event", "t": t_f,
                                         "text": ln}, sort_keys=True) + "\n")
@@ -1050,10 +1177,14 @@ def _session(app, mission, args) -> int:
                 "out_dir": str(args.out_dir), "manifest_digest":
                     mission.man["digest"],
                 "speed_start": args.speed, "frames": state["rec_n"],
+                "event_shots": state.get("ev_shots", 0),
                 "clean_exit": clean,
                 "caption_law": "first 4 HUD lines from isaac/replay_law "
                                "burned top-left of every frame",
-                "events": "events.jsonl: per-frame caption rows + the "
+                "events": "events.jsonl: per-frame caption rows "
+                          "(event shots carry row_t + the event text) "
+                          "+ the full key-event index (observe.key_events "
+                          "— the same rows the shots fire on) + the "
                           "merged mission feed (decisions + comms + "
                           "net; HELLOs ride the fix view)",
                 "ledgers_at_record": {
@@ -1126,8 +1257,11 @@ def main() -> int:
           + "   (task sites ride GREEN beacons; the debris pile is "
           "AMBER among the law rocks)")
     print("controls: SPACE pause | C next cam | F follow (overhead "
-          "tracks one agent) | , . step row | [ ] seek +-10s | - = "
-          "speed | R record | I inspect | L log | Q quit")
+          "tracks one agent) | TAB focus agent | M research card "
+          "(overlay shows the focus agent's labeled card) | V clean "
+          "view (hides the overlay) | , . step row | [ ] seek +-10s "
+          "| - = speed | R record (auto event screenshots ride it) | "
+          "I inspect | L log | Q quit")
     print("viewport is a normal isaac viewport: drag orbit, wheel zoom.")
     span = mission.t_end - mission.t0
     print(f"at {args.speed:g}x the {span:.0f} sim s of mission finish in "
@@ -1381,6 +1515,42 @@ def _self_check() -> int:
         "caption row + the mission's own merged feed + ledger counts "
         "in meta.json — requirement 6: a future video carries its "
         "event record, in the ledgers' words, not a second narration")
+    # ---- entry 20: research mode + automatic event screenshots.
+    say(lit("e.input == K.M", ":") in src and lit('"M"', ",") in src
+        and lit("state[\"resea", "rch\"]") in src,
+        "M toggles RESEARCH MODE and its NAME joins BOUND_KEYS, so "
+        "--ui-check validates the key against the installed enum "
+        "BEFORE any GPU session; the state flag is what the overlay "
+        "reads — the window decides nothing about the card's CONTENT")
+    say(lit("mission.card_", "lines(focus_agent") in src
+        and lit("if state[\"resea", "rch\"]") in src
+        and lit("else mission.hud_lin", "es") in src,
+        "ONE overlay, two texts: the mission HUD or the focus agent's "
+        "research card, both fetched through replay_law -> observe — "
+        "the window never authors a HUD fact in either mode, and the "
+        "camera name rides labeled as viewer state")
+    say(lit("mission.key_ev", "ents()") in src
+        and lit("def capture_ev", "ent") in src
+        and lit("row_t", "") in src and lit("key_ev", "ents()") in src,
+        "the event law is REUSED, not re-narrated: state loads the "
+        "observe.key_events index, crossing it narrates + fires "
+        "capture_event, each shot's sidecar row carries the event ROW's "
+        "t (row_t) beside the frame's crossing t — the pause-the-video-"
+        "to-the-ledger-row sync, one law for shots and package alike")
+    say(lit("event_sh", "ots") in src and lit("\"kind\": \"key_ev", "ent\"")
+        in src,
+        "a recording's meta counts its event SHOTS and events.jsonl "
+        "carries the full key-event index beside the frame rows — a "
+        "clip plus its index is enough to find the frame for any "
+        "ledger moment")
+    say(lit("cap = _caption(mission.hud_", "lines") in src
+        and src.count(lit("cap = _caption(mission.hud_lines(state[",
+                          "\"t\"]))")) == 2,
+        "BOTH capture paths (routine frame and event shot) burn the "
+        "SAME 4-line caption law from replay_law — an event screenshot "
+        "carries the PLAYBACK honesty line exactly like every other "
+        "recorded frame (counted EXACTLY twice: the two capture sites, "
+        "the pin itself never spells the joined call)")
     print(f"VISUAL_PLAYBACK_CHECK_OK ({len(ok)} items)")
     return 0
 

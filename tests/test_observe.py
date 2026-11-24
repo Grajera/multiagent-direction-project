@@ -192,3 +192,39 @@ def test_questions_answered_by_the_sweep_conditions_are_distinct():
                 or e["t_sent"] < 90.0 and e["to"] is None
                 and e["frm"] in ("c2", "uav")]
     assert cut_drops(ts) and not cut_drops(tl)
+
+
+def test_key_events_energy_split_and_card_on_adaptive():
+    """entry 20's three new laws, on a REAL adaptive run built through
+    the shipped path (instrumented): the event index is sorted,
+    ground-labeled and pinned to the shipped story; the energy split
+    is measured billing from energy.jsonl (and honest None for the
+    battery-free c2); the research card keeps its honesty labels."""
+    tr = observe.Trace.build(_instr("adaptive"))
+    ev = tr.key_events()
+    kinds = {e["kind"] for e in ev}
+    assert {"authority_change", "fault", "comms_cut", "debris_cleared",
+            "sight", "confirmed", "mission_complete", "discovery",
+            "task_issued", "task_accepted", "work_started"} <= kinds, kinds
+    assert ev == sorted(ev, key=lambda e: e["t"])
+    assert len([e for e in ev if e["kind"] == "authority_change"
+                and e["t"] == 235.0]) == 2
+    assert [e["t"] for e in ev if e["kind"] == "debris_cleared"] == [245.0]
+    mc = [e for e in ev if e["kind"] == "mission_complete"]
+    assert [(e["t"], e["agent"]) for e in mc] == [(290.0, "c2")]
+    # the measured split that feeds summary.txt (observe's own gate
+    # pins it too; a pytest-level pin means it cannot drift silently):
+    assert tr.energy_split("rover_b") == (83.585, 1.82, 85.405)
+    assert tr.energy_split("c2") == (None, None, None)
+    tall = tr.comms_tally("rover_b", 400.0)
+    assert tall["tx_bytes"] > 0 and tall["rx_bytes"] > 0
+    assert tall["drop_n"] > 0 and tall["last_delivered"] is not None
+    card = tr.research_card("rover_b", 250.0, cam="eye:rover_b")
+    assert any("model runs in this sim" in ln for ln in card)
+    assert any("WINDOW state" in ln for ln in card)
+    assert any(ln.startswith("next recd") and "LEDGER FUTURE" in ln
+               for ln in card)
+    why_ln = [ln for ln in card if ln.startswith("why")]
+    assert len(why_ln) == 1 and ("recorded by rule" in why_ln[0]
+                                 or "unknown (not in ledger)"
+                                 in why_ln[0])

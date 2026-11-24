@@ -134,6 +134,14 @@ class Mission:
                               .splitlines() if l.strip()]
                              if (out_dir / "world_edits.jsonl").exists()
                              else [])
+        # entry 20: the energy ledger rides the Trace so the research
+        # card's Wh move/tx split cites real rows (every real dump has
+        # the file; an absent one means observe answers NONE, never a
+        # guess).
+        self.led_energy = ([json.loads(l) for l in
+                            (out_dir / "energy.jsonl").read_text()
+                            .splitlines() if l.strip()]
+                           if (out_dir / "energy.jsonl").exists() else [])
         self._trace = None
 
         self.edits = self.man["edits"]
@@ -361,12 +369,28 @@ class Mission:
             self._trace = observe.Trace(
                 self.scen, self.dec, self.comms_rows, self.notes,
                 self.ledger_edits, self.shutdowns,
-                [r for rs in self.pos.values() for r in rs])
+                [r for rs in self.pos.values() for r in rs],
+                self.led_energy)
         return self._trace
 
     def panel_lines(self, agent: str, t: float) -> list[str]:
         """what one agent knew / was doing / was authorized for at t."""
         return self.trace().panel(agent, t)
+
+    def card_lines(self, agent: str, t: float, cam=None) -> list[str]:
+        """entry 20: the RESEARCH-MODE card for one agent — DERIVED in
+        src/observe.py (Trace.research_card); replay_law stays a painter
+        and adds no second law. `cam` is the WINDOW's current view name,
+        echoed by observe labeled as VIEWER state — never a mission
+        fact. The PLAYBACK honesty line stays the viewer's job."""
+        return self.trace().research_card(agent, t, cam=cam)
+
+    def key_events(self) -> list[dict]:
+        """entry 20: the event INDEX (observe.key_events — one law).
+        The window's automatic event screenshots and the package's
+        events.jsonl ride THIS; replay_law never invents a moment the
+        ledgers do not have."""
+        return self.trace().key_events()
 
     def feed_lines(self, t_hi: float | None = None) -> list:
         """the merged timestamped feed (decisions, non-HELLO sends,
@@ -586,6 +610,59 @@ sites:
             "the knowledge view is DETERMINISTIC across fresh loads of "
             "the SAME dir (m2 and a new Mission read the same bytes), "
             "exactly like the HUD text it hangs beside")
+        # entry 20: the EVENT INDEX + the RESEARCH CARD ride this law —
+        # derived in observe, printed here, and the index NEVER fakes a
+        # moment the dir does not have.
+        ev = m.key_events()
+        say(ev == sorted(ev, key=lambda x: (x["t"], x["kind"], x["agent"]))
+            and all({"t", "kind", "agent", "text"} <= set(e) for e in ev)
+            and {"task_issued", "task_accepted", "task_retry",
+                 "task_timed_out", "work_started", "work_done",
+                 "mission_complete", "fault"} <= {e["kind"] for e in ev}
+            and not any(e["kind"] == "debris_cleared" for e in ev),
+            "key_events merges decision-row kinds + faults into ONE "
+            "time-sorted index (the ghost task's retry/timeout rows "
+            "surface — nothing hidden), and with NO world_edits.jsonl "
+            "in this dir there is NO debris_cleared event: the index "
+            "never fabricates a moment")
+        say(all("GROUND TRUTH" in e["text"]
+                for e in ev if e["kind"] == "fault")
+            and any(e["agent"] == "rover_a" and "permanent" in e["text"]
+                    for e in ev),
+            "scenario faults ride as labeled GROUND TRUTH events (the "
+            "node_down names itself permanent — until_s None stays "
+            "honest), never dressed as agent knowledge")
+        ev2 = m2.key_events()
+        ae = [e for e in ev2 if e["kind"] == "authority_change"]
+        say(len(ae) == 2 and ae[0]["t"] == 10.0
+            and "c2 -> uav" in ae[0]["text"]
+            and ae[1]["t"] == 235.0 and "uav -> c2" in ae[1]["text"]
+            and m2.key_events() == Mission(od).key_events(),
+            "the grant window shows up as authority_change events on "
+            "BOTH sides of the half-open [10,235) (map_at across each "
+            "edge — the same law check.py scores), and the whole "
+            "index is DETERMINISTIC across fresh loads of the dir")
+        cd = m2.card_lines("rover_b", 120.0, cam="eye:rover_b")
+        say(any(ln.startswith("--- RESEARCH CARD rover_b") for ln in cd)
+            and any("eye:rover_b" in ln and "WINDOW state" in ln
+                    for ln in cd)
+            and any(ln.startswith("next recd") and "LEDGER FUTURE" in ln
+                    and "work_done" in ln for ln in cd)
+            and any(ln.startswith("energy    :") and "Wh left" in ln
+                    for ln in cd)
+            and all("unknown" not in ln.lower()
+                    or "not in ledger" in ln for ln in cd)
+            and "PLAYBACK" not in "".join(cd),
+            "card_lines = observe's research card (the window PAINTS, "
+            "this law DERIVES): camera labeled VIEWER state, the "
+            "RECORDED next action (work_done@130 seen from t=120) "
+            "labeled a LEDGER FUTURE, energy from the rows' own "
+            "wh_left, every unknown honest-tagged, and the honesty "
+            "line stays the VIEWER's job — the card reports")
+        say(m2.card_lines("rover_b", 120.0, cam="overhead")
+            == Mission(od).card_lines("rover_b", 120.0, cam="overhead"),
+            "the research card is DETERMINISTIC across fresh loads, "
+            "exactly like the HUD and the panel it hangs beside")
     print(f"REPLAY_LAW_CHECK_OK ({len(ok)} items)")
     return 0
 

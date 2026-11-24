@@ -1537,6 +1537,165 @@ scaffold)
     4/4 pixel audits GREEN on the FIXED law. everything ELSE
     stage A needs already stands: seam shape, loop, manifest,
     audit layer, pinned arms.
+20. THE VIEWER BECOMES A RESEARCH INSTRUMENT AND EVERY RUN GAINS
+    ITS PACKAGE — ONE EVENT LAW, ONE CARD LAW, PACKAGES THAT
+    COMPARE — 2026-11-23 (entry 20; INFRASTRUCTURE — src/observe.py
+    grew a READ-ONLY layer (energy split, comms tally, event index,
+    research card); the six ledgers' laws, the comms + authority
+    laws, the physics, every pinned digest and the streaming stack
+    ALL UNCHANGED; NO scenario touched — SCENARIOS.md carries no
+    change)
+    what the author asked (one directive, four priorities): finish
+    the visualization/observability/experiment-data foundation before
+    real experiments — (P1) prepare the offline batch for re-run and
+    hand over the EXACT commands (no physical-visibility claim until
+    the four pixel audits pass on the corrected renderer); (P2) the
+    viewer must show, for a SELECTED agent and "from real simulation
+    records… never invent an agent's thoughts… UNKNOWN for missing
+    information": id/type/camera, policy + actual version, goal/
+    task/action/recorded next action, authority + source of orders,
+    observations + freshness, candidates + selection + recorded
+    reason, energy, tx/rx/dropped where measured, partners/links/
+    latency, recent events — "a clean camera mode and a detailed
+    research mode"; (P3) one reproducible PACKAGE per run — ledgers
+    + notes + telemetry + comms + screenshots + video when recorded
+    + charts + config + hashes + a human summary, "do not create
+    duplicate ledgers", pause-the-video-to-reconstruct-what-each-
+    agent-knew/did/why/spent/heard, compare arms without opening
+    dozens of logs, automatic screenshots of important events,
+    charts ONLY where measurements support them; (P4) the six-stage
+    experiment sequence as ROADMAP DOC ONLY. CPU-side checks only —
+    "leave GPU testing for my Strata-down sessions."
+    (a) WHAT ALREADY STOOD vs WHAT WAS BUILT, honestly split: level
+    2 (offline renders + window playback + streaming) IMPLEMENTED
+    and four real sessions RUN; physical validation IMPLEMENTED but
+    its verdict OWED (entry 19's re-render); the research card, the
+    event index, the event screenshots, the package and the per-run
+    charts were NOT implemented — this entry builds exactly those,
+    nothing else.
+    (b) KNOWLEDGE LAYER (src/observe.py read layer only; OBSERVE
+    12->21): energy_at (Wh billed/left from the position rows' own
+    wh_left), energy_split (move/tx from energy.jsonl — TWO
+    independent billing paths MEASURE EQUAL on the pinned rover_b:
+    delta 85.405 == split 83.585+1.82; c2 honestly returns the
+    None-triplet), comms_tally (tx/rx/drops n+bytes per agent —
+    bytes exist on every comms row — plus last delivery with its
+    MEASURED latency t - t_sent), _EVENT_HEADS + key_events() (the
+    index [{t,kind,agent,text}] from rows ONLY: decision heads;
+    FIRST REPORT contact per site (relays excluded) = discovery;
+    authority edges replayed through map_at at the declared window
+    edges ±eps, text labeled "scenario-declared window edge —
+    GROUND TRUTH, not agent knowledge"; link cuts/restores/
+    partitions from link rows; faults labeled GROUND, permanent
+    ones say so; debris_cleared from world_edits; shutdowns), and
+    research_card (~30 labeled lines): id+kind; policy honestly +
+    model version UNKNOWN WITH REASON ("NO model runs in this sim"
+    + the six-ledger digest instead of a version); camera line
+    labeled "(WINDOW state — the viewer's picture, NOT a ledger
+    fact)"; next RECORDED action labeled "a LEDGER FUTURE (playback
+    …)" never an intent; goal/task/authority through the existing
+    methods; why from notes WITH candidates, else UNKNOWN + the
+    instrument:true explanation; energy with the split; comms with
+    bytes and measured latency (no send stamp on a row -> latency
+    honestly NOT computable); last events line.
+    (c) WINDOW (isaac/visual_playback.py — paint ONLY): M RESEARCH
+    MODE joins the keyboard law (V keeps its clean-cut meaning —
+    entry-14 pins stand): the ONE overlay swaps between the mission
+    HUD and the FOCUS agent's card, both fetched through replay_law
+    -> observe (the window never authors a HUD fact in either
+    mode); pressing M over a clean cut brings the overlay BACK —
+    a card you cannot see is no card. AUTOMATIC EVENT SCREENSHOTS:
+    the loop crosses key_events MONOTONICALLY (scrubbing back never
+    re-narrates or re-shoots), prints each crossing in the
+    ledgers' words, and while a recording is ON captures the
+    current view through the SAME caption law (PLAYBACK honesty
+    line burned, pinned by counting the exact call sites EXACTLY
+    twice) into rec_dir/events/event_<kind>_t<t>_<agent>.png with
+    the event ROW's t (row_t) beside the frame's crossing t — the
+    video-sync-to-ledger-row law in pixels; events.jsonl also
+    carries the full index ("kind":"key_event" rows) and meta.json
+    counts event_shots. --self-check 29->34; the entry-18 keyboard
+    harness EXECUTES M now (toggle order, clean-cut re-show, the
+    exact set_visible calls).
+    (d) PACKAGE (tools/experiment_package.py, NEW): <run>/package/
+    = events.jsonl (the SAME key_events law — screenshots, card
+    and package share ONE event law), summary.txt (config, half-
+    open grants + faults GROUND-labeled, goal REACHED t or NEVER
+    from the mission_complete index row, the FIVE check.py gates
+    RE-RUN live on these rows VERBATIM, the six-ledger digest,
+    notes ABSENT/PRESENT honesty, per-agent decisions-by-klass +
+    energy billed/left/split + comms bytes + last msg + latency +
+    event count) and files.txt (size+sha256 of every file; PNG
+    frames INVENTORIED against isaac_manifest's demanded list —
+    loud on a missing frame — the manifest digest pins content
+    rather than re-hashing pixels). MULTI-RUN: compare.txt with the
+    six-ledger DIGEST + a WORLD fingerprint (scenario minus the
+    authority surface and the name) per run; the x1 trio prints
+    SAME WORLD x3 — goal 180/290/290 DIRECTLY comparable; anything
+    else prints the differing scenario keys and says do NOT compare
+    blindly. Exit 0 ONLY with every gate green and every frame
+    present: a copy with one forged revoke_task row EXITS 1 via
+    check.py's live forge catcher — and no bypass flag exists.
+    (e) CHARTS (viz/run_charts.py — a VIEW, never a second
+    measurement; the dataviz skill loaded BEFORE the first chart):
+    palette = the skill's default light slots 1-3 pinned as
+    constants, validated ALL-PAIRS ("#2a78d6,#eb6834,#1baf7a"
+    --mode light --pairs all: all six checks, worst CVD 9.2 /
+    normal 24.0; aqua's 2.74:1 WARN answered by RELIEF — direct
+    labels + summary.txt as the table view); the CAP is three and
+    a fourth name RAISES, never cycles. energy_wh_left (0 baseline,
+    the rows' own wh_left); comms_tx (fleet cumulative sent/
+    delivered/dropped BYTES, each flow at its own clock, drop rows
+    as x marks; per-agent tallies live in the summary TABLE);
+    timeline (the key_events index on agent lanes, with LINKS
+    (measured) and GROUND TRUTH (scenario-declared) as SEPARATE
+    lanes and authority edges as dashed verticals — the picture
+    never blurs "the world changed" with "the agent decided";
+    shape carries family; c2 wears INK because the validated trio
+    colors only the three battery series — lane + shape carry
+    identity); authority_steps (per declared klass the seat stepped
+    through the declared map, half-open rings AT the edges;
+    honestly SKIPPED with a printed reason for a policy with no
+    declared windows — delegated proves that path). RUN_CHARTS_OK.
+    (f) ROADMAP: §12.8 ADDED below — DOC ONLY, the author's six
+    stages, dependencies named, NOTHING built.
+    (g) tests +9 (pytest 180->189): test_experiment_package (3:
+    the pinned adaptive arm's package — goal/digest/billed 85.405/
+    grants/PERMANENT/ABSENT-notes, index kinds + GROUND labels +
+    pinned moments 235/245/290 + determinism of the index, the
+    frame inventory with NO missing; the FORGED revoke copy ->
+    exit != 0 citing revoke_on_unseat; the trio compare -> SAME
+    WORLD x3, one world fingerprint across all three arms);
+    test_run_charts (4: palette hexes re-pinned with the validator
+    line, fourth series FAILS the cap, four charts on the pinned
+    adaptive dir with sizes + series colors actually ON the canvas,
+    delegated's no-window SKIPPED not drawn); test_observe +1
+    (index/split/card on the built instrumented adaptive — split
+    pinned (83.585, 1.82, 85.405), c2 the None-triplet, card
+    labels); test_isaac +1 (card_lines + key_events through
+    Mission on the PINNED batch dirs, deterministic across fresh
+    loads). gates: OBSERVE 12->21, REPLAY_LAW 25->30 (card_lines/
+    key_events through the mission + honesty pins), VISUAL_PLAYBACK
+    29->34; UI_COMPAT 20 (unchanged count — its BOUND_KEYS walk now
+    ALSO validates M's name against the installed KeyboardInput
+    enum, and that walk is GREEN: KeyboardInput.M exists),
+    STREAM_COMPAT 16 / VIEW_GFX 9 / LAW_CHECK 8 / MANIFEST 13 /
+    PIXEL_AUDIT 7 / OFFLINE_BATCH 9 / BATCH_CHECK 7 / CHARTS_OK
+    UNCHANGED; ALL TEN src gates UNCHANGED (inside src/ ONLY
+    observe.py's read layer grew). P1 answered as asked: CPU side
+    ready (--law-check runs under the batch's OWN venv binary),
+    the exact re-run commands handed to the author, and physical
+    visibility stays UNCLAIMED until the four pixel audits pass —
+    the entry-19 gate stands untouched.
+    lesson (the series rhymes, and a new one joins): a guard that
+    EXECUTES our calls, a callback we INVOKED, a transform we
+    CONSTRUCTED — and now a VIEWER PROMISE: every label on the
+    screen needs a ROW behind it, or the label says UNKNOWN;
+    key_events + research_card turned "pause the video and ask
+    what every agent knew, did, why, spent, heard" from a wish
+    into a LOOKUP — one law feeding the card, the screenshots and
+    the package, so the three can never tell three different
+    stories about one moment.
 
 ### 12.6 live Isaac integration — the smallest practical seam (PROPOSAL ONLY, entry 15: NOT BUILT, NOT started)
 
@@ -1761,3 +1920,65 @@ entry 17 carries the numbers):
     it (b)'s toothlessness goes unmeasured. The handoff CHOICE is
     still the author's — but it is now a choice between measured
     options, not opinions.
+
+
+### 12.8 research roadmap — the six stages, in the author's order (DOC ONLY, entry 20; NOTHING here is implemented)
+
+the author's sequence (2026-11-23): (1) Isaac-in-the-loop
+perception, (2) collaborative crash-site discovery/verification
+(40 s camera confirmation), (3) comms-constrained coordination,
+(4) adaptive autonomy / rule of primacy, (5) dynamic replanning,
+(6) resource/configuration experiments — "the areas overlap; reuse
+the environment… For now, do not implement these future experiments.
+We are finishing the foundation." The order is a DEPENDENCY ladder,
+not six silos; what each stage needs that already stands, and what
+it must still EARN:
+
+1. PERCEPTION (isaac-in-the-loop): gate FIRST = the entry-19 re-
+   render — batch_check 4/4 pixel audits GREEN on the fixed
+   law_world — then §12.6 stage A (detections ONLY from isaac,
+   compared against the recorded saw/REPORT rows; no brain acts).
+   Infra already stands: manifest, pixel audit, --law-check, the
+   window, the event/screenshot law. The KNOWN DIFF (stage mesh vs
+   sampled grid, pixel vs pinhole) becomes the SUBJECT.
+2. DISCOVERY/VERIFICATION: s2's 40 s continuous-lock law is SHIPPED
+   and gate-scored (CONFIRM_LAW); the experiment is MULTI-agent
+   confirmation under bounded observation on the SAME world/sites —
+   scenario data, not new laws. The discovery events are now INDEXED
+   (key_events), so verification studies read off the package.
+3. COMMS-CONSTRAINED COORDINATION: the 30-cell sweep (interval /
+   freshness / patience axes) is RUN and pinned; the package's
+   compare.txt makes arm reading a one-glance table. Next measured
+   step when the author asks: fault-FAMILY x policy cells beyond the
+   shipped fault pair — same run_cell path, same axes machinery.
+4. ADAPTIVE AUTONOMY / RULE OF PRIMACY: §12.7's three handoff rules
+   are MEASURED-INFORMED (band + REVOKE prototype), the CHOICE is
+   the author's and still open; the issue-time double-tasking probe
+   stays the queued price of (b). This stage runs the CHOSEN law as
+   an arm against the pinned trio — never silently rebaselined.
+5. DYNAMIC REPLANNING: needs nothing built yet beyond what the
+   card/package already expose (events, candidates, whys, rejections
+   — the replanning SUBJECT is already recorded); a replanning
+   MECHANISM would be new policy code and must arrive as a measured
+   variant behind its own gate, seeded scenario data first. s4's
+   tasking laws (retry/timeout/revoke) are its seed.
+6. RESOURCE/CONFIGURATION: draw knobs, batteries, the energy split
+   and the tx Wh are gate-scored today (ENERGY gate); a config sweep
+   is the x1_sweep axis pattern re-pointed at resource knobs —
+   charts (energy_wh_left) and per-agent tallies already read from
+   the package.
+
+rules that hold across ALL six (already laws, not new ones): ONE
+shared environment — world/sites/fleet are scenario DATA reused
+across stages, nothing re-invented; each stage OPENS with a
+falsifiable question + pinned controls (the entry-19 lesson: never
+measure on a stage you have not PROVEN — the gate comes before the
+experiment); GPU only in the author's Strata-down sessions via the
+three EULA launchers; live isaac runs are SEEDED, stamped, and NEVER
+rebaselined against the six shipped digests (§12.6.5); every stage's
+artifact rides the SAME package layer (ledgers + notes + events +
+charts + hashes), so results from different stages are readable by
+ONE procedure.
+
+what is NOT decided here: the ordering itself stays the author's;
+no stage's scenario, knob or law is written below this line.
