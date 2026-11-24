@@ -24,8 +24,10 @@ exit 0 only when EVERY answer is clean.
     their t MAY differ, because that t is the POLICY doing its job.
     where two arms demand the identical capture list (delegated vs
     adaptive on the 2026-11-22 stage: their pixel-claim ledgers
-    coincided), the two SEPARATE render processes must measure the
-    same blob px per frame — a renderer non-determinism probe for free.
+    coincided), the two SEPARATE render processes must reach the SAME
+    resolvable/blind verdict per frame — a renderer non-determinism
+    probe for free (blob px counts may jitter a few px at the AA
+    boundary; a VERDICT flip may never).
  4. KNOWN PY-vs-ISAAC DIFFERENCES — static, honest; read with the
     numbers. the playback bridge (levels 1-2) validates GEOMETRY; it
     never validates comms, authority or decision behavior, and the
@@ -114,16 +116,24 @@ def claim_timeline(man: dict) -> dict:
 
 def cross_arm_probe(dirs: dict[dict], pairs: list[tuple[str, str]],
                     root: Path) -> list[dict]:
-    """for arm pairs with byte-identical capture lists: measure each
-    frame's blob in BOTH renders; any diff = the RENDERER disagreeing
-    with itself (no ledger involved)."""
+    """for arm pairs with byte-identical capture lists: measure the
+    MARKER blob (position law, see pixel_audit) in BOTH renders.
+    GATED ON THE VERDICT, not on exact px counts: two independent
+    render sessions of the identical scene jitter a few px at the
+    blob's anti-aliased boundary (measured 2026-11-23, batch 2:
+    rover_b t=245 144 vs 145, uav 25 vs 26 — max 3 px; entry-19's
+    whole-frame probe saw 21 px of the same fact at rust patches).
+    DEMANDING byte-equal blob sizes would fail on renderer noise that
+    no physics claim depends on. what MUST be identical is the
+    claim: blob >= min_px in both renders or neither. a flip = the
+    RENDERER disagreeing with itself (no ledger involved)."""
     out = []
     for a, b in pairs:
         ma, mb = dirs[a]["man"], dirs[b]["man"]
         if json.dumps(ma["captures"], sort_keys=True) != \
                 json.dumps(mb["captures"], sort_keys=True):
             continue
-        worst, diffs = 0, []
+        worst, diffs, flips = 0, [], []
         for cap in ma["captures"]:
             fa = root / a / "isaac" / "frames" / cap["agent"] / cap["frame"]
             fb = root / b / "isaac" / "frames" / cap["agent"] / cap["frame"]
@@ -131,16 +141,25 @@ def cross_arm_probe(dirs: dict[dict], pairs: list[tuple[str, str]],
                 continue                          # missing frames: the
             import numpy as np                    # audit already screams
             from PIL import Image                 # about those
+            ia = np.asarray(Image.open(fa).convert("RGB"))
+            ib = np.asarray(Image.open(fb).convert("RGB"))
             ba = int(pmod.blob_maxdim(
-                np.asarray(Image.open(fa).convert("RGB"))))
+                ia, center=((ia.shape[1] - 1) / 2.0,
+                            (ia.shape[0] - 1) / 2.0)))
             bb = int(pmod.blob_maxdim(
-                np.asarray(Image.open(fb).convert("RGB"))))
+                ib, center=((ib.shape[1] - 1) / 2.0,
+                            (ib.shape[0] - 1) / 2.0)))
             if ba != bb:
                 diffs.append({"agent": cap["agent"], "t": cap["t"],
                               "site": cap["site"], "blob_a": ba, "blob_b": bb})
+            if (ba >= cap["min_px"]) != (bb >= cap["min_px"]):
+                flips.append({"agent": cap["agent"], "t": cap["t"],
+                              "site": cap["site"], "blob_a": ba, "blob_b": bb,
+                              "min_px": cap["min_px"]})
             worst = max(worst, abs(ba - bb))
         out.append({"pair": f"{a} vs {b}", "identical_captures": True,
-                    "max_blob_diff": worst, "diffs": diffs[:20]})
+                    "max_blob_diff": worst, "diffs": diffs[:20],
+                    "verdict_flips": flips})
     return out
 
 
@@ -208,9 +227,11 @@ def check(batch_dir: str | Path, root: Path = None) -> int:
                                     for b in x1[i + 1:]], root)
     for p in probes:
         print(f"  cross-arm probe {p['pair']}: identical capture lists, "
-              f"max blob diff {p['max_blob_diff']} px"
+              f"max blob diff {p['max_blob_diff']} px "
+              f"(AA jitter, verdict-flip GATED), "
+              f"verdict flips {len(p['verdict_flips'])}"
               + ("" if not p["diffs"] else f"  DIFFS {p['diffs']}"))
-        all_ok &= (p["max_blob_diff"] == 0)
+        all_ok &= (not p["verdict_flips"])
     print("  claim timeline (what each arm's policy produced, from the "
           "manifests):")
     for rec in summary["records"]:
@@ -283,7 +304,8 @@ def _self_check() -> int:
                                  "t": 1.0 * i, "frame": f"s_t{i:08.2f}.png",
                                  "expect": ("resolvable" if i % 2 else
                                             "not_resolvable"),
-                                 "min_px": 2.0, "px_pred": 30.0}
+                                 "min_px": 2.0, "px_pred": 30.0,
+                                 "aim_at": [0, 0, 1.6]}
                                 for i in range(4)]}
             (d / "isaac_manifest.json").write_text(json.dumps(man))
             return man
@@ -319,7 +341,8 @@ def _self_check() -> int:
         say(check(bdir, root=td) == 0, "honest batch: checker says OK")
         rep = json.loads((bdir / "batch_report.json").read_text())
         say(rep["env_agreement"] and rep["cross_arm_probes"]
-            and rep["cross_arm_probes"][0]["max_blob_diff"] == 0,
+            and rep["cross_arm_probes"][0]["max_blob_diff"] == 0
+            and not rep["cross_arm_probes"][0]["verdict_flips"],
             "env agreement + identical-capture blob probe both ran clean")
         # the lie 1: paint a control frame visible in beta only
         ctrl = [c for c in _manifest(td / "out" / "x1_beta")["captures"]
@@ -334,8 +357,9 @@ def _self_check() -> int:
         rep = json.loads((bdir / "batch_report.json").read_text())
         say(rep["audit"]["out/x1_beta"]["fails"] >= 1,
             "the audit names the lie")
-        say(rep["cross_arm_probes"][0]["max_blob_diff"] > 0,
-            "the cross-arm probe also caught the one-sided forgery")
+        say(rep["cross_arm_probes"][0]["max_blob_diff"] > 0
+            and rep["cross_arm_probes"][0]["verdict_flips"],
+            "the cross-arm probe caught the forgery AS A VERDICT FLIP")
         # the lie 2: env drift — one occluder differs in beta's manifest
         mb = _manifest(td / "out" / "x1_beta")
         mb["occluders"][0]["hi"][0] = 1.5

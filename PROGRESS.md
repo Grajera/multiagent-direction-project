@@ -1,11 +1,83 @@
 # PROGRESS.md — where we left off (write this file fresh each close)
 
-written 2026-11-23, closing the RESEARCH-INSTRUMENT + PACKAGE
-session (entry 20: one directive — finish the visualization/
-observability/experiment-data foundation before the real
-experiments; CPU-side only, GPU stays the author's Strata-down
-window; NO scenario touched) — built ON TOP of what already worked,
-ONE law per job: the KNOWLEDGE law in observe.py's read layer
+written 2026-11-23, closing the AUDIT-GREEN session (entry 21: the
+author re-rendered the batch on the FIXED law (out/
+isaac_batch_20261123_193341 — render 4/4 arms, 22/22 frames each)
+and the SECOND audit round STILL failed 0/4: 26 of 88, every one a
+pre-clear control "showing a marker" the law says is occluded
+(worst delegated uav t=100.66, a 45-px blob). The author ordered
+the DIAGNOSIS BEFORE any code change, through seven named steps,
+and every one MEASURED the same way: occluder prims verified by
+BUILDING the shipped law_world in an in-memory venv-pxr stage on
+the REAL manifest — 778/778 boxes match their geom_npz AABBs
+EXACTLY, 0 bad, entry 19's transform fix genuinely shipped (the
+GPU log itself says "778 map prims hidden behind 778 cubes; 0
+names unresolvable"); every failing camera->marker SEGMENT slab-
+hits pile boxes ON ITS OWN RAY (uav 100.66 enters Box538 at
+t=0.8555, then 537, 569; s2 rover_b 52.26 hits 553/571/569) and
+world.py's 3D-slab LOS was independently reconstructed and
+matches; THE AIM LAW, verified 88/88 — every capture's aim_at ==
+its site marker pos, so the marker projects EXACTLY to the
+principal point — and the pixel THERE is grey law cube (213,210,
+207) or terrain or dark, NEVER red in any failing control;
+component forensics found the phantoms: the map's OWN rust/amber
+rocks — NOT occluder AABBs, so the trap-4 swap leaves them —
+measured RGB (150,95,50)/(210,136,123), passing the loose chroma
+mask ~510 px OFF center. NOTHING physical disagreed: the whole-
+frame detector was measuring SCENERY. THE SMALLEST FIX (isaac/
+pixel_audit.py ONLY + batch_check's probe): the POSITION law — a
+component counts as THE MARKER only if its BBOX OVERLAPS a ±2 px
+window at the principal point; the emissive core BLOWS OUT
+(255,231,225) and FAILS the mask, so the law is bbox-overlaps-
+center, never component-contains-center (measured on the
+resolvable rover_b t=245: a 144-px component straddling the
+center, blown core inside); THE PREMISE IS CHECKED, NOT TRUSTED —
+audit_capture takes the marker pos and FAILs LOUDLY ("AUDIT
+PREMISE MOVED") on aim_at drift / a missing aim / an undeclared
+site; batch_check's cross-arm probe gates on VERDICT agreement
+(blob >= min_px in BOTH renders or NEITHER), not byte-equal blob
+px — two render sessions of one scene jitter <=3 px at the AA
+boundary (144/145, 146/147, 25/26, 30/33, 34/35 — reported as
+evidence; entry 19 saw the same fact as 21 px across whole-frame
+rust), a FLIP is the renderer lying to itself. NO threshold, no
+min_px, no geometry, no scenario changed — the user's bar
+honored. VERDICT, CPU on the EXISTING frames (the detector law
+RE-SCORES them; no GPU rerender was needed for it): PIXEL_AUDIT_OK
+22/22 in EVERY arm — 88/88 agree, ZERO verdict flips, BATCH_CHECK
+OK. THE §12.6 STAGE-A READINESS GATE IS SATISFIED (re-render on
+the FIXED renderer DONE + audit 4/4 GREEN); opening stage A stays
+the author's call. Teeth EXECUTED live on the real uav t=100.66
+control frame (in memory, bytes untouched): marker chroma AT
+center -> centered measure 13 px and the audit FAILs; rust OFF
+center -> 0, scenery. A CONFIRMATION rerender when the author
+wants one is ONE flag — `./isaac/offline_batch.sh --only
+x1_delegated` (the launcher's "$@" passthrough already existed).
+Gates: PIXEL_AUDIT 7->12 (the leak REPRODUCED synthetically +
+ignored by the position law + control AGREES; centered blob counts
+EVEN rust-hued — position wins, not hue; premise FAILs LOUDLY);
+BATCH_CHECK 7 items, TOOTHER (forgery caught AS A VERDICT FLIP;
+the synthetic captures grew aim_at BECAUSE the audit now refuses
+a capture with no aim at all); MANIFEST 13 / OFFLINE_BATCH 9 /
+REPLAY_LAW 30 / VISUAL_PLAYBACK 34 / UI_COMPAT 20 / STREAM 16 /
+VIEW_GFX 9 / LAW_CHECK 8 re-measured UNCHANGED; ALL TEN src gates
+UNCHANGED (src/ untouched); pytest 189->190 (test_isaac +1: the
+disagreement REPRODUCED on the PINNED real frames — phantom blob
+== 45 pinned at the audit moment, centered window 0, center pixel
+grey, rover_b t=245 centered 144, aim premise asserted on all 22
+captures, a moved aim FAILs LOUDLY — skipping CLEANLY where the
+gitignored out/ frames are not local). LESSON (the guard series'
+seventh rhyme — 9 NAMES, 10 RETURNS, 13 OUR CALLS, 18 the
+CALLBACK, 19 the TRANSFORM, 20 the LABEL, 21 the PLACE): an
+auditor measuring the right substance at the WRONG place still
+measures the world wrong — "wherever red is" was never where the
+MARKER is, because the marker projects to the principal point
+ONLY by the aim law, and the law that makes the look valid must
+itself be CHECKED, never trusted. Before it, SAME DAY, the
+RESEARCH-INSTRUMENT + PACKAGE session (entry 20: one directive —
+finish the visualization/observability/experiment-data foundation
+before the real experiments; CPU-side only, GPU stays the author's
+Strata-down window; NO scenario touched) — built ON TOP of what
+already worked, ONE law per job: the KNOWLEDGE law in observe.py's read layer
 (energy_at/energy_split — two independent billing paths MEASURED
 EQUAL on pinned rover_b, 85.405 == 83.585 move + 1.82 tx;
 comms_tally — tx/rx/drop counts + BYTES + last delivery with its
@@ -408,9 +480,12 @@ UNKNOWN where nothing was recorded (entry 14; OBSERVE_CHECK_OK
 M research card, panel on I, merged feed on L, recording events
 sidecar + AUTOMATIC event screenshots while recording). The isaac
 validation cycle is ONE pinned offline command + ONE CPU checker
-(entry 7; the GPU sessions RAN 2026-11-22/23 and the first-ever
-audit FAILED 4/4 on pre-shove occlusion — the re-render GREEN on
-the FIXED law is the owed step, entry 19), and the replayed
+(entry 7; and it is now GREEN end to end — the fixed-law
+re-render out/isaac_batch_20261123_193341 audits 22/22 in EVERY
+arm, 88/88 pixel agreement, BATCH_CHECK OK: entry 19 flung the
+law cubes and fixed them, entry 21 measured out the auditor's own
+whole-frame law, the last false claim; the §12.6 stage-A gate is
+SATISFIED, the author opens it), and the replayed
 missions are WATCHABLE:
 isaac/replay_law.py derives "the state at t" from the ledgers
 alone (30-item law now: +the knowledge panel/feed DELEGATED to
@@ -467,10 +542,14 @@ or UNKNOWN-with-reason.
 
 ## HEAD
 
-this commit (the RESEARCH INSTRUMENT + the PACKAGE layer — the
-observe research layer, M mode + event screenshots, tools/
-experiment_package.py, viz/run_charts.py, the §12.8 roadmap,
-entry 20) sits on `14a00f4` (the batch AUDIT + the TRANSFORM fix
+this commit (the AUDIT-GREEN close — the pixel audit's POSITION
+law, the AUDIT PREMISE MOVED guard, batch_check's verdict-flip
+cross-arm probe, the real-frame regression, the §12.6 stage-A
+gate SATISFIED, entry 21) sits on `8a13a14` (the RESEARCH
+INSTRUMENT + the PACKAGE layer — the observe research layer, M
+mode + event screenshots, tools/experiment_package.py,
+viz/run_charts.py, the §12.8 roadmap, entry 20) on `14a00f4`
+(the batch AUDIT + the TRANSFORM fix
 + --law-check, entry 19) on `4d1edaa` (the FOURTH stream
 session's keyboard-CALLBACK fix, entry 18) on `86ebf57` (the band
 MEASURED + the release law, entry 17) on `d2bcbbc` (the grant-
@@ -551,9 +630,28 @@ caught — don't relearn them)
 ```bash
 cd ~/projects/direction-2-agent-sim
 python3 -I isaac/manifest.py  # ISAAC_MANIFEST_CHECK_OK (13) UNCHANGED
-python3 -I isaac/pixel_audit.py  # PIXEL_AUDIT_CHECK_OK (7) UNCHANGED
+python3 -I isaac/pixel_audit.py  # PIXEL_AUDIT_CHECK_OK (12) NEW entry
+                                # 21 (was 7): the POSITION law — the batch-2
+                                # rust leak REPRODUCED synthetically (whole-
+                                # frame law counts an off-center blob, the
+                                # center-window law ignores it and the control
+                                # AGREES), a centered blob counts EVEN rust-
+                                # hued, and aim_at != marker pos FAILS LOUDLY
+python3 -I isaac/pixel_audit.py out/<arm-dir>  # x4 REAL on the FIXED-law
+                                # batch: PIXEL_AUDIT_OK 22/22 in EVERY arm —
+                                # 88/88 captures agree (entry 21 verdict)
+python3 -I isaac/batch_check.py latest  # BATCH_CHECK OK on out/
+                                # isaac_batch_20261123_193341 (entry 21):
+                                # render 4/4 + audit 4/4 + ENV AGREEMENT +
+                                # cross-arm probe with ZERO verdict flips
+                                # (<=3 px AA jitter reported, not gated) —
+                                # the §12.6 stage-A readiness gate SATISFIED
 python3 -I isaac/offline_batch.py --self-check   # OFFLINE_BATCH_CHECK_OK (9) UNCHANGED
-python3 -I isaac/batch_check.py --self-check     # BATCH_CHECK_CHECK_OK (7) UNCHANGED
+python3 -I isaac/batch_check.py --self-check     # BATCH_CHECK_CHECK_OK (7, TOOTHER
+                                # entry 21: the forgery must be caught AS A
+                                # VERDICT FLIP; synthetic captures carry
+                                # aim_at because the audit now REFUSES one
+                                # with no aim at all)
 $V/bin/python isaac/render_playback.py --law-check  # LAW_CHECK_OK (8) NEW entry
                                 # 19 — $V = the batch's OWN venv (venv_python in
                                 # isaac/offline_batch.json): EXECUTES the shipped
@@ -857,15 +955,26 @@ ALL TEN src gates re-ran (physics/comms/authority law untouched
 all entry — authority.py UNTOUCHED; entry 17's one policy change
 is a fleet knob DEFAULT OFF in agent.py, digests stand BY
 CONSTRUCTION; entry 15 touched only observe.py inside src/, entry
-16 touched NO file inside src/): world 17, comms 11, rollout 19,
+16 touched NO file inside src/, entry 21 touched NO src/ file at
+all — the fix lives entirely in the isaac AUDITOR): world 17, comms 11, rollout 19,
 capability 11, agent 38 (36->38: the RELEASE — ONE revoke row
 citing the delivered TASK + a CLEAN release, zero joules/edits/
 confirms after), uav 44, c2 23, authority 26, run_mission 44,
 check 13 (12->13: forge_revoke — a revoke_task row on a knob-free
 fleet spec is FORGERY). x1_sweep --quick re-proof: 3x PINNED-MATCH
 (the knob is OFF in every shipped arm).
-PYTHONHASHSEED=0 python3 -m pytest tests/ -q    # 189 passed (was 180;
-                                # entry 20 adds test_experiment_
+PYTHONHASHSEED=0 python3 -m pytest tests/ -q    # 190 passed (was 189;
+                                # entry 21 adds test_isaac's POSITION-LAW
+                                # REGRESSION on the REAL batch frames: the
+                                # uav t=100.66 phantom pinned (whole-frame
+                                # blob == 45, the audit disagreement), the
+                                # centered window == 0 (genuinely hidden),
+                                # center pixel grey, rover_b t=245 centered
+                                # == 144 (resolvable), the aim premise
+                                # asserted on all 22 captures, a moved aim
+                                # FAILS AUDIT PREMISE MOVED — skipping
+                                # cleanly where the gitignored frames are
+                                # not local). Before it, entry 20 adds test_experiment_
                                 # package.py (the PINNED adaptive
                                 # arm's whole package: kinds +
                                 # GROUND labels + pinned moments
@@ -935,14 +1044,17 @@ goal 290.0, map_at(20)=uav/map_at(240)=c2.
 (2) isaac PLAYBACK + validation, TWO execution modes, both
 model-free, author-run in strata-down windows: HEADLESS BATCH
 (./isaac/offline_batch.sh -> isaac/batch_check.py latest — the
-ONLY path to GPU evidence; RAN — summaries 2026-11-22 15:06 +
-2026-11-23 02:34/02:35, 22 fresh frames per arm — and the
-2026-11-23 audit FAILED 4/4 arms on the pre-shove occlusion
-controls: the swap's law cubes stood off-map (reversed op order,
-entry 19 — fixed, guarded by --law-check); the frames now on disk
-are INVALID for occlusion claims, and the ONE owed step is the
-SAME two commands re-run on the FIXED renderer, batch_check GREEN
-on 4/4 arms) and VISUAL (./isaac/
+ONLY path to GPU evidence; the FIRST batch ran 2026-11-22/23 and
+its audit FAILED 4/4 (law cubes stood off-map — reversed op
+order, entry 19, fixed + guarded by --law-check); THE RE-RENDER ON
+THE FIXED LAW RAN (out/isaac_batch_20261123_193341, 22/22 frames
+per arm) and its FIRST audit still failed 0/4 — the SECOND cause
+was the AUDITOR itself (whole-frame chroma counting the map's
+unhidden rust rocks ~510 px off the principal point where the
+marker projects; entry 21 measured it out and fixed the audit's
+POSITION law); NOW batch_check latest = BATCH_CHECK OK, 88/88
+pixel agreement, zero verdict flips — the occlusion claims are
+PAID FOR in pixels, for the LAW's solids (rubble caveat stands)) and VISUAL (./isaac/
 visual.sh out/<prepped-dir> — watch/scrub/inspect/record; makes
 NO claims; its HUD shouts PLAYBACK; RAN TWICE 2026-11-22: both
 runs booted, law swap 778/0 — boot + swap MECHANICS proven on the
@@ -1000,7 +1112,14 @@ stood off-map (reversed op order; fixed + guarded by --law-check).
 stage A's comparison baseline IS those law solids, so stage A
 opens ONLY the session batch_check reports 4/4 pixel audits GREEN
 on the FIXED renderer (one author command: ./isaac/offline_batch.sh
-with Strata down, then batch_check on the CPU). the three
+with Strata down, then batch_check on the CPU). ENTRY 21 MET THE
+GATE the same day: the fixed-law re-render RAN (out/
+isaac_batch_20261123_193341), the second round's 0/4 was measured
+out as the auditor's POSITION law (not physics — bounds 778/778,
+rays slab-hit, grey solids at the projection center), and after
+the audit fix batch_check reports 4/4 PIXEL_AUDIT_OK, 88/88 agree,
+BATCH_CHECK OK. stage A is PERMITTED; opening it — and building
+the §12.6 seam — is the author's call. the three
 launchers the author owns — run.sh, offline_batch.sh, visual.sh —
 are the ONLY places the EULA is set; isaac is NEVER launched from
 chat.
@@ -1102,9 +1221,14 @@ THE FOUNDATION IS CLOSED (entry 20, 2026-11-23): the viewer shows
 one agent's whole recorded state (M), fires its own event
 screenshots while recording, and every run carries its package
 (index + summary + hashes + compare) with charts built from the
-same rows — DESIGN §12.8 is now the stage-by-stage roadmap. The
-queue below is UNCHANGED, and item 5's FIRST half (the pinned
-re-render) is still the one owed author action.
+same rows — DESIGN §12.8 is now the stage-by-stage roadmap. AND
+THE VISIBILITY VALIDATION IS CLOSED THE SAME DAY (entry 21): the
+pinned re-render RAN on the FIXED law and batch_check latest now
+says BATCH_CHECK OK — 88/88 pixel agreement, zero verdict flips —
+so item 5's FIRST half is DONE and the §12.6 stage-A readiness
+gate is SATISFIED (opening stage A + building the §12.6 seam =
+the author's decision, next up in §12.8 stage 1). The queue below
+is otherwise UNCHANGED.
 
 1. x1's OTHER half — the PARAMETER SWEEP: FULLY LANDED 2026-11-23
    (entry 14 the comms grid, entry 15 the THREE AXES — comms
@@ -1188,7 +1312,12 @@ re-render) is still the one owed author action.
    proposals. un-mark each in the commit that implements it.
 5. the author's isaac windows, in order: FIRST the pinned offline
    batch (`./isaac/offline_batch.sh`, then `isaac/batch_check.py
-   latest`) — the owed evidence; THEN the visual PROVING RUN
+   latest`) — DONE and GREEN 2026-11-23 (out/
+   isaac_batch_20261123_193341: 4/4 arms, 88/88 agree, BATCH_CHECK
+   OK, entry 21; an optional CONFIRMATION rerender of one arm is
+   `./isaac/offline_batch.sh --only x1_delegated`, strata down —
+   the frames did NOT need re-rendering for the detector fix);
+   THEN the visual PROVING RUN
    (`./isaac/visual.sh out/x1_centralized_base_20261122_134043
    --speed 40`) — geometry and the clean boot are ALREADY proven
    (runs 1+2: swap 778/0, no API errors); what the proving run must
@@ -1227,7 +1356,12 @@ prototyped, issue-time unprobed (needs the two-issuer double-
 tasking probe), explicit handoff last); and whenever the GPU
 window comes:
 `./isaac/offline_batch.sh` then `python3 -I isaac/batch_check.py
-latest` — the evidence cycle, one command each way — and to just
+latest` — the evidence cycle, one command each way, GREEN end to
+end since entry 21 (the §12.6 stage-A readiness gate SATISFIED —
+if the author wants the isaac-perception line started, stage A is
+UNBLOCKED: the ONE isaac-side seam feeding the SAME REPORT/HELLO
+shapes through the comms net, detections only, no brain acts) —
+and to just
 WATCH a prepped run: `./isaac/visual.sh out/<dir>` in the same
 strata-down window. none of them is required before the next
 research build.)

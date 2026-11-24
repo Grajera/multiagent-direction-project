@@ -1,6 +1,131 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-23 (latest) — the viewer BECOMES a research INSTRUMENT and
+## 2026-11-23 (latest) — the SECOND audit round fails 0/4, the
+diagnosis says the AUDITOR is wrong, not the world, and the pixel
+audit goes GENUINELY GREEN (entry 21; a DETECTOR fix — chroma
+thresholds, min_px, geometry, the scenario, every pinned digest
+and the streaming stack ALL UNCHANGED; no Isaac launched, Strata
+stayed UP; SCENARIOS carries no change)
+
+what the user asked: the corrected offline batch finished
+(out/isaac_batch_20261123_193341) but pixel audits STILL fail —
+render 4/4 (22/22 frames each), audits 0/4, 62/88 agree, 26
+disagreed; every post-clearance observation PASSED, every
+disagreement a pre-clearance one where Python says not_resolvable
+while Isaac "shows a marker" (worst: delegated uav t=100.66, 45-
+pixel blob). "I want to diagnose the disagreement before changing
+any more simulation or renderer code." Seven named steps: pick one
+large UAV + one small rover disagreement; find the exact camera->
+target ray each; determine which obstacle/terrain sample makes
+Python say blocked; reconstruct that ray against the Isaac
+occluder geometry; check whether the target is GENUINELY visible
+or the blob detector sees something else; confirm occluder prims
+have correct world bounds after the transform fix; check whether
+Python's LOS sampling misidentifies occlusion. "Don't assume the
+Python model is correct." "Do not change thresholds, move
+geometry, or modify the scenario simply to make the audit pass."
+Propose the smallest fix + a regression test that REPRODUCES the
+disagreement; give the exact targeted-GPU-rerender command; keep
+the report concise; Stage A opens only once visibility validation
+is GENUINELY passing.
+
+measured, in the named order, BEFORE any edit: (1) chosen pairs —
+delegated uav t=100.66 (45 px) + rover_b controls (centralized
+t=30.28 blob 13, s2 t=52.26 blob 3); (2) THE AIM LAW FIRST, from
+the manifests: every one of the 88 captures has aim_at == the
+site marker pos — and look_at_orient puts the aim at the
+principal point — so the marker projects EXACTLY at ((W-1)/2,(H-1)
+/2); (3) the Python LOS is right: each failing camera->marker
+segment slab-hits pile boxes ON ITS OWN RAY (uav 100.66 enters
+Box538 t=0.8555 then 537, 569; s2 rover_b 52.26 hits 553/571/569;
+centralized 30.28 hits 571/569) and world.py's law (3D slab over
+the same 778 AABBs + terrain) was INDEPENDENTLY reconstructed and
+matches; (4)+(6) the occluder prims: an in-memory venv-pxr build
+of the SHIPPED law_world on the REAL on-disk manifest — 778/778
+cubes match their geom_npz AABBs EXACTLY, 0 bad; the GPU log says
+"778 map prims hidden behind 778 cubes; 0 names unresolvable" —
+the entry-19 fix genuinely shipped; (5) the PIXELS AGREE: at the
+principal point the frames show grey law cube (213,210,207) or
+terrain or dark — no red anywhere near center in ANY failing
+control — and component forensics found the phantoms: the map's
+OWN rust/amber rocks, NOT occluder AABBs so the trap-4 swap
+leaves them, measured RGB (150,95,50)/(210,136,123), passing the
+loose chroma mask — the uav's "45 px marker" is a rust patch
+~510 px OFF center; (7) Python's LOS sampling does NOT
+misidentify occlusion. NOTHING physical disagreed — the whole-
+frame detector was measuring scenery.
+
+THE SMALLEST FIX (isaac/pixel_audit.py): a POSITION law —
+blob_maxdim gains a center-window mode: only a component whose
+BBOX OVERLAPS a ±2 px window at the principal point counts as
+THE MARKER. the subtlety that keeps it honest: the emissive core
+BLOWS OUT (255,231,225) and FAILS the mask, so "the component
+CONTAINING the center pixel" would blind the audit to real
+markers — the law is bbox-overlaps-center (measured on the
+resolvable rover_b t=245: the 144 px component straddles the
+center with its blown core inside). THE PREMISE IS CHECKED, NOT
+TRUSTED: audit_capture now takes the site's marker pos and FAILS
+LOUDLY ("AUDIT PREMISE MOVED") if aim_at != marker pos, if a
+capture declares no aim_at, or if a site has no declared marker.
+batch_check's cross-arm probe moved to the same centered measure,
+and its gate from byte-equal blob px to VERDICT agreement — two
+separate render sessions of the identical scene jitter ≤3 px at
+the anti-aliased blob boundary (measured: rover_b t=245 144/145,
+t=265/275 146/147, uav 25/26, 30/33, 34/35; entry 19 saw the same
+fact as 21 px across whole-frame rust); a resolvable/blind FLIP
+is what "the renderer disagrees with itself" MEANS. NO threshold,
+no min_px, no geometry, no scenario changed.
+
+VERDICT, CPU on the existing frames (the detector law RE-SCORES
+them; no GPU rerender was needed for it): PIXEL_AUDIT_OK 22/22 in
+EVERY arm — 88/88 agree; batch_check latest = BATCH_CHECK OK, env
+EQUAL, ZERO verdict flips. THE ENTRY-19 / §12.6 STAGE-A READINESS
+GATE IS SATISFIED (re-render on the FIXED renderer DONE, audit
+4/4 GREEN); opening stage A stays the author's call. Confirmation
+rerender when wanted — the launcher's "$@" passthrough already
+existed: tmux kill-session -t strata; ./isaac/offline_batch.sh
+--only x1_delegated; tmux new -s strata -d ~/Strata/run-iq3_s.sh;
+batch_check latest.
+
+teeth, both directions, EXECUTED live on the REAL uav t=100.66
+control frame (in memory, on-disk bytes untouched): painting
+marker chroma AT center flips the centered measure to 13 px and
+the audit to FAIL; painting rust OFF center stays 0 — scenery.
+gates: PIXEL_AUDIT_CHECK_OK 7->12 (rust leak REPRODUCED
+synthetically + ignored by the position law + control AGREES;
+centered blob counts EVEN rust-hued; aim premise FAILs LOUDLY);
+BATCH_CHECK_CHECK_OK 7 items, toother (forgery caught AS A
+VERDICT FLIP; synthetic captures grew aim_at BECAUSE the audit
+now refuses a capture with no aim); MANIFEST 13 / OFFLINE_BATCH 9
+/ REPLAY_LAW 30 / VISUAL_PLAYBACK 34 / UI_COMPAT 20 / STREAM 16 /
+VIEW_GFX 9 / LAW_CHECK 8 re-measured UNCHANGED; all TEN src gates
+UNCHANGED (src/ untouched); pytest 189->190: test_isaac.py +1 —
+the disagreement REPRODUCED on the pinned real frames (phantom
+blob == 45 pinned at the audit moment, centered window 0, center
+pixel grey, rover_b t=245 centered 144, aim premise asserted on
+all 22 captures, a moved aim FAILS LOUDLY), skipping cleanly
+where the gitignored out/ frames are not local.
+
+NEXT: stage A (§12.6 isaac-in-the-loop REPLAY, detections only)
+is now PERMITTED by the gate — a PROPOSAL still, the decision and
+the GPU window are the author's; if the author wants the
+confirmation rerender first it is the ONE --only command above.
+Nothing else is owed on the isaac track: the level-2 audit
+question the author asked on 2026-11-23 — "what passed, what
+failed, may the first Isaac-in-the-loop observation experiment
+begin?" — now has its answer: physics PASSED everywhere the
+audit can see; both audit FAILURES were the auditor's own laws
+(flung cubes, then wrong position); the experiment MAY begin when
+the author opens it. lesson (the guard series gains its seventh
+rhyme — 9 NAMES, 10 RETURNS, 13 OUR CALLS, 18 the CALLBACK, 19
+the TRANSFORM, 20 the LABEL, 21 the PLACE): an auditor measuring
+the right substance at the WRONG place still measures the world
+wrong — "wherever red is" was never where the MARKER is, because
+the marker projects to the principal point ONLY by the aim law,
+and the law that makes the look valid must itself be CHECKED,
+never trusted.
+
+## 2026-11-23 — the viewer BECOMES a research INSTRUMENT and
 every run gets its PACKAGE: one EVENT law, one CARD law, packages
 that compare (entry 20; INFRASTRUCTURE — observe.py grew a READ-ONLY
 layer; the six ledgers' laws, comms/authority laws, physics, every

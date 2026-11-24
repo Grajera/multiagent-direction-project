@@ -308,7 +308,7 @@ research gates (its AUTHORITY gate now also scores retry/timeout
 rows behind their knob — and since entry 17 also revoke_task rows
 behind `revoke_on_unseat`; its forged-timeout catch was the 10th,
 forge_revoke the 11th) plus its own 13-check self-check (on a fresh
-dir too) and the 189-test pytest battery green — RUN.md's menu reproduces every
+dir too) and the 190-test pytest battery green — RUN.md's menu reproduces every
 claim, CPU-only, in seconds. **entry 14 LANDED 2026-11-23 — the
 KNOWLEDGE layer + the x1 PARAMETER SWEEP** (the directive: "we need
 visibility into the decision process, not just the final result"):
@@ -631,6 +631,44 @@ next Strata-down window. pytest 180→189; gates: OBSERVE 12→21,
 REPLAY_LAW 25→30, VISUAL_PLAYBACK 29→34; everything else
 re-measured UNCHANGED. No scenario touched.
 
+**entry 21 LANDED the same day (2026-11-23) — the SECOND audit
+round, and what disagreed was the AUDITOR, not the world.** The
+author re-rendered the batch on the fixed law (out/isaac_batch_
+20261123_193341: render 4/4 arms, 22/22 frames each) and the
+first audit on those frames still failed 0/4 — 26 of 88 captures,
+every one a pre-clear control "showing a marker" the Python law
+says is occluded (worst: delegated uav t=100.66, a 45-pixel
+blob). Diagnosed BEFORE any code changed, exactly as asked: the
+occluder prims' world bounds verify 778/778 against the real
+manifest (the entry-19 transform fix genuinely shipped); every
+failing camera→marker ray slab-hits pile boxes on the ray;
+every capture aims_at its marker (88/88), so the marker projects
+exactly to the frame's principal point — and there the pixels
+show a grey law cube (213,210,207) or terrain, never red. The
+"blobs" were the map's own rust rocks — not occluder AABBs, so
+the swap leaves them visible — whose RGB (~(150,95,50),
+(210,136,123)) pass the chroma mask ~510 px away from center.
+The smallest correct fix is a POSITION law in isaac/pixel_audit.
+py: a component counts as the marker only if its bbox overlaps a
+±2 px window at the principal point (the aim premise is CHECKED —
+a manifest that stops aiming at the marker FAILs with AUDIT
+PREMISE MOVED); chroma thresholds, min_px, geometry and the
+scenario are untouched. batch_check's cross-arm probe likewise
+now gates on VERDICT agreement, not byte-equal blob pixel counts
+(two render sessions of one scene jitter ≤3 px at the anti-
+aliased boundary; a resolvable/blind FLIP is the renderer lying
+to itself). The verdict, CPU-side on the existing frames: all
+four arms PIXEL_AUDIT_OK 22/22 — 88/88 agree, zero verdict flips,
+BATCH_CHECK OK. The §12.6 stage-A readiness gate is SATISFIED;
+opening stage A is the author's call. A confirmation re-render of
+one arm is `./isaac/offline_batch.sh --only x1_delegated` (the
+launcher's "$@" passthrough already existed; frames did NOT need
+re-rendering — the detector law re-scores them). pytest 189→190
+(test_isaac.py gained the disagreement reproduced on the pinned
+real frames — phantom 45 px pinned, centered window 0, rover_b
+t=245 centered 144, premise asserted per capture); PIXEL_AUDIT
+gate 7→12 items; everything else re-measured UNCHANGED.
+
 what is STILL planned, said plainly: the delegation LOOSE ENDS
 (the ANSWER timeout LANDED 2026-11-22 — behind the tasker's
 `answer_timeout_s`: ONE retry, then timed_out + ban + same-step
@@ -658,16 +696,22 @@ map; the sweep never has); the
 enter_gap law (only push_debris is shipped); the generic sweep tool
 + the REST of §10's charts (x1's three are BUILT —
 viz/x1_charts.py);
-and the isaac render's final verification — the bridge and its CPU
-gates are real; the pinned offline batch HAS RUN (22 fresh frames
-per arm) and its first-ever audit, 2026-11-23, FAILED all four
-arms on the pre-shove occlusion controls — entry 19 EXECUTED the
-cause (law_world's reversed op order flung every law cube off-map)
-and fixed it, guarded by --law-check. the on-disk frames are
-INVALID for occlusion claims; the ONE owed step is the same two
-commands re-run: ./isaac/offline_batch.sh on the FIXED renderer
-(Strata down, author's hands), then batch_check GREEN on 4/4 arms.
-the research track does not wait on it. The isaac cycle is an
+and the isaac render's final verification — LANDED 2026-11-23.
+the bridge and its CPU gates are real; the pinned offline batch
+RAN on the FIXED renderer (out/isaac_batch_20261123_193341, 22
+frames per arm) after entry 19 EXECUTED out the first cause
+(law_world's reversed op order flung every law cube off-map);
+the second audit round's 26 disagreements were MEASURED out by
+entry 21 as the AUDITOR's whole-frame chroma law counting the
+map's unhidden rust rocks far off center while the frame CENTER
+where the marker projects showed law-solid grey — the fix was
+the audit's POSITION law, thresholds/geometry/scenario untouched.
+batch_check latest now reports PIXEL_AUDIT_OK 22/22 in EVERY arm
+(88/88 captures agree, zero verdict flips) — the render's
+occlusion claims are PAID FOR in pixels (for the LAW's solids;
+the rubble caveat stands), §12.6 stage A's readiness gate is
+SATISFIED, and the decision to open it is the author's. the
+research track never waited on it, and now it is simply DONE. The isaac cycle is an
 OFFLINE INSTRUMENT the author can run without the model:
 isaac/offline_batch.sh (one pinned command — s2's trap-4
 re-render + the three x1 arms) then isaac/batch_check.py latest on

@@ -288,6 +288,66 @@ def test_x1_arms_share_ONE_render_environment():
     assert len(ts) == 2, "the arms must NOT script identical shove times"
 
 
+def test_position_law_regression_on_the_real_batch_frames():
+    # THE REGRESSION for the 2026-11-23 batch-2 diagnosis (all 26 audit
+    # "failures" were the map's rust rocks the trap-4 swap does not hide
+    # — the physics agreed everywhere; the OLD whole-frame law was
+    # measuring scenery). reproduced on PINNED real frames (out/ is
+    # gitignored — skip cleanly when the batch frames are not local):
+    #   * delegated uav t=100.66: whole-frame blob 45 px = the PHANTOM
+    #     marker (rust RGB ~(210,136,123), ~510 px off center), while the
+    #     center window where the marker MUST project (every capture
+    #     aims_at the marker, premise asserted below) measures 0 — the
+    #     occlusion is real in pixels; center pixel is grey law cube.
+    #   * delegated rover_b t=245 (resolvable, post-clear): the centered
+    #     blob is 144 px — the fix never blinds the audit to a REAL
+    #     marker (the blown emissive core fails the mask, so only the
+    #     bbox-overlaps-center rule counts it: components, not pixels).
+    cfg = json.loads((ROOT / "isaac" / "offline_batch.json").read_text())
+    dep = ROOT / next(e["dir"] for e in cfg["dirs"]
+                      if str(e["arm"]) == "delegated")
+    froot = dep / "isaac" / "frames"
+    if not froot.exists():
+        pytest.skip("no local batch frames — the position law's teeth "
+                    "stay pinned by pixel_audit's and the mini-dir tests")
+    man_path = dep / "isaac_manifest.json"
+    man = json.loads(man_path.read_text())
+    mpos = {m["name"]: m["pos"] for m in man["markers"]}
+    for c in man["captures"]:            # THE CENTER-PROJECTION PREMISE
+        assert all(abs(float(a) - float(m)) < 1e-6
+                   for a, m in zip(c["aim_at"], mpos[c["site"]])), c
+    # if the premise ever moves, the auditor must FAIL LOUDLY, not retune:
+    moved = dict(man["captures"][0], aim_at=[9.0, 9.0, 9.0])
+    ok, line = pmod.audit_capture(man_path, moved, mpos[moved["site"]])
+    assert not ok and "AUDIT PREMISE MOVED" in line
+
+    def grab(agent, t):
+        cap = [c for c in man["captures"]
+               if c["agent"] == agent and abs(c["t"] - t) < 1e-6][0]
+        arr = np.asarray(Image.open(froot / agent / cap["frame"]).convert(
+            "RGB"))
+        return cap, arr
+
+    cap, arr = grab("uav", 100.66)
+    assert cap["expect"] == "not_resolvable"
+    H, W = arr.shape[:2]
+    cen = ((W - 1) / 2.0, (H - 1) / 2.0)
+    assert pmod.blob_maxdim(arr) == 45, "the phantom rust marker, pinned"
+    assert pmod.blob_maxdim(arr, center=cen) == 0, "the marker is genuinely "  \
+        "hidden in pixels — the control AGREES under the position law"
+    assert arr[(H - 1) // 2, (W - 1) // 2][1] > 160, "center sits on the "  \
+        "grey law cube / terrain, not on a red marker"
+    ok, line = pmod.audit_capture(man_path, cap, mpos[cap["site"]])
+    assert ok, line
+
+    cap, arr = grab("rover_b", 245.0)
+    assert cap["expect"] == "resolvable"
+    H, W = arr.shape[:2]
+    assert pmod.blob_maxdim(arr, center=((W - 1) / 2.0, (H - 1) / 2.0)) == 144
+    ok, line = pmod.audit_capture(man_path, cap, mpos[cap["site"]])
+    assert ok, line
+
+
 # ------------------------------------------------- the replay law (CPU)
 
 def test_replay_law_self_check():
