@@ -1,6 +1,43 @@
 # PROGRESS.md — where we left off (write this file fresh each close)
 
-written 2026-11-23, closing the FOURTH-STREAM-SESSION fix (entry 18:
+written 2026-11-23, closing the batch AUDIT + the TRANSFORM fix
+(entry 19: the author's "finish the physical validation before
+adding new features" — ran `python3 -I isaac/batch_check.py latest`
+over the COMPLETED offline GPU batch (summaries 2026-11-22 15:06
+all_clean + 2026-11-23 02:34/02:35; the pinned frames had NEVER
+been audited; re-ran the check clean, identical verdicts): render
+4/4 (22/22 each, rc 0), ENV AGREEMENT true, cross-arm max blob
+diff 21 px, EVERY post-clear (resolvable) capture PASSES in EVERY
+arm — but ALL FOUR pixel audits FAIL (s2 11/22, centralized 11/22,
+delegated 8/22, adaptive 9/22), and the shape is ONE law broken:
+EVERY failure is a PRE-SHOVE control where the law demands pile
+occlusion (rover_b t=243 blob 120-139 px, 7.6 m from a pile whose
+AABBs CONTAIN it). THE CAUSE, EXECUTED out BEFORE code changed (the
+author's order): law_world listed occluder ops [Scale, Translate]
+— pxr POST-multiplies, the LAST-listed op acting FIRST — so
+TRANSLATE applied first and the scale then MULTIPLIED the center:
+all 778 law cubes landed at center×size ~10x off-map; the swap hid
+the 778 map meshes yet occluded NOTHING (far "blind ok" controls
+passed by pinhole size-luck). Installed-venv-pxr probe proved both
+orders on an in-memory stage; fix = [Translate, Scale] + the true
+composition law taught at every site; NEW CPU guard --law-check
+(venv pxr, in-memory stage, no Kit kernel, no GPU, NO Isaac launch
+— Strata stays UP): LAW_CHECK_OK 8, RED-VERIFIED (re-injecting the
+bug order fails exactly the 2 occluder-corner checks); pytest +1
+(179->180) runs the guard under the batch's OWN venv python + an
+always-ON op-ORDER pin. THE FIFTH RHIME: 9 NAMES, 10 RETURNS, 13
+OUR CALLS, 18 the CALLBACK, 19 the TRANSFORM. The author's
+separation holds: the audit scored the PRE-experiment pinned arm
+runs — it says NOTHING about the authority findings; and
+visual_playback IMPORTS the same law_world, so every window's law
+cubes were flung too — windows proved WATCHING, never physics.
+VERDICT: post-clearance agreement PROVEN; occlusion DISPROVEN for
+the on-disk frames (INVALID); NOT ready for §12.6 stage A — the
+precondition is a fresh author re-render with batch_check GREEN on
+4/4 arms. Gates: LAW_CHECK_OK 8 NEW; visual guards 29/20/16/9
+re-measured UNCHANGED; ALL TEN src gates UNCHANGED (src/
+untouched); pytest 179->180). Before it, SAME DAY, the
+FOURTH-STREAM-SESSION fix (entry 18:
 the Streaming Client worked, then EVERY keystroke raised
 `UnboundLocalError: cannot access local variable 'carb'` at on_key
 line 659 — the author's diagnosis was exact: the Q/ESCAPE branch's
@@ -434,6 +471,17 @@ python3 -I isaac/manifest.py  # ISAAC_MANIFEST_CHECK_OK (13) UNCHANGED
 python3 -I isaac/pixel_audit.py  # PIXEL_AUDIT_CHECK_OK (7) UNCHANGED
 python3 -I isaac/offline_batch.py --self-check   # OFFLINE_BATCH_CHECK_OK (9) UNCHANGED
 python3 -I isaac/batch_check.py --self-check     # BATCH_CHECK_CHECK_OK (7) UNCHANGED
+$V/bin/python isaac/render_playback.py --law-check  # LAW_CHECK_OK (8) NEW entry
+                                # 19 — $V = the batch's OWN venv (venv_python in
+                                # isaac/offline_batch.json): EXECUTES the shipped
+                                # law_world/law_visible on an in-memory stage and
+                                # MEASURES the occluder cubes' REAL corners onto
+                                # their AABBs (the audit-failure cause: [Scale,
+                                # Translate] puts centers at center×size), marker
+                                # at pos±size/2, earliest-edit-t wins, shove's own
+                                # t = CLEAR side; RED-VERIFIED: re-injected bug
+                                # fails exactly the 2 corner checks (2/8). pxr
+                                # only — no Kit kernel, no GPU, no Isaac launch.
 python3 -I src/observe.py  # OBSERVE_CHECK_OK (10->12, entry 15: the
                                 # NON-HELLO LANDINGS — the merged feed
                                 # carries relayed TASK/ORDER deliveries
@@ -700,8 +748,13 @@ confirms after), uav 44, c2 23, authority 26, run_mission 44,
 check 13 (12->13: forge_revoke — a revoke_task row on a knob-free
 fleet spec is FORGERY). x1_sweep --quick re-proof: 3x PINNED-MATCH
 (the knob is OFF in every shipped arm).
-PYTHONHASHSEED=0 python3 -m pytest tests/ -q    # 179 passed (was 176;
-                                # entry 18 adds test_visual_keyboard.py:
+PYTHONHASHSEED=0 python3 -m pytest tests/ -q    # 180 passed (was 179;
+                                # entry 19 adds the --law-check wrapper
+                                # test: runs the guard under the batch's
+                                # OWN venv python (skips cleanly where
+                                # absent) + an always-ON TRANSLATE-
+                                # before-SCALE occluder-order pin;
+                                # entry 18 added test_visual_keyboard.py:
                                 # the SHIPPED on_key ast-extracted and
                                 # INVOKED (KEY_REPEAT first — the crash
                                 # line — then every bound key on both
@@ -746,12 +799,19 @@ goal 290.0, map_at(20)=uav/map_at(240)=c2.
 (2) isaac PLAYBACK + validation, TWO execution modes, both
 model-free, author-run in strata-down windows: HEADLESS BATCH
 (./isaac/offline_batch.sh -> isaac/batch_check.py latest — the
-ONLY path to GPU evidence; PREPPED with digests pinned, GPU
-session PENDING, the 22 old frames' audit still stands FAILED —
-the audit is RIGHT, the frames are OLD) and VISUAL (./isaac/
+ONLY path to GPU evidence; RAN — summaries 2026-11-22 15:06 +
+2026-11-23 02:34/02:35, 22 fresh frames per arm — and the
+2026-11-23 audit FAILED 4/4 arms on the pre-shove occlusion
+controls: the swap's law cubes stood off-map (reversed op order,
+entry 19 — fixed, guarded by --law-check); the frames now on disk
+are INVALID for occlusion claims, and the ONE owed step is the
+SAME two commands re-run on the FIXED renderer, batch_check GREEN
+on 4/4 arms) and VISUAL (./isaac/
 visual.sh out/<prepped-dir> — watch/scrub/inspect/record; makes
 NO claims; its HUD shouts PLAYBACK; RAN TWICE 2026-11-22: both
-runs booted, law swap 778/0 — the stage law is PROVEN on the box;
+runs booted, law swap 778/0 — boot + swap MECHANICS proven on the
+box, but entry 19 found the swapped cubes STOOD OFF-MAP, so the
+windows proved watching, never physics;
 run 1 died on UI API drift (entry 9), run 2 booted clean and died
 ~10 s in on the LIFECYCLE bug — the update call returns None and
 the loop tested it (entry 10); NOW the loop is statement-only on
@@ -793,7 +853,15 @@ seam feeding the SAME REPORT/HELLO shapes through the comms net
 (audit/observe/digest keep working untouched), the is_running
 loop becomes the brain clock, stage A = isaac-in-the-loop REPLAY
 (detections only, no brain acts — the sensor seam validated while
-the model stays off, honoring the never-concurrently constraint). the three
+the model stays off, honoring the never-concurrently constraint).
+ENTRY 19 ADDED THE HARD PRECONDITION (2026-11-23): the first-ever
+audit of the pinned offline frames FAILED every pre-shove
+occlusion control in all four arms — the trap-4 swap's law cubes
+stood off-map (reversed op order; fixed + guarded by --law-check).
+stage A's comparison baseline IS those law solids, so stage A
+opens ONLY the session batch_check reports 4/4 pixel audits GREEN
+on the FIXED renderer (one author command: ./isaac/offline_batch.sh
+with Strata down, then batch_check on the CPU). the three
 launchers the author owns — run.sh, offline_batch.sh, visual.sh —
 are the ONLY places the EULA is set; isaac is NEVER launched from
 chat.

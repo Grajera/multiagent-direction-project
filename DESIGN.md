@@ -659,9 +659,12 @@ one CPU checker, and since entry 8 the SAME day the playback track
 has a VISIBLE window (isaac/visual.sh) for watching and inspecting —
 but it STILL never gates research, the window makes NO claims and
 its HUD shouts PLAYBACK on every frame); RUN.md carries
-its honest state (frames exist, trap-4 un-rendered, audit 10/22 on
-the old frames; the pinned offline batch that re-renders s2 + the
-x1 arms is PREPPED, its GPU session PENDING). determinism religion,
+its honest state: the pinned offline batch HAS RUN (22 fresh
+frames per arm) and its first-ever audit, 2026-11-23, FAILED all
+four arms on the pre-shove occlusion controls — cause EXECUTED out
+and fixed, guarded by --law-check (entry 19); the ONE owed step is
+the same two commands re-run on the FIXED renderer, batch_check
+GREEN on 4/4 arms). determinism religion,
 the six ledgers, the gates,
 and the s1/s2 measured corrections (§4/§7's inline amendments) are
 the ground every arm gets scored on — unchanged. no zone/area system;
@@ -1429,6 +1432,111 @@ scaffold)
     rule). gates re-measured UNCHANGED: VISUAL_PLAYBACK_CHECK_OK
     29, UI_COMPAT 20, STREAM_COMPAT 16, VIEW_GFX 9; ALL ten src
     gates UNCHANGED (src/ untouched); pytest 176->179.
+19. THE BATCH AUDIT IS RUN — THE PINNED FRAMES HAD NEVER BEEN
+    AUDITED AND ALL FOUR ARMS FAIL ON OCCLUSION: THE GUARD SERIES'
+    FIFTH RHIME IS THE TRANSFORM ITSELF — 2026-11-23 (entry 19; a
+    DIAGNOSIS + small RENDERER fix + an EXECUTED guard — the six
+    ledgers' laws, the comms + authority laws, every pinned digest,
+    the pixel-audit law and the streaming stack ALL UNCHANGED; the
+    validation track kept SEPARATE from the authority experiments
+    exactly as demanded)
+    what the author asked: "Let's finish the physical validation
+    before adding new features" — run `python3 -I
+    isaac/batch_check.py latest` over the completed offline GPU
+    batch; do Isaac's RENDERED camera observations AGREE with the
+    Python simulation for visibility, debris occlusion and post-
+    clearance observations? "If anything fails, identify the cause
+    before modifying code"; keep validation results SEPARATE from
+    the authority-policy results; NEVER claim visual playback
+    proves physical correctness; then: what passed, what failed,
+    ready for the first isaac-in-the-loop observation experiment?
+    (a) THE AUDIT (out/isaac_batch_20261123_161133; re-ran clean,
+    identical verdicts; the author's batch session: summaries
+    2026-11-22 15:06 all_clean + 2026-11-23 02:34/02:35 — the
+    frames on disk are ALL pre-this-fix): PASSED — render 4/4
+    (22/22 frames each, rc 0, 19.7-28.3 s, zero missing); ENV
+    AGREEMENT true (env sections + edit boxes EQUAL across the
+    three x1 arms — only the shove's t differs, and t IS the
+    policy); cross-arm blob probe (delegated vs adaptive,
+    IDENTICAL capture lists) max diff 21 px — the renderer runs
+    NEAR-DETERMINISTICALLY; and EVERY post-clear (resolvable)
+    capture PASSES in EVERY arm: once the law clears its boxes,
+    isaac's pixels AGREE with the sim's pinhole claims. FAILED —
+    all FOUR pixel audits: s2 11/22, centralized 11/22, delegated
+    8/22, adaptive 9/22 — and the failure shape is ONE law broken:
+    EVERY disagreement is a PRE-SHOVE control showing the marker
+    where the law demands pile occlusion (rover_b t=243: blob
+    120-139 px at 7.6 m from a pile whose AABBs CONTAIN it; uav
+    controls 27-30 px where 14.4 px says hidden), and the
+    pre-clear controls that "passed" passed by pinhole SIZE luck
+    (marker smaller than min_px wherever it was far).
+    (b) THE CAUSE, EXECUTED out BEFORE any code changed (the
+    author's order): law_world's trap-4 occluder cubes listed ops
+    [AddScaleOp, AddTranslateOp]. pxr POST-multiplies ops in
+    listed order — the LAST-listed op acts on the local point
+    FIRST — so [Scale, Translate] applies TRANSLATE first: the
+    cube moves to the AABB center, then the scale MULTIPLIES that
+    center. every cube landed at center×size, ~10-13x off-map
+    (installed-venv-pxr probe, in-memory stage, before the edit:
+    box 537's corner at (968.5, 2745, 175) vs the law's (68.5,
+    270, 33); the corrected [Translate, Scale] puts corners
+    EXACTLY on the AABB). the swap still HID the 778 map meshes
+    (log: "778 hidden, 0 unresolvable") but the law cubes stood in
+    front of NO camera — nothing occluded anything, pre-clear
+    blobs ≈ post-clear blobs, and far-control "blindness" was
+    size luck. the fifth installed-API rhyme (9 NAMES, 10 RETURNS,
+    13 OUR CALLS, 18 the CALLBACK, 19 the TRANSFORM): the 2026-
+    11-20 trap-4 commit shipped that order WITH a header comment
+    asserting the OPPOSITE composition law, and its CPU check
+    replayed the REMOVAL-TIME law (cam_sees over all 22 captures)
+    — the TRANSFORM was never CONSTRUCTED by any guard:
+    --gfx-check EXECUTED cone/camera transforms ([Translate,
+    Orient] — correct semantics, verified) but never an OCCLUDER
+    cube. text reads could not see it; only construction could.
+    (c) THE FIX + GUARD (paint + guards ONLY — laws untouched):
+    ops relisted [Translate, Scale]; the TRUE composition law now
+    taught at every site (header, law_world docstring, inline);
+    NEW CPU gate `--law-check` (VENV python, pxr ONLY, in-memory
+    stage — no isaacsim import, no Kit kernel, no GPU, NO Isaac
+    launch, Strata stays UP): EXECUTES the SHIPPED law_world/
+    law_visible on a mini-manifest shaped like the REAL one and
+    MEASURES both occluder cubes' real local-transform corners
+    EXACTLY onto their AABBs, the marker at pos±size/2, the
+    EARLIEST edit t winning per box, boxes STANDING below the
+    shove, the shove's OWN t being the CLEAR side, markers never
+    toggled — LAW_CHECK_OK 8, RED-VERIFIED (re-injecting the bug
+    order fails exactly the 2 occluder-corner checks, 2/8).
+    tests/test_isaac.py +1 (pytest 179->180): runs the guard
+    under the batch's OWN venv python (venv_python in isaac/
+    offline_batch.json — the SAME binary that rendered the failing
+    frames; skips cleanly where the venv is absent) + an ALWAYS-ON
+    op-ORDER text pin. gates: LAW_CHECK_OK 8 NEW; VISUAL_PLAYBACK
+    29 / UI_COMPAT 20 / STREAM_COMPAT 16 / VIEW_GFX 9 re-measured
+    UNCHANGED; ALL ten src gates UNCHANGED (src/ untouched). THE
+    HONEST MIRROR: visual_playback IMPORTS law_world — every
+    visual window's stage carried the SAME flung cubes, so the
+    windows proved WATCHING only, never physical correctness (the
+    author's demand honored with evidence, not assertion).
+    (d) SEPARATION, kept as demanded: the batch scored the PRE-
+    experiment pinned arm runs (2026-11-22 dirs; the pinned trio
+    digests stand UNCHANGED) — it says NOTHING about the entry
+    15/16/17 authority findings, and those findings ride the six
+    ledgers + check.py (all green), NOT these pixels. the physical
+    verdict today: post-clearance observation AGREEMENT is PROVEN;
+    visibility/occlusion AGREEMENT is DISPROVEN for the on-disk
+    frames (INVALID — rendered by the broken swap), and the law-
+    vs-isaac occlusion comparison stands UNSWEPT until a re-render
+    goes GREEN.
+    (e) READINESS for §12.6 stage A (the author's question): NOT
+    yet. stage A compares isaac detections against the recorded
+    saw/REPORT rows — the very claims these failed controls
+    disprove; running it on a stage whose occluders do not occlude
+    would MEASURE A LIE. the precondition is the cycle already
+    written: ./isaac/offline_batch.sh (author, Strata down) then
+    batch_check — stage A opens the session batch_check reports
+    4/4 pixel audits GREEN on the FIXED law. everything ELSE
+    stage A needs already stands: seam shape, loop, manifest,
+    audit layer, pinned arms.
 
 ### 12.6 live Isaac integration — the smallest practical seam (PROPOSAL ONLY, entry 15: NOT BUILT, NOT started)
 
@@ -1500,6 +1608,19 @@ import in any brain, no src/ file touched for it. The proposal's
 value is that the seam is ONE file + TWO one-line law swaps, because
 the comms-net entry point, the loop, the manifest and the audit were
 all built as if this day would come.
+
+ENTRY 19 GATE ON THIS PROPOSAL (2026-11-23): stage A does NOT open
+until the pinned offline batch RE-RENDERS on the FIXED law_world
+and batch_check reports 4/4 pixel audits GREEN. the first-ever
+audit of the batch frames FAILED EVERY pre-shove occlusion control
+in all four arms: the trap-4 swap's law cubes shipped listed
+[Scale, Translate] — pxr applies the last-listed op first, so
+every cube landed at center×size, off-map, occluding NOTHING (see
+entry 19, executed + guarded by --law-check). stage A's comparison
+baseline IS those law solids — an unfixed stage would MEASURE A
+LIE. the post-clear/marker side of the law already AGREES with
+sim in every arm; only occlusion stands unproven until the
+re-render.
 
 
 ### 12.7 authority HANDOFF rules — the three options entry 16 raises (DISCUSSION ONLY — nothing chosen, nothing built)

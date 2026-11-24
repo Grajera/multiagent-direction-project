@@ -69,14 +69,27 @@ obs_names) and `isaac/pixel_audit.py` (pixels vs ledger, independent
 law mirror) are CPU gates already run against the REAL s1/s2 out dirs
 (s2: 22 captures); `isaac/render_playback.py` + `isaac/run.sh` are
 AUTHOR-run machinery and HAVE RUN — four strata-down sessions on
-2026-11-20, four renderer traps fixed — but the 22 frames now on
-disk predate the LAST fix (the 1:1 occluder swap), and the audit on
-them is PIXEL_AUDIT_FAILED (10 of 22): all 10 window captures pass,
-the 10 pre-shove controls show the map's own rocks where the law
-demands blindness. one more strata-down run is owed before the
-render is trusted — and per the 2026-11-20 realignment this is a
-VALIDATION track, NOT a research blocker (DESIGN §12.4),
-and the 179-test pytest battery is green, all CPU-only. SINCE
+2026-11-20, four renderer traps fixed — and the PINNED offline
+batch HAS RUN (author sessions; batch summaries 2026-11-22 15:06
+all_clean + 2026-11-23 02:34/02:35, 22 frames per arm on disk).
+Its FIRST-EVER audit (batch_check latest, 2026-11-23,
+out/isaac_batch_20261123_161133; re-ran clean, identical numbers):
+render 4/4 (22/22 frames, rc 0, 19.7-28.3 s), ENV AGREEMENT true,
+cross-arm max blob diff 21 px — but ALL FOUR pixel audits FAIL:
+s2 11/22, centralized 11/22, delegated 8/22, adaptive 9/22, and
+EVERY failure is a PRE-SHOVE control showing the marker where the
+law demands occlusion, while EVERY post-clear (resolvable) capture
+PASSES. the cause was found by EXECUTION (entry 19): law_world's
+occluder cubes listed ops [Scale, Translate], and pxr applies the
+LAST-listed op FIRST — every law cube landed at center×size, ~10x
+off-map, so the swap hid the meshes but occluded NOTHING. fixed
+([Translate, Scale]) + an EXECUTED --law-check guard (venv pxr,
+in-memory stage, LAW_CHECK_OK 8, red-verified by re-injecting the
+bug). the frames now on disk are INVALID for occlusion claims; the
+re-render that must go GREEN is owed before the render is trusted
+— and per the 2026-11-20 realignment this is a VALIDATION track,
+NOT a research blocker (DESIGN §12.4),
+and the 180-test pytest battery is green, all CPU-only. SINCE
 2026-11-22 CLOSE that owed run IS a pinned offline batch:
 `./isaac/offline_batch.sh` (one command, no Claude, no local model)
 renders the dirs pinned in `isaac/offline_batch.json` — digests
@@ -85,8 +98,10 @@ incomplete runs RECORDED and the batch survives them — and
 `python3 -I isaac/batch_check.py latest` afterwards checks render
 status + pixel audit per dir + the x1 ENV-AGREEMENT proof + the
 known py-vs-isaac differences. the first pinned batch = s2 (the
-trap-4 re-render) + the three x1 arms (22 captures each); the GPU
-session itself is PENDING (levels: 1 Python sim tests = pytest,
+trap-4 re-render) + the three x1 arms (22 captures each); it HAS
+RUN, and its audit is the entry-19 verdict above — a re-render on
+the FIXED law, batch_check GREEN on 4/4 arms, is owed (levels:
+1 Python sim tests = pytest,
 always CPU; 2 isaac PLAYBACK+validation = this batch, and since the
 SAME DAY also a VISIBLE window — `./isaac/visual.sh out/<dir>`:
 watch/scrub/inspect/record the replayed mission, TWO model-free
@@ -231,10 +246,12 @@ enter_gap law
 (only push_debris is shipped), the rest of §10's charts (x1's own
 sweep + charts are BUILT — see the sweep + charts entries below),
 and the isaac
-render's FINAL verification — now a PINNED offline batch (trap-4's
-fix is committed but NOT yet re-rendered; the first offline GPU
-session, `./isaac/offline_batch.sh`, is PREPPED and PENDING —
-procedure above; video only after the frames prove the law; the
+render's FINAL verification — a PINNED offline batch that HAS RUN,
+whose 2026-11-23 audit then CAUGHT the trap-4 swap itself broken
+(reversed occluder op order flung all 778 law cubes off-map; fixed
++ EXECUTED --law-check guard, entry 19 — the re-render to GREEN is
+owed; procedure above; video only after the frames prove the law;
+the
 VISUAL window (isaac/visual.sh) RAN TWICE 2026-11-22: it
 booted and painted the RIGHT world (law swap 778/0) both times;
 run 1 died on UI API drift (fixed: Label.text;
@@ -802,7 +819,7 @@ python3 -I tools/x1_scoreboard.py  # REAL: the x1 comparison table, READ FROM TH
 ## the gates (all CPU, deterministic, re-run after ANY change)
 
 ```bash
-python3 -I -m pytest tests/ -q      # REAL (179 tests): world LOS/camera law,
+python3 -I -m pytest tests/ -q      # REAL (180 tests): world LOS/camera law,
                                     # comms laws, rollout laws (capped energy,
                                     # death = frozen+silent, relay chain,
                                     # decision audit), the BRAINS battery
@@ -951,7 +968,16 @@ python3 -I -m pytest tests/ -q      # REAL (179 tests): world LOS/camera law,
                                     # incl. tamper + missing frame, render_
                                     # playback COMPILES without pxr — its isaac
                                     # imports sit inside main() only — and the
-                                    # EULA stays in run.sh, nowhere else), and
+                                    # EULA stays in run.sh, nowhere else — plus
+                                    # the LAW-CHECK probe (entry 19: pytest runs
+                                    # isaac/render_playback.py --law-check under
+                                    # the batch's OWN venv python: EXECUTES
+                                    # law_world on an in-memory stage, MEASURES
+                                    # the occluder cubes' REAL corners onto their
+                                    # AABBs — the cause of the audit failure;
+                                    # skips cleanly without the venv, and an
+                                    # always-on text pin keeps TRANSLATE listed
+                                    # before SCALE in the occluder block), and
                                     # the KEYBOARD-INVOKED battery (entry 18,
                                     # test_visual_keyboard.py: the SHIPPED
                                     # on_key EXTRACTED via ast from the real
@@ -998,6 +1024,35 @@ python3 -I isaac/batch_check.py --self-check
                                     # control blob, a deleted frame and an x1 env-drift all
                                     # FAIL it — the cross-arm blob probe on identical capture lists
                                     # catches the one-sided forgery too.
+$V/bin/python isaac/render_playback.py --law-check
+                                    # REAL: gate — LAW_CHECK_OK (8 items) NEW
+                                    # 2026-11-23 (entry 19; $V = the batch's own
+                                    # venv — venv_python in isaac/offline_batch.
+                                    # json — pxr ONLY: in-memory stage, no
+                                    # isaacsim import, no Kit kernel, no GPU, no
+                                    # Isaac launch, runs with strata UP). the
+                                    # 2026-11-23 batch audit failed EVERY
+                                    # pre-clear control (11/22, 11/22, 8/22,
+                                    # 9/22) because law_world LISTED occluder
+                                    # ops [Scale, Translate] — pxr POST-
+                                    # multiplies, so the TRANSLATE acts FIRST
+                                    # and the scale then multiplies the CENTER:
+                                    # all 778 law cubes landed at center×size,
+                                    # ~10x off-map, occluding NOTHING. this gate
+                                    # EXECUTES the shipped law_world/law_visible
+                                    # and MEASURES the REAL local-transform
+                                    # corners: both occluder cubes EXACTLY on
+                                    # their geom_npz AABBs, the marker at
+                                    # pos±size/2 (eps 1e-4 there — the translate
+                                    # rides Gf.Vec3f = float32), the EARLIEST
+                                    # edit t wins per box, boxes STAND below the
+                                    # shove and the shove's OWN t is the CLEAR
+                                    # side, markers never toggled. RED-VERIFIED:
+                                    # re-injecting the bug order fails exactly
+                                    # the 2 occluder-corner checks (2/8). pytest
+                                    # runs this same probe (test_isaac.py, skips
+                                    # without the venv; an always-on op-ORDER
+                                    # pin holds TRANSLATE listed before SCALE).
 python3 -I isaac/replay_law.py      # REAL: gate — REPLAY_LAW_CHECK_OK (25 items; 21->25 on the
                                     # KNOWLEDGE view, entry 14) NEW 2026-11-22:
                                     # the VISUAL mode's HUD law (CPU): task chains rebuilt ONLY from
@@ -1139,6 +1194,18 @@ python3 isaac/visual_playback.py --ui-check
                                     # modules); re-injecting the bare import
                                     # turns all three tests RED with the
                                     # author's exact UnboundLocalError.
+                                    # entry 19 LESSON (the fifth rhyme): even
+                                    # the OUR-CALLS guard (13) missed THIS
+                                    # class — --gfx-check EXECUTED cone/camera
+                                    # transforms but never an OCCLUDER cube,
+                                    # and the 2026-11-23 audit died on COMPOSI-
+                                    # TION: ops listed [Scale, Translate] post-
+                                    # multiply, so the translate acts FIRST and
+                                    # the scale multiplies the center (the bug
+                                    # shipped WITH a comment asserting the
+                                    # opposite law). a transform fact is only
+                                    # visible by CONSTRUCTION: --law-check
+                                    # EXECUTES law_world, MEASURES the corners.
 python3 -I isaac/visual_playback.py --stream-check
                                     # REAL: gate — STREAM_COMPAT_CHECK_OK (16 items) NEW
                                     # 2026-11-22: the CPU guard for --stream, same law as
@@ -1743,28 +1810,50 @@ only see the KIT SESSION stage (omni.usd open_stage + ctx.get_stage);
 cubes the LEDGER was computed from were invisible, and law_visible(t)
 was INVERTED; (4) the fix is a 1:1 SWAP — the manifest ships each
 occluder's real obs_name, the renderer MakeInvisible()s that mesh
-prim and stands the law cube in its AABB. trap 4 is COMMITTED BUT
-NOT YET RE-RENDERED: the frames on disk (mtime 2026-11-20 11:26) are
-pre-trap-4, and the audit on them is PIXEL_AUDIT_FAILED (10 of 22):
-every window capture PASSES (blob 145-146 px rover / 47-48 uav vs
-pred 57.89 / 14.4 px) and the 10 pre-shove controls FAIL with 5-131
-px blobs that are the map's own rocks — the audit refusing the
-GEOMETRY, correctly. the audit is RIGHT and the frames are OLD; the
-next strata-down author run is the day the render gets trusted. per
-the 2026-11-20 realignment the research track does NOT block on it.
-PINNED 2026-11-22 close: that next run is now a COMMAND —
-./isaac/offline_batch.sh — and the analysis after it is one more
-command; the whole cycle was rehearsed CPU-side on synthetic stub
-batches (OFFLINE_BATCH_CHECK_OK 9 + BATCH_CHECK_CHECK_OK 7: drift
-refused, failures recorded, forgeries caught). the REAL GPU session
-is PENDING — no frame from the swapped-law stage exists yet, and no
-cross-arm claim of ANY kind stands until batch_check reports over
-real renders. Video stays PLANNED: the capture list is the contract;
+prim and stands the law cube in its AABB. trap 4 RAN — the pinned
+offline batch (summaries 2026-11-22 15:06 all_clean + 2026-11-23
+02:34/02:35) put 22 frames per arm on disk — and its FIRST-ever
+audit (batch_check latest, 2026-11-23, out/isaac_batch_20261123_
+161133; re-ran clean, identical verdicts) reads: render 4/4
+(22/22, rc 0, 19.7-28.3 s), ENV AGREEMENT true, cross-arm max blob
+diff 21 px — and ALL FOUR pixel audits FAIL: s2 11/22, centralized
+11/22, delegated 8/22, adaptive 9/22. EVERY failure is a
+pre-shove control showing the marker where the law demands
+occlusion (rover_b t=243 blob 120-139 px at 7.6 m from a pile
+whose AABBs CONTAIN it; uav controls 27-30 px over rubble that
+should hide a 14.4 px prediction — far "blind ok" controls passed
+only by pinhole SIZE luck); EVERY post-clear (resolvable) capture
+PASSES. THE CAUSE, EXECUTED out (entry 19): law_world listed
+occluder ops [Scale, Translate] — pxr POST-multiplies, the LAST-
+listed op acting FIRST — so the translate moved the cube and the
+scale then MULTIPLIED its center: every cube landed at center×size
+~10x off-map; the swap hid the map meshes yet occluded NOTHING.
+the 2026-11-20 trap-4 commit shipped that order WITH a comment
+asserting the opposite composition law, and its CPU verification
+replayed the REMOVAL-TIME law (cam_sees) — never the TRANSFORM.
+fix = [Translate, Scale] + the true law taught at every site;
+guard = --law-check (gates menu, EXECUTES law_world, measures the
+REAL corners, red-verified 2/8 on re-injected bug). the frames NOW
+on disk are INVALID for occlusion claims — they DO prove the
+renderer boots, paints, runs near-deterministically across arms,
+and the marker/chroma/post-clear side of the law agrees — and the
+render gets trusted only when a fresh author re-render goes
+batch_check GREEN on 4/4 arms. per the 2026-11-20 realignment the
+research track does NOT block on it. PINNED 2026-11-22 close: the
+cycle is two COMMANDS — ./isaac/offline_batch.sh then
+python3 -I isaac/batch_check.py latest — rehearsed CPU-side on
+synthetic stub batches (OFFLINE_BATCH_CHECK_OK 9 +
+BATCH_CHECK_CHECK_OK 7: drift refused, failures recorded,
+forgeries caught). Video stays PLANNED: the capture list is the contract;
 a clip writer is a later consumer of the same manifest. 2026-11-22
 SAME DAY: the visual window (./isaac/visual.sh) makes the SAME
 level-2 stage WATCHABLE — TWO runs 2026-11-22 PROVED the stage law
 and the boot path on the GPU (778 map prims swapped behind 778 law
-cubes; run 2 booted with no UI errors), while each run then exposed
+cubes; run 2 booted with no UI errors — entry 19's honest caveat:
+those law cubes were flung off-map by the op-order bug, so every
+window proved WATCHING, never physical correctness; the SAME
+imported law_world painted them, now fixed + guarded), while each
+run then exposed
 a real bug — run 1 UI API drift, run 2 the update-call-returns-None
 lifecycle break — both fixed and pinned (gates menu above); the
 window itself (keys/cams/overlay/recorder in one live session) is
@@ -1772,8 +1861,9 @@ STILL owed its proving run — but it is not evidence: the pinned offline batch 
 this repo asks for GPU evidence, a visual recording is for REVIEW
 (burned PLAYBACK caption, meta.json naming the manifest digest it
 replayed, clean_exit flagging a crashed one), and no isaac pixel or
-frame from ANY mode stands as research evidence until batch_check
-reports over real renders.
+frame from ANY mode stands as research evidence, and after entry
+19 the bar is explicit: batch_check must go GREEN — 4/4 pixel
+audits — over a re-render of the FIXED stage law.
 
 ## keep this menu honest
 

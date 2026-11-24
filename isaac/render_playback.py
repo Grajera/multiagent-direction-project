@@ -10,7 +10,12 @@ pxr/isaacsim/rep imports live INSIDE main() on purpose: the CPU gates
 python3, where `import isaacsim` bootstraps the Kit kernel and prompts
 for the EULA ("Unable to bootstrap inner kit kernel: EULA not
 accepted"). This file must py_compile anywhere; it EXECUTES only in
-the venv.
+the venv — EXCEPT `--law-check`, the CPU guard (venv python, pxr ONLY:
+in-memory stage, no isaacsim import, no Kit kernel, no GPU, no Isaac
+launch) that EXECUTES law_world and MEASURES the real cube corners;
+the 2026-11-23 batch audit — the FIRST audit ever of the PINNED
+offline-batch frames — caught a reversed op order no text read
+could see, and the guard grew to meet it.
 
 the mechanics are copied from the baseline's run_three_agents.py —
 proven through the camera era, trap-for-trap:
@@ -29,8 +34,10 @@ proven through the camera era, trap-for-trap:
   * look_at_orient: camera local -Z along the aim vector, up hint Z
     unless degenerate, Shepperd matrix->quat (USD 0.26.8 has no
     Quatf(Matrix3d));
-  * Xform AddTranslateOp BEFORE AddOrientOp (pxr composes ops in the
-    listed order; orient-first drags the offsets);
+  * Xform AddTranslateOp BEFORE AddOrientOp — pxr POST-multiplies ops
+    in listed order (M = M1*M2*...), so the LAST-listed op acts on the
+    local point FIRST: [Translate, Orient] rotates about the origin,
+    then moves (orient-first drags the offsets);
   * UsdPreviewSurface emissive material — RTX path tracing IGNORES
     UsdGeom displayColor, so the marker's chroma must be a real
     material (pixel_audit thresholds exactly this). the shader prim
@@ -52,8 +59,13 @@ proven through the camera era, trap-for-trap:
     cache was built by traversing the map, so obs_name IS the prim
     path (e.g. /root/World_v1/RuralNE/Pads/Pad_H6). the render does a
     1:1 SWAP: hide every obs_name prim MakeInvisible, stand the law's
-    unit cube in its AABB (AddScaleOp BEFORE AddTranslateOp — pxr
-    composes ops in the LISTED order), print any unresolvable name.
+    unit cube in its AABB ([Translate, Scale] — the composition law
+    above; the 2026-11-23 batch audit, FIRST ever on the pinned
+    offline-batch frames, caught the shipped order REVERSED:
+    [Scale, Translate] applies TRANSLATE first, so the center gets
+    SCALED and every cube lands at center×size, ~10x off-map; only
+    EXECUTING the composition sees it — --law-check), print any
+    unresolvable name.
     world_edits.jsonl shoves then clear their boxes from their own t
     on: edit t belongs to the CLEAR side (uav.py's self-check pins
     every saw to t_edit EXACTLY). after the swap there is ONE world:
@@ -139,8 +151,11 @@ def law_world(stage, man, UsdGeom, UsdLux, UsdShade, Sdf, Gf):
     is pitch black), one emissive cube per marker (the loader's z is
     already on the manifest — the loader is the law), and the trap-4
     1:1 occluder SWAP: hide the map prim each geom_npz AABB was
-    measured from, stand the law's cube in its AABB (scale op BEFORE
-    translate — pxr composes ops in the LISTED order), and the
+    measured from, stand the law's cube in its AABB (TRANSLATE listed
+    FIRST, scale second — pxr post-multiplies, so the last-listed op
+    acts first: the unit cube is scaled IN PLACE, then moved;
+    reversed, the translate acts first and the scale multiplies the
+    center — the box lands center×size off-map), and the
     world_edits shoves clear their boxes from their own t (the CLEAR
     side). returns (oc_prims {i: prim}, removed_at {i: earliest t}).
     pxr types are PASSED IN so this module stays importable by system
@@ -178,8 +193,14 @@ def law_world(stage, man, UsdGeom, UsdLux, UsdShade, Sdf, Gf):
             cube = UsdGeom.Cube.Define(stage, f"/Occluders/Box{oc['i']:04d}")
             cube.GetSizeAttr().Set(1.0)
             xf = UsdGeom.Xformable(cube)
-            xf.AddScaleOp().Set(Gf.Vec3f(*(hi - lo)))       # scale FIRST,
-            xf.AddTranslateOp().Set(Gf.Vec3f(*((hi + lo) * 0.5)))  # then move
+            xf.AddTranslateOp().Set(Gf.Vec3f(*((hi + lo) * 0.5)))
+            xf.AddScaleOp().Set(Gf.Vec3f(*(hi - lo)))  # LISTED first =
+            # applied LAST: scale in place, then move. reversed, the
+            # translate acts first and the scale then multiplies the
+            # center — every cube lands center×size off-map; the
+            # 2026-11-23 batch audit died on exactly this (its
+            # trap-4-era fix shipped this order un-executed) and
+            # --law-check now EXECUTES this composition.
             UsdShade.MaterialBindingAPI.Apply(cube.GetPrim()).Bind(oc_mat)
             oc_prims[oc["i"]] = cube.GetPrim()
             mp = stage.GetPrimAtPath(oc["name"])  # obs_name IS the prim
@@ -217,7 +238,105 @@ def law_visible(t, oc_prims, removed_at, UsdGeom):
             img.MakeVisible()
 
 
+def _law_check() -> int:
+    """EXECUTED stage-law guard (venv python; pxr only — IN-MEMORY
+    stage, no isaacsim import, no Kit kernel, no GPU, no Isaac launch):
+    `<venv python> -I isaac/render_playback.py --law-check`.
+    the 2026-11-23 batch audit — the FIRST ever on the pinned
+    offline-batch frames — failed EVERY pre-clear pixel control it
+    demanded (s2 11/22, centralized 11/22, delegated 8/22, adaptive
+    9/22), and the cause was a composition fact no text read can
+    see: ops LISTED [Scale, Translate] post-multiply, so the TRANSLATE
+    acts FIRST and the scale then multiplies the center — all 778 law
+    cubes landed at center×size, ~10x off-map, in front of no camera
+    at all. the installed-API lesson rhymes a fifth time (9 NAMES,
+    10 RETURNS, 13 OUR CALLS, 18 the CALLBACK, 19 the TRANSFORM): run
+    the construction, measure the corner. this calls
+    the SHIPPED law_world/law_visible on a mini-manifest and asserts
+    the REAL local-transform corners, visibility tokens and shove
+    times. the expected "0 map prims hidden … 2 names unresolvable"
+    print IS the honest in-memory stage: no map here, cubes only."""
+    from pxr import Usd, UsdGeom, UsdLux, UsdShade, Sdf, Gf
+    stage = Usd.Stage.CreateInMemory()
+    man = {
+        "marker_material": {"color01": [0.85, 0.12, 0.10], "emissive": 6.0},
+        "markers": [{"name": "crash_w", "size_m": 1.2,
+                     "pos": (75.0, 275.0, 32.36388931274414)}],
+        "occluders": [
+            {"i": 537, "name": "/Map/Absent/House_6",
+             "lo": (69.0, 270.0, 33.0), "hi": (81.0, 280.0, 38.0)},
+            {"i": 538, "name": "/Map/Absent/House_6_Roof",
+             "lo": (68.0, 270.0, 38.0), "hi": (82.0, 280.0, 41.0)}],
+        "edits": [{"t": 245.0, "boxes": [537]},       # LATER listed
+                  {"t": 240.0, "boxes": [537]}],      # first: min wins
+    }
+    fails = []
+
+    def say(cond, what):
+        print(("  ok   " if cond else "  FAIL ") + what)
+        if not cond:
+            fails.append(what)
+
+    def corners(path, half):                   # the MESH's real local
+        M = UsdGeom.Xformable(stage.GetPrimAtPath(
+            path)).GetLocalTransformation()    # corners (±size/2 — the
+        return [M.Transform(Gf.Vec3d(x, y, z)) # size attr is geometry,
+                for x in (-half, half)         # NOT part of the xform:
+                for y in (-half, half)         # occluders are unit cubes
+                for z in (-half, half)]        # (half .5), marker 1.2 m
+
+    def fits(path, lo, hi, half=0.5, eps=1e-6):  # mesh corners onto
+        p = corners(path, half)                  # the manifest AABB
+        mn = Gf.Vec3d(*[min(q[i] for q in p) for i in range(3)])
+        mx = Gf.Vec3d(*[max(q[i] for q in p) for i in range(3)])
+        return all(abs(mn[i] - lo[i]) <= eps and abs(mx[i] - hi[i]) <= eps
+                   for i in range(3))
+
+    def vis(path):
+        return str(UsdGeom.Imageable(stage.GetPrimAtPath(path))
+                   .GetVisibilityAttr().Get())
+
+    oc_prims, removed_at = law_world(stage, man, UsdGeom, UsdLux,
+                                     UsdShade, Sdf, Gf)
+    say(len(oc_prims) == 2 and all(p.IsValid() for p in oc_prims.values()),
+        "law_world defines BOTH occluder cubes on the stage")
+    say(fits("/Occluders/Box0537", (69.0, 270.0, 33.0), (81.0, 280.0, 38.0)),
+        "Box0537's REAL local transform maps the unit cube exactly onto "
+        "its AABB — the shipped bug order [Scale, Translate] put the "
+        "corners at center×size, ~10x off-map")
+    say(fits("/Occluders/Box0538", (68.0, 270.0, 38.0), (82.0, 280.0, 41.0)),
+        "Box0538 (Roof slab) corners on its AABB too")
+    # eps 1e-4 ONLY here: the translate goes in as Gf.Vec3f — FLOAT32 —
+    # so the real z 32.36388931274414 lands at ~32.3638878 (2e-6 off);
+    # a flung or mis-scaled box misses by METRES, so the tooth stands.
+    say(fits("/Markers/crash_w", (74.4, 274.4, 31.76388931274414),
+             (75.6, 275.6, 32.96388931274414), half=0.6, eps=1e-4),
+        "marker cube lands at its manifest pos, size_m exact")
+    say(removed_at.get(537) == 240.0 and 538 not in removed_at,
+        "shove law: the EARLIEST edit t wins per box (240, not 245)")
+    law_visible(239.999, oc_prims, removed_at, UsdGeom)
+    say(vis("/Occluders/Box0537") != "invisible"
+        and vis("/Occluders/Box0538") != "invisible",
+        "both boxes STAND at t<240 (pre-clear controls must be occluded)")
+    law_visible(240.0, oc_prims, removed_at, UsdGeom)
+    say(vis("/Occluders/Box0537") == "invisible"
+        and vis("/Occluders/Box0538") != "invisible",
+        "the shove's OWN t is the CLEAR side: 537 gone at 240.0, "
+        "unedited 538 stands")
+    law_visible(260.0, oc_prims, removed_at, UsdGeom)
+    say(vis("/Occluders/Box0537") == "invisible"
+        and vis("/Markers/crash_w") != "invisible",
+        "clear persists past the shove; law_visible never touches markers")
+    if fails:
+        print(f"LAW_CHECK FAILED ({len(fails)}/8)")
+        return 1
+    print("LAW_CHECK_OK 8")
+    return 0
+
+
 def main() -> int:
+    if "--law-check" in sys.argv:            # CPU guard BEFORE argparse:
+        return _law_check()                  # no out_dir, no Kit touched
     ap = argparse.ArgumentParser()
     ap.add_argument("out_dir")
     ap.add_argument("--gui", action="store_true")

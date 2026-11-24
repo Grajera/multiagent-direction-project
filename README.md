@@ -216,7 +216,9 @@ later."
                 s3/s5 stubs)
     out/        runs land here, gitignored
     isaac/      the evidence-frame bridge — manifest + pixel audit are
-                CPU gates; render_playback + run.sh are author-run;
+                CPU gates; render_playback + run.sh are author-run
+                (render_playback --law-check: a CPU guard in the venv,
+                entry 19);
                 offline_batch.{py,sh,json} + batch_check.py run the
                 whole GPU session as ONE pinned offline command and
                 check the saved results after; replay_law.py (CPU)
@@ -298,7 +300,7 @@ research gates (its AUTHORITY gate now also scores retry/timeout
 rows behind their knob — and since entry 17 also revoke_task rows
 behind `revoke_on_unseat`; its forged-timeout catch was the 10th,
 forge_revoke the 11th) plus its own 13-check self-check (on a fresh
-dir too) and the 179-test pytest battery green — RUN.md's menu reproduces every
+dir too) and the 180-test pytest battery green — RUN.md's menu reproduces every
 claim, CPU-only, in seconds. **entry 14 LANDED 2026-11-23 — the
 KNOWLEDGE layer + the x1 PARAMETER SWEEP** (the directive: "we need
 visibility into the decision process, not just the final result"):
@@ -521,6 +523,53 @@ there. The asset-importer error stands pre-existing, untouched, as
 ruled. Gates UNCHANGED: VISUAL_PLAYBACK 29, UI_COMPAT 20,
 STREAM_COMPAT 16, VIEW_GFX 9, all ten src gates; pytest 176→179.
 
+**entry 19 LANDED the same day (2026-11-23) — the batch AUDIT is
+RUN: the pinned offline frames had NEVER been audited; now they
+have, and all four arms FAIL on occlusion, the cause EXECUTED out
+of the occluder op order** (the author: run
+`python3 -I isaac/batch_check.py latest` against the completed
+offline GPU batch — do Isaac's rendered camera observations agree
+with the Python simulation for visibility, debris occlusion, and
+post-clearance observations? if anything fails, IDENTIFY THE CAUSE
+before modifying code; keep validation results separate from the
+authority-policy experiments; never claim visual playback proves
+physical correctness). `batch_check` (out/isaac_batch_20261123_
+161133; re-ran clean, identical verdicts): render 4/4 (22/22
+frames each, rc 0, 19.7-28.3 s), ENV AGREEMENT true, cross-arm max
+blob diff 21 px — but the PIXEL AUDITS FAIL: s2 11/22, centralized
+11/22, delegated 8/22, adaptive 9/22. EVERY failure is a
+PRE-SHOVE control showing the marker where the law demands
+occlusion; EVERY post-clear (resolvable) capture PASSES. THE
+CAUSE: `law_world` listed the occluder ops [Scale, Translate] —
+pxr POST-multiplies, so the LAST-listed op acts FIRST: the
+translate moved the cube, the scale then MULTIPLIED its center, and
+all 778 law cubes landed at center×size ~10x off-map: the swap hid
+the map meshes yet occluded NOTHING (far "blind ok" controls passed
+only by pinhole size-luck). The trap-4 commit had shipped that
+order WITH a comment asserting the opposite composition law, and
+CPU-verified only the REMOVAL-TIME law — never the TRANSFORM. Fix
+= [Translate, Scale] + the true law taught at every site; guard =
+`--law-check` (venv pxr, in-memory stage, `LAW_CHECK_OK 8`:
+EXECUTES law_world and MEASURES the real corners; RED-VERIFIED —
+re-injecting the bug fails exactly the 2 occlusion-cube checks;
+pytest wraps it with a clean venv-skip + an always-on op-ORDER
+pin). The fifth rhyme of the installed-API lesson: 9 NAMES, 10
+RETURNS, 13 OUR CALLS, 18 the CALLBACK, 19 the TRANSFORM. What the
+frames DO prove: the renderer boots, paints, runs near-
+deterministically across arms, and the marker/chroma and post-
+clear side of the law AGREES with sim. What they do NOT:
+occlusion — the on-disk frames are INVALID for visibility claims,
+and a fresh author re-render with batch_check GREEN on 4/4 arms is
+the precondition BEFORE the §12.6 isaac-in-the-loop experiment
+starts. The separation holds as demanded: the audit scored the PRE-
+experiment pinned arm runs (2026-11-22), so it says NOTHING about
+the entries 16-17 authority findings; and visual playback NEVER
+proved physical correctness — it imports the SAME law_world, so
+its law cubes were flung too (every window proved WATCHING only).
+Gates: LAW_CHECK_OK 8 NEW; the four visual guards re-measured
+UNCHANGED (29/20/16/9); all ten src gates UNCHANGED (src/
+untouched); pytest 179→180.
+
 what is STILL planned, said plainly: the delegation LOOSE ENDS
 (the ANSWER timeout LANDED 2026-11-22 — behind the tasker's
 `answer_timeout_s`: ONE retry, then timed_out + ban + same-step
@@ -549,14 +598,20 @@ enter_gap law (only push_debris is shipped); the generic sweep tool
 + the REST of §10's charts (x1's three are BUILT —
 viz/x1_charts.py);
 and the isaac render's final verification — the bridge and its CPU
-gates are real, 22 frames exist from the 2026-11-20 author renders,
-but they predate the last renderer fix and the audit currently fails
-10 of 22 on them (RUN.md's Isaac section carries the honest state).
-the research track does not wait on it. AS OF THE 2026-11-22 CLOSE
-the isaac cycle is an OFFLINE INSTRUMENT the author can run without
-the model: isaac/offline_batch.sh (one pinned command — s2's trap-4
+gates are real; the pinned offline batch HAS RUN (22 fresh frames
+per arm) and its first-ever audit, 2026-11-23, FAILED all four
+arms on the pre-shove occlusion controls — entry 19 EXECUTED the
+cause (law_world's reversed op order flung every law cube off-map)
+and fixed it, guarded by --law-check. the on-disk frames are
+INVALID for occlusion claims; the ONE owed step is the same two
+commands re-run: ./isaac/offline_batch.sh on the FIXED renderer
+(Strata down, author's hands), then batch_check GREEN on 4/4 arms.
+the research track does not wait on it. The isaac cycle is an
+OFFLINE INSTRUMENT the author can run without the model:
+isaac/offline_batch.sh (one pinned command — s2's trap-4
 re-render + the three x1 arms) then isaac/batch_check.py latest on
-the CPU; prepared, CPU-rehearsed, GPU session PENDING. LATER THE
+the CPU; prepared, CPU-rehearsed, RUN — and the audit earned its
+first real bug. LATER THE
 SAME DAY (2026-11-22) the playback track got its VISIBLE mode:
 `./isaac/visual.sh out/<prepped-dir>` opens an interactive isaac
 window — 3D overview + agent-pov cams, pause/step/seek, a HUD that
@@ -564,7 +619,9 @@ names which agent acts, what task it has and WHO AUTHORIZED it (the
 run's own dumped authority map at each decision's t), and optional
 recording whose every frame carries the HUD burned in. Two
 window runs on 2026-11-22 proved the stage law and the boot path on
-the GPU (778 map prims swapped behind 778 law cubes) and exposed two
+the GPU (778 map prims swapped behind 778 law cubes — entry 19's
+caveat: those cubes were flung off-map too, so windows proved
+WATCHING, never physics) and exposed two
 real bugs, each found by READING THE INSTALLED SOURCES and then
 pinned: run 1 died on Isaac Sim 6.2 UI API drift (fixed to the
 installed shapes — Label.text, the current keyboard law); run 2

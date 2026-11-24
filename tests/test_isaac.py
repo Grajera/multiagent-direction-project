@@ -478,3 +478,40 @@ def test_visual_gfx_probe_constructs_transforms_with_installed_pxr():
     # and heading quats ride the ONE law, degrees end to end:
     assert ("def cone_orient" + "(") in src
     assert ("cone_orient(p[3]" + ", Gf)") in src
+
+
+def test_render_law_check_builds_the_law_world_with_installed_pxr():
+    # the 2026-11-23 batch audit — the FIRST ever on the pinned
+    # offline-batch frames — failed EVERY pre-clear pixel control it
+    # demanded (11/22, 11/22, 8/22, 9/22), and no text guard saw why:
+    # law_world
+    # LISTED occluder ops [Scale, Translate] — pxr post-multiplies, so
+    # the TRANSLATE acts first and the scale then multiplies the
+    # center: all 778 law cubes landed at center×size, ~10x off-map
+    # (the fifth installed-API rhyme: 9 NAMES, 10 RETURNS, 13 OUR
+    # CALLS, 18 the CALLBACK, 19 the TRANSFORM — measure the corner).
+    # --law-check EXECUTES the shipped law_world/law_visible on an
+    # in-memory stage under the venv python (pxr is a plain package
+    # there — no Kit kernel, no GPU, no Isaac launch, so strata can
+    # stay UP) and measures REAL local-transform corners, visibility
+    # tokens and shove times. red-verified live: re-injecting the bug
+    # order fails exactly the two occluder-corner checks (2/8).
+    cfg = json.loads((ROOT / "isaac" / "offline_batch.json").read_text())
+    vp = Path(cfg["venv_python"])                # the SAME python the
+    if not vp.exists():                           # batch renders with
+        pytest.skip("no isaacsim venv on this box — the probe is about "
+                    "the installed bindings")
+    r = subprocess.run([str(vp), "isaac/render_playback.py", "--law-check"],
+                       cwd=str(ROOT), capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "LAW_CHECK" + "_OK 8" in r.stdout
+    # and the ORDER pin, always-on even without the venv: in the
+    # occluder block, translate must be LISTED before scale
+    # (listed-first = applied LAST: scale in place, then move):
+    rp = (ROOT / "isaac" / "render_playback.py").read_text()
+    blk = rp[rp.find('for oc in man["occluders"]'):
+              rp.find('oc_mat)', rp.find('for oc in man["occluders"]'))]
+    assert "AddTranslateOp" in blk and "AddScaleOp" in blk
+    assert blk.find("AddTranslateOp") < blk.find("AddScaleOp"), (
+        "occluder ops reverted to [Scale, Translate] — the cube's "
+        "center gets SCALED and every box lands center×size off-map")
