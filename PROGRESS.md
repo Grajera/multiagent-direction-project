@@ -436,8 +436,11 @@ CONSTRUCTION. the honesty line the directive demanded is IN THE
 CODE: the window preflights before any GPU boot, the HUD's own
 text shouts PLAYBACK (overlay, console, every recorded frame),
 and level 3 (isaac feeding observations to deciding agents)
-remains NOT BUILT. the offline batch's GPU session is still the
-author's PENDING one command; the window RAN (the author's attempts)
+remains NOT BUILT (its §12.6 stage-A readiness gate is SATISFIED
+since entry 21 — opening it is the author's call). the offline
+batch's GPU session RAN and is CLOSED GREEN (entries 19-21:
+re-render on the FIXED law + audit 4/4, 88/88 pixel agreement);
+the window RAN (the author's attempts)
 — the GPU geometry, preflight and clean-boot path are
 PROVEN; run 1's UI-law death (entry 9) and run 2's lifecycle death
 (entry 10) are both fixed + pinned, and the author's LATEST run

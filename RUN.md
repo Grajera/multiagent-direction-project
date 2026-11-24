@@ -276,11 +276,14 @@ enter_gap law
 (only push_debris is shipped), the rest of §10's charts (x1's own
 sweep + charts are BUILT — see the sweep + charts entries below),
 and the isaac
-render's FINAL verification — a PINNED offline batch that HAS RUN,
-whose 2026-11-23 audit then CAUGHT the trap-4 swap itself broken
-(reversed occluder op order flung all 778 law cubes off-map; fixed
-+ EXECUTED --law-check guard, entry 19 — the re-render to GREEN is
-owed; procedure above; video only after the frames prove the law;
+render's FINAL verification — CLOSED: the PINNED offline batch
+RAN, its audit CAUGHT the trap-4 swap broken (reversed occluder op
+order flung all 778 law cubes off-map; fixed + EXECUTED --law-check
+guard, entry 19), the fixed-law RE-RENDER RAN (out/
+isaac_batch_20261123_193341), and the second round's 0/4 was
+measured out as the auditor's own whole-frame law (entry 21) —
+batch_check latest is now GREEN 4/4, 88/88 pixel agreement;
+video is the only render-track item still open;
 the
 VISUAL window (isaac/visual.sh) RAN TWICE 2026-11-22: it
 booted and painted the RIGHT world (law swap 778/0) both times;
@@ -373,8 +376,11 @@ event kind + t + agent; the sidecar pairs the frame's crossing t
 with the event ROW's t (row_t), meta.json counts event_shots, and
 events.jsonl carries the FULL index. --self-check 29->34; the
 entry-18 keyboard harness now presses M. what remains PENDING:
-the REAL offline batch GPU session (entry 7), video, and
-level 3 (now a WRITTEN proposal only — DESIGN §12.6); main()
+video, level 3 (a WRITTEN proposal — DESIGN §12.6, and since
+entry 21 its stage-A READINESS GATE is SATISFIED, opening it is
+the author's call), and one live window to SEE this entry's M
+card + event shots; the REAL offline batch GPU session (entry 7)
+RAN and is GREEN (entries 19-21); main()
 owns the ONE close call every path takes. it is for watching and
 adds NO evidence, and its PROVING run rides the same author window
 as the batch) —
