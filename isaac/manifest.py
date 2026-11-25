@@ -133,7 +133,22 @@ def _edits(out_dir: Path, n_boxes: int):
     return rows
 
 
-def build(out_dir: str | Path) -> dict:
+def build(out_dir: str | Path, live_eye_t: dict | None = None) -> dict:
+    """live_eye_t (STAGE B, entry 24; None = the SHIPPED plan, every
+    shipped digest and pinned manifest unchanged): for agents whose
+    BELIEF arrives late on purpose — an isaac-eyes run (isaac/
+    live_seam.py) lets pixels from a shove land on the agent AFTER
+    the sim already changed state — the control law's premise
+    "the sim never resolved this site before the saw row" is no
+    longer the evidence plan: the PIXELS resolved it from the edit
+    on, and that gap is exactly what the live run measures. For
+    those agents the plan becomes: controls sample the PRE-SHOVE
+    window [first_t+5, edit_t-2] (expect not_resolvable — the
+    evidence controls for the shove), plus a RESPONSE-WITNESS grid
+    at [edit_t, saw_t) every CLAIM_STEP (expect resolvable — the
+    sim's reaction, painted from the LIVE pose, before the fed
+    belief lights), plus the usual credited samples [saw_t,
+    confirmed_t]. Nothing else in the manifest law moves."""
     out_dir = Path(out_dir)
     scen = json.loads((out_dir / "scenario.json").read_text())
     cfg = yaml.safe_load(Path(scen["source_path"]).read_text())
@@ -207,15 +222,40 @@ def build(out_dir: str | Path) -> dict:
         for t in grid:
             add(a, t, s, "resolvable",
                 f"credited window sample (saw t={ts}, confirmed t={tc})")
+    live = live_eye_t or {}
     for (a, s), ts in sorted(saw.items()):
-        lo, hi = first_t + 5.0, ts - 2.0
+        edit_t = (live.get(a) or {}).get("edit_t")
+        if a in live and edit_t is not None and edit_t < ts:
+            # response witness: the shove happened (the live ledger
+            # says so); the fed belief has not landed yet. The pixels
+            # from the LIVE pose in this window are the closed-loop
+            # proof that the sim reacted BEFORE the agent knew.
+            t, first = edit_t, True
+            while t < ts - 1e-9:
+                add(a, t, s, "resolvable",
+                    ("response witness: the live world_edit cleared "
+                     f"{s} at t={edit_t:g} — pixels from the LIVE pose "
+                     f"paint the sim's reaction before the isaac-fed "
+                     f"belief lights at t={ts:g}" if first else
+                     f"latency-zone sample t={t:g}: pixels already show "
+                     f"the shove's result; the fed belief lights at "
+                     f"t={ts:g} (sensor Δ by design — the sim reacted "
+                     "first, the agent learned after)"))
+                t += CLAIM_STEP_S
+                first = False
+        lo = first_t + 5.0
+        hi = ts - 2.0
+        why = f"control: sim never resolved {s} for {a} before t={ts}"
+        if a in live and edit_t is not None and edit_t < ts:
+            hi = edit_t - 2.0
+            why = (f"evidence control: pixels show NOTHING resolvable "
+                   f"for {a}/{s} before the live shove at t={edit_t:g}")
         if hi <= lo:
             continue
         n = min(CONTROL_MAX, max(2, int((hi - lo) // CLAIM_STEP_S) + 1))
         for i in range(n):
             t = lo + (hi - lo) * i / (n - 1)
-            add(a, t, s, "not_resolvable",
-                f"control: sim never resolved {s} for {a} before t={ts}")
+            add(a, t, s, "not_resolvable", why)
 
     man = {"out_dir": str(out_dir),
            "world": {"usd": usd_for(cfg["world"]["terrain_heights_npy"]),
@@ -322,6 +362,29 @@ sites:
                             for k in range(3)))
         say(cov and all(i in (537, 538, 539, 569) for i in cov),
             f"the marker sits INSIDE law AABBs {cov} (pile really covers it)")
+        # ---- STAGE B (entry 24): the live_eye_t overlay, both edges.
+        ml = build(od, live_eye_t={"rover_b": {"edit_t": 125.0}})
+        say(ml["digest"] == m1["digest"],
+            "edit_t == the sim's saw t -> the capture plan is BYTE-IDENTICAL "
+            "to the shipped one: a Δ=0 live run asks for nothing the law "
+            "does not already sample — the overlay cannot quietly perturb "
+            "shipped evidence")
+        ml2 = build(od, live_eye_t={"rover_b": {"edit_t": 100.0}})
+        res2 = [c for c in ml2["captures"] if c["expect"] == "resolvable"]
+        ctrl2 = [c for c in ml2["captures"] if c["expect"] == "not_resolvable"]
+        wit = [c for c in res2 if "live world_edit cleared" in c["why"]
+               or "latency-zone" in c["why"]]
+        say([c["t"] for c in wit] == [100.0, 110.0, 120.0]
+            and "response witness" in wit[0]["why"]
+            and [c["t"] for c in res2 if c not in wit]
+            == [125.0, 135.0, 145.0, 155.0, 165.0]
+            and all(c["t"] < 100.0 for c in ctrl2),
+            "a live edit EARLIER than the sim's first saw (100 < 125): "
+            "the [edit..saw) zone rides as RESOLVE-WITNESS samples "
+            "100/110/120 — pixels from the LIVE pose paint the sim's "
+            "reaction before the fed belief lights — and every evidence "
+            "control moves BEFORE the edit: pre-shove blindness is "
+            "demanded in pixels, never assumed")
         say(all(o["name"].startswith("/root/World_v1/")
                 for o in m1["occluders"])
             and m1["occluders"][569]["name"].endswith("/Pads/Pad_H6"),

@@ -118,10 +118,27 @@ def check_determinism(d: dict):
 
 
 def check_comms_audit(d: dict):
+    # EARLIEST landing answers "did it land before the act?": mids are
+    # PER-FLOW (rollout's net numbers each (frm,to) lane), so the SAME
+    # mid can arrive at one recipient as two different messages — the
+    # pinned adaptive ledger carries 6 such collisions TODAY (e.g.
+    # m000010 = c2's ORDER to uav AND rover_a's HELLO to c2). A
+    # last-write-wins map made a LEGITIMATE cite look un-landed when a
+    # later collision overwrote the row the cite actually rode (measured
+    # 2026-11-24 on the out/x1_adaptive_live_d10 isaac-fed run: c2's
+    # accept@290 cited uav's confirm m000158 delivered 286.4, while a
+    # rover_b HELLO that ALSO numbered m000158 arrived at 290.3 — the
+    # audit said "not landed" while the world said landed. THE AUDIT
+    # WAS WRONG, NOT THE WORLD (the entry-21 law: fix the auditor, never
+    # the witness). Earliest-landing is the honest reading: SOME message
+    # with that mid reached this agent before this act. Teeth unchanged:
+    # a mid that never landed, or lands AFTER the act, still fails.
     delivered: dict[str, dict[str, float]] = {}
     for e in d["comms"]:
         if e.get("ev") == "deliver":
-            delivered.setdefault(e["to"], {})[e["mid"]] = e["t"]
+            got = delivered.setdefault(e["to"], {})
+            if e["mid"] not in got or e["t"] < got[e["mid"]]:
+                got[e["mid"]] = e["t"]
     bad = []
     for dec in d["decisions"]:
         for mid in (dec["enabled_by"] or []):
@@ -539,6 +556,38 @@ def _check() -> int:
         ok_n += 1 if not ok else 0
         if ok:
             bad.append("COMMS_AUDIT did not catch a cite to a phantom msg")
+
+        # per-flow mid COLLISIONS are a shipped ledger fact (the net
+        # numbers each (frm,to) lane; the adaptive arm carries 6 today).
+        # The audit reads the EARLIEST landing: a LATER collision of the
+        # same (to, mid) must not un-land a cite that genuinely rode an
+        # earlier delivery — the d10 isaac-fed exposure, entry 24.
+        def add_late_collision(cs):
+            for e in cs:
+                if e.get("ev") == "deliver":
+                    late = dict(e, t=e["t"] + 1000.0)
+                    cs.append(late)
+                    return
+        t = tamper(td, "comms", add_late_collision)
+        ok, _ = check_comms_audit(t)
+        ok_n += 1 if ok else 0
+        if not ok:
+            bad.append("COMMS_AUDIT un-landed a genuine cite because a "
+                       "later per-flow mid collision overwrote the row")
+
+        # and the tooth stays: a cite moved BEFORE its message landed
+        # (the only landing) still fails.
+        def cite_before_landing(ds):
+            for dec in ds:
+                if dec["enabled_by"]:
+                    dec["t"] -= 1000.0
+                    return
+        t = tamper(td, "decisions", cite_before_landing)
+        ok, _ = check_comms_audit(t)
+        ok_n += 1 if not ok else 0
+        if ok:
+            bad.append("COMMS_AUDIT did not catch a cite moved BEFORE "
+                       "its message landed")
 
         t = tamper(td, "energy", lambda rs: rs[0].__setitem__("wh_tx", 999.0))
         ok, _ = check_energy(t)

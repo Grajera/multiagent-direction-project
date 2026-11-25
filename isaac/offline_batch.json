@@ -31,6 +31,20 @@
    "manifest_digest": "9fc08928cb12fa757cc77c8c9671104bd3ac4351ddab9a718f6459a4e9642346",
    "captures": 22,
    "note": "x1 arm. same claims as delegated (see above)."
+  },
+  {
+   "dir": "out/x1_adaptive_live_d0",
+   "arm": "live-seam-d0",
+   "manifest_digest": "9fc08928cb12fa757cc77c8c9671104bd3ac4351ddab9a718f6459a4e9642346",
+   "captures": 22,
+   "note": "STAGE B (entry 24): the isaac-FED closed-loop live run of adaptive (isaac/live_seam.py, sensor Δ=0 s). its ledgers re-digest BYTE-EXACTLY to the adaptive pin (cf50e65936ef…), so its capture plan is BYTE-IDENTICAL to adaptive's/delegated's — zero NEW frames; rendering it re-paints the same 22 claims from the SAME live poses (pose guard max 0.0003 m). CPU-ran 2026-11-24; frames NOT yet painted — render in a strata-down window."
+  },
+  {
+   "dir": "out/x1_adaptive_live_d10",
+   "arm": "live-seam-d10",
+   "manifest_digest": "d378383a935019510e5eb046ab25cc9aa9a4bc6010fdc1391c757650094b00e1",
+   "captures": 23,
+   "note": "STAGE B (entry 24): same live run with isaac_sensor_latency_s=10 (SIM seconds). the fed rover chain shifts EXACTLY +10 (saw 255, conf 295); the capture plan gains ONE frame the shipped batch never demanded — rover_b/crash_w_t00295.00.png, the post-decision witness after the delayed confirm — plus a resolvable response witness at t=245 (the shove moment seen from the LIVE pose before the fed belief lights at 255). 22 of the 23 names match the parent plan; 295 is NEW."
   }
  ]
 }

@@ -59,10 +59,11 @@ dirs, scenario.json included), the
 only scenario.json deltas being the digest-invisible
 `authority_policy` / `authority_grants` keys). all nine law layers
 pass their self-checks (items counted from the printed ok lines:
-world 17, comms 11, rollout 19, capability 11, agent 38, uav 44,
+world 17, comms 11, rollout 19, capability 11, agent 44 (the
+isaac-eye cells, entry 24), uav 44,
 c2 23, authority 26, run_mission 44), check.py passes its own
-(CHECK_CHECK_OK, 13 checks: clean s1 + clean s2 + 11 tamper
-catches),
+(CHECK_CHECK_OK, 15 checks: clean s1 + clean s2 + 13 tamper
+catches — the collision-aware COMMS_AUDIT teeth, entry 24),
 `isaac/` now bridges out dirs to Isaac — `isaac/manifest.py` (claims
 -> evidence-frame CAPTURES + the 778 occluder boxes with their real
 obs_names) and `isaac/pixel_audit.py` (pixels vs ledger, independent
@@ -122,7 +123,29 @@ visibility from recorded poses, NOT object detection or
 independent discovery. what the GPU still owes stage A: ONE live
 window for the M-card/recording CHECKLIST (the gates menu's two-
 mode block names it exactly).
-and the 197-test pytest battery is green, all CPU-only. SINCE
+and the 203-test pytest battery is green, all CPU-only (the SAME
+three encode probes skip under python3 -I where no ffmpeg resolves).
+SINCE 2026-11-24 (entry 24) STAGE B IS OPENED — the isaac pixels are
+an agent's LIVE EYES: `isaac/live_seam.py` feeds the stage-A witness
+rows (derived from the PARENT dir's REAL PNG bytes; the claim never
+enters the verdict) into a Rover's eyes via the inert
+isaac_eye/isaac_feed knobs in `src/agent.py`, at t_arrive = t_capture
++ scenario-declared isaac_sensor_latency_s (SIM seconds — the wall
+clock never enters the loop), behind a POSE GUARD that refuses a
+frame this run never stood at. The first closed loop MEASURED on the
+adaptive arm (out/x1_adaptive_live_d0): pixel@245 -> saw@245 ->
+contact REPORT the same act -> uav relay -> 40 s pixel dwell ->
+confirm@285 -> c2 accept@290 CITES that report -> goal@290, five
+gates green, digest byte-equal to the pinned cf50e65936ef…; and the
+reactivity CONTROLS that make it closed-loop, not scripted: feed-off
+blinds the fed agent (zero belief rows, geometry clear), +10 s
+shifts the whole fed chain exactly +10 (d10: saw 255, confirm 295 —
+goal stays 290 by the uav's OWN un-fed chain: honest, the fed leg is
+rover-load-bearing, not yet goal-load-bearing), and a forged
+positive on a genuinely blind frame DIES at the shipped CONFIRM_LAW.
+The GPU owes the render of the two live capture plans, then
+isaac_observations + package on them — the exact procedure is the
+gate menu's STAGE-B block below. SINCE
 2026-11-24 (entry 23) the recording IS a research VIDEO:
 isaac/encode_video.py — CPU-side H.264 mp4 + frame->sim-time
 sidecar (MEASURED non-constant dt; pause holds and seek steps
@@ -491,7 +514,7 @@ python3 -I src/capability.py # CAPABILITY_CHECK_OK (11 items): the SIMPLE regist
                              # answers authority or comms — gate-proven by inspect:
                              # no signature in the module names policy/authority/
                              # holds/link/comms
-python3 -I src/agent.py      # AGENT_CHECK_OK (38 items; 36->38 entry 17): tier-3 rover — sees only what its
+python3 -I src/agent.py      # AGENT_CHECK_OK (44 items; 36->38 entry 17; 38->44 entry 24 — the ISAAC-EYE cells: the inert isaac_eye/isaac_feed knobs keep EVERY shipped digest byte-identical, an empty feed with eyes ON is BLIND, a fed row lights saw at the first act >= t_arrive with the REPORT the same act and basis own, a later row REPLACES the belief (one saw per agent/site law unchanged), and the isaac_pixel_sight note names the EXACT frame (sha of the PNG bytes + blob + capture/arrive times) beside the belief WITHOUT moving the digest — the provenance ledger observes, it never acts): tier-3 rover — sees only what its
                              # geometry resolves (own pixels law), REPORT in the SAME act as the
                              # sight (stamped at SEND); ROE rungs 0/1/2 proven with the exact
                              # decision bases (rung 0 reports, never acts; rung 1 asks, grants
@@ -996,7 +1019,7 @@ python3 viz/run_charts.py <run> [--into DIR]
 ## the gates (all CPU, deterministic, re-run after ANY change)
 
 ```bash
-python3 -I -m pytest tests/ -q      # REAL (197 tests): world LOS/camera law,
+python3 -I -m pytest tests/ -q      # REAL (203 tests): world LOS/camera law,
                                     # comms laws, rollout laws (capped energy,
                                     # death = frozen+silent, relay chain,
                                     # decision audit), the BRAINS battery
@@ -1236,7 +1259,7 @@ python3 -I -m pytest tests/ -q      # REAL (197 tests): world LOS/camera law,
                                     # (== MISSION .. == ENERGY & DATA == in
                                     # order, the mission line ANSWERING AT t)
                                     # IN PLACE — no new test.
-python3 -I isaac/manifest.py        # REAL: gate — ISAAC_MANIFEST_CHECK_OK (13 items):
+python3 -I isaac/manifest.py        # REAL: gate — ISAAC_MANIFEST_CHECK_OK (15 items; 13->15 ENTRY 24, the STAGE-B live_eye_t overlay — edit_t == the sim's saw t -> the plan is BYTE-IDENTICAL to the shipped one (a Δ=0 live run demands NOTHING new: proved on the real arm, out/x1_adaptive_live_d0's plan == the pinned adaptive plan), and an EARLIER live edit (100 < 125) moves the evidence controls BEFORE the shove + rides the [edit..saw) zone as RESOLVE-WITNESS resolvable samples (pixels from the LIVE pose painting the sim's reaction before the fed belief lights) — and the FOUR pinned manifests REBUILD digest-equal at 22 captures: the shipped evidence plans provably untouched):
                                     # credited windows sampled exactly saw..confirmed
                                     # every 10 s; controls strictly pre-saw; marker z
                                     # IS ground+0.6; yaw = atan2 of the motion, carried
@@ -1543,6 +1566,103 @@ python3 -I isaac/encode_video.py --self-check
                                     # constant MEASURED): 6.6 MB H.264 mp4 on
                                     # a letterboxed 1280x720 canvas + 331
                                     # per-frame sidecar rows + chapters).
+python3 -I isaac/live_seam.py       # REAL: gate (no args) — LIVE_SEAM_CHECK_OK
+                                    # (16 items) + RUNNER (one arg), NEW
+                                    # 2026-11-24 (entry 24 — §12.6 STAGE B:
+                                    # the isaac pixels BECOME an agent's
+                                    # LIVE eyes; the stage-A candidates are
+                                    # finally FED, and the loop is closed
+                                    # by MEASUREMENT not by claim). GATE
+                                    # teeth (synthetic parent frames painted
+                                    # in-temp + a mini rover/uav/c2 stage,
+                                    # the FIVE check.py gates scoring every
+                                    # cell): feed arrival at the first act
+                                    # >= t_arrive drives the belief clock
+                                    # (headless saw would be t=1; isaac-fed
+                                    # it is t=30 — the digests DIFFER, so
+                                    # nothing was replayed); the 40 s dwell
+                                    # rides the pixel lock (30+40 -> 70);
+                                    # the contact REPORT rides the SAME act
+                                    # and the comms net bills it; the
+                                    # isaac_pixel_sight note names the sha
+                                    # of the real PNG bytes beside the
+                                    # belief; sensor Δ=+9 shifts the WHOLE
+                                    # fed chain EXACTLY +9 (SIM seconds;
+                                    # the un-fed legs do NOT move);
+                                    # feed-OFF leaves the fed agent blind
+                                    # though geometry is clear (load-
+                                    # bearing proof); below_min_px lights
+                                    # NOTHING; a MISSING demanded frame / a
+                                    # MOVED aim / a STALE pose (a frame
+                                    # this run never stood at -> LIVE_SEAM_
+                                    # STALE_EVIDENCE, the dir marked in its
+                                    # own stamp, its GPU plan REFUSED) / an
+                                    # eye on a brain WITHOUT the isaac law
+                                    # all REFUSE loudly; a forged feed row
+                                    # moves the belief (content-reactive)
+                                    # and the dir self-labels it; the whole
+                                    # live family re-runs BYTE-IDENTICAL
+                                    # (zero RNG; the feed is scenario DATA,
+                                    # and DETERMINISM re-plays each live
+                                    # dir from scenario.json alone). RUNNER
+                                    # on the REAL arm, CPU-side, strata-UP
+                                    # safe (it only READS the parent's
+                                    # already-rendered frames):
+                                    #   python3 -I isaac/live_seam.py out/<parent>
+                                    #       [--latency S sim seconds, the
+                                    #        scenario-declared render+derive
+                                    #        booking — the wall clock never
+                                    #        enters the loop] [--eyes a,b]
+                                    # prints THE CHAIN (observation ->
+                                    # decision -> report+measured latency ->
+                                    # relay -> mission state -> world_edit),
+                                    # the pose guard, the five gates, the
+                                    # live digest vs the parent digest, and
+                                    # writes the live dir (six ledgers +
+                                    # notes + isaac/live_feeds.jsonl O->D
+                                    # trail + its OWN isaac_manifest.json
+                                    # capture plan for the NEXT GPU window;
+                                    # live_eye_t makes the [edit..saw) zone
+                                    # ride response-witness frames). NO CLI
+                                    # bypass for forged/feed-off cells —
+                                    # test hooks only; forged dirs self-
+                                    # declare. MEASURED today: d0 (Δ=0)
+                                    # re-digests the pinned adaptive arm
+                                    # BYTE-EXACTLY (pixel witness == law at
+                                    # every act — a measurement, not a
+                                    # mechanism); d10 (Δ=+10) shifts the
+                                    # fed chain exactly +10 and the goal
+                                    # stays 290 by the uav's OWN chain
+                                    # (honest limit, entry 24); a forged
+                                    # positive on a real blind frame DIES
+                                    # at CONFIRM_LAW (pytest). THE STAGE-B
+                                    # GPU PROCEDURE, exact, ONE window:
+                                    #   (0) CPU (done 2026-11-24; rebuild
+                                    #       byte-identically any time):
+                                    #     python3 -I isaac/live_seam.py \
+                                    #       out/x1_adaptive_base_20261122_134046 --latency 0
+                                    #     python3 -I isaac/live_seam.py \
+                                    #       out/x1_adaptive_base_20261122_134046 --latency 10
+                                    #   (1) tmux kill-session -t strata
+                                    #   (2) ./isaac/offline_batch.sh --only x1_adaptive_live
+                                    #       (renders out/x1_adaptive_live_d0,
+                                    #       22 frames — plan BYTE-IDENTICAL
+                                    #       to adaptive's, zero new poses —
+                                    #       and _d10, 23 frames: the ONE
+                                    #       never-yet-painted rover_b/
+                                    #       crash_w_t00295.00.png + the t=245
+                                    #       response witness; both pinned in
+                                    #       isaac/offline_batch.json, shipped
+                                    #       four entries UNTOUCHED)
+                                    #   (3) tmux new -s strata -d ~/Strata/run-iq3_s.sh
+                                    #   (4) CPU, the SUBSEQUENT observation:
+                                    #     python3 -I isaac/isaac_observations.py out/x1_adaptive_live_d0
+                                    #     python3 -I isaac/isaac_observations.py out/x1_adaptive_live_d10
+                                    #   (5) CPU, the package (exit 0 ONLY
+                                    #       after the render — pre-render it
+                                    #       exits 1 naming the demanded
+                                    #       frames, honest by design):
+                                    #     python3 -I tools/experiment_package.py out/x1_adaptive_live_d0 out/x1_adaptive_live_d10
 $V/bin/python isaac/visual_playback.py --gfx-check
                                     # REAL: gate — VIEW_GFX_CHECK_OK (10 items;
                                     # 9->10 ENTRY 23: it now CONSTRUCTS
@@ -1662,9 +1782,35 @@ python3 -I isaac/visual_playback.py --stream-check
                                     # hide_ui for live streaming. PASS = the NAMES exist;
                                     # it never promises the WIRE works (firewall/NAT are
                                     # the author's) — the SSH stream run is the author's.
-python3 -I src/check.py             # REAL: no args = CHECK_CHECK_OK (13 checks:
-                                    # 12->13 entry 17; clean s1 + clean s2 scored from their own
-                                    # dumps + 11 tamper catches — incl. a
+python3 -I src/check.py             # REAL: no args = CHECK_CHECK_OK (15 checks:
+                                    # 12->13 entry 17; 13->15 ENTRY 24 — the
+                                    # COMMS_AUDIT was WRONG, not the world:
+                                    # mids are PER-FLOW so the same mid can
+                                    # reach ONE recipient as two different
+                                    # messages (the pinned adaptive ledger
+                                    # carries 6 collisions today, m000010 =
+                                    # c2's ORDER AND rover_a's HELLO), and
+                                    # the audit's last-write-wins map made a
+                                    # LEGITIMATE cite look un-landed on the
+                                    # isaac-fed d10 run (m000158 delivered
+                                    # 286.4, cited at 290.0, a late HELLO of
+                                    # the SAME number at 290.3 overwrote it).
+                                    # The audit now reads the EARLIEST
+                                    # landing; its teeth RE-PINNED both ways
+                                    # (a late collision must NOT un-land a
+                                    # genuine cite; a cite moved before its
+                                    # only landing still FAILS). Entry 24's
+                                    # fix moves NO digest — the comms rows
+                                    # are untouched, only how the auditor
+                                    # reads them. + a live-run reality note:
+                                    # all FIVE gates score an isaac-fed live
+                                    # dir UNCHANGED (DETERMINISM replays it
+                                    # from scenario.json alone — the feed is
+                                    # scenario DATA), and CONFIRM_LAW is the
+                                    # gate that REFUSES a forged pixel (the
+                                    # d10-forgery pytest pins it on the real
+                                    # occluded geometry). clean s1 + clean s2 scored from their own
+                                    # dumps + 13 tamper catches — incl. a
                                     # deleted world_edits row, a work_done
                                     # decision stripped from its edit, s2's
                                     # task row RELABELED to c2 (the AUTHORITY

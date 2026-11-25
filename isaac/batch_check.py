@@ -72,8 +72,11 @@ KNOWN_DIFFERENCES = [
     "NOT validated by this track (level 3, NOT built): comms outages, "
     "authority seats, decision rows, energy — pixels see GEOMETRY, not "
     "policy; rover motion is a REPLAYED pose stream (yaw derived from "
-    "motion), not simulated kinematics; interactive isaac (isaac feeds "
-    "observations, agents decide) does not exist yet.",
+    "motion), not simulated kinematics. interactive isaac (isaac feeds "
+    "observations, agents decide) LANDED as stage B (entry 24, "
+    "isaac/live_seam.py) — and what THIS track validates about it is "
+    "still only geometry: a live run's own captures score through the "
+    "same audit law; policy rows are scored by check.py, never here.",
 ]
 
 

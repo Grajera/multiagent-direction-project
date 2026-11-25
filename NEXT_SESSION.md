@@ -1,6 +1,141 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-24 (latest) — the STAGE-A viewer session RAN, reported
+## 2026-11-24 (latest) — STAGE B OPENED: the isaac pixels BECOME an
+agent's LIVE EYES; the first closed loop RUNS + MEASURES on the x1
+adaptive arm; the reactivity CONTROLS (feed-off / +10 s latency /
+forged pixels) prove it is closed-loop and not a replay; and the
+isaac-fed timeline FORCED open a real bug in the project's own
+COMMS_AUDIT (entry 24; isaac/live_seam.py NEW + the inert
+isaac_eye/isaac_feed knobs in src/agent.py + the live_eye_t overlay
+in isaac/manifest.py + the earliest-landing fix in
+src/check.py's audit; AGENT 38→44, MANIFEST 13→15, CHECK 13→15,
+NEW LIVE_SEAM_CHECK_OK 16, pytest 197→203 with tests/test_live_
+seam.py NEW; every other gate RE-MEASURED UNCHANGED; the six
+pinned digests untouched — d0's byte-equality to cf50e659… is a
+MEASUREMENT, never a re-pin; NO scenario touched — SCENARIOS.md
+carries no change; no Isaac launched, Strata stayed UP throughout)
+
+what the user asked: assume the final GPU recording checklist
+passes, FREEZE the viewer, and begin §12.6 stage B — "the first
+genuine closed-loop multi-agent interaction using Isaac-derived
+observations." Ten milestone points (existing rule-based agents +
+one existing mission scenario; an actual Isaac-rendered observation
+as input; converted into the existing observation/REPORT schema;
+through the existing knowledge + comms system; the agent makes a
+NEW decision from the information it actually possesses; current
+communication + authority constraints enforced; the resulting
+action applied to active mission state; a subsequent observation
+demonstrating the sim responded; everything recorded through the
+existing ledgers, energy/data accounting, camera evidence,
+experiment packages; the original pinned scenarios and digests
+untouched) and the hard law: "This must be genuinely closed-loop.
+Do not precompute the entire mission and replay decisions
+afterward."; deterministic simulation time + seeded experiment
+configurations; "Account for rendering and inference latency
+without confusing wall-clock time with simulated time."; "Since
+Isaac Sim and Strata cannot run simultaneously, develop the
+CPU-side integration first and provide exact commands for my GPU
+validation session."; "Do not introduce Ollama, LLMs, reinforcement
+learning, moving targets, or additional scenario complexity yet.";
+demonstrate exactly which observation caused which decision and
+action and what the next Isaac observation showed; distinguish
+live/reactive from scripted/replayed.
+
+the design, settled before code: (1) the EYE is an INERT KNOB in
+src/agent.py (isaac_eye + isaac_feed spec keys, default OFF — every
+shipped digest byte-identical), NOT a new brain kind: check.py's
+DETERMINISM re-runs Rollout(scenario.json) in a process registering
+only shipped kinds, so an isaac-side kind would have made live dirs
+un-replayable by their own certifying gate; the feed rides the
+scenario as DATA (seeded, replayable). (2) the feed = the parent
+dir's isaac frames scored by the SAME stage-A witness law
+(derive_observation → centered_marker; expect/px_pred never in
+scope), t_arrive = t_capture + scenario-declared
+isaac_sensor_latency_s in SIM seconds, landing at the first act
+≥ t_arrive, last verdict HOLDS between captures, only "detected"
+positive. (3) the two-process POSE GUARD (TOL_POSE_M 1e-3): a frame
+may light a belief only where THIS run's ledger says its agent
+stood at the frame's pose — else LIVE_SEAM_STALE_EVIDENCE (GPU plan
+refused). (4) live dirs write their OWN isaac_manifest.json via
+manifest.build(live_eye_t=…): response-witness samples where the
+live world_edit lands before the fed belief, controls moved before
+the edit; edit==saw → byte-identical plan. (5) everything scored by
+the UNCHANGED five gates; notes (instrument) carry the frame sha
+beside the belief and never move a digest; isaac/live_feeds.jsonl
+is the O→D trail; scenario.json stamps the live_seam block
+including self-declared forgeries (no CLI bypass for forged/feed-off
+cells).
+
+the measured chain (out/x1_adaptive_live_d0, Δ=0): the isaac pixel
+crash_w_t00245.00.png (sha 97139238…, blob 145 px ≥ rig floor 2)
+lights saw:crash_w AT 245.0 — the contact REPORT the SAME act
+(m000138, 87 B, +0.4 s measured to the uav, relayed m000140) — the
+40 s dwell rides the pixel lock (five credited-window frames) →
+confirmed:crash_w@285.0 → confirm REPORT m000158 → uav m000159 →
+c2 accept:crash_w@290 CITES m000159 → goal_met@290. The sim's
+reaction the pixels witness: world_edit@245 (4 boxes) between a
+BLIND control frame at 243.0 and a POSITIVE credited frame at 245.0.
+All five gates green on the live dir; the digest is cf50e659…
+byte-equal to the pinned adaptive arm — a measurement that witness
+and law agreed at every act, not a replay mechanism.
+
+the controls that make it science, not a demo: feed-OFF (eyes on,
+no rows) → ZERO belief rows though the geometry is clear → the
+isaac observation is load-bearing; Δ=+10 (out/x1_adaptive_live_d10)
+→ the entire fed chain shifts EXACTLY +10 (saw 245→255, confirm
+285→295) while the un-fed legs do not move; a FORGED positive on
+the real blind control frame 195.42 → belief@196.0, confirm@236.0,
+and the shipped CONFIRM_LAW refuses it (41 grid samples in
+[196,236] do not resolve crash_w) → pixels cannot lie about
+geometry; double live runs byte-identical.
+
+the honest finding: at Δ=+10 the goal STAYS 290 — by the UAV's own
+un-fed chain (c2 cites uav's own confirm m000158) — while the fed
+rover chain lands at 295, after mission end, cited by nobody. The
+fed leg is rover-load-bearing, not yet goal-load-bearing, because
+only one camera agent has isaac eyes: exactly why the author's next
+experiment (isaac eyes on BOTH camera agents, comms failures, the
+40 s camera confirmation) is the next research move. The uav isaac
+eye is DEFINED (live_seam refuses to fake it) and NOT built.
+
+the auditor bug the run FORCED (src/check.py): per-flow mids collide
+at a shared recipient (6 collisions in the pinned adaptive ledger);
+the audit's last-write-wins map made the legitimate d10 cite (m000158
+delivered 286.4, cited 290.0) look un-landed when a later HELLO
+numbered m000158 arrived at 290.3. The AUDIT was wrong, not the
+world (the entry-21 law) — earliest-landing now; teeth re-pinned
+both ways; CHECK 13→15; no digest moves.
+
+the GPU handover, exact (RUN.md's live_seam menu): (0) CPU prep is
+DONE (both live dirs built + pinned in isaac/offline_batch.json —
+the shipped four entries untouched; d0 needs ZERO new frames, d10
+exactly one: rover_b/crash_w_t00295.00.png + the t=245 response
+witness); (1) tmux kill-session -t strata; (2) ./isaac/offline_batch.sh
+--only x1_adaptive_live; (3) tmux new -s strata -d ~/Strata/run-iq3_s.sh;
+(4) CPU: python3 -I isaac/isaac_observations.py out/x1_adaptive_live_d0
+(and _d10) — the subsequent observation in isaac pixels; (5) CPU:
+python3 -I tools/experiment_package.py on both (exit 0 only after
+the render; pre-render it exits 1 naming demanded frames, honest).
+
+lesson (the guard series' TENTH rhyme — …22 the WITNESS, 23 the
+OUTPUT, 24 the LOOP): a witness you never feed proves nothing;
+closed-loop is three controls — blind without the feed, shifted by
+the latency, refused by the geometry when the pixel lies.
+
+the relabel chain for this entry: entry 22's "NO brain acts on isaac
+pixels yet (that is stage B)" (README/PROGRESS/NEXT_SESSION) is now
+SUPERSEDED — stage B OPENED with brains acting on isaac-derived
+observations behind the isaac_eye knob (default OFF for every
+pinned run); entry 23's "the author's next move is §12.6 STAGE B"
+is now the move that LANDED (CPU-side; the GPU render of the two
+live plans stays owed); DESIGN §12.8 stage 1's "stage B = the brains
+CONSUME" and stage 2's isaac-CONFIRMED-waits lines updated to the
+measured state (one agent fed end-to-end, CONFIRM_LAW green;
+multi-agent form = next); batch_check's "interactive isaac does not
+exist yet" scope line corrected. Dated journal text above stays
+verbatim by convention; newest supersedes.
+
+## 2026-11-24 — the STAGE-A viewer session RAN, reported
 FOUR defects, all four were MEASURED out and fixed, the missing
 VIDEO ENCODER is BUILT and EXECUTED on the real 331-frame
 recording, and the visualization track CLOSES at the author's law

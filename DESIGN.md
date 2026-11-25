@@ -652,7 +652,10 @@ next half.
 
 ### 12.4 what this does NOT move
 
-isaac is UNHOOKED from the critical path: a validation +
+isaac is UNHOOKED from the SHIPPED critical path (since entry 24
+the seam CAN be opened per-run — isaac/live_seam.py feeds a live
+variant's eyes — but only as stamped, pinned, gate-scored DATA; the
+six pinned runs and their digests stay isaac-free): a validation +
 visualization track (author-run, strata-down windows — since
 §12.5 entry 7, 2026-11-22, the cycle is ONE pinned offline command +
 one CPU checker, and since entry 8 the SAME day the playback track
@@ -684,8 +687,19 @@ was ANSWERED with measurements (the map's own lighting — the raw
 evidence and geometry UNTOUCHED, see the entry-23 addendum in
 §12.6). The GPU owes exactly ONE window more: the same checklist,
 now ending with the encode step (RUN.md's two-modes block names
-it) — and with that, the visualization track CLOSES and stage B
-begins. determinism religion,
+it) — and with that, the visualization track CLOSES (author's law,
+entry 23). STAGE B IS NOW OPENED (entry 24, 2026-11-24, CPU-GREEN):
+isaac/live_seam.py FEEDS the stage-A witness rows into a Rover's
+eyes (the inert isaac_eye/isaac_feed knobs in src/agent.py — the
+shipped pinned path stays isaac-free: a live run is a STAMPED
+variant, the pinned arms/digests untouched), and the FIRST closed
+loop MEASURED on the x1 adaptive arm: the pixel at t=245 lights the
+belief AT 245, the 40 s dwell rides the pixel lock, c2's acceptance
+CITES the report that pixel caused, and d0 re-digests byte-exactly
+to cf50e65936ef… — while feed-off blinds, +10 s latency shifts the
+fed chain exactly +10, and a forged positive DIES at check.py's
+CONFIRM_LAW (see the entry-24 record + the STAGE-B STATUS under
+§12.6). determinism religion,
 the six ledgers, the gates,
 and the s1/s2 measured corrections (§4/§7's inline amendments) are
 the ground every arm gets scored on — unchanged. no zone/area system;
@@ -2096,6 +2110,175 @@ entry 23, 2026-11-24 — the STAGE-A viewer session RAN, reported
     wanted") is a feature HALF-built: the artifact you never
     produce is the artifact the author cannot watch.
 
+entry 24, 2026-11-24 — STAGE B OPENS: the isaac pixels BECOME an
+    agent's LIVE EYES and the first closed loop RUNS + MEASURES on
+    the shipped x1 adaptive arm — the author's directive: assume the
+    GPU recording checklist passes, FREEZE the viewer, begin §12.6
+    stage B, its ten-point milestone (existing rule brains + one
+    existing mission; a REAL isaac observation as input; converted
+    into the existing observation/REPORT schema; through the existing
+    knowledge + comms system; a NEW decision from what the agent
+    actually possesses; authority + comms constraints enforced; the
+    action applied to live mission state; a SUBSEQUENT observation
+    showing the sim responded; everything in the existing ledgers +
+    energy/data accounting + camera evidence + packages; pinned
+    scenarios/digests untouched) and its law: "This must be
+    genuinely closed-loop. Do not precompute the entire mission and
+    replay decisions afterward."; deterministic + seeded; latency
+    accounted WITHOUT confusing wall clock with sim time; CPU-side
+    first, exact GPU commands handed over; NO Ollama/LLM/RL/moving
+    targets/new scenario complexity: (a) THE STATE AUDIT FIRST:
+    stage A's seam existed as CANDIDATES never fed; the brains' eyes
+    were the headless algebra (agent.site_visible; uav.py's own
+    call) — the loop was OPEN BY CONSTRUCTION. What closed it is an
+    INERT EYE KNOB on the Rover (src/agent.py spec keys isaac_eye +
+    isaac_feed, default OFF — every shipped digest byte-identical,
+    AGENT gate re-measured 38->44 with the new eye cells), NOT a new
+    brain kind: an isaac-side AGENT_KINDS entry would have made
+    check.py's DETERMINISM unable to REPLAY a live dir (the scoring
+    process registers only shipped kinds). The UAV's eye stays
+    law-driven this milestone, and live_seam REFUSES to attach isaac
+    eyes to a brain that has no isaac-eye law — no half-closed loops,
+    no quietly decorative "closed loop"; (b) THE SEAM
+    (isaac/live_seam.py NEW): feed rows = the PARENT dir's isaac
+    frames scored by the SAME stage-A witness law (derive_observation
+    -> pixel_audit.centered_marker; expect/px_pred never in scope);
+    t_arrive = t_capture + scenario-declared isaac_sensor_latency_s
+    — SIM seconds, the honest booking of render+derive cost; a row
+    lands at the FIRST act >= t_arrive, the LAST verdict HOLDS
+    between captures, only "detected" is positive, below_min_px
+    lights NOTHING, and a MISSING frame or a MOVED aim REFUSES the
+    whole run with stage-A's loud words. The wall clock NEVER enters
+    the loop — the ~0.2 s derive cost prints ONCE, labeled wall,
+    bookkeeping; (c) THE POSE GUARD, the two-process honesty law
+    (CPU and GPU can never coexist, so the frames were painted in
+    ANOTHER session from the PARENT's recorded poses): a fed frame
+    may light a belief ONLY where THIS run's ledger says its agent
+    STOOD at that frame's pose (TOL_POSE_M 1e-3; MEASURED max
+    0.0003 m on the real arm); a diverged frame -> LIVE_SEAM_STALE_
+    EVIDENCE: dir written, FAILED stamped in its own scenario.json,
+    and its GPU capture plan REFUSED — the GPU never paints a
+    fiction. When the loop genuinely diverges the live dir writes
+    its OWN isaac_manifest.json from LIVE poses: the capture plan
+    for the NEXT render; (d) THE MANIFEST OVERLAY (isaac/manifest.py
+    live_eye_t; None = the SHIPPED plan): when the live shove
+    (world_edit) lands BEFORE the fed belief, the [edit..saw) zone
+    rides as RESOLVE-WITNESS samples (pixels from the LIVE pose
+    painting the sim's reaction before the belief lights) and the
+    evidence controls move BEFORE the edit; edit_t == saw_t ->
+    BYTE-IDENTICAL to the shipped plan. MANIFEST 13->15, and the
+    FOUR pinned manifests REBUILD digest-equal at 22 captures — the
+    shipped evidence plans provably untouched; (e) THE FIRST LOOP,
+    MEASURED (out/x1_adaptive_live_d0, delta=0): 11 isaac rows
+    derived from the pinned parent's PNG bytes (5 detected / 6
+    not_detected; a feed row's sha == the sha of the REAL PNG bytes
+    it came from); pose guard 0.3 mm; the fed eye lights
+    saw:crash_w AT 245.0 from crash_w_t00245.00.png (sha 97139238…,
+    blob 145 px >= rig floor 2) — the contact REPORT the SAME act
+    (m000138, 87 B billed, +0.4 s to uav, forwarded m000140); the
+    40 s dwell rides the PIXEL LOCK (five credited-window frames) ->
+    confirmed:crash_w@285.0 -> confirm REPORT m000158 -> uav
+    m000159 -> c2 accept:crash_w@290 CITES m000159 -> goal_met@290;
+    the sim's reaction the pixels WITNESS: world_edit@245 (4 boxes
+    removed) with the CONTROL frame at 243.0 blind and the CREDITED
+    frame at 245.0 positive — the very pixels stage A certified. ALL
+    FIVE check.py gates score the live dir UNCHANGED (DETERMINISM
+    replays it from scenario.json alone — the feed is scenario
+    DATA), and it re-digests BYTE-EXACTLY to the pinned adaptive
+    hash cf50e65936ef…: a MEASUREMENT that pixel witness and law
+    agreed at EVERY act (88/88, entry 22), NOT a replay mechanism —
+    every row was decided at run time; (f) THE REACTIVITY CONTROLS
+    — the live-vs-scripted proof the author's law demands: feed-OFF
+    on the SAME eyes -> ZERO local_distinction rows for the fed
+    agent though the geometry is CLEAR — the isaac observation is
+    LOAD-BEARING; delta=+10 (out/x1_adaptive_live_d10) shifts the
+    ENTIRE fed chain EXACTLY +10 (saw 245->255, contact 245->255,
+    confirm 285->295) while the UN-FED legs (uav sight@246, its own
+    dwell, the authority seat laws) do NOT move; a FORGED positive
+    pasted onto the REAL blind control frame 195.42 -> belief@196.0,
+    confirm@236.0, and the SHIPPED CONFIRM_LAW REFUSES it (41 grid
+    samples in [196,236] do not resolve crash_w — the pre-shove pile
+    really occludes the site): pixels cannot lie about GEOMETRY;
+    double runs byte-identical across all ten artifacts; (g) THE
+    HONEST FINDING at delta=+10: goal stays 290 — by the UAV's OWN
+    un-fed chain (its law lit at 246; c2's accept now cites
+    m000158, uav's own confirm), while the isaac-fed rover chain
+    lands at 295, AFTER the mission ends, relayed to nobody's use.
+    For THIS mission at THIS latency the fed leg is load-bearing for
+    the ROVER's whole belief chain, NOT for the goal — because the
+    SECOND camera agent's eye is still headless. That IS the author's
+    named next experiment (collaborative discovery + verification,
+    comms failures, the 40 s camera confirmation): feed the uav's
+    eyes or SEVER its leg and the goal becomes isaac-load-bearing.
+    DEFINED, not built; (h) THE AUDITOR FIX the d10 run FORCED
+    (src/check.py check_comms_audit): per-flow mids collide at a
+    shared recipient as a SHIPPED ledger fact (the pinned adaptive
+    carries 6 collisions today, e.g. m000010 = c2's ORDER to uav AND
+    rover_a's HELLO to c2); the audit's last-write-wins map made a
+    LEGITIMATE cite (m000158 delivered 286.4, cited at 290.0) look
+    un-landed when a later rover_b HELLO that ALSO numbered m000158
+    arrived at 290.3 — the AUDIT was wrong, not the WORLD (the
+    entry-21 law: fix the auditor, never the witness). It now reads
+    the EARLIEST landing; both teeth RE-PINNED (never-landed still
+    fails; a cite moved BEFORE its landing still fails). CHECK
+    13->15; no digest moves (comms rows untouched); (i) THE
+    ARTIFACTS + pins: live dirs carry six ledgers + notes (the
+    rover.isaac_pixel_sight note names frame sha + blob + capture/
+    arrive times BESIDE the belief — provenance beside the act,
+    digest unmoved per entry 14) + isaac/live_feeds.jsonl (the O->D
+    trail: every feed row + the act that consumed it + the decision
+    it lit + the report/relay/mission rows it caused); scenario.json
+    stamps live_seam (parent + parent manifest digest + latency +
+    eyes + SELF-DECLARED forgeries + the pose-guard verdict);
+    isaac/offline_batch.json gains TWO live entries (the shipped
+    four UNTOUCHED): d0's plan is BYTE-IDENTICAL to adaptive's
+    (ZERO new frames — the guard proves the run never diverged),
+    d10's names ONE frame the shipped batch never demanded —
+    rover_b/crash_w_t00295.00.png, the post-decision witness — plus
+    the resolvable response witness at 245. experiment_package on a
+    live dir exits 1 PRE-render (demanded frames) — honest by design;
+    batch_check's scope line updated (interactive isaac LANDED; what
+    THAT track validates is still only geometry, never policy); (j)
+    gates/tests: LIVE_SEAM_CHECK_OK 16 NEW (synthetic stage: arrival
+    drives the belief clock, delta shifts exactly, feed-off blinds,
+    below_min_px inert, hole/moved-aim/stale-pose/eye-without-law
+    all REFUSE, forgery content-reactive + self-labelled, double run
+    byte-identical, five gates certify the honest cell); AGENT
+    38->44, MANIFEST 13->15, CHECK 13->15; ISAAC_DETECTIONS 17 /
+    PIXEL_AUDIT 14 / OFFLINE_BATCH 9 / BATCH_CHECK 7 / WORLD 17 /
+    COMMS 11 / ROLLOUT 19 / CAPABILITY 11 / UAV 44 / C2 23 /
+    AUTHORITY 26 / RUN_MISSION 44 / OBSERVE 21 / REPLAY_LAW 30 /
+    VISUAL_PLAYBACK 45 / ENCODE_CHECK 9 / UI_COMPAT 20 /
+    STREAM_COMPAT 16 / VIEW_GFX 10 ALL RE-MEASURED UNCHANGED;
+    pytest 197->203: tests/test_live_seam.py NEW (6 tests on the
+    REAL arm — d0 digest equality + the whole chain + provenance sha
+    + plan==parent plan; d10 exact +10 + the goal-race contrast + the
+    earliest-landing cite; feed-off blindness; the forged positive
+    DIES at CONFIRM_LAW on the real geometry; the live plans pinned
+    + the NEW witness frame named), skipping CLEANLY where the
+    gitignored out/ frames are not local; the SAME three ffmpeg-
+    under--I encode probes skip as before. THE GPU HANDOVER, exact
+    (RUN.md): CPU prep DONE (both live dirs built + pinned today);
+    in ONE strata-down window ./isaac/offline_batch.sh --only
+    x1_adaptive_live (d0's 22 + d10's 23 through the SAME
+    preflight/pin law); then strata back and CPU: isaac_observations
+    on each live dir — the SUBSEQUENT observation IN ISAAC PIXELS,
+    d10's t=295 frame being the witness that the sim RESPONDED to a
+    decision the pixels caused — then tools/experiment_package.py.
+    NO scenario touched — SCENARIOS.md carries NO change (a live dir
+    is a stamped DATA-variant of the pinned run's OWN saved
+    scenario, not a new scenario); no Ollama/LLM/RL/moving targets;
+    NO pinned digest rebaselined (d0's byte-equality is a
+    MEASUREMENT, never a re-pin); no Isaac launched from chat,
+    Strata untouched. lesson (the guard series gains its TENTH
+    rhyme — 9 NAMES, 10 RETURNS, 13 OUR CALLS, 18 the CALLBACK,
+    19 the TRANSFORM, 20 the LABEL, 21 the PLACE, 22 the WITNESS,
+    23 the OUTPUT, 24 the LOOP): a witness you never FEED proves
+    nothing — stage A's 88/88 was a MIRROR until a belief could
+    light ONLY because a pixel said so; closed-loop is not a claim,
+    it is THREE controls: blind without the feed, shifted by the
+    latency, and REFUSED by the geometry the day the pixel lies.
+
 ### 12.6 live Isaac integration — the smallest practical seam (PROPOSAL ONLY, entry 15: NOT BUILT, NOT started)
 
 the author's demand, honored as a PROPOSAL this milestone: "propose
@@ -2273,6 +2456,35 @@ COUNT + HASH them (it now REFERENCES the video, never re-measures
 it). With entry 23 the VIEWER track is CLOSED by the author's law
 — the next stage-A/B move is stage B's closed-loop seam, not more
 visualization.
+STAGE-B STATUS (2026-11-24, entry 24 — OPENED, CPU-GREEN; the loop
+RUNS and every claim below is MEASURED, not proposed): the seam is
+no longer a candidate file — isaac/live_seam.py FEEDS stage-A
+witness rows into a Rover's eyes (inert isaac_eye/isaac_feed knobs,
+shipped path untouched) and the first closed loop re-digests the
+pinned adaptive arm BYTE-EXACTLY at delta=0 (the pixels and the law
+agreeing at every act, MEASURED) while three controls PROVE the
+loop is genuinely reactive: feed-off blinds the fed agent (zero
+belief rows though the geometry is clear), delta=+10 s SIM-time
+shifts the ENTIRE fed chain exactly +10 and nothing else, and a
+forged positive on a genuinely blind frame is REFUSED by the
+shipped CONFIRM_LAW (pixels cannot lie about geometry). The clock
+law holds structurally: t_arrive = t_capture + scenario-declared
+isaac_sensor_latency_s in SIM seconds; the wall clock is printed
+once as bookkeeping and never enters a decision. The two-process
+pose guard (max 0.3 mm measured on the real arm) refuses stale
+evidence LOUDLY, and a diverged live run writes its OWN capture
+plan for the next GPU window (d10 demands ONE frame never rendered
+before: rover_b/crash_w_t00295.00.png, plus a resolvable response
+witness at 245). The honest limit, measured: at delta=+10 the
+mission goal stays 290 by the UAV's OWN headless chain — the fed
+rover leg is load-bearing for the ROVER, not yet for the goal,
+because only one camera agent has isaac eyes. Stage B's NEXT step
+is the author's named experiment (both camera agents fed, comms
+failures, the 40 s camera confirmation); the uav isaac eye is
+DEFINED (live_seam refuses to fake it) and NOT built. GPU window
+OWED: render the two live capture plans (RUN.md), then score them
+with isaac_observations + package — the follow-up observation in
+isaac pixels closes milestone item 9's evidence loop.
 
 
 ### 12.7 authority HANDOFF rules — the three options entry 16 raises (DISCUSSION ONLY — nothing chosen, nothing built)
@@ -2439,14 +2651,24 @@ it must still EARN:
    the validated evidence — and BUILT the missing encode step
    (isaac/encode_video.py: the recording now becomes a playable
    H.264 video whose sidecar maps every frame to its sim t,
-   uneven spacing MEASURED not smoothed). STILL owed before the
-   viewer track is CLOSED: ONE more live window running the
-   checklist as written in RUN.md, now INCLUDING the encode step
-   (video.mp4 + sidecar + chapters, package counts + hashes it).
-   After that the visualization work STOPS by the author's law —
-   the PhD moves to stage B. stage B = the brains CONSUME
-   those seam-shaped observations live (its own gate: seeded,
-   stamped, NEVER rebaselined; headless still actuates). The
+   uneven spacing MEASURED not smoothed) — the viewer track is
+   CLOSED by the author's law (the one remaining checklist window
+   stays a GPU formality, RUN.md). stage B IS OPENED (entry 24,
+   2026-11-24, CPU-GREEN): the brains CONSUME the seam-shaped
+   observations LIVE — isaac/live_seam.py + the isaac_eye knob —
+   first loop MEASURED on the adaptive arm (pixel@245 lights the
+   belief AT 245; c2's acceptance CITES the report that pixel
+   caused; d0 re-digests the pinned hash byte-exactly; feed-off /
+   +10 s / forged-pixel controls PROVE reactivity). Its gate law
+   held: seeded, stamped, NEVER rebaselined; headless still
+   actuates; the pinned scenario untouched. GPU owes the render of
+   the two pinned live capture plans, then isaac_observations +
+   package on them (RUN.md's Stage-B procedure, exact). Stage B's
+   own next step is stage 2's experiment: isaac eyes on BOTH camera
+   agents, so a SEVERED camera leg makes the goal isaac-bearing —
+   measured at delta=+10 the goal is NOT yet isaac-bearing (the
+   uav's own headless chain wins the race; the fed chain lands at
+   295, after goal). The
    KNOWN DIFF (stage mesh vs sampled grid, pixel vs pinhole) is
    now MEASURED, not just described: 88/88 agreement + the pixel
    flip BRACKET that resolves the sim's flip only to the capture
@@ -2457,8 +2679,12 @@ it must still EARN:
    scenario data, not new laws. The discovery events are now INDEXED
    (key_events), so verification studies read off the package; the
    isaac-CONFIRMED variant (camera evidence inside the 40 s lock)
-   waits on stage B — and on it keeping stage A's scope line true:
-   confirmation of a DECLARED marker, not open-world finding.
+   is MEASURED for ONE agent since entry 24 (the fed rover's dwell
+   rode PIXEL VERDICTS end to end, CONFIRM_LAW green); the
+   MULTI-agent form — both camera agents fed, one leg severed,
+   who-then-confirms — is the immediate next experiment, and stage
+   A's scope line still binds it: confirmation of a DECLARED
+   marker, not open-world finding.
 3. COMMS-CONSTRAINED COORDINATION: the 30-cell sweep (interval /
    freshness / patience axes) is RUN and pinned; the package's
    compare.txt makes arm reading a one-glance table. Next measured

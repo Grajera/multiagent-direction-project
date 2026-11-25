@@ -87,6 +87,27 @@ AUTHORITY gate REQUIRES the knob for every revoke_task: row — a claim
 with no mechanism behind it is the same forgery the timeout-knob law
 catches (its 11th tamper catch).
 
+ISAAC EYES (DESIGN §12.6 STAGE B, entry 24, behind the fleet knobs
+`isaac_eye` + `isaac_feed` — default OFF, every shipped digest byte-
+identical): a rover's pixels may come from ISAAC-rendered frames
+instead of the pinhole+LOS algebra. The rows are built isaac-side
+(isaac/live_seam.py) from the PNG bytes through the stage-A witness
+law and ride the scenario dict as DATA, so check.py's UNMODIFIED
+DETERMINISM gate replays a live run from the dump alone; a capture
+lands on the eye at the first act at or after t_capture + the
+scenario-declared sensor latency (sim seconds — the wall clock never
+enters), the last verdict HOLDS between captures, a new capture
+REPLACES it, and only "detected" is positive (below_min_px =
+insufficient, holds nothing). The saw row keeps basis own +
+enabled_by None — pixels are not messages — and an isaac_pixel_sight
+note names the exact frame (sha256 of its bytes) that lit the belief.
+With the feed empty the rover is BLIND EVEN WHERE GEOMETRY IS CLEAR:
+that is what makes the isaac observation load-bearing rather than
+decorative (the gate's feed-off item, and live_seam's real-arm
+control). Only Rover grows this branch: the UAV/C2 eyes stay law-
+driven until their own milestones — live_seam REFUSES to put isaac
+eyes on a brain that has no such law.
+
 THE HANDSHAKE (DESIGN §12.5 step 3, 2026-11-20): a TASK may carry a
 `cap` — the capability its site needs (capability.py derives WHO HAS
 what from the fleet's own declarations; ctx.capset hands the fact to
@@ -230,11 +251,67 @@ class Rover(Clocked):
         # any revoke_task: row, the same knob-behind-the-law rule the
         # answer-timeout rows obey):
         self.revoke_on_unseat = bool(spec.get("revoke_on_unseat", False))
+        # §12.6 STAGE B — ISAAC EYES (DESIGN entry 24; fleet spec,
+        # default OFF — no shipped scenario carries these keys, so
+        # every shipped digest rides the ORIGINAL _sees path and is
+        # byte-identical, the same knob-behind-the-law rule the
+        # revocation and timeout knobs obey). With the knob ON this
+        # rover's pixel evidence is rows built ISAAC-SIDE from rendered
+        # PNG bytes through the stage-A witness law (isaac/live_seam.py
+        # feeding isaac/isaac_observations.derive_observation over
+        # isaac/pixel_audit.centered_marker + the rig's own min_px):
+        # the sim's resolve/LOS prediction NEVER enters a row — the
+        # claim must not contaminate the witness. The feed is scenario
+        # DATA (it rides scenario.json, so check.py's UNMODIFIED
+        # DETERMINISM gate replays a live run from the dump alone).
+        # Sight is still never a message: pixels belong to the agent's
+        # OWN camera, so the saw row keeps basis own + enabled_by None,
+        # and a note records WHICH frame (sha256 of the exact PNG
+        # bytes) lit the belief. EYE LAW: a row lands on the eye at
+        # the first act at or after its t_arrive = t_capture + the
+        # scenario-declared sensor latency (render+derive cost BOOKED
+        # IN SIM SECONDS — the wall clock never touches the loop);
+        # between captures the LAST verdict HOLDS (what a camera does
+        # between frames), a new capture REPLACES it, and only verdict
+        # "detected" is positive — below_min_px is INSUFFICIENT and
+        # holds nothing (cannot-resolve is not see; entry 22).
+        self.isaac_eye = bool(spec.get("isaac_eye", False))
+        self.isaac_feed = sorted((dict(r) for r in spec.get("isaac_feed", ())),
+                                 key=lambda r: (float(r["t_arrive"]),
+                                                str(r["site"])))
+        self._isaac_i = 0                  # feed cursor: rows arrive once
+        self._isaac_state: dict = {}       # site -> last verdict positive?
+        self._isaac_last: dict = {}        # site -> last row (provenance)
 
     # ------------------------------------------------------------- eyes
 
     def _sees(self, ctx, site) -> bool:
+        # isaac eyes (STAGE B): the eye is then the last PIXEL VERDICT
+        # delivered on the capture grid — world.cam_sees is NEVER asked
+        # (that is the whole point: with the feed removed this agent is
+        # blind even where the geometry is clear, and the feed-off
+        # control proves the isaac observation is load-bearing).
+        if self.isaac_eye:
+            return self._isaac_state.get(site["name"], False)
         return site_visible(ctx.world, self.cam, self.pos, site["pos"])
+
+    def _isaac_advance(self, t):
+        """land every feed row whose arrival (capture t + the declared
+        sensor latency, SIM seconds) is at or before this act; a capture
+        REPLACES the site's last verdict. Returns the rows landed NOW
+        (the act that consumed them — live_seam's O->D trail)."""
+        if not self.isaac_eye:
+            return []
+        landed = []
+        while (self._isaac_i < len(self.isaac_feed)
+               and float(self.isaac_feed[self._isaac_i]["t_arrive"])
+               <= t + 1e-9):
+            r = self.isaac_feed[self._isaac_i]
+            self._isaac_i += 1
+            self._isaac_state[r["site"]] = (r["verdict"] == "detected")
+            self._isaac_last[r["site"]] = r
+            landed.append(r)
+        return landed
 
     def _ladder_note(self, ctx, chosen, unconf):
         """entry 14: what the leeway ladder weighed at the instant —
@@ -378,6 +455,13 @@ class Rover(Clocked):
             ctx.decide(klass="work", chosen=f"work_done:{kind}:{wsite}",
                        basis="order", enabled_by=[mid])
 
+        # ---- isaac eyes: land this act's pixel deliveries BEFORE the
+        #      pixel loop (the position mirrors completion-before-
+        #      pixels: a ledgered shove and the frame that proves it
+        #      can ride the SAME act instant — entry 22's edit/saw law
+        #      survives the seam). Inert when the knob is off.
+        self._isaac_advance(t)
+
         # ---- own pixels: the only thing that seeds a belief
         for s in ctx.sites:
             if s["name"] in self.beliefs or not self._sees(ctx, s):
@@ -385,6 +469,23 @@ class Rover(Clocked):
             self.beliefs[s["name"]] = {"pos": s["pos"], "seen_s": t}
             ctx.decide(klass="local_distinction", chosen=f"saw:{s['name']}",
                        basis="own", enabled_by=None)
+            if self.isaac_eye:
+                # provenance beside the belief: WHICH isaac frame lit
+                # it (the stage-A witness row the eye is holding).
+                # Notes are the seventh, inert ledger (entry 14): they
+                # never move a digest, and the note law refuses sets
+                # here too — these fields are plain data.
+                r = self._isaac_last.get(s["name"]) or {}
+                ctx.note("local_distinction", "rover.isaac_pixel_sight",
+                         chosen=f"saw:{s['name']}",
+                         t_capture=r.get("t_capture"),
+                         t_arrive=r.get("t_arrive"),
+                         verdict=r.get("verdict"),
+                         blob_px=r.get("blob_px"),
+                         min_px=r.get("min_px"),
+                         source_frame=r.get("source_frame"),
+                         frame_sha256=r.get("frame_sha256"),
+                         source="isaac_pixels_derived")
             ctx.send(self.up, "REPORT",
                      {"note": "contact", "site": s["name"],
                       "pos": [round(v, 2) for v in self.pos],
@@ -969,6 +1070,75 @@ def _check() -> bool:
         "zero edits, zero joules, zero confirms (the work_ok flag rode "
         "the payload, but capability closed the door before it reached "
         "the shovel)")
+
+    # 10) ISAAC EYES (§12.6 STAGE B, entry 24). Items 1-9 above carried
+    #     NO isaac keys — the knob's INERT path is exactly what every
+    #     shipped digest rides (item 5's byte-identical double-run
+    #     already pins the shipped legs). Here the SAME _one_rover
+    #     stage runs with its eyes switched to pixel-evidence rows.
+    def irow(t_arr, verdict, t_cap=None, **prov):
+        r = {"t_capture": t_cap if t_cap is not None else t_arr,
+             "t_arrive": t_arr, "site": "crash_x", "verdict": verdict,
+             "blob_px": 9 if verdict == "detected" else
+             (1 if verdict == "below_min_px" else 0), "min_px": 2.0}
+        r.update(prov)
+        return r
+
+    blind = Rollout(_one_rover(rover={"roe": 2, "isaac_eye": True})).run()
+    say(not [d for d in _decisions(blind)
+             if d["klass"] == "local_distinction"]
+        and not [e for e in blind.net.ledger
+                 if e.get("kind") == "REPORT"],
+        "isaac eyes ON + EMPTY feed: NO sight, NO REPORT, anywhere — the "
+        "isaac observation is LOAD-BEARING, not decorative: cameras "
+        "armed + clear geometry + roe 2 is NOT enough when the pixel "
+        "rows never land (this is live_seam's feed-off control leg)")
+
+    e = Rollout(_one_rover(rover={"roe": 2, "isaac_eye": True,
+                                  "isaac_feed": [irow(7.5, "detected",
+                                                     t_cap=1.0)]})).run()
+    isaw = [d for d in _decisions(e) if d["chosen"].startswith("saw:")]
+    say(len(isaw) == 1 and isaw[0]["t"] == 8.0 and isaw[0]["basis"] == "own"
+        and isaw[0]["enabled_by"] is None,
+        "a frame captured at t=1 with sensor latency landing it at 7.5 "
+        "fires the belief on the FIRST ACT at or after arrival (act grid "
+        "1.0 -> t=8.0): basis own + enabled_by None — pixels are not "
+        "messages, the cite law stays exactly as shipped")
+    say(len(_confirms(e)) == 1 and abs(_confirms(e)[0]["t_sent"] - 48.0) < 1e-6,
+        "the dwell clock rides the PIXEL belief: 8 + 40 -> CONFIRMED at "
+        "t=48 — the 40 s law itself is UNCHANGED, only what LIGHTS it "
+        "comes from isaac frames")
+
+    e2 = Rollout(_one_rover(mission_s=60.0, rover={
+        "roe": 2, "isaac_eye": True, "isaac_feed": [
+            irow(2.0, "below_min_px"), irow(6.0, "detected"),
+            irow(26.0, "not_detected"), irow(36.0, "detected")]})).run()
+    isaw2 = [d for d in _decisions(e2) if d["chosen"].startswith("saw:")]
+    say(len(isaw2) == 1 and isaw2[0]["t"] == 6.0,
+        "a below_min_px capture (t=2) lights NOTHING — insufficient "
+        "image evidence is not a sight (entry 22's honest category); the "
+        "belief rides the 6.0 'detected' row")
+    say(not _confirms(e2),
+        "the not_detected capture at 26 REPLACES the positive (eye law: "
+        "the capture grid rules in BOTH directions; between frames the "
+        "last verdict holds) and the continuous clock resets — the 36 "
+        "restart only banks 24 s by t=60: NO confirm")
+
+    ei = Rollout(_one_rover(instrument=True, rover={
+        "roe": 2, "isaac_eye": True, "isaac_feed": [
+            irow(7.5, "detected", t_cap=1.0,
+                 source_frame="isaac/frames/rover/g.png",
+                 frame_sha256="ab" * 32, blob_px=9)]})).run()
+    ins = [n for n in ei.notes if n["rule"] == "rover.isaac_pixel_sight"]
+    say(len(ins) == 1 and ins[0]["chosen"] == "saw:crash_x"
+        and ins[0]["frame_sha256"] == "ab" * 32 and ins[0]["blob_px"] == 9
+        and ins[0]["t_capture"] == 1.0
+        and ins[0]["source"] == "isaac_pixels_derived"
+        and ei.digest() == e.digest(),
+        "the isaac_pixel_sight note names the EXACT frame (sha256 of the "
+        "PNG bytes + blob + capture/arrive times) beside the belief, and "
+        "the digest DOES NOT MOVE under the note law — the provenance "
+        "ledger observes, it never acts (entry 14 re-pinned on isaac rows)")
 
     print("AGENT_CHECK_OK" if ok else "AGENT_CHECK_FAILED")
     return ok
