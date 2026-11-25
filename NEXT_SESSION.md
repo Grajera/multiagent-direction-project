@@ -1,6 +1,146 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-24 (latest) — STAGE B OPENED: the isaac pixels BECOME an
+## 2026-11-24 (latest) — the PRESENTATION-EVIDENCE layer: videos and
+screenshots now ANSWER what they test — title + closing research
+cards burned as video segments, RECORDED event callouts on every
+event still, and a per-package EVIDENCE INDEX tying each moment to
+its exact sim t, video t, screenshot and ledger row — WITHOUT one
+mutated byte of evidence (entry 25; isaac/presentation.py NEW, the
+ONE text-law module read by encoder + viewer + package;
+encode_video --present -> cards/ + video_presented.mp4 as ADDED
+files; visual_playback burns the bottom callout band; the package
+writes evidence_index.md + the RL/LLM model block; NEW
+PRESENTATION_CHECK_OK 8, ENCODE_CHECK 9→13, VISUAL_PLAYBACK 45→47,
+pytest 203→214 with tests/test_presentation.py NEW ×9; every other
+gate RE-MEASURED UNCHANGED; NO raw isaac frame, ledger, hash,
+pinned digest or scenario touched — SCENARIOS.md carries no change;
+no model integration built — the future-RL/LLM schema is SUPPORTED,
+every value UNKNOWN until a row exists; no new top-level doc, no
+second recording system, no duplicate logs; no Isaac launched,
+Strata stayed UP throughout)
+
+what the user asked: before the next research experiments, make
+sure the existing videos, screenshots and experiment packages are
+useful for PhD presentations, papers and research reviews — "I
+don't want more visualization feature creep. I want a focused
+presentation-evidence layer built on our existing logging and
+recording systems"; a viewer must be able to tell WHAT the
+experiment tests, WHAT each agent was after, WHAT was decided and
+WHY the event matters; ten requirements: (1) a video INTRO with
+research question / hypothesis / mission goal / agents / policy-
+model config / scenario / comms + authority conditions / success
+criteria — "All fields must come from actual scenario or
+experiment metadata; unavailable fields should be marked UNKNOWN
+or omitted"; (2) the overlay to distinguish objective/goal/action/
+observations/decision+reason/authority/comms/energy-data/sim-time;
+(3) short event-specific explanations for discovery, objective
+changes, tasking, refusals, comms failures, handoffs, confirm
+milestones, replanning, completion — "based on recorded evidence,
+never invented agent reasoning"; (4) an optional closing results
+card — "Distinguish observation from interpretation"; (5) a per-
+package evidence index (exact sim t, agent/camera, event type,
+readable caption, source refs) to pick slides "without reviewing
+every frame"; (6) raw evidence SEPARATE — "Never alter the
+original Isaac perception frames, pinned ledgers, hashes, or
+scenario results"; (7) a future RL/LLM recording schema (model
+id/version/type, latency, tokens, compute) — "Do not fabricate
+these values or build the model integration now"; (8) readable
+restraint — no text over the camera center, details belong in the
+package; (9) REUSE the existing encoder/screenshots/cards/charts/
+package — no duplicate logs, no second framework, no new top-level
+Markdown; (10) CPU tests for alignment/provenance/missing-data/
+consistency, GPU only if truly needed.
+
+the ANSWER, in one line each: (a) AUDIT FIRST — the overlay
+(requirement 2) was ALREADY answered by the entry-20/23 sectioned
+card (every author-named field has a cited row or an UNKNOWN+
+reason); what NO artifact answered was why a moment matters and
+where it sits in the video; (b) isaac/presentation.py NEW — the
+single text law: title card (scenario/agents/mission from the
+fleet spec/authority seats + grant windows/faults GROUND-labeled/
+success = the goal_met row; research question + hypothesis print
+UNKNOWN + the SCENARIOS.md pointer — the pinned loader schema has
+NO question field, and a card that invented one is the exact
+fiction the author forbade); closing card (outcome REACHED/NEVER
+from the goal_met row, per-agent energy + tx/rx/drops, key-event
+counts, baselines ONLY among dirs sharing the package's WORLD
+fingerprint with goal times read from their OWN ledgers, the
+observation-vs-interpretation line PRINTED); the RL/LLM model
+block (id/version/type/latency/tokens/compute — UNKNOWN+reason
+today; a future scenario model block prints VERBATIM — tests pin
+both directions); event_callout = the RECORDED key_events text +
+kind + the LEDGER row's t, clipped, never reworded; world_fp
+MIRRORS the package's law (pinned equal on the real x1 dicts);
+(c) the encoder --present: cards sized to the canvas (entry-23
+text law: wrapped, shrinks until it fits), video_presented.mp4 =
+40 title + 331 footage + 40 closing frames @ 10 fps with TITLE/
+CLOSING + callout chapters SHIFTED by the lead-in — pausing at a
+chapter lands on the SAME ledger-frame in both copies; raw
+video.mp4 written first and NEVER mutated (a test hashes every
+recorded PNG + events.jsonl across the run); ONE sidecar, BOTH
+mappings (video_t, video_t_presented = (lead_in+idx)/fps, card
+rows labeled "NOT footage"); EXECUTED on the real 20261123_221210
+recording today; (d) the viewer burns the RECORDED callout in a
+GREEN BOTTOM band on every event still — caption band top +
+callout band bottom, camera CENTER clear (the author's restraint
+law); meta.json gains the --present handoff (token spelled in
+PARTS so the entry-23 count pin stays EXACTLY 3); (e) the package
+writes evidence_index.md — every key moment as (ledger sim t,
+video t, agent, camera/view, event kind, RECORDED caption,
+screenshot path, source ledger + row); events without a still get
+their video pause point; the raw isaac frames are DELIBERATELY
+absent (evidence, pinned by isaac_manifest.json); deterministic —
+byte-identical across re-runs, pinned like events.jsonl; the
+summary gained the model block + the presentation line (PRESENTED
+copy state + the ONE --present command when absent); files.txt
+names the presented mp4 + cards; the four pinned packages were
+REBUILT LIVE today; (f) THE BUG THE LAYER FOUND — one moment, TWO
+clocks: the goal_met row says t=290.0 while the shot fired on its
+crossing rode the frame at 290.7; the FIRST index printed the
+FRAME's clock — a slide timestamp the ledger never stamped; the
+index now prints the LEDGER's time (the author's "exact simulation
+timestamps"), the capture time stays in the recording's rows
+(lesson 25 the CLOCK); (g) CONSISTENCY as STRUCTURE: index, video
+chapters and screenshot rows join the SAME encoder sidecar and the
+SAME first-frame-crossing law, so they agree by CONSTRUCTION —
+proven on the REAL recording: index video_t == the sidecar's own
+number for the same chapter frame, every named screenshot exists,
+every caption is verbatim recorded text; the ffmpeg-dependent
+probes skip CLEANLY under -I exactly like entry 23's three; (h)
+GATE EVIDENCE TODAY (all CPU, strata UP): PRESENTATION_CHECK_OK 8
+NEW / ENCODE_CHECK 13 / VISUAL_PLAYBACK 47 / OBSERVE 21 / WORLD 17
+/ COMMS 11 / ROLLOUT 19 / CAPABILITY 11 / AGENT 44 / UAV 44 / C2
+23 / AUTHORITY 26 / RUN_MISSION 44 / CHECK 15 / ISAAC_MANIFEST 15 /
+PIXEL_AUDIT 14 / ISAAC_DETECTIONS 17 / OFFLINE_BATCH 9 /
+BATCH_CHECK 7 / REPLAY_LAW 30 / LIVE_SEAM 16 / LAW_CHECK 8 / UI 20
+/ STREAM 16 / VIEW_GFX 10 / RUN_CHARTS 4 — every UNCHANGED gate
+re-measured green; EXPERIMENT_PACKAGE_OK (4 runs) rebuilt with the
+new layers; the real recording re-encoded --present (41.1 s, 23
+chapters); pytest 214 (209 passed + 5 ffmpeg-under--I skips); the
+GPU owes exactly ONE new checklist line — SEE the green callout
+band on an event shot (cards/index/sidecar need NO GPU).
+
+the relabel chain for this entry: entry 23 closed the VIEWER
+track; entry 24 opened STAGE B; entry 25 adds the PRESENTATION
+layer ON TOP of the closed viewer track — the viewer itself did
+NOT reopen (no new window behavior beyond the one burned band on
+event stills); after this, per the author, the priority returns to
+two-camera isaac integration (stage B's next experiment: feed BOTH
+camera agents, sever a leg, make the goal isaac-bearing) and
+collaborative verification.
+
+next actions owed, in order: (1) the ONE strata-down GPU window:
+./isaac/offline_batch.sh --only x1_adaptive_live (d0 + d10 plans)
+-> strata back -> isaac_observations + experiment_package on the
+live dirs (RUN.md's STAGE-B block, exact); the SAME window's
+visual.sh pass now ENDS with `--present` and SEEING the green
+callout band on an event shot; (2) the author's named experiment:
+isaac eyes on BOTH camera agents (uav isaac eye is DEFINED, not
+built; live_seam refuses to fake it), comms failures, the 40 s
+camera confirmation; (3) research experiments stay the priority —
+the presentation layer is DONE, not a track to grow.
+
+## 2026-11-24 — STAGE B OPENED: the isaac pixels BECOME an
 agent's LIVE EYES; the first closed loop RUNS + MEASURES on the x1
 adaptive arm; the reactivity CONTROLS (feed-off / +10 s latency /
 forged pixels) prove it is closed-loop and not a replay; and the

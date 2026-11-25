@@ -34,6 +34,26 @@ What it writes (in the recording dir):
                        AT a chapter lands ON the ledger moment's
                        picture.
 
+--present (entry 24, the presentation-evidence layer) ALSO writes
+  cards/intro.png + cards/outro.png    the title card (research
+                       preview: scenario, agents, mission goal,
+                       authority/comms conditions, success criteria —
+                       every field from scenario.json/the batch
+                       manifest, UNKNOWN with its reason otherwise —
+                       isaac/presentation.py) and the closing results
+                       card (outcome, per-agent resources, baselines
+                       on the SAME world fingerprint, the RL/LLM model
+                       block).
+  video_presented.mp4    title frames + the SAME frames + closing
+                       frames, callout chapter titles, card chapters.
+                       The RAW video.mp4 is written UNCHANGED by the
+                       same run — presentation output and raw evidence
+                       are separate files, never one mutated video
+                       (the author's requirement 6). The sidecar gains
+                       video_t_presented per frame + lead_in/outro
+                       counts + card rows: ONE map, BOTH mappings,
+                       each labeled.
+
 HONESTY LAWS, pinned by --self-check and tests/test_encode_video.py:
   * NEVER claim a constant simulated-time interval: the sidecar prints
     the MEASURED dt stats and labels pause holds (t not moving) and
@@ -74,6 +94,12 @@ import tempfile
 from pathlib import Path
 
 from PIL import Image
+
+# python3 -I does NOT put the script's dir on sys.path (isolated mode):
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import presentation      # the text laws (isaac/presentation.py):
+                        # title/closing card lines + event callouts —
+                        # CPU-safe (PIL + stdlib + observe.Trace only)
 
 
 def find_ffmpeg(explicit=None):
@@ -207,29 +233,63 @@ def dt_stats(frames):
                          else 0.0}}
 
 
-def write_sidecar(path, law, fps, frames, stats, mode):
+def write_sidecar(path, law, fps, frames, stats, mode, lead_in=None,
+                  outro=None, presented=None):
+    """ONE map, BOTH mappings: video_t is the raw video's time (frame
+    i at i/fps); when --present ran, lead_in_frames/outro_frames and
+    video_t_presented = (lead_in + i)/fps describe the PRESENTED copy —
+    the evidence index reads THESE numbers, never a wall clock, so
+    video metadata, screenshot rows and the index can never drift."""
     with open(path, "w") as f:
-        f.write(json.dumps({"kind": "video", "law": law, "mode": mode,
-                            "video_fps": fps, "frames": len(frames),
-                            "video_s": round(len(frames) / fps, 3),
-                            **stats}, sort_keys=True) + "\n")
+        hdr = {"kind": "video", "law": law, "mode": mode,
+               "video_fps": fps, "frames": len(frames),
+               "video_s": round(len(frames) / fps, 3), **stats}
+        if lead_in is not None:
+            hdr["lead_in_frames"] = lead_in
+            hdr["outro_frames"] = outro
+            hdr["presented"] = presented
+        f.write(json.dumps(hdr, sort_keys=True) + "\n")
         for i, r in enumerate(frames):
             row = {"kind": "video_frame", "idx": i, "frame": r["frame"],
                    "t": r["t"], "view": r["view"],
                    "video_t": round(i / fps, 3)}
+            if lead_in is not None:
+                row["video_t_presented"] = round((lead_in + i) / fps, 3)
             if "wall" in r:
                 row["wall_s"] = r["wall"]      # real-capture stamps the
             f.write(json.dumps(row, sort_keys=True) + "\n")
+        if lead_in is not None:
+            for card, fr, lo, hi in (
+                    ("intro", "cards/intro.png", 0.0,
+                     round(lead_in / fps, 3)),
+                    ("outro", "cards/outro.png",
+                     round((lead_in + len(frames)) / fps, 3),
+                     round((lead_in + len(frames) + outro) / fps, 3))):
+                f.write(json.dumps(
+                    {"kind": "video_card", "card": card, "frame": fr,
+                     "video_t_start": lo, "video_t_end": hi,
+                     "law": "PREVIEW CARD — presentation artifact, "
+                            "NOT footage, NOT sim time"},
+                    sort_keys=True) + "\n")
 
 
-def chapters_meta(frames, key_ev, fps, tmp):
+def chapters_meta(frames, key_ev, fps, tmp, lead_in=0, total=None,
+                  name="chapters.txt"):
     """MP4 chapters ONLY on a monotonic recording: chapter k starts at
     the FIRST frame whose sim t reaches event k. Non-monotonic -> None
-    (caller prints CHAPTERS SKIPPED)."""
+    (caller prints CHAPTERS SKIPPED). With --present (lead_in > 0) the
+    chapters SHIFT by the card frames and gain a TITLE + CLOSING
+    chapter — the event chapter STARTS on the same ledger-frame the
+    raw copy starts it on, only later by the card lead-in, so pausing
+    at a chapter lands on the same picture in BOTH copies (the
+    index/alignment law, tests pin it)."""
     ts = [float(r["t"]) for r in frames]
     if any(b < a for a, b in zip(ts, ts[1:])):
         return None
     marks = []
+    if lead_in:
+        marks.append((0, "TITLE CARD — preview (presentation, not "
+                         "footage)"))
     for e in key_ev:
         t = float(e["t"])
         idx = next((i for i, tt in enumerate(ts) if tt >= t - 1e-9), None)
@@ -237,23 +297,98 @@ def chapters_meta(frames, key_ev, fps, tmp):
             continue
         # NEW rows wear kind "key_event" + event_kind; the 20261123
         # rows wear the EVENT kind directly — title either honestly:
-        marks.append((idx, f"{e.get('event_kind', e['kind'])} "
-                           f"@ t={e['t']:g} {e.get('agent', '')}".strip()))
+        marks.append((lead_in + idx,
+                      f"{e.get('event_kind', e['kind'])} "
+                      f"@ t={e['t']:g} {e.get('agent', '')}".strip()))
+    total = total if total is not None else len(frames)
+    if lead_in:
+        marks.append((lead_in + len(frames),
+                      "CLOSING CARD — results (presentation)"))
     marks = sorted(set(marks))
     if not marks:
         return None
-    p = os.path.join(tmp, "chapters.txt")
+    p = os.path.join(tmp, name)
     with open(p, "w") as f:
         f.write(";FFMETADATA1\nTIMEBASE=1/1000\n")
         for j, (idx, title) in enumerate(marks):
             start = int(idx / fps * 1000)
             end = (int(marks[j + 1][0] / fps * 1000) - 1
-                   if j + 1 < len(marks) else int(len(frames) / fps * 1000))
+                   if j + 1 < len(marks) else int(total / fps * 1000))
             if end <= start:
                 continue
             f.write(f"[CHAPTER]\nSTART={start}\nEND={end}\n"
                     f"title={title}\n")
     return p
+
+
+def letterbox(im, canvas):
+    """ONE honest-padding law, shared by normalized_frames' cards and
+    the card paint: resize-fit, never crop; the pad is black."""
+    cw, ch = canvas
+    if im.size != (cw, ch):
+        s = min(cw / im.width, ch / im.height)
+        im = im.resize((max(1, round(im.width * s)),
+                        max(1, round(im.height * s))), Image.LANCZOS)
+        pad = Image.new("RGB", (cw, ch), (0, 0, 0))
+        pad.paste(im, ((cw - im.width) // 2, (ch - im.height) // 2))
+        im = pad
+    return im
+
+
+def build_presentation(ffmpeg, rec, tmp, canvas, frames, paths, key_ev,
+                       fps, card_seconds, out):
+    """--present: paint the two cards (presentation.intro_lines /
+    summary_lines — scenario+ledger text, UNKNOWN honest, NEVER
+    invented), write them to the recording's cards/ dir, and encode
+    cards + THE SAME normalized frames + cards into
+    video_presented.mp4 with shifted callout chapters. The raw
+    video.mp4 and its rows were already written and are never touched
+    — a presentation copy is an ADDED artifact, never a mutation of
+    evidence."""
+    run_dir = presentation.find_run_dir(rec)
+    intro = presentation.intro_lines(run_dir, rec)
+    outro = presentation.summary_lines(run_dir, frames)
+    cards = rec / "cards"
+    ci = presentation.render_card(intro, canvas, cards / "intro.png")
+    co = presentation.render_card(outro, canvas, cards / "outro.png")
+    n = max(1, round(card_seconds * fps))
+    pres = os.path.join(tmp, "pres")
+    os.makedirs(pres)
+
+    def put(img, k):
+        img.save(os.path.join(pres, f"f_{k:05d}.jpg"), quality=95)
+
+    k = 0
+    card1 = letterbox(Image.open(ci).convert("RGB"), canvas)
+    for _ in range(n):
+        put(card1, k)
+        k += 1
+    for src in paths:
+        put(letterbox(Image.open(src).convert("RGB"), canvas), k)
+        k += 1
+    card2 = letterbox(Image.open(co).convert("RGB"), canvas)
+    for _ in range(n):
+        put(card2, k)
+        k += 1
+    chap_p = chapters_meta(frames, key_ev, fps, tmp, lead_in=n,
+                           total=2 * n + len(frames),
+                           name="chapters_presented.txt")
+    encode_sequence(
+        ffmpeg, os.path.join(pres, "f_%05d.jpg"), fps, out,
+        "PRESENTATION COPY — title + closing cards are PREVIEW CARD "
+        "artifacts generated from scenario.json + ledger rows (NOT "
+        "footage); the raw evidence sequence rides video.mp4 beside "
+        "it; frame->sim-time map = video_sidecar.jsonl, column "
+        "video_t_presented", chapters=chap_p)
+    if chap_p is None and key_ev:
+        print("CHAPTERS SKIPPED (presented copy): sim t is not "
+              "monotonic — same law as the raw copy; a chapter list "
+              "that lies about time is worse than none")
+    print(f"PRESENTED: {out}  {n} title + {len(frames)} footage + "
+          f"{n} closing frames = {(2*n + len(frames))/fps:.1f} s "
+          f"(cards lead in {card_seconds:g} s each; raw video.mp4 "
+          "UNCHANGED)")
+    return n, n
 
 
 def monotone_segments(frames):
@@ -360,6 +495,16 @@ def main() -> int:
     ap.add_argument("--fps-quant", type=float, default=30.0,
                     help="--sim-paced: pacing quantization floor "
                          "(min hold per frame = 1/fps-quant s)")
+    ap.add_argument("--present", action="store_true",
+                    help="ALSO write the PRESENTATION copy: title + "
+                         "closing cards (from scenario.json/ledgers, "
+                         "UNKNOWN honest) and callout chapters -> "
+                         "video_presented.mp4; the RAW video.mp4 is "
+                         "still written and never mutated (capture-"
+                         "order mode only)")
+    ap.add_argument("--card-seconds", type=float, default=4.0,
+                    help="--present: hold each card this many VIDEO "
+                         "seconds")
     args = ap.parse_args()
 
     rec = Path(args.rec_dir)
@@ -396,6 +541,11 @@ def main() -> int:
                 return 1
             if canvas[0] % 2 or canvas[1] % 2:
                 canvas = (canvas[0] + canvas[0] % 2, canvas[1] + canvas[1] % 2)
+            if args.present:
+                print("NOTE: --present rides the capture-order mode "
+                      "(cards are PREVIEW frames, not sim-paced); "
+                      "encoding raw sim-paced only — rerun without "
+                      "--sim-paced for the presentation copy")
             seg_rep = []
             outs = encode_paced(ffmpeg, frames, rec, tmp, canvas,
                                 args.fps_quant, out_base, comment, seg_rep)
@@ -416,13 +566,23 @@ def main() -> int:
             print("CHAPTERS SKIPPED: sim t is not monotonic across the "
                   "recording (pauses/scrubs) — a chapter list that lies "
                   "about time is worse than none")
+        lead_in = outro = None
+        presented_out = None
+        if args.present:
+            presented_out = str(Path(out_base).with_name(
+                Path(out_base).stem + "_presented.mp4"))
+            lead_in, outro = build_presentation(
+                ffmpeg, rec, tmp, canvas, frames, paths, key_ev,
+                args.fps, args.card_seconds, presented_out)
         write_sidecar(str(rec / "video_sidecar.jsonl"),
                       ("capture-order constant VIDEO fps (the viewer's "
                        "watch: speed changes, pauses and seeks stay "
                        "visible); sim-time spacing is NON-constant and "
                        "the MEASURED dt stats ride this row; every "
                        "frame's exact sim t is its own video_frame row"),
-                      args.fps, frames, stats, "capture-order")
+                      args.fps, frames, stats, "capture-order",
+                      lead_in=lead_in, outro=outro,
+                      presented=presented_out)
         size = os.path.getsize(out)
         if size <= 0:
             print("FAIL: ffmpeg wrote an empty file — the encode failed "
@@ -505,6 +665,29 @@ def _self_check() -> int:
         "no Replicator, no " + "isaac" + "sim — offline CPU, strata can "
         "stay up (the forbidden tokens are spelled in PARTS here too: "
         "a pin that spells its own forbidden word can never fail)")
+    say(lit('"--prese', 'nt"') in src and lit("video_prese", "nted")
+        in src and lit("build_", "presentation") in src,
+        "--present writes the PRESENTATION copy (video_presented.mp4) "
+        "as an ADDED artifact — the raw video.mp4 and its rows are "
+        "written first and never mutated: presentation output and raw "
+        "evidence stay separate files (requirement 6)")
+    say(lit('"video_t_pre', 'sented"') in src and lit('"lead_in_f',
+        'rames"') in src and lit('"outro_', 'frames"') in src,
+        "ONE sidecar carries BOTH mappings: video_t for the raw copy, "
+        "video_t_presented = (lead_in + idx)/fps for the presented "
+        "copy — the evidence index and a paused video can never "
+        "disagree about when a moment plays")
+    say(lit("render_", "card") in src and lit("PREVIEW ", "CARD") in src
+        and lit("cards/", "intro.png") in src,
+        "title + closing cards are painted by the SHARED text laws "
+        "(isaac/presentation.py), labeled PREVIEW CARD - not footage, "
+        "and land in the recording's cards/ dir — the isaac raw "
+        "frames and every ledger stay untouched")
+    say(lit("TITLE ", "CARD") in src and lit("CLOSING ", "CARD") in src
+        and lit("lead_", "in=") in src,
+        "presented chapters SHIFT by the card lead-in and gain TITLE/"
+        "CLOSING entries — pausing at an event chapter lands on the "
+        "SAME ledger-frame in both copies (event-to-frame alignment)")
     print(f"ENCODE_CHECK_OK ({len(ok)} items)")
     return 0
 

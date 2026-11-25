@@ -699,7 +699,17 @@ CITES the report that pixel caused, and d0 re-digests byte-exactly
 to cf50e65936ef… — while feed-off blinds, +10 s latency shifts the
 fed chain exactly +10, and a forged positive DIES at check.py's
 CONFIRM_LAW (see the entry-24 record + the STAGE-B STATUS under
-§12.6). determinism religion,
+§12.6). The PRESENTATION-EVIDENCE layer LANDED (entry 25,
+2026-11-24, CPU-EXECUTED): the recording becomes a presentation
+VIDEO with a title card (scenario/agents/authority/comms/success —
+question+hypothesis honestly UNKNOWN: no scenario field) and a
+closing results card (outcome, resources, world-fingerprint
+baselines, the RL/LLM model schema), event stills burn the RECORDED
+event callout, and every package writes an evidence_index.md joining
+moments -> ledger t + video t + screenshot + caption + ledger
+pointer — raw frames, ledgers, digests and the raw mp4 NEVER
+mutated (isaac/presentation.py; see §12.6's PRESENTATION
+ADDENDUM). determinism religion,
 the six ledgers, the gates,
 and the s1/s2 measured corrections (§4/§7's inline amendments) are
 the ground every arm gets scored on — unchanged. no zone/area system;
@@ -2279,6 +2289,166 @@ entry 24, 2026-11-24 — STAGE B OPENS: the isaac pixels BECOME an
     it is THREE controls: blind without the feed, shifted by the
     latency, and REFUSED by the geometry the day the pixel lies.
 
+entry 25, 2026-11-24 — the PRESENTATION-EVIDENCE layer: what a
+    video or a screenshot must ANSWER before a paper can USE it —
+    the author's directive: "Before we move much further into the
+    next research experiments, I want to make sure our existing
+    videos, screenshots, and experiment packages are useful for
+    future PhD presentations, papers, and research reviews… I don't
+    want more visualization feature creep… someone watching a video
+    or looking at a screenshot can understand what the experiment is
+    testing, what each agent is trying to accomplish, what decision
+    was made, and why the event matters", with ten requirements:
+    an experiment INTRO (research question, hypothesis, mission
+    goal, agents, policy/model config, scenario, comms+authority
+    conditions, success criteria — "All fields must come from actual
+    scenario or experiment metadata; unavailable fields should be
+    marked UNKNOWN or omitted"), a research overlay distinguishing
+    objective/goal/action/observations/decision+reason/authority/
+    comms/energy-data/sim-time, SHORT event-specific explanations
+    for the named event classes ("based on recorded evidence, never
+    invented agent reasoning"), an optional CLOSING RESULTS card
+    ("Distinguish observation from interpretation"), a per-package
+    EVIDENCE INDEX ("support selecting evidence for future slides
+    without reviewing every frame"), raw-evidence separation ("Never
+    alter the original Isaac perception frames, pinned ledgers,
+    hashes, or scenario results"), a FUTURE RL/LLM recording schema
+    ("Do not fabricate these values or build the model integration
+    now"), readable restraint ("Avoid covering the camera with
+    excessive text… Long technical details belong in the evidence
+    package, not burned across every video frame"), REUSE of the
+    existing encoder/screenshots/cards/charts/package ("Don't create
+    duplicate logs, another visualization framework, or additional
+    top-level Markdown documents"), and CPU tests for alignment/
+    provenance/missing-data/consistency, GPU only if truly needed:
+    (a) THE AUDIT FIRST — everything the author asked to reuse
+    already existed except the ANSWER layer: the encoder knew frames
+    but not WHY a moment matters; the HUD card (entry 20/23) already
+    answered the author's overlay list section-by-section — objective
+    (== MISSION == + mission line), goal (objective_at), action,
+    observations (fixes+ages), decision + RECORDED reason (why +
+    candidates from notes.jsonl, UNKNOWN-with-reason if the run was
+    never instrumented), authority, comms, energy/data, sim t — so
+    requirement 2 needed ZERO card changes, only verification; what
+    was MISSING everywhere: a title card, a results card, event
+    explanations on the stills, and any index that ties a moment to
+    a VIDEO time + SCREENSHOT + ledger row; (b) THE ONE TEXT-LAW
+    MODULE (isaac/presentation.py NEW — gate PRESENTATION_CHECK_OK
+    8): read by the encoder, the viewer and the package, it renders
+    NOTHING and re-measures NOTHING — it reads scenario.json, the
+    batch manifest (the run's ARM label — pinned experiment
+    metadata), the six ledgers (observe.Trace), and a recording's OWN
+    rows, and returns LINES; the honesty law outranks every line:
+    a field with no row prints observe.py's UNKNOWN WITH its reason;
+    the research question + hypothesis print UNKNOWN + the pointer
+    to SCENARIOS.md prose — the loader's TOP_KEYS schema has NO
+    question field and scenarios stay PINNED, so inventing a card
+    question is exactly the fiction the author forbade; the RL/LLM
+    model block (id/version/policy type/latency/tokens/compute) is a
+    SUPPORT schema — for rule-based arms all six answer UNKNOWN/
+    rule-based; if a scenario ever declares a model block the SAME
+    lines print ITS values (tests pin both directions — support,
+    never fabrication, requirement 7); world_fp MIRRORS the
+    package's comparison law (pinned equal on the real x1 dicts) so
+    a card's baseline list and compare.txt can never call different
+    runs comparable; (c) THE ENCODER --present: cards/intro.png +
+    cards/outro.png painted at the canvas size (entry-23's readable-
+    text law: sized to the frame, wrapped, font shrinks until it
+    FITS), then cards + THE SAME normalized frames + closing card ->
+    video_presented.mp4 with TITLE/CLOSING chapters and the event
+    chapters SHIFTED by the lead-in — the presented chapter starts
+    on the SAME ledger-frame as the raw one, only later by the card;
+    raw video.mp4 written first and NEVER mutated, the PNGs and
+    events.jsonl byte-identical across a --present run (pinned by
+    test); the sidecar stays ONE map with BOTH mappings — video_t
+    (raw), video_t_presented = (lead_in+idx)/fps, + video_card rows
+    labeled "PREVIEW CARD — NOT footage" (requirement 6: presentation
+    output and raw evidence are separate files, never one mutated
+    video); EXECUTED on the REAL 331-frame 20261123_221210 recording:
+    40+331+40 frames @10 fps = 41.1 s, 23 chapters, cards legible at
+    1280x720; (d) THE EVENT CALLOUT: presentation.event_callout is
+    the RECORDED key_events text with kind + the LEDGER row's t,
+    clipped — consumed by chapter titles, the evidence-index caption
+    column, and the viewer's NEW bottom band on every event STILL
+    (visual_playback._burn_callout, called EXACTLY once at the
+    event-shot site; caption band TOP + callout band BOTTOM = the
+    camera CENTER stays uncovered, requirement 8; routine footage
+    stays clean); VISUAL_PLAYBACK 45->47; (e) THE EVIDENCE INDEX
+    (requirement 5): package/evidence_index.md — one row per key
+    moment joining the recording's event rows (stills + the key index
+    rows, BOTH on-disk shapes), the encoder's sidecar, and
+    KIND_EVIDENCE (which ledger file + row each kind cites); columns
+    (ledger sim t, video t, agent, camera/view, event, suggested
+    caption = the RECORDED text, screenshot path, source evidence);
+    events with no still still get their video pause point; raw isaac
+    frames are DELIBERATELY absent — they are evidence, pinned by
+    isaac_manifest.json; the index is deterministic (built from
+    on-disk rows only, no clock) — re-run byte-identical, pinned like
+    events.jsonl; the package ALSO gained the model block + the
+    presentation line (PRESENTED copy state + the ONE --present
+    command when absent) and files.txt names the presented mp4 +
+    cards — REPORTED, never re-made; (f) THE BUG THE LAYER FOUND —
+    THE TWO CLOCKS of one moment: the goal_met LEDGER row says t=290.0
+    while the shot that fired on its crossing rode the frame at
+    t=290.7 (crossing lag; the entry-18 two-clock law again); the
+    first index printed the FRAME's clock — a slide timestamp the
+    ledger never stamped. The index prints the LEDGER's time (the
+    author's "exact simulation timestamps"); the capture time stays
+    in the recording's own rows; (g) CONSISTENCY as STRUCTURE
+    (requirement 10): the index reads the encoder's sidecar (never a
+    wall clock), the chapter and the index use the SAME first-frame-
+    crossing law, the caption IS the recording row's event_text —
+    three artifacts agreeing BY CONSTRUCTION, and the tests prove it
+    on the REAL recording: index video_t == the sidecar's number for
+    the same frame, every named screenshot exists on disk, every
+    caption is the recorded text; (h) gates/tests: PRESENTATION_CHECK_OK
+    8 NEW, ENCODE_CHECK 9->13 (the presented copy never touches raw;
+    the two-mapping sidecar law; PREVIEW CARD labels; the shifted
+    chapters), VISUAL_PLAYBACK 45->47 (the single callout band; the
+    center-clear law); ISAAC_DETECTIONS 17 / PIXEL_AUDIT 14 /
+    MANIFEST 15 / LIVE_SEAM 16 / OFFLINE_BATCH 9 / BATCH_CHECK 7 /
+    LAW_CHECK 8 / REPLAY_LAW 30 / OBSERVE 21 / WORLD 17 / COMMS 11 /
+    ROLLOUT 19 / CAPABILITY 11 / UAV 44 / C2 23 / AUTHORITY 26 /
+    RUN_MISSION 44 / CHECK 15 / UI_COMPAT 20 / STREAM_COMPAT 16 /
+    VIEW_GFX 10 ALL RE-MEASURED UNCHANGED; RUN_CHARTS re-run OK
+    (no new chart earned — no new row); EXPERIMENT_PACKAGE_OK 4 runs
+    REBUILT LIVE (the four pinned packages now carry the model block,
+    the presentation line + the evidence index; adaptive's files.txt
+    hashes the new video_presented.mp4); pytest 203->214:
+    tests/test_presentation.py NEW (9: the world_fp mirror on the
+    REAL scenarios; model block BOTH directions — UNKNOWN for
+    rule-based, VERBATIM for a future model block; missing-metadata
+    UNKNOWNs incl. a minimal synthetic scenario; caption provenance
+    across both row shapes; the synthetic index join + determinism +
+    no-sidecar UNKNOWNs; the REAL-recording consistency test; the
+    encoder-produced sidecar read back by the index — the two
+    ffmpeg-dependent probes skip CLEANLY under -I like entry 23's
+    three) + test_encode_video +1 (--present leaves EVERY recorded
+    PNG + events.jsonl byte-identical; both mappings; cards are NOT
+    footage rows; TITLE/CLOSING + the callout chapter in the bytes) +
+    test_experiment_package +1 (model lines honest; the index's
+    mission_complete video time == the encoder's own sidecar value;
+    every screenshot exists; the index re-runs byte-identical); (i)
+    THE GPU line, HONEST and SMALL: cards, chapters, sidecar and the
+    index are CPU artifacts EXECUTED TODAY on real bytes — they need
+    NO GPU session; the ONLY new GPU-visible thing is the event
+    STILL's callout band, which paints inside the viewer — the next
+    GPU window's checklist gains ONE line: SEE the green band on an
+    event shot. No scenario touched — SCENARIOS.md carries NO change;
+    no pinned digest rebaselined; no isaac raw frame, ledger or hash
+    re-measured; no new top-level doc, no second recording system,
+    no duplicate logs; no model integration built (requirement 7
+    SUPPORTED, not implemented). lesson (the guard series gains its
+    ELEVENTH rhyme — 9 NAMES, 10 RETURNS, 13 OUR CALLS, 18 the
+    CALLBACK, 19 the TRANSFORM, 20 the LABEL, 21 the PLACE, 22 the
+    WITNESS, 23 the OUTPUT, 24 the LOOP, 25 the CLOCK): one moment
+    has TWO sim clocks — the ledger row's t and the frame the shot
+    rode are NOT the same instant (290.0 vs 290.7) — an evidence
+    index that prints the FRAME's clock hands a slide a timestamp the
+    ledger never stamped; the LEDGER's time is the one a paper cites,
+    and the capture time stays where a capture fact belongs: the
+    recording's own rows.
+
 ### 12.6 live Isaac integration — the smallest practical seam (PROPOSAL ONLY, entry 15: NOT BUILT, NOT started)
 
 the author's demand, honored as a PROPOSAL this milestone: "propose
@@ -2485,7 +2655,30 @@ DEFINED (live_seam refuses to fake it) and NOT built. GPU window
 OWED: render the two live capture plans (RUN.md), then score them
 with isaac_observations + package — the follow-up observation in
 isaac pixels closes milestone item 9's evidence loop.
-
+PRESENTATION-EVIDENCE ADDENDUM (2026-11-24, entry 25 — CPU-
+EXECUTED on real bytes; the ONE GPU line it owes is named below):
+the viewer track being closed did NOT mean the recordings were
+presentation-ready — entry 25 adds the ANSWER layer on top of what
+exists, never beside it. isaac/presentation.py is the single text
+law (title card: scenario/mission/agents/authority/comms/success
+from scenario.json + the batch manifest, research question +
+hypothesis UNKNOWN-with-pointer because the pinned scenario schema
+carries no question field; closing card: outcome, resources,
+world-fingerprint baselines, the RL/LLM model block honestly
+UNKNOWN for rule-based arms; event callout = the RECORDED
+key_events text). --present adds cards/ + video_presented.mp4 +
+shifted callout chapters as SEPARATE files — video.mp4, the PNGs
+and events.jsonl are byte-identical across the run (pinned); the
+ONE sidecar carries BOTH mappings so the evidence index, the video
+chapters and a paused frame agree by construction. The package now
+writes evidence_index.md — pick slides from it, not from frame
+review — and event stills burn a bottom callout band (camera center
+clear). Executed on the real 331-frame recording: 40+331+40 frames
+@10 fps, 23 chapters, cards legible. THE GPU owes ONE new line in
+the standing checklist: SEE the green callout band on an event shot
+(cards/index/sidecar are CPU artifacts needing no window). Raw
+isaac frames, ledgers, digests and scenario files: UNTOUCHED, as
+always.
 
 ### 12.7 authority HANDOFF rules — the three options entry 16 raises (DISCUSSION ONLY — nothing chosen, nothing built)
 
@@ -2653,7 +2846,14 @@ it must still EARN:
    H.264 video whose sidecar maps every frame to its sim t,
    uneven spacing MEASURED not smoothed) — the viewer track is
    CLOSED by the author's law (the one remaining checklist window
-   stays a GPU formality, RUN.md). stage B IS OPENED (entry 24,
+   stays a GPU formality, RUN.md). The PRESENTATION-EVIDENCE layer
+   LANDED on top (entry 25, CPU-executed): title + closing research
+   cards burned as video segments (video_presented.mp4, raw stays
+   raw), event stills carry the RECORDED callout, and every package
+   writes an evidence_index.md — what a moment tests, its exact sim
+   t, its video t, its screenshot and its ledger pointer — so a
+   paper can cite frames it never had to hunt for. stage B IS
+   OPENED (entry 24,
    2026-11-24, CPU-GREEN): the brains CONSUME the seam-shaped
    observations LIVE — isaac/live_seam.py + the isaac_eye knob —
    first loop MEASURED on the adaptive arm (pixel@245 lights the

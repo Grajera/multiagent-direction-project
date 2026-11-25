@@ -242,7 +242,17 @@ later."
                 2026-11-24 — the CPU step the recordings always
                 lacked: a recording dir -> playable H.264 video.mp4 +
                 a frame->sim-time sidecar that MEASURES the uneven
-                spacing instead of smoothing it; gate ENCODE_CHECK_OK);
+                spacing instead of smoothing it; gate ENCODE_CHECK_OK;
+                --present (entry 25) ALSO paints cards/intro.png +
+                cards/outro.png research cards from scenario/ledger
+                rows and writes video_presented.mp4 — the raw copy
+                stays exactly as written);
+                presentation.py (entry 25, 2026-11-24 — the
+                PRESENTATION-EVIDENCE text laws shared by encoder,
+                viewer and package: title/closing cards, event
+                callouts, the RL/LLM model block, the evidence index
+                — every line a row citation or UNKNOWN with its
+                reason; gate PRESENTATION_CHECK_OK);
                 live_seam.py (STAGE B, entry 24, 2026-11-24 — the seam
                 FED at last: stage-A witness rows from the parent's REAL
                 frames drive a Rover's eyes LIVE (the isaac_eye knob,
@@ -334,7 +344,7 @@ the last-write-wins map had made a legitimate cite look un-landed
 when the isaac-fed d10 run shifted the send order: the AUDIT was
 wrong, not the world; both teeth re-pinned) plus its own 15-check
 self-check (on a fresh
-dir too) and the 203-test pytest battery green — RUN.md's menu reproduces every
+dir too) and the 214-test pytest battery green — RUN.md's menu reproduces every
 claim, CPU-only, in seconds. **entry 14 LANDED 2026-11-23 — the
 KNOWLEDGE layer + the x1 PARAMETER SWEEP** (the directive: "we need
 visibility into the decision process, not just the final result"):
@@ -906,6 +916,69 @@ live_seam menu entry carries the procedure EXACTLY. No scenario
 touched — SCENARIOS.md carries NO change (a live dir is a stamped
 DATA-variant of the pinned run's own saved scenario); no pinned
 digest rebaselined; no Isaac launched from chat, Strata untouched.
+
+**entry 25 LANDED 2026-11-24 — the PRESENTATION-EVIDENCE layer
+(DESIGN entry 25)** (the author's ask, no feature creep: "someone
+watching a video or looking at a screenshot can understand what the
+experiment is testing, what each agent is trying to accomplish, what
+decision was made, and why the event matters" — built ONLY on the
+encoder, recordings, cards, charts and package that already exist):
+`isaac/presentation.py` NEW is the ONE module of text laws, read by
+`encode_video.py`, `visual_playback.py` and `experiment_package.py`:
+TITLE CARD (scenario name/variant, agents, mission goal + target
+site from the fleet spec, authority seats + grant windows, comms
+faults GROUND-labeled, success = the goal_met row — and the research
+question/hypothesis honestly UNKNOWN: scenario.json carries no such
+field; the pointer to SCENARIOS.md prose is printed instead) +
+CLOSING CARD (outcome REACHED t/NEVER, per-agent energy + tx/rx/
+drops, key-event counts, and measured baselines — only dirs sharing
+the package's WORLD fingerprint, goal times read from their OWN
+goal_met rows; the card PRINTS the observation-vs-interpretation
+split) + a MODEL BLOCK answering the future-RL/LLM schema (model
+id/version/policy type/latency/tokens/compute — rule-based arms
+answer UNKNOWN+reason; the schema reads a scenario `model` block if
+one ever exists; nothing fabricated, no integration built) + the
+EVENT CALLOUT (the recorded key_events text — the viewer now BURNS
+it into every event still's BOTTOM band; the camera center stays
+clear). The encoder's `--present`: cards + `video_presented.mp4` +
+callout chapters — as an ADDED file; `video.mp4`, the recording PNGs,
+events.jsonl and the isaac raw frames are NEVER mutated (pinned by a
+test that hashes every evidence PNG before and after). The sidecar
+stays ONE map with BOTH mappings (video_t raw, video_t_presented =
+(lead_in+idx)/fps + labeled card rows), so pausing the presented
+video lands ON the same ledger-frame the chapter names. The package
+writes `evidence_index.md`: every key moment as (ledger sim t, video
+t, screenshot, agent, camera, event, RECORDED caption, ledger
+pointer) — pick slides from the index, never from frame review; raw
+isaac frames are deliberately NOT indexed (they are evidence, pinned
+by isaac_manifest.json). EXECUTED TODAY on the real 331-frame
+recording (40+331+40 frames @10 fps, cards legible at 1280x720) and
+on all four pinned packages. The one bug the layer FOUND: an event's
+LEDGER t and the shot's FRAME t differ by the crossing lag
+(goal_met row 290.0 vs the shot frame 290.7) — the index prints the
+LEDGER time (the author's "exact simulation timestamps"); the
+capture time stays in the recording's rows. gates:
+PRESENTATION_CHECK_OK 8 NEW, ENCODE_CHECK 9→13, VISUAL_PLAYBACK
+45→47; ISAAC_DETECTIONS 17 / PIXEL_AUDIT 14 / MANIFEST 15 /
+LIVE_SEAM 16 / OFFLINE_BATCH 9 / BATCH_CHECK 7 / LAW_CHECK 8 /
+REPLAY_LAW 30 / OBSERVE 21 / WORLD 17 / COMMS 11 /
+ROLLOUT 19 / CAPABILITY 11 / UAV 44 / C2 23 / AUTHORITY 26 /
+RUN_MISSION 44 / CHECK 15 / UI 20 / STREAM 16 / VIEW_GFX 10 /
+RUN_CHARTS 4 ALL RE-MEASURED UNCHANGED; pytest 203→214
+(tests/test_presentation.py NEW ×9 — world_fp mirrors the package
+law, the model block supports-but-never-fabricates BOTH directions,
+caption provenance in both on-disk row shapes, missing-metadata
+UNKNOWNs, the full synthetic join, and the REAL-recording
+consistency test: index video_t == the encoder's own sidecar number
+for the same frame, every named screenshot exists, captions
+verbatim; the ffmpeg-dependent probes skip CLEANLY under -I where no
+ffmpeg resolves, exactly like entry 23's three). GPU verification:
+ONE line owed — the callout band paints inside the viewer, so the
+NEXT GPU window's checklist gains "SEE the green band on an event
+shot"; cards/index/sidecar are CPU-executed TODAY and need NO GPU.
+No scenario touched — SCENARIOS.md carries NO change; no pinned
+digest or recorded frame re-measured; no new top-level doc, no
+second recording system, no duplicate logs.
 
 what is STILL planned, said plainly: the delegation LOOSE ENDS
 (the ANSWER timeout LANDED 2026-11-22 — behind the tasker's

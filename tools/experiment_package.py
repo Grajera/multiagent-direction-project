@@ -44,6 +44,22 @@ Writes <run>/package/ (or --into DIR/<run name>/):
                  INVENTORIED, not hashed: the isaac_manifest digest
                  pins them; presence is checked against the manifest
                 's demanded frame list, loud on any missing frame.
+  evidence_index.md
+                 entry 24: the PRESENTATION evidence index — one row
+                 per key moment joining the recording's event rows,
+                 the encoder's frame->video-time map, and the LEDGER
+                 each event cites (sim t, video t, agent, camera,
+                 event kind, suggested caption built from the
+                 RECORDED key_events text, source reference). Pick
+                 slides from this, never from frame-by-frame review.
+                 Raw isaac frames are deliberately NOT listed: they
+                 are evidence, indexed by isaac_manifest.json.
+  summary.txt also answers the FUTURE-EXPERIMENT schema (requirement
+                 7): model id / version / policy type / inference
+                 latency / token counts / compute — each from a row
+                 when one exists, each UNKNOWN with its reason when
+                 none does. Nothing is fabricated; no model
+                 integration exists to measure.
 
 Multi-run mode (2+ dirs): prints a comparison table with two
 fingerprints per run — the six-ledger DIGEST and a WORLD fingerprint
@@ -67,9 +83,13 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src"))
+sys.path.insert(0, os.path.join(ROOT, "isaac"))
 
 import check                 # score, digest_from_rows — the law
 from observe import Trace    # the knowledge layer — also the law
+import presentation          # entry 24 text laws: the RL/LLM model
+                            # block + the evidence index (joins the
+                            # recording's rows to the ledgers)
 
 
 def _sha(path):
@@ -121,6 +141,13 @@ def build_package(run_dir, pkg_dir):
     L.append(f"  policy     : {scen.get('authority_policy')} — "
              "rule-based brains; NO model runs in this sim, so there "
              "is no model version to report")
+    # entry 24 requirement 7: the RL/LLM recording schema PRINTED —
+    # every field from a row if one exists, every field UNKNOWN with
+    # its reason when none does. For today's arms all six are honest
+    # UNKNOWN/rule-based; the schema exists so a future RL/LLM run
+    # fills rows and the package reports them WITHOUT new code.
+    for x in presentation.model_fields(scen, trace.notes, "model"):
+        L.append(f"    {x}")
     grants = scen.get("authority_grants") or []
     L.append("  authority  : static map "
              + json.dumps(scen.get("authority", {}), sort_keys=True))
@@ -251,6 +278,64 @@ def build_package(run_dir, pkg_dir):
         "and their sidecar rows ride files.txt; make the playable "
         "H.264 mp4 CPU-side with: python3 -I isaac/encode_video.py "
         f"{os.path.join(run_dir, 'isaac', 'visual_recording', '<stamp>')}"))
+
+    # ------------- presentation layer (entry 24) ----------------------
+    # REPORTS the presentation artifacts the author's ask needs; names
+    # the ONE command when they don't exist yet. The package never
+    # encodes, never re-measures pixels: the EVIDENCE INDEX joins
+    # ALREADY-WRITTEN rows — the recording's event rows, the encoder's
+    # frame->video-time map, and the ledger each event kind cites —
+    # so a researcher picks slides FROM the index, never by reviewing
+    # every frame (the author's requirement 5). Determinism: built
+    # only from on-disk rows (no clock, no randomness) — re-run is
+    # byte-identical, pinned in tests like events.jsonl.
+    pres = []
+    for stamp in sorted(os.listdir(vr)) if os.path.isdir(vr) else []:
+        vp = os.path.join(vr, stamp, "video_presented.mp4")
+        if not os.path.exists(vp):
+            continue
+        sc = os.path.join(vr, stamp, "video_sidecar.jsonl")
+        lead = None
+        if os.path.exists(sc):
+            h0 = open(sc).readline().strip()
+            if h0:
+                lead = json.loads(h0).get("lead_in_frames")
+        pres.append(f"isaac/visual_recording/{stamp}/video_presented.mp4"
+                    " — title + closing research cards + callout "
+                    "chapters" + (f", card lead-in {lead} frames"
+                                  if lead is not None else "")
+                    + f"; sha256 {_sha(vp)[:16]}")
+    L.append("  presentation: " + ("; ".join(pres) if pres else
+               "UNKNOWN — no video_presented.mp4. Make the "
+               "PRESENTATION copy CPU-side with: python3 -I "
+               "isaac/encode_video.py "
+               + os.path.join(run_dir, "isaac", "visual_recording",
+                              "<stamp>")
+               + " --present (title + closing cards from scenario.json/"
+               "ledgers, UNKNOWN honest; the RAW video.mp4 stays "
+               "exactly as written)"))
+    idx_parts = []
+    for stamp in sorted(os.listdir(vr)) if os.path.isdir(vr) else []:
+        rd = os.path.join(vr, stamp)
+        if not os.path.exists(os.path.join(rd, "events.jsonl")):
+            continue
+        rows, hdr = presentation.evidence_index_rows(rd)
+        idx_parts.append(presentation.render_index_md(name, stamp,
+                                                      rows, hdr))
+    if idx_parts:
+        with open(os.path.join(pkg_dir, "evidence_index.md"), "w") as f:
+            f.write("\n".join(idx_parts))
+        L.append("  index      : package/evidence_index.md — every key "
+                 "moment as (sim t, video t, screenshot, agent, "
+                 "camera, event, RECORDED caption, ledger pointer); "
+                 "raw isaac frames are NOT listed there — they are "
+                 "evidence pinned by isaac_manifest.json")
+    else:
+        L.append("  index      : UNKNOWN — no recording with "
+                 "events.jsonl under isaac/visual_recording here. "
+                 "Record through goal in the viewer, encode, and the "
+                 "index joins recording rows to ledgers — it never "
+                 "invents moments")
     for n in trace.names:
         kind = trace.kind[n]
         kc = collections.Counter(dc["klass"] for dc in d["decisions"]
@@ -339,7 +424,13 @@ def build_package(run_dir, pkg_dir):
             n_ev = (sum(1 for l in open(ev_p) if '"kind": "key_event"'
                         in l) if os.path.exists(ev_p) else 0)
             vid = ("video.mp4 PRESENT (+video_sidecar.jsonl — the "
-                   "frame->sim-time map)"
+                   "frame->sim-time map"
+                   + ("; video_presented.mp4 PRESENT + cards/ "
+                      "(PREVIEW cards — presentation artifacts, PNGs "
+                      "inventoried not hashed)"
+                      if os.path.exists(os.path.join(rd,
+                          "video_presented.mp4")) else
+                      "; no video_presented.mp4 yet (--present))")
                    if os.path.exists(os.path.join(rd, "video.mp4"))
                    else "no video.mp4 yet (encode: python3 -I "
                         "isaac/encode_video.py " + rd + ")")

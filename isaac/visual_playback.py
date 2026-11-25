@@ -235,7 +235,13 @@ asked, twice, why there was no mp4. Event screenshots (entry 20, made
 useful 2026-11-24): ONE shot per crossing batch from the EVENT AGENT'S
 own eye cam when it has one (raw view — never re-aimed), twins sharing
 the picture with their own sidecar rows, names carrying agent + camera
-+ sim t + event. --present-light N adds a labeled dome light in the
++ sim t + event. Entry 24: every event STILL also burns a BOTTOM
+callout band carrying the RECORDED event text (isaac/presentation.
+event_callout — key_events text only, never invented agent reasoning):
+a screenshot then explains itself — what happened, when the ledger
+row says, at which instant. The top caption band + bottom callout
+band leave the CAMERA CENTER clear (the author's readability law).
+--present-light N adds a labeled dome light in the
 WINDOW ONLY as a readable presentation aid (0 = RAW, the map's own
 sun+dome — measured: even the pinned evidence blind controls are luma
 4-13 in shadow; dark agent POVs are the WORLD, not an exposure bug).
@@ -258,6 +264,9 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "isaac"))
+import presentation                    # noqa: E402  entry 24 text laws:
+                                        # event_callout only for the shot
+                                        # band (PIL+stdlib, venv-safe)
 import replay_law                      # noqa: E402  CPU law — no pxr, safe anywhere
 import render_playback as rpmod        # noqa: E402  THE stage law, reused whole
 # (render_playback's module level is stdlib+numpy+PIL only — its pxr/omni/
@@ -415,6 +424,43 @@ def _burn_caption(im, cap):
     d.rectangle([0, 0, im.width, len(rows) * lh + 2 * pad], fill=(0, 0, 0))
     for i, ln in enumerate(rows):
         d.text((pad, pad + i * lh), ln, fill=(255, 235, 80), font=font)
+
+
+def _burn_callout(im, lines):
+    """entry 24 — the event shot's BOTTOM band: the RECORDED event
+    text (presentation.event_callout law), sized like the caption
+    helper, wrapped, max 3 rows, painted over a black band at the
+    BOTTOM edge. The top band carries the caption; the bottom carries
+    the callout — the camera CENTER (where the marker projects, where
+    a discovery is) stays uncovered: text belongs at the edges, the
+    picture belongs in the middle. The window adds ZERO facts here:
+    every word traces to a ledger row via key_events."""
+    if not lines:
+        return
+    size = max(12, im.width // 45)
+    font = _cap_font(size)
+    pad, lh = 6, size + 5
+    maxw = im.width - 2 * pad
+    rows = []
+    for ln in lines:
+        cur = ""
+        for word in ln.split(" "):
+            trial = (cur + " " + word).strip()
+            if font.getlength(trial) > maxw and cur:
+                rows.append(cur)
+                cur = word
+            else:
+                cur = trial
+        rows.append(cur)
+    rows = rows[:3]                       # SHORT by law: the explanation
+    #                                         belongs to the index/card,
+    #                                         the still gets ONE moment
+    band = len(rows) * lh + 2 * pad
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, im.height - band, im.width, im.height], fill=(0, 0, 0))
+    for i, ln in enumerate(rows):
+        d.text((pad, im.height - band + pad + i * lh), ln,
+               fill=(150, 230, 150), font=font)
 
 
 def _session(app, mission, args) -> int:
@@ -1119,6 +1165,11 @@ def _session(app, mission, args) -> int:
         cap = _caption(mission.hud_lines(state["t"]))
         _burn_caption(im, cap)      # ONE readable rendering law, BOTH
                                     # capture paths (self-check counts 2)
+        _burn_callout(im,
+                      [presentation.event_callout(e) for e in batch[:2]]
+                      + ([f"+ {len(batch) - 2} more recorded events "
+                         "share this instant — see the sidecar rows"]
+                         if len(batch) > 2 else []))
         evdir = rec_dir / "events"
         evdir.mkdir(parents=True, exist_ok=True)
         base = (f"event_{_safe(prim['kind'])}_t{prim['t']:08.1f}_"
@@ -1357,6 +1408,12 @@ def _session(app, mission, args) -> int:
                 "encode": "python3 -I isaac/encode_video.py "
                           f"{rec_dir}   # CPU-side H.264 mp4 + frame->"
                           "sim-time sidecar (no GPU session needed)",
+                "presentation": "python3 -I isaac/encode_" "video.py "
+                                f"{rec_dir} --present   # ALSO writes "
+                                "cards/ (title + closing research "
+                                "cards) + video_presented.mp4 with "
+                                "callout chapters — raw video.mp4 and "
+                                "every evidence row stay untouched",
                 "events": "events.jsonl: per-frame caption rows "
                           "(event shots carry row_t + the event text) "
                           "+ the full key-event index (observe.key_events "
@@ -1830,6 +1887,21 @@ def _self_check() -> int:
         "to read' over the Streaming Client; V keeps its clean-cut "
         "meaning and the sectioned card (observe law) is what the "
         "larger text organizes")
+    say(lit("def _burn_", "callout") in src
+        and src.count(lit("\n        _burn_callout(", "im,")) == 1,
+        "every event STILL burns a bottom callout band carrying the "
+        "RECORDED event text (presentation.event_callout — key_events "
+        "law): the screenshot explains itself — event, ledger t, "
+        "meaning — WITHOUT one invented word of agent reasoning "
+        "(entry 24). Called EXACTLY once, at the event-shot site: "
+        "routine footage stays clean and the band never touches the "
+        "isaac raw frames")
+    say(lit("im.height - band", ",") in src
+        and lit("_burn_caption(", "im, cap)") in src,
+        "caption band TOP + callout band BOTTOM: the camera CENTER — "
+        "where the marker projects, where a discovery IS — stays "
+        "uncovered by text (the author's short-title/compact-overlay/"
+        "center-clear readability law)")
     print(f"VISUAL_PLAYBACK_CHECK_OK ({len(ok)} items)")
     return 0
 

@@ -123,8 +123,8 @@ visibility from recorded poses, NOT object detection or
 independent discovery. what the GPU still owes stage A: ONE live
 window for the M-card/recording CHECKLIST (the gates menu's two-
 mode block names it exactly).
-and the 203-test pytest battery is green, all CPU-only (the SAME
-three encode probes skip under python3 -I where no ffmpeg resolves).
+and the 214-test pytest battery is green, all CPU-only (five encode/
+presentation probes skip under python3 -I where no ffmpeg resolves).
 SINCE 2026-11-24 (entry 24) STAGE B IS OPENED — the isaac pixels are
 an agent's LIVE EYES: `isaac/live_seam.py` feeds the stage-A witness
 rows (derived from the PARENT dir's REAL PNG bytes; the claim never
@@ -165,7 +165,24 @@ mp4; and entry 20's sidecar key_event rows were UNLABELED (the
 {"kind": "key_event", **e} merge let each event's own kind
 OVERWRITE the label — the text pin was green while the runtime
 fact was false) — fixed, and the encoder reads both shapes off the
-20261123 dirs honestly. SINCE 2026-11-23 (entry 20) every run gains a PACKAGE layer —
+20261123 dirs honestly. SINCE 2026-11-24 (entry 25) that video
+ANSWERS what it tests: isaac/presentation.py (ONE text law module,
+gate PRESENTATION_CHECK_OK) feeds the encoder's --present (title
+card: scenario/agents/mission/authority/comms/success from
+scenario.json + the batch manifest — research question and
+hypothesis UNKNOWN + the SCENARIOS.md pointer, because the pinned
+scenario schema has NO question field to cite; closing card:
+outcome, per-agent energy/data, world-fingerprint baselines, the
+RL/LLM model block honestly UNKNOWN for rule-based arms; callout
+chapter titles) -> cards/ + video_presented.mp4 as ADDED files,
+raw video.mp4 byte-identical; the sidecar gains video_t_presented
+= (lead_in+idx)/fps so ONE map serves BOTH copies; every event
+still burns a bottom RECORDED-text callout band (camera center
+clear); and every package writes evidence_index.md — each moment
+as (ledger sim t, video t, screenshot, agent, camera, event,
+RECORDED caption, ledger pointer) — slides selected from the index,
+never from frame review; raw isaac frames stay OUT of the index
+(pinned by isaac_manifest.json). SINCE 2026-11-23 (entry 20) every run gains a PACKAGE layer —
 tools/experiment_package.py (events index + human summary + hashed
 inventory + multi-run compare with WORLD fingerprints; the five
 gates RE-RUN live, a forged ledger exits 1) and viz/run_charts.py
@@ -373,7 +390,8 @@ EXECUTES the installed pxr bindings on an in-memory
 stage — no Isaac launch, strata UP — where --ui-check (20) +
 --stream-check (16) only read shipped TEXT: declarations were not
 enough for OUR calls. pinned by --self-check (29; 34 since entry 20;
-45 since entry 23);
+45 since entry 23; 47 since entry 25 — the event-still callout
+band);
 the THIRD stream
 session (2026-11-23) RAN THE MISSION END TO END through the client
 (the author: connected, cams switched, played THROUGH TO
@@ -450,7 +468,7 @@ observations from the 193341 batch's REAL pixels and compared them
 with the recorded saw/REPORT rows — 88/88 AGREE, the scope honesty
 baked into every output), the STAGE-A GPU CHECKLIST for ONE live
 window (strata down first, CPU guards first: --ui-check (20),
---stream-check (16), --gfx-check (10), --self-check (45) — then
+--stream-check (16), --gfx-check (10), --self-check (47) — then
 ./isaac/visual.sh out/x1_adaptive_base_20261122_134046 --speed 40
 --stream: SEE the M card — every label, the next-recd LEDGER
 FUTURE line, the NEW processing UNKNOWN row entry 22 added — over
@@ -463,14 +481,20 @@ NOW a readable DejaVu-Bold band that wraps; R record END TO END
 and leave it through the goal at t=290 (entry 23: event shots now
 ride the event agent's OWN eye cam — the discovery shot shows the
 discovery — ONE shot per instant, twins share the picture each
-with its own row; optionally replay one short stretch with
---present-light 4000 and SEE raw vs presentation side by side —
-meta.json in each recording NAMES which lighting it rode); then
-CPU-side: python3 -I isaac/encode_video.py <rec_dir> — video.mp4
-+ video_sidecar.jsonl + chapters MUST exist — then the package
-must COUNT + reference that recording: isaac/visual_recording/
-<stamp>/ frame + event-shot counts, events.jsonl rows, the video
-line in summary.txt, the mp4 + sidecar HASHED in files.txt), and
+with its own row, AND every event still carries the RECORDED event
+text in a GREEN bottom callout band — SEE it, and SEE that the
+camera CENTER is still uncovered (entry 25); optionally replay one
+short stretch with --present-light 4000 and SEE raw vs presentation
+side by side — meta.json in each recording NAMES which lighting it
+rode); then CPU-side: python3 -I isaac/encode_video.py <rec_dir>
+--present — video.mp4 (RAW) + cards/ + video_presented.mp4 +
+video_sidecar.jsonl (ONE map, BOTH mappings) + chapters MUST exist
+— then the package must COUNT + reference that recording: isaac/
+visual_recording/<stamp>/ frame + event-shot counts, events.jsonl
+rows, the video line in summary.txt, the mp4 + sidecar HASHED in
+files.txt, and package/evidence_index.md whose rows must MATCH the
+sidecar video times + screenshot paths (the tests pin the SAME
+consistency law on the pinned recording), and
 one live window to SEE this entry's M card + event shots; the REAL offline
 batch GPU session (entry 7) RAN and is GREEN (entries 19-21); main()
 owns the ONE close call every path takes. it is for watching and
@@ -1019,7 +1043,7 @@ python3 viz/run_charts.py <run> [--into DIR]
 ## the gates (all CPU, deterministic, re-run after ANY change)
 
 ```bash
-python3 -I -m pytest tests/ -q      # REAL (203 tests): world LOS/camera law,
+python3 -I -m pytest tests/ -q      # REAL (214 tests): world LOS/camera law,
                                     # comms laws, rollout laws (capped energy,
                                     # death = frozen+silent, relay chain,
                                     # decision audit), the BRAINS battery
@@ -1402,8 +1426,19 @@ python3 -I isaac/replay_law.py      # REAL: gate — REPLAY_LAW_CHECK_OK (30 ite
                                     # edits, goal, mode+wh ride their own rows; HUD text
                                     # deterministic; the PLAYBACK honesty line rides every render.
 python3 isaac/visual_playback.py --self-check
-                                    # REAL: gate — VISUAL_PLAYBACK_CHECK_OK (45
-                                    # items; 6->9 on
+                                    # REAL: gate — VISUAL_PLAYBACK_CHECK_OK (47
+                                    # items; 45->47 ENTRY 25 — the EVENT-STILL
+                                    # CALLOUT BAND: every event shot burns the
+                                    # RECORDED event text (presentation.
+                                    # event_callout = key_events law, never
+                                    # invented reasoning) in a BOTTOM band —
+                                    # caption band TOP + callout band BOTTOM,
+                                    # the CAMERA CENTER stays clear; helper
+                                    # called EXACTLY once, at the event-shot
+                                    # site — routine footage stays clean; and
+                                    # meta.json gains the --present handoff
+                                    # line (spelled in PARTS so the encode-
+                                    # handoff count pin stays EXACTLY 3); 6->9 on
                                     # API drift from run 1, 9->12 on the LIFECYCLE bug from run
                                     # 2, 12->17 on --stream, 17->22 on the VIEW laws from the
                                     # first stream sessions, 22->25 on the Gf CRASH law from
@@ -1514,7 +1549,20 @@ python3 isaac/visual_playback.py --self-check
                                     # ledger counts in meta.json — a future video carries its
                                     # event record in the ledgers' own words).
 python3 -I isaac/encode_video.py --self-check
-                                    # REAL: gate — ENCODE_CHECK_OK (9 items) NEW
+                                    # REAL: gate — ENCODE_CHECK_OK (13 items; 9->13
+                                    # ENTRY 25: --present writes cards/ +
+                                    # video_presented.mp4 as an ADDED copy — the
+                                    # raw mp4, the PNGs and events.jsonl stay
+                                    # byte-identical (pinned by test); ONE
+                                    # sidecar, BOTH mappings (video_t raw +
+                                    # video_t_presented = (lead_in+idx)/fps +
+                                    # card rows labeled NOT footage); cards
+                                    # painted by the SHARED text laws, labeled
+                                    # PREVIEW CARD - not footage; presented
+                                    # chapters SHIFT by the card lead-in and
+                                    # gain TITLE/CLOSING entries — pausing at an
+                                    # event chapter lands on the SAME ledger-
+                                    # frame in both copies) NEW
                                     # 2026-11-24 (entry 23 — THE MISSING STEP:
                                     # every GPU session recorded PNG sequences
                                     # and the header itself said "encode later
@@ -1566,6 +1614,60 @@ python3 -I isaac/encode_video.py --self-check
                                     # constant MEASURED): 6.6 MB H.264 mp4 on
                                     # a letterboxed 1280x720 canvas + 331
                                     # per-frame sidecar rows + chapters).
+                                    # RE-EXECUTED 2026-11-24 (entry 25) with
+                                    # --present on the SAME recording:
+                                    # python3 -I isaac/encode_video.py <rec>
+                                    # --fps 10 --present -> cards/intro.png +
+                                    # cards/outro.png (title: scenario/agents/
+                                    # mission/authority/comms/success; closing:
+                                    # outcome + resources + baselines + model
+                                    # block — every field a row citation or
+                                    # UNKNOWN with reason) + video_presented
+                                    # .mp4 40+331+40 frames @ 10 fps = 41.1 s,
+                                    # 23 chapters (TITLE + CLOSING + the same
+                                    # callout chapters shifted by the 40-frame
+                                    # lead-in); video.mp4 and every evidence
+                                    # byte UNTOUCHED).
+python3 -I isaac/presentation.py    # REAL: gate (no args) — PRESENTATION_CHECK_
+                                    # OK (8 items) NEW 2026-11-24 (entry 25 —
+                                    # the PRESENTATION-EVIDENCE text laws, ONE
+                                    # module read by encoder + viewer +
+                                    # package, renders nothing, re-measures
+                                    # nothing): the title card answers research
+                                    # question/hypothesis UNKNOWN + the
+                                    # SCENARIOS.md pointer (the loader schema
+                                    # has NO question field — inventing one on
+                                    # a card is the forbidden fiction); missing
+                                    # scenario -> every field UNKNOWN with its
+                                    # reason; the RL/LLM model block SUPPORTS a
+                                    # future scenario model block but prints
+                                    # UNKNOWN + reason for rule-based arms
+                                    # (never fabricates — tests pin BOTH
+                                    # directions); world_fp MIRRORS the
+                                    # package's comparison law (pinned equal on
+                                    # the real x1 dicts) so card baselines and
+                                    # compare.txt can never disagree; event
+                                    # callouts = the RECORDED key_events text +
+                                    # the ledger row's t, never reworded; the
+                                    # evidence index reads the ENCODER'S
+                                    # sidecar (video_t/video_t_presented), never
+                                    # a wall clock — index/video/screenshot
+                                    # agree by CONSTRUCTION; cards label them-
+                                    # selves NOT footage and the index NEVER
+                                    # lists isaac raw frames. THE EVIDENCE
+                                    # INDEX: tools/experiment_package.py writes
+                                    # package/evidence_index.md — one row per
+                                    # key moment (ledger sim t, video t, agent,
+                                    # camera, event, RECORDED caption, source
+                                    # ledger pointer); select slides from it,
+                                    # never from reviewing every frame;
+                                    # deterministic (re-run byte-identical,
+                                    # pinned like events.jsonl). THE ONE CLOCK
+                                    # LESSON: an event's ledger t and its
+                                    # shot's frame t DIFFER by the crossing lag
+                                    # (goal_met 290.0 vs shot frame 290.7) —
+                                    # the index prints the LEDGER time, the
+                                    # capture time stays in the recording rows)
 python3 -I isaac/live_seam.py       # REAL: gate (no args) — LIVE_SEAM_CHECK_OK
                                     # (16 items) + RUNNER (one arg), NEW
                                     # 2026-11-24 (entry 24 — §12.6 STAGE B:

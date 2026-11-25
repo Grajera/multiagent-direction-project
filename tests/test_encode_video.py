@@ -162,3 +162,48 @@ def test_sim_paced_monotonic_single_with_chapters(tmp_path):
     assert r2.returncode == 0, r2.stdout + r2.stderr
     blob = (rec / "co.mp4").read_bytes().decode("latin-1")
     assert "sight @ t=12" in blob
+
+
+def test_present_adds_copy_and_never_touches_evidence(tmp_path):
+    """entry 24 requirement 6: --present is an ADDED presentation
+    layer, never a mutation of evidence. Recorded PNGs byte-identical,
+    events.jsonl untouched, raw video.mp4 separate from
+    video_presented.mp4; the sidecar carries BOTH time mappings
+    (video_t for the raw copy, video_t_presented = (lead+idx)/fps for
+    the presented one) and card frames are NEVER counted as footage;
+    the presented chapters keep the event titles and gain TITLE/CLOSING
+    entries shifted by the card lead-in. (No scenario.json exists
+    above the synthetic rec: the title card still renders — every
+    field UNKNOWN with its reason, never a guess.)"""
+    if not _ffmpeg():
+        import pytest
+        pytest.skip("no ffmpeg on PATH and no imageio-ffmpeg wheel")
+    ts = [10, 12, 16, 20]
+    rec = _mk_rec(tmp_path, ts, [(64, 64)] * 4)
+    pngs = {p: p.read_bytes() for p in list(rec.glob("frame_*.png"))
+            + list((rec / "events").glob("*.png"))}
+    ev_before = (rec / "events.jsonl").read_bytes()
+    r = _run(rec, "--fps", "5", "--present")
+    assert r.returncode == 0, r.stdout + r.stderr
+    for p, b in pngs.items():
+        assert p.read_bytes() == b, p        # evidence bytes UNTOUCHED
+    assert (rec / "events.jsonl").read_bytes() == ev_before
+    assert (rec / "video.mp4").is_file()
+    assert (rec / "video_presented.mp4").is_file()
+    assert (rec / "cards" / "intro.png").is_file()
+    assert (rec / "cards" / "outro.png").is_file()
+    rows = [json.loads(l) for l in
+            (rec / "video_sidecar.jsonl").read_text().splitlines()]
+    hdr = rows[0]
+    assert hdr["lead_in_frames"] == 20 and hdr["outro_frames"] == 20
+    assert "video_presented" in hdr["presented"]
+    assert hdr["frames"] == 4               # cards are NOT footage
+    vf = [x for x in rows if x["kind"] == "video_frame"]
+    assert all(x["video_t_presented"] == round((20 + i) / 5.0, 3)
+               for i, x in enumerate(vf))
+    cards = [x for x in rows if x["kind"] == "video_card"]
+    assert len(cards) == 2 and all("NOT footage" in c["law"]
+                                   for c in cards)
+    blob = (rec / "video_presented.mp4").read_bytes().decode("latin-1")
+    assert "TITLE CARD" in blob and "CLOSING CARD" in blob
+    assert "sight @ t=12" in blob           # callout chapter survives

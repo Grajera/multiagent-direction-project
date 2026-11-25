@@ -13,6 +13,7 @@ stamps a tampered trace is worse than no package.
 """
 import json
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -140,6 +141,50 @@ def test_package_video_line_both_directions(tmp_path):
     assert "mapping is UNKNOWN here" in s1
     f1 = (tmp_path / "p1" / "vidrun" / "files.txt").read_text()
     assert "video.mp4  9  sha256 " in f1         # bytes hashed in
+
+
+def test_presentation_layer_answers_and_agrees(tmp_path):
+    """entry 24: the package answers the FUTURE-EXPERIMENT schema
+    honestly (six model fields — every one UNKNOWN-with-reason /
+    rule-based for this arm: the run's own truth, never a fabricated
+    model) AND writes package/evidence_index.md whose rows must AGREE
+    with the encoder's sidecar (video t), the recording's rows
+    (RECORDED caption) and the disk (screenshot paths). Re-run =
+    byte-identical index, exactly like events.jsonl."""
+    r = _run(ADAPTIVE, "--into", tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+    pkg = tmp_path / ADAPTIVE.name
+    s = (pkg / "summary.txt").read_text()
+    assert "model id    : unknown (not in ledger)" in s
+    assert "support schema, NOT a model integration" in s
+    rec = ADAPTIVE / "isaac/visual_recording/20261123_221210"
+    if not (rec / "events.jsonl").exists():
+        assert "index      : UNKNOWN" in s
+        return
+    assert "index      : package/evidence_index.md" in s
+    md = (pkg / "evidence_index.md").read_text()
+    assert "| suggested caption |" in md
+    assert "goal_met decision row" in md       # the mission_complete row
+    # CONSISTENCY: the mission_complete row's video time equals the
+    # ENCODER'S own sidecar value for the same chapter frame:
+    side = [json.loads(l) for l in (rec / "video_sidecar.jsonl")
+            .read_text().splitlines()]
+    vrows = [x for x in side if x.get("kind") == "video_frame"]
+    idx = next(i for i, x in enumerate(vrows)
+               if float(x["t"]) >= 290 - 1e-9)
+    vrow = vrows[idx]
+    vt = (vrow.get("video_t_presented")
+          if vrow.get("video_t_presented") is not None
+          else vrow["video_t"])
+    assert f"| {vt:.1f} | 290 | mission_complete |" in md
+    # every screenshot path the index names EXISTS on disk:
+    for shot in re.findall(r"\| (events/event_[^\s|]+\.png)", md):
+        assert (rec / shot).is_file(), shot
+    # determinism (same law as events.jsonl): re-run -> byte-identical
+    r2 = _run(ADAPTIVE, "--into", tmp_path / "again")
+    assert r2.returncode == 0
+    assert ((tmp_path / "again" / ADAPTIVE.name / "evidence_index.md")
+            .read_bytes() == (pkg / "evidence_index.md").read_bytes())
 
 
 def test_three_arms_compare_as_one_world(tmp_path):
