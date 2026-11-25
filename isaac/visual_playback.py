@@ -224,22 +224,37 @@ isaac viewport: drag to orbit / wheel zoom while paused or playing.
 
 recording: PNG sequence + burned caption per frame ->
 <out>/isaac/visual_recording/<stamp>/ + meta.json (digest of the
-manifest it replayed, args, frame count). No mp4 dependency: encode
-later with ffmpeg if wanted. A frame is only saved after
-rep.orchestrator.step() filled its rgb annotator (Replicator 1.13
-law, inherited: app.update() never fills get_data).
+manifest it replayed, args, frame count, stage_lighting mode, and the
+EXACT encode command) + events.jsonl (every frame row carries BOTH
+clocks: sim t AND the wall time it was really captured — the encoder's
+honest evidence that frames ride the viewer's tempo, not the world's).
+THE PLAYABLE VIDEO IS AN OFFLINE STEP: isaac/encode_video.py packs the
+stills into H.264 mp4 + a frame->sim-time sidecar on CPU, strata up —
+the 2026-11-24 session finally proved that end to end after the author
+asked, twice, why there was no mp4. Event screenshots (entry 20, made
+useful 2026-11-24): ONE shot per crossing batch from the EVENT AGENT'S
+own eye cam when it has one (raw view — never re-aimed), twins sharing
+the picture with their own sidecar rows, names carrying agent + camera
++ sim t + event. --present-light N adds a labeled dome light in the
+WINDOW ONLY as a readable presentation aid (0 = RAW, the map's own
+sun+dome — measured: even the pinned evidence blind controls are luma
+4-13 in shadow; dark agent POVs are the WORLD, not an exposure bug).
+A frame is only saved after rep.orchestrator.step() filled its rgb
+annotator (Replicator 1.13 law, inherited: app.update() never fills
+get_data).
 """
 from __future__ import annotations
 
 import argparse
 import json
 import math
+import re
 import sys
 import time
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "isaac"))
@@ -299,6 +314,15 @@ def cone_orient(yaw_deg, Gf):
     return Gf.Quatf(q.GetReal(), Gf.Vec3f(*q.GetImaginary()))
 
 
+def _safe(s):
+    """filenames the author can actually grep: partition events name a
+    COMPONENT LIST ("['c2', 'uav'],['rover_b']") — brackets, quotes and
+    spaces in a filename are a grep trap. Anything not [A-Za-z0-9._-]
+    collapses to _ (c2_uav_rover_b), never dropped: WHO is in the name
+    must survive the rewrite."""
+    return re.sub(r"[^A-Za-z0-9._-]+", "_", str(s)).strip("_")
+
+
 def own_vis(marker_prims, UsdGeom, hide_for):
     """THE eye-black fix: an agent's own marker paint (sphere/cone/
     ring) is hidden in ITS OWN eye view. The camera sits at the body
@@ -343,6 +367,56 @@ def _caption(lines):
     return [ln[:110] for ln in lines[:4]]
 
 
+_CAP_FONTS = ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+              "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf")
+
+
+def _cap_font(size):
+    for p in _CAP_FONTS:
+        try:
+            return ImageFont.truetype(p, size)
+        except OSError:
+            continue
+    try:                       # Pillow >= 10.1: scalable built-in
+        return ImageFont.load_default(size=size)
+    except TypeError:          # older Pillow: the bitmap default
+        return ImageFont.load_default()
+
+
+def _burn_caption(im, cap):
+    """THE burned-caption law, ONE helper called by BOTH capture paths.
+    the 2026-11-24 GPU session owned the flaw: a PIL default bitmap
+    font at fixed 16 px on a 640 px frame put the 108-char honesty
+    line off the edge in unreadable 6 px glyphs ("tiny yellow text
+    crowded into the upper-left corner"). The law now: size scales
+    with the frame (width // 40), and any line too wide for the frame
+    WRAPS to extra display rows — a caption that runs off-frame is a
+    caption the viewer never sees, and the PLAYBACK line is exactly
+    the line that must never be clipped. The 4-row CAPTION LAW above
+    is unchanged (first 4 HUD lines, 110 cols) — only its RENDERING
+    got readable."""
+    size = max(12, im.width // 40)
+    font = _cap_font(size)
+    pad, lh = 6, size + 5
+    maxw = im.width - 2 * pad
+    rows = []
+    for ln in cap:
+        cur = ""
+        for word in ln.split(" "):
+            trial = (cur + " " + word).strip()
+            if font.getlength(trial) > maxw and cur:
+                rows.append(cur)
+                cur = word
+            else:
+                cur = trial
+        rows.append(cur)
+    rows = rows[:6]                       # bounded band, honest law intact
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, im.width, len(rows) * lh + 2 * pad], fill=(0, 0, 0))
+    for i, ln in enumerate(rows):
+        d.text((pad, pad + i * lh), ln, fill=(255, 235, 80), font=font)
+
+
 def _session(app, mission, args) -> int:
     """the window itself. main() OWNS the app lifecycle and the ONE
     shutdown law; _session owns the session and lets ANY exception
@@ -365,6 +439,36 @@ def _session(app, mission, args) -> int:
     stage = ctx.get_stage()
     oc_prims, removed_at = rpmod.law_world(stage, mission.man, UsdGeom,
                                            UsdLux, UsdShade, Sdf, Gf)
+
+    # ---- PRESENTATION LIGHT (--present-light, DEFAULT 0 = RAW): the
+    # 2026-11-24 GPU session's dark-frame complaint, MEASURED before
+    # any code: the map ships its own lighting (regions/lighting.usda —
+    # sun DistantLight 4000 lux + DomeLight sky 1000 lux), law_world
+    # adds nothing because lights exist, and the PINNED evidence frames
+    # themselves measure mean-luma 4.2-13.5 on the pre-clear blind
+    # controls — shadowed law-cube walls under a top-down sun ARE that
+    # dark in the world the pixel audit certified. frame_00330 (luma
+    # 21.7) was rover_a PARKED at (90,235) facing +X (yaw law), the
+    # marker 110.6 deg off its view axis, looking down a shadowed
+    # street: a VALID agent perspective, not an exposure bug. So the
+    # raw view stays the DEFAULT and is what the evidence was measured
+    # under; --present-light N adds ONE dome light WINDOW-side as a
+    # labeled viewer aid for readable PRESENTATION recordings only.
+    # Geometry, optics, occlusion and the evidence path are untouched
+    # by construction (this stage edit never runs in offline_batch);
+    # the recording's meta.json carries the lighting mode, so a bright
+    # recording can never pretend to be raw evidence.
+    light_note = ("raw — the map's OWN lighting (sun 4000 lux + dome "
+                  "sky 1000 lux); the lighting the evidence frames "
+                  "were measured under")
+    if args.present_light > 0:
+        dl = UsdLux.DomeLight.Define(stage, "/PresentationAmbient")
+        dl.GetIntensityAttr().Set(float(args.present_light))
+        light_note = (f"PRESENTATION ambient {args.present_light:g} lux "
+                      "dome added WINDOW-side as a viewer aid — NOT the "
+                      "evidence lighting; camera geometry/optics and the "
+                      "evidence renders are untouched")
+        print(f"PRESENTATION LIGHT ON: {light_note}", flush=True)
 
     # ---- bodies + markers: every fleet member as a DISTINCT-colored
     # sphere + a yaw CONE (apex along the derived heading — the same
@@ -886,16 +990,22 @@ def _session(app, mission, args) -> int:
     if not args.no_hud_window:
         try:
             import omni.ui as ui
-            # 34 labels + a taller window: the mission HUD fits ~14,
-            # but the entry-20 RESEARCH CARD runs ~30 labeled lines —
-            # one overlay, two texts, still ONE picture for --stream.
+            # 40 labels + a roomier window: the mission HUD fits ~14,
+            # the RESEARCH CARD runs ~30 labeled lines + 8 SECTION
+            # headers (entry 23) — one overlay, two texts, still ONE
+            # picture for --stream. the 2026-11-24 GPU session ruled
+            # 13 px in a 640 px window "difficult to read" at typical
+            # Streaming Client resolutions: font size is now an author
+            # knob (--hud-font, default 17) and the window grows to
+            # match; the card's own section headers organize it, the
+            # word_wrap law keeps long UNKNOWN-with-reason lines inside.
             overlay = ui.Window("LEVEL 2 PLAYBACK — not live isaac control",
-                                width=640, height=560, visible=True)
+                                width=780, height=660, visible=True)
             with overlay.frame:
                 with ui.VStack(spacing=2):
                     labels = [ui.Label("", word_wrap=True,
-                                       style={"font_size": 13})
-                              for _ in range(34)]
+                                       style={"font_size": args.hud_font})
+                              for _ in range(40)]
         except Exception as e:
             print(f"NOTE: omni.ui overlay unavailable ({e}) — the HUD "
                   "still narrates the console and is burned into "
@@ -929,37 +1039,76 @@ def _session(app, mission, args) -> int:
         if arr.dtype != np.uint8:
             arr = np.clip(arr, 0, 255).astype(np.uint8)
         im = Image.fromarray(np.ascontiguousarray(arr[..., :3]))
-        d = ImageDraw.Draw(im)
         cap = _caption(mission.hud_lines(state["t"]))
-        d.rectangle([0, 0, im.width, 16 * len(cap) + 8], fill=(0, 0, 0))
-        for i, ln in enumerate(cap):
-            d.text((6, 4 + i * 16), ln, fill=(255, 255, 0))
+        _burn_caption(im, cap)      # ONE readable rendering law, BOTH
+                                    # capture paths (self-check counts 2)
         name = f"frame_{state['rec_n']:05d}_{vkey.replace(':', '_')}.png"
         im.save(rec_dir / name)
         # requirement 6: the recording keeps the EVENT record beside
         # the video — this frame's sim time, view and exact caption,
         # so any later ffmpeg copy can be read against the same rows.
+        # the row carries BOTH clocks: t is the sim time (the time law,
+        # entry 18) and wall is when the frame was REALLY captured (new,
+        # 2026-11-24 — the encoder's honest evidence that frames ride
+        # the viewer's tempo: at --speed 40 one frame is ~8 sim s apart,
+        # at --speed 5 ~1 s; pause/seek spacing all measurable from wall)
         state["rec_caps"].append({"frame": name, "t": round(state["t"], 3),
+                                  "wall": round(time.time(), 3),
                                   "view": vkey, "caption": cap})
         state["rec_n"] += 1
 
-    def capture_event(evd):
-        """entry 20: an automatic SCREENSHOT of an important moment,
-        taken the frame the clock crosses its row (the index is
-        observe.key_events — the same law the package's events.jsonl
-        writes). The frame is the CURRENT view at the crossing (no
-        re-staging: the eye cams look along the recorded motion, and a
-        shot is honest about the view it saw); the caption law is
-        unchanged (first 4 hud lines AT the crossing t, so caption and
-        picture agree); the sidecar row carries the ROW's t next to the
-        frame's t — that is the video-pause-to-ledger-row sync the
-        author asked for."""
-        vkey = views[v_i]
+    def _view_agent(vkey):
+        return vkey.split(":", 1)[1] if vkey.startswith("eye:") else None
+
+    def capture_event(batch):
+        """entry 20; made USEFUL 2026-11-24. an automatic SCREENSHOT of
+        an important moment, taken the frame the clock crosses its row
+        (the index is observe.key_events — the same law the package's
+        events.jsonl writes). Three flaws the author's first full
+        recording exposed, fixed HERE:
+          * WRONG CAMERA for the event: the shot rode whatever view the
+            VIEWER held — the rover_b discovery shot was taken from the
+            viewer's rover_a eye, showing a dark street 43 m from the
+            site instead of the discovery. The shot now switches to the
+            EVENT AGENT'S OWN eye cam when the event names an agent
+            that has one (raw view, NOT re-aimed — the entry-14 law
+            that the window never restages a marker look stays whole;
+            the agent's own view at its own crossing t is exactly what
+            its rows say it faced). Events with no camera owner (c2,
+            link rows, faults on non-cam agents) ride the current view.
+          * DUPLICATE stills: events crossing in ONE clock iteration
+            produced pixel-identical shots (15 such twins on disk —
+            e.g. two comms_restore rows at t=194.9 naming different
+            PAIRS). ONE shot per crossing batch now; every event in the
+            batch still gets its OWN sidecar row (kind frame +
+            event_*), twins pointing at the SAME picture with
+            shares_shot:true — the information is in the rows, the
+            duplicate bytes add none.
+          * UNGREPABLE names: partition events named component LISTS;
+            _safe() collapses the punctuation and the VIEW now rides
+            the name (author's list: agent, camera, sim time, event).
+        The caption law is unchanged (first 4 HUD lines AT the crossing
+        t, so caption and picture agree); the sidecar row still carries
+        the ROW's t (row_t) beside the frame's t — the pause-the-video-
+        to-the-ledger-row sync. own_vis is applied FOR THE SHOT'S VIEW
+        (a cam at its own body center inside its own single-sided
+        sphere renders EXACTLY black — the eye-black law) and restored
+        to the viewer's view after."""
+        prim = batch[0]
+        vkey = (f"eye:{prim['agent']}" if f"eye:{prim['agent']}" in cams
+                else views[v_i])
         ensure_rp(vkey)
+        own_vis(marker_prims, UsdGeom, _view_agent(vkey))
         rep.orchestrator.step()
-        arr = anns[vkey].get_data(do_array_copy=True)
+        try:
+            arr = anns[vkey].get_data(do_array_copy=True)
+        finally:
+            # the viewer's own-view paint law is RESTORED no matter how
+            # the shot ended — an event shot must not leave the VIEWER's
+            # overhead view with its own agent hidden (or not)
+            own_vis(marker_prims, UsdGeom, _view_agent(views[v_i]))
         if arr is None:
-            print(f"RECORD: event shot {evd['kind']}@{evd['t']:g} "
+            print(f"RECORD: event shot {prim['kind']}@{prim['t']:g} "
                   "skipped (annotator gave no frame) — never silent, "
                   "never a black stand-in", flush=True)
             return
@@ -967,24 +1116,31 @@ def _session(app, mission, args) -> int:
         if arr.dtype != np.uint8:
             arr = np.clip(arr, 0, 255).astype(np.uint8)
         im = Image.fromarray(np.ascontiguousarray(arr[..., :3]))
-        d = ImageDraw.Draw(im)
         cap = _caption(mission.hud_lines(state["t"]))
-        d.rectangle([0, 0, im.width, 16 * len(cap) + 8], fill=(0, 0, 0))
-        for i, ln in enumerate(cap):
-            d.text((6, 4 + i * 16), ln, fill=(255, 255, 0))
+        _burn_caption(im, cap)      # ONE readable rendering law, BOTH
+                                    # capture paths (self-check counts 2)
         evdir = rec_dir / "events"
         evdir.mkdir(parents=True, exist_ok=True)
-        name = (f"event_{evd['kind']}_t{evd['t']:08.1f}_"
-                f"{str(evd['agent']).replace('-', '_')}.png")
+        base = (f"event_{_safe(prim['kind'])}_t{prim['t']:08.1f}_"
+                f"{_safe(prim['agent'])}_{_safe(vkey)}")
+        name = base + ".png"
+        dup = 2
+        while (evdir / name).exists():
+            name = f"{base}_{dup}.png"
+            dup += 1
         im.save(evdir / name)
         state["ev_shots"] += 1
-        state["rec_caps"].append({"frame": f"events/{name}",
-                                  "t": round(state["t"], 3),
-                                  "row_t": evd["t"], "view": vkey,
-                                  "event_kind": evd["kind"],
-                                  "event_agent": evd["agent"],
-                                  "event_text": evd["text"],
-                                  "caption": cap})
+        for j, evd in enumerate(batch):
+            row = {"frame": f"events/{name}",
+                   "t": round(state["t"], 3),
+                   "row_t": evd["t"], "view": vkey,
+                   "event_kind": evd["kind"],
+                   "event_agent": evd["agent"],
+                   "event_text": evd["text"],
+                   "caption": cap}
+            if j:
+                row["shares_shot"] = True   # same instant, same picture,
+            state["rec_caps"].append(row)   # its own LEDGER row
 
     if state["rec"]:
         rec_dir = (Path(args.out_dir) / "isaac" / "visual_recording" /
@@ -1073,6 +1229,7 @@ def _session(app, mission, args) -> int:
             # law (observe.key_events through replay_law); the prints
             # and the shots name the ROW, and the index never fires for
             # a moment the ledgers do not hold.
+            batch = []
             while (state["ev_i"] < len(state["key_ev"])
                    and state["key_ev"][state["ev_i"]]["t"]
                    <= state["t"]):
@@ -1081,8 +1238,11 @@ def _session(app, mission, args) -> int:
                 print(f"[event] t={evd['t']:7.1f} {evd['kind']:<17}"
                       f" {str(evd['agent']):<14} {evd['text']}",
                       flush=True)
-                if state["rec"] and rec_dir is not None:
-                    capture_event(evd)
+                batch.append(evd)      # EVERY crossed event narrates;
+            if batch and state["rec"] and rec_dir is not None:
+                capture_event(batch)   # ONE shot per crossing batch —
+                                       # twins at one instant share the
+                                       # picture, each keeps its row
             if (overlay is not None and labels
                     and now - state["last_overlay"] > 0.5):
                 state["last_overlay"] = now
@@ -1165,7 +1325,17 @@ def _session(app, mission, args) -> int:
                 # find the matching frame (frames carry t, shots carry
                 # row_t beside the frame's crossing t).
                 for e in mission.key_events():
-                    f.write(json.dumps({"kind": "key_event", **e},
+                    # THE MERGE LAW FIX (2026-11-24): entry 20 wrote
+                    # {"kind": "key_event", **e} — and EVERY key event
+                    # carries its own "kind", so **e OVERWROTE the label
+                    # and the index rows arrived as kind "comms_restore"
+                    # etc. The text pin inside --self-check saw the
+                    # literal in the SOURCE while the runtime fact was
+                    # false — the pin class this repo keeps being told
+                    # about (13: EXECUTE our calls): the label now goes
+                    # LAST, and the event's own kind rides event_kind.
+                    f.write(json.dumps({**e, "kind": "key_event",
+                                        "event_kind": e["kind"]},
                                        sort_keys=True) + "\n")
                 for t_f, ln in feed:
                     f.write(json.dumps({"kind": "event", "t": t_f,
@@ -1180,7 +1350,13 @@ def _session(app, mission, args) -> int:
                 "event_shots": state.get("ev_shots", 0),
                 "clean_exit": clean,
                 "caption_law": "first 4 HUD lines from isaac/replay_law "
-                               "burned top-left of every frame",
+                               "burned top-left of every frame, DejaVu-"
+                               "Bold sized to the frame and WRAPPED so "
+                               "no honesty line can run off-edge",
+                "stage_lighting": light_note,
+                "encode": "python3 -I isaac/encode_video.py "
+                          f"{rec_dir}   # CPU-side H.264 mp4 + frame->"
+                          "sim-time sidecar (no GPU session needed)",
                 "events": "events.jsonl: per-frame caption rows "
                           "(event shots carry row_t + the event text) "
                           "+ the full key-event index (observe.key_events "
@@ -1193,9 +1369,12 @@ def _session(app, mission, args) -> int:
                     "world_edits": len(tr.edits),
                     "feed_events": len(feed)},
             }, indent=1))
-            print(f"RECORDING: {state['rec_n']} frames -> {rec_dir} "
-                  f"(meta.json rides it, clean_exit={clean}; encode with "
-                  "ffmpeg later if wanted)")
+            print(f"RECORDING: {state['rec_n']} frames + "
+                  f"{state.get('ev_shots', 0)} event shots -> {rec_dir} "
+                  f"(meta.json rides it, clean_exit={clean}). MAKE THE "
+                  "PLAYABLE VIDEO ON CPU (strata up, no GPU session): "
+                  f"python3 -I isaac/encode_video.py {rec_dir}",
+                  flush=True)
         # the lifecycle truth line (second real window asked: did it
         # COMPLETE or exit early? the log must ANSWER, not shrug):
         wall = time.monotonic() - t_start
@@ -1219,8 +1398,21 @@ def main() -> int:
                     help="start on this agent's cam instead of overhead")
     ap.add_argument("--record", action="store_true",
                     help="start with recording ON (toggle also at R)")
-    ap.add_argument("--rec-res", type=int, default=640,
-                    help="recorded frame side (agent cams cap at this)")
+    ap.add_argument("--rec-res", type=int, default=960,
+                    help="recorded frame side (agent cams cap at this; "
+                         "960 is the rover rigs' NATIVE res from the "
+                         "manifest — the old 640 default undersampled "
+                         "them and made the burned caption illegible)")
+    ap.add_argument("--hud-font", type=int, default=17,
+                    help="omni.ui overlay font size (13 was 'difficult "
+                         "to read' in the 2026-11-24 stream session)")
+    ap.add_argument("--present-light", type=int, default=0,
+                    help="add this many lux of dome LIGHTING in the "
+                         "WINDOW only, as a readable PRESENTATION aid "
+                         "(0 = raw: the map's own sun 4000 + dome 1000, "
+                         "the lighting the evidence frames were measured "
+                         "under). Geometry/optics never move; the "
+                         "recording's meta names the mode.")
     ap.add_argument("--no-hud-window", action="store_true",
                     help="skip the omni.ui overlay (console ticker only)")
     ap.add_argument("--stream", action="store_true",
@@ -1551,6 +1743,93 @@ def _self_check() -> int:
         "carries the PLAYBACK honesty line exactly like every other "
         "recorded frame (counted EXACTLY twice: the two capture sites, "
         "the pin itself never spells the joined call)")
+    # ---- entry 23: the recording becomes a RESEARCH VIDEO the author
+    # can read (2026-11-24 GPU session: dark frame, tiny caption, no
+    # mp4, twins in events/, key_event index rows unlabeled).
+    say(lit("def _burn_caption", "(") in src
+        and src.count(lit("\n        _burn_caption(im, c", "ap)")) == 2,
+        "the burned caption is ONE helper called EXACTLY TWICE — sized "
+        "to the frame (width//40), DejaVu-Bold, WRAPPED so the 108-char "
+        "PLAYBACK line can never run off the edge (the author saw 'tiny "
+        "yellow HUD text crowded into the upper-left corner' at 640 px; "
+        "the honesty line the clip can never escape was the line that "
+        "was clipping)")
+    say(lit('default=', '960') in src
+        and lit('--rec-res", type', '=int') in src,
+        "recording default is the rover rigs' NATIVE 960 side (the old "
+        "640 cap undersampled every agent cam for presentation and left "
+        "the caption illegible — perception EVIDENCE stays the offline "
+        "batch's own 960/1920 frames, untouched)")
+    say(lit('"wall": round(time.', 'time()') in src,
+        "every routine frame row carries BOTH clocks — sim t (the time "
+        "law, entry 18) and the real wall stamp of capture — so the "
+        "encoder can MEASURE the viewer's tempo (pauses, seeks, speed "
+        "changes) instead of assuming one")
+    say(lit("def capture_event(", "batch") in src
+        and src.count(lit("capture_event(", "batch")) == 2,
+        "event shots are BATCHED: the loop hands capture_event the "
+        "whole crossing batch (def + call site counted twice) — one "
+        "picture per instant, not a pile of pixel-identical twins (the "
+        "20261123 session put 15 twins on disk); every event in the "
+        "batch keeps its OWN sidecar row, twins sharing the shot file")
+    say(lit("shares_", "shot") in src and lit("def _safe", "(") in src,
+        "twins are HONEST duplicates (shares_shot rides their rows — the "
+        "information lives in the ledger rows, the duplicate bytes add "
+        "nothing) and event names survive grep (_safe collapses "
+        "partition component-list punctuation; agent + camera + sim t "
+        "+ event in every name)")
+    say(lit("f\"eye:{prim['", "agent']}\"") in src
+        and lit("if f\"eye:{prim['", "agent']}\" in cams") in src,
+        "the event shot switches to the EVENT AGENT'S own eye cam when "
+        "it has one (the 20261123 discovery shot was the VIEWER's "
+        "rover_a view 43 m from the site — the wrong witness); raw view, "
+        "NOT re-aimed: the entry-14 no-restaged-look law stays whole")
+    say(src.count(lit("\n        own_vis(marker_prims, Usd", "Geom")) == 2
+        and src.count(lit("\n            own_vis(marker_prims, Usd",
+                          "Geom")) == 1,
+        "the EYE-BLACK law guards the SHOT too: own_vis is applied for "
+        "the shot's view, RESTORED for the viewer's view in a finally "
+        "(3 call sites: set_view, shot, restore) — capturing from an "
+        "agent's cam inside its own single-sided sphere without the "
+        "hide renders exactly black, and an unrestored hide would leak "
+        "the shot's choice into the viewer's next overhead frames")
+    say(lit('{**e, "kind": "key_ev', 'ent"') in src
+        and lit('"event_kind": e["kind"', "]") in src,
+        "the sidecar's key-event rows wear their LABEL AFTER the merge: "
+        "entry 20 wrote the label FIRST and **e — every event has its "
+        "own kind — OVERWROTE it, so the on-disk index arrived as kind "
+        "'comms_restore' etc.; the --self-check text pin was GREEN the "
+        "whole time (it only ever sees SOURCE — lesson 13 rhymes: the "
+        "runtime fact ships or sinks at EXECUTION). The label now "
+        "follows **e and the event's own kind rides event_kind; "
+        "encode_video reads both shapes off the 20261123 dirs")
+    say(lit('"--present-light", type=int, default=', '0') in src
+        and lit("args.present_light", " > 0") in src
+        and lit("/Presentation", "Ambient") in src
+        and lit("stage_lighti", "ng") in src,
+        "presentation lighting is a GATED VIEWER AID, raw is the "
+        "default: the dome light is added WINDOW-side only (never in "
+        "law_world, never in offline_batch), geometry/optics never "
+        "move, and meta.json NAMES the lighting mode — a bright "
+        "recording can never pretend to be raw evidence. The author's "
+        "dark frame measured TRUE for the evidence world too: pinned "
+        "blind controls are luma 4.2-13.5 under the map's own "
+        "sun+dome — dark shadowed POVs are physics, not exposure")
+    say(src.count(lit("encode_", "video.py")) == 3,
+        "the mp4 handoff is a NAMED STEP in three places (module law, "
+        "meta.json's exact command, the end-of-session console print) "
+        "— 'encode with ffmpeg later if wanted' was a wish; the "
+        "2026-11-24 author session deserved the command, and the "
+        "isaac/encode_" + "video.py tool is the CPU-side encoder "
+        "(H.264 + frame->sim-time sidecar) that turns the PNG pile "
+        "into a playable research video")
+    say(lit('style={"font_size": args.hud_', "font}") in src
+        and lit('"--hud-', 'font"') in src,
+        "the overlay's font is an author knob (--hud-font, default 17 "
+        "in a 780px window) — 13 px in a 640 px window was 'difficult "
+        "to read' over the Streaming Client; V keeps its clean-cut "
+        "meaning and the sectioned card (observe law) is what the "
+        "larger text organizes")
     print(f"VISUAL_PLAYBACK_CHECK_OK ({len(ok)} items)")
     return 0
 
@@ -1888,6 +2167,25 @@ def _gfx_check() -> int:
         "REAL prims — and the probe logged one more binding fact: "
         "MakeInvisible stores 'invisible' but MakeVisible RESETS to "
         "'inherited' (visible by default), NOT a 'visible' token")
+
+    # 7. the --present-light call (entry 23): the WINDOW-side dome the
+    #    presentation aid defines, CONSTRUCTED against the installed
+    #    UsdLux before the author's session ever runs it — lesson 19
+    #    (the TRANSFORM): a stage fact is visible only by construction.
+    try:
+        from pxr import UsdLux
+        dl = UsdLux.DomeLight.Define(stage, "/GfxCheck/PresentationAmbient")
+        dl.GetIntensityAttr().Set(4000.0)
+        say(abs(dl.GetIntensityAttr().Get() - 4000.0) < 1e-6
+            and dl.GetPrim().GetTypeName() == "DomeLight",
+            "--present-light's exact calls exist in THIS build: "
+            "DomeLight.Define + intensity Set round-trip (4000 lux) — "
+            "the presentation aid can no longer die at first touch in "
+            "the GPU session")
+    except ImportError:
+        say(False, "pxr UsdLux importable in this venv (the window "
+                   "imports it in _session — if THIS fails the window "
+                   "dies too; construct, don't trust)")
 
     print(f"VIEW_GFX_CHECK_OK ({len(ok)} items)")
     return 0

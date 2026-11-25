@@ -454,9 +454,29 @@ class Trace:
         fixes_held/site_beliefs/note_for/...), so the panel and the
         card cannot disagree. `cam=` is the WINDOW's camera name: it
         rides labeled as VIEWER state — never dressed as a mission
-        fact. The PLAYBACK honesty line stays the viewer's job."""
+        fact. The PLAYBACK honesty line stays the viewer's job.
+
+        entry 23 (2026-11-24, the author's HUD-readability ask): the
+        card is ORGANIZED — the author's own field list names the
+        sections (mission status, selected agent, current action,
+        authority, observations, decisions, communications, energy/
+        data), and the card now prints them under "== SECTION =="
+        headers so 30+ small lines at Streaming-Client font size
+        organize instead of crowding. Every field line below is the
+        SAME law as before, moved not rewritten; headers add zero
+        facts (the mission-status line reads the goal_met decision
+        row, or says there is none by t)."""
         L = [f"--- RESEARCH CARD {agent} (kind {self.kind.get(agent, UNKNOWN)})"
              f" at t={t:g} ---"]
+        L.append("== MISSION ==")
+        gmet = [d for d in self.decisions
+                if d["t"] <= t and self._EVENT_HEADS.get(
+                    d["chosen"].split(":")[0]) == "mission_complete"]
+        L.append("mission   : " + (
+            f"goal MET by {gmet[-1]['agent']} — decision row t="
+            f"{gmet[-1]['t']:g} ({gmet[-1]['chosen']})" if gmet
+            else "no goal_met decision row by t (the ledger may hold "
+                 "one AFTER t — this card answers AT t)"))
         L.append(f"policy    : {self.policy.name} — scenario-declared "
                  "rule-based brains; NO model runs in this sim, nothing "
                  "on this card is model output or model reasoning")
@@ -464,50 +484,22 @@ class Trace:
                  "the run's identity is its six-ledger digest "
                  "(tools/experiment_package.py recomputes it from the "
                  "rows; the dump does not store it)")
+        L.append("== SELECTED AGENT ==")
         if cam is not None:
             L.append(f"camera    : {cam} (WINDOW state — the viewer's "
                      "picture, NOT a ledger fact)")
+        L.append("== CURRENT ACTION ==")
         prs = [p for p in self.positions
                if p["name"] == agent and p["t"] <= t]
         L.append("action    : " + (
             f"mode '{prs[-1].get('mode')}' @ position row t="
             f"{prs[-1]['t']:g}" if prs
             else UNKNOWN + " — no position row for this agent by t"))
-        last = [d for d in self.decisions
-                if d["agent"] == agent and d["t"] <= t]
-        L.append("last deci : " + (
-            f"t={last[-1]['t']:g} [{last[-1]['klass']}] "
-            f"{last[-1]['chosen']}" if last
-            else UNKNOWN + " — no decision row by t"))
-        nxt = [d for d in self.decisions
-               if d["agent"] == agent and d["t"] > t]
-        L.append("next recd : " + (
-            f"t={nxt[0]['t']:g} {nxt[0]['chosen']} — a LEDGER FUTURE "
-            "(playback shows the recorded mission; the agent cannot "
-            "know this at t)" if nxt
-            else "nothing after t in the ledger"))
         L.append(f"goal      : {self.objective_at(agent, t)}")
         L += [f"task      : {x}" for x in self.task_at(agent, t)]
+        L.append("== AUTHORITY ==")
         L += [f"authority : {x}" for x in self.authority_lines(agent, t)]
-        if last:
-            ns = self.note_for(last[-1])
-            if ns:
-                n = ns[0]
-                L.append(f"why       : recorded by rule "
-                         f"{n.get('rule', '?')} for {n.get('chosen')}")
-                for c in n.get("considered", []):
-                    L.append(f"  candidate: "
-                             + json.dumps(c, sort_keys=True))
-                for k in ("why", "grade", "stale_s", "chosen_dist_m"):
-                    if k in n:
-                        L.append(f"  {k} = {n[k]}")
-            else:
-                L.append(f"why       : {UNKNOWN} — the decision row "
-                         "exists but no note row does: this run was made "
-                         "without instrument: true, so candidates and "
-                         "reasons were NEVER recorded")
-        else:
-            L.append(f"why       : {UNKNOWN} — no decision row for this agent to explain")
+        L.append("== OBSERVATIONS ==")
         fx = self.fixes_held(agent, t)
         if fx:
             for src, f in sorted(fx.items()):
@@ -527,24 +519,40 @@ class Trace:
         else:
             L.append(f"sites     : {UNKNOWN} — nothing site-shaped "
                      "landed by t")
-        used, left = self.energy_at(agent, t)
-        mv, tx, _tot = self.energy_split(agent)
-        L.append("energy    : " + (
-            f"Wh billed since t0: {used} | Wh left: {left} (the "
-            "position rows' own wh_left)"
-            + (f" | whole-run billed split from energy.jsonl: move "
-               f"{mv} / tx {tx} Wh" if mv is not None else "")
-            if used is not None
-            else UNKNOWN + " — this agent has no battery rows (off-map "
-            "leg, unpowered)"))
-        # the author's research checklist asks for "processed" data too;
-        # no ledger measures processing, so the card SAYS SO — a field
-        # silently missing from a research card is how a card becomes a
-        # fiction (UNKNOWN with its reason, same law as every line):
-        L.append(f"processing  : {UNKNOWN} — no CPU/processing-cost row "
-                 "exists in these ledgers; the sim bills MOVE and TX "
-                 "energy only (rule-based brains — there is no "
-                 "inference cost to measure)")
+        L.append("== DECISIONS ==")
+        last = [d for d in self.decisions
+                if d["agent"] == agent and d["t"] <= t]
+        L.append("last deci : " + (
+            f"t={last[-1]['t']:g} [{last[-1]['klass']}] "
+            f"{last[-1]['chosen']}" if last
+            else UNKNOWN + " — no decision row by t"))
+        nxt = [d for d in self.decisions
+               if d["agent"] == agent and d["t"] > t]
+        L.append("next recd : " + (
+            f"t={nxt[0]['t']:g} {nxt[0]['chosen']} — a LEDGER FUTURE "
+            "(playback shows the recorded mission; the agent cannot "
+            "know this at t)" if nxt
+            else "nothing after t in the ledger"))
+        if last:
+            ns = self.note_for(last[-1])
+            if ns:
+                n = ns[0]
+                L.append(f"why       : recorded by rule "
+                         f"{n.get('rule', '?')} for {n.get('chosen')}")
+                for c in n.get("considered", []):
+                    L.append(f"  candidate: "
+                             + json.dumps(c, sort_keys=True))
+                for k in ("why", "grade", "stale_s", "chosen_dist_m"):
+                    if k in n:
+                        L.append(f"  {k} = {n[k]}")
+            else:
+                L.append(f"why       : {UNKNOWN} — the decision row "
+                         "exists but no note row does: this run was made "
+                         "without instrument: true, so candidates and "
+                         "reasons were NEVER recorded")
+        else:
+            L.append(f"why       : {UNKNOWN} — no decision row for this agent to explain")
+        L.append("== COMMS ==")
         cm = self.comms_tally(agent, t)
         ld = cm["last_delivered"]
         live = sorted("-".join(sorted(p)) for p in self.links_at(t)
@@ -566,6 +574,26 @@ class Trace:
         off = self.off_at(agent, t)
         L.append(f"          : silence: {off or 'no node_down/SHUTDOWN by t'} "
                  "(fault rows are scenario-authored GROUND TRUTH)")
+        L.append("== ENERGY & DATA ==")
+        used, left = self.energy_at(agent, t)
+        mv, tx, _tot = self.energy_split(agent)
+        L.append("energy    : " + (
+            f"Wh billed since t0: {used} | Wh left: {left} (the "
+            "position rows' own wh_left)"
+            + (f" | whole-run billed split from energy.jsonl: move "
+               f"{mv} / tx {tx} Wh" if mv is not None else "")
+            if used is not None
+            else UNKNOWN + " — this agent has no battery rows (off-map "
+            "leg, unpowered)"))
+        # the author's research checklist asks for "processed" data too;
+        # no ledger measures processing, so the card SAYS SO — a field
+        # silently missing from a research card is how a card becomes a
+        # fiction (UNKNOWN with its reason, same law as every line):
+        L.append(f"processing  : {UNKNOWN} — no CPU/processing-cost row "
+                 "exists in these ledgers; the sim bills MOVE and TX "
+                 "energy only (rule-based brains — there is no "
+                 "inference cost to measure)")
+        L.append("== RECENT EVENTS ==")
         ev = [e for e in self.key_events()
               if e["agent"] == agent or agent in str(e["agent"])]
         recent = [e for e in ev if e["t"] <= t][-3:]

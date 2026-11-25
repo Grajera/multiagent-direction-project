@@ -122,8 +122,27 @@ visibility from recorded poses, NOT object detection or
 independent discovery. what the GPU still owes stage A: ONE live
 window for the M-card/recording CHECKLIST (the gates menu's two-
 mode block names it exactly).
-and the 191-test pytest battery is green, all CPU-only. SINCE
-2026-11-23 (entry 20) every run gains a PACKAGE layer —
+and the 197-test pytest battery is green, all CPU-only. SINCE
+2026-11-24 (entry 23) the recording IS a research VIDEO:
+isaac/encode_video.py — CPU-side H.264 mp4 + frame->sim-time
+sidecar (MEASURED non-constant dt; pause holds and seek steps
+NAMED, never smoothed; MP4 chapters embedded ONLY when the rows
+are monotonic); event screenshots fire ONE per crossing batch from
+the EVENT AGENT'S own eye cam (twins share the picture, each keeps
+its ledger row; names carry agent + camera + sim t + event); the
+burned caption is legible (DejaVu-Bold sized to the frame and
+WRAPPED — the 108-char PLAYBACK line can no longer clip); the M
+card SECTIONED into the author's field list; frame rows ride BOTH
+clocks (sim t + wall); meta.json names the stage lighting (raw by
+default; --present-light is a labeled viewer aid, measured-first:
+even the pinned evidence blind controls sit at luma 4.2-13.5 —
+dark shadowed POVs are the WORLD, not an exposure bug) and prints
+the exact encode command; the package REFERENCES and hashes the
+mp4; and entry 20's sidecar key_event rows were UNLABELED (the
+{"kind": "key_event", **e} merge let each event's own kind
+OVERWRITE the label — the text pin was green while the runtime
+fact was false) — fixed, and the encoder reads both shapes off the
+20261123 dirs honestly. SINCE 2026-11-23 (entry 20) every run gains a PACKAGE layer —
 tools/experiment_package.py (events index + human summary + hashed
 inventory + multi-run compare with WORLD fingerprints; the five
 gates RE-RUN live, a forged ledger exits 1) and viz/run_charts.py
@@ -297,7 +316,11 @@ guard, entry 19), the fixed-law RE-RENDER RAN (out/
 isaac_batch_20261123_193341), and the second round's 0/4 was
 measured out as the auditor's own whole-frame law (entry 21) —
 batch_check latest is now GREEN 4/4, 88/88 pixel agreement;
-video is the only render-track item still open;
+video: the ENCODER is built (entry 23, isaac/encode_video.py —
+EXECUTED on the on-disk 331-frame session recording: 6.6 MB H.264
++ frame->sim-time sidecar + chapters), and the only render-track
+item left is ONE live session recorded end-to-end through goal
+then encoded;
 the
 VISUAL window (isaac/visual.sh) RAN TWICE 2026-11-22: it
 booted and painted the RIGHT world (law swap 778/0) both times;
@@ -322,10 +345,12 @@ cones just added). Fixed by cone_orient (DEGREES in — the yaw
 stream is degrees; explicit Quatf convert, because the orient op
 rejects GetQuaternion()'s double quat); every OTHER new transform
 probed the same way (clean), and the probe promoted to a GATE:
---gfx-check (9) EXECUTES the installed pxr bindings on an in-memory
+--gfx-check (9 since then; 10 with entry 23's DomeLight construction)
+EXECUTES the installed pxr bindings on an in-memory
 stage — no Isaac launch, strata UP — where --ui-check (20) +
 --stream-check (16) only read shipped TEXT: declarations were not
-enough for OUR calls. pinned by --self-check (29; 34 since entry 20);
+enough for OUR calls. pinned by --self-check (29; 34 since entry 20;
+45 since entry 23);
 the THIRD stream
 session (2026-11-23) RAN THE MISSION END TO END through the client
 (the author: connected, cams switched, played THROUGH TO
@@ -388,15 +413,21 @@ caption law (PLAYBACK honesty line burned — pinned by counting the
 exact call sites EXACTLY twice) into rec_dir/events/ named by the
 event kind + t + agent; the sidecar pairs the frame's crossing t
 with the event ROW's t (row_t), meta.json counts event_shots, and
-events.jsonl carries the FULL index. --self-check 29->34; the
-entry-18 keyboard harness now presses M. what remains PENDING:
-video, level 3 STAGE B (the §12.6 proposal; stage A itself OPENED
+events.jsonl carries the FULL index. --self-check 29->34 (entry
+20), 34->45 (entry 23: readable burned-caption helper counted
+EXACTLY twice, wall-clock rows, batched event shots + shares_shot
++ _safe names + event-agent cam selection + own_vis save/RESTORE,
+the key_event label fix, gated --present-light + stage_lighting,
+THREE named encode handoffs, --hud-font); --gfx-check 9->10 (the
+--present-light DomeLight is CONSTRUCTED, lesson 19). what remains
+PENDING:
+level 3 STAGE B (the §12.6 proposal; stage A itself OPENED
 and is CPU-GREEN — entry 22: isaac/isaac_observations.py derived
 observations from the 193341 batch's REAL pixels and compared them
 with the recorded saw/REPORT rows — 88/88 AGREE, the scope honesty
 baked into every output), the STAGE-A GPU CHECKLIST for ONE live
-window (strata down first, CPU guards first: --ui-check,
---stream-check, --gfx-check, --self-check — then
+window (strata down first, CPU guards first: --ui-check (20),
+--stream-check (16), --gfx-check (10), --self-check (45) — then
 ./isaac/visual.sh out/x1_adaptive_base_20261122_134046 --speed 40
 --stream: SEE the M card — every label, the next-recd LEDGER
 FUTURE line, the NEW processing UNKNOWN row entry 22 added — over
@@ -404,11 +435,20 @@ the feed without obscuring it; V clean-cut then M back; TAB focus
 cycle re-cards; C cams; SPACE pause; , . [ ] scrub — confirm the
 BURNED caption's sim-time t never disagrees with the live HUD t
 under pause/scrub/speed change (the recording sidecar rows, not
-wall-clock, are the time law); R record END TO END and leave it
-through the goal at t=290 — then CPU-side the package must COUNT
-that recording: isaac/visual_recording/<stamp>/ frame + event-shot
-counts, events.jsonl rows, ffmpeg encode optional), and one live
-window to SEE this entry's M card + event shots; the REAL offline
+wall-clock, are the time law) and the tiny default-font caption is
+NOW a readable DejaVu-Bold band that wraps; R record END TO END
+and leave it through the goal at t=290 (entry 23: event shots now
+ride the event agent's OWN eye cam — the discovery shot shows the
+discovery — ONE shot per instant, twins share the picture each
+with its own row; optionally replay one short stretch with
+--present-light 4000 and SEE raw vs presentation side by side —
+meta.json in each recording NAMES which lighting it rode); then
+CPU-side: python3 -I isaac/encode_video.py <rec_dir> — video.mp4
++ video_sidecar.jsonl + chapters MUST exist — then the package
+must COUNT + reference that recording: isaac/visual_recording/
+<stamp>/ frame + event-shot counts, events.jsonl rows, the video
+line in summary.txt, the mp4 + sidecar HASHED in files.txt), and
+one live window to SEE this entry's M card + event shots; the REAL offline
 batch GPU session (entry 7) RAN and is GREEN (entries 19-21); main()
 owns the ONE close call every path takes. it is for watching and
 adds NO evidence, and its PROVING run rides the same author window
@@ -956,7 +996,7 @@ python3 viz/run_charts.py <run> [--into DIR]
 ## the gates (all CPU, deterministic, re-run after ANY change)
 
 ```bash
-python3 -I -m pytest tests/ -q      # REAL (191 tests): world LOS/camera law,
+python3 -I -m pytest tests/ -q      # REAL (197 tests): world LOS/camera law,
                                     # comms laws, rollout laws (capped energy,
                                     # death = frozen+silent, relay chain,
                                     # decision audit), the BRAINS battery
@@ -1167,7 +1207,35 @@ python3 -I -m pytest tests/ -q      # REAL (191 tests): world LOS/camera law,
                                     # premise asserted on all 22 captures, a
                                     # moved aim FAILS AUDIT PREMISE MOVED —
                                     # skipping cleanly where the gitignored
-                                    # frames are not local).
+                                    # frames are not local); entry 23 adds the
+                                    # VIDEO battery (test_encode_video.py, 5:
+                                    # the OFFLINE encoder EXECUTED end-to-end
+                                    # on SYNTHETIC recordings — mixed frame
+                                    # sizes letterboxed onto ONE canvas, a
+                                    # PAUSE hold and a SEEK survive into the
+                                    # sidecar MEASURED (pause_holds 1,
+                                    # seek_steps 1, sim_dt min -4.0 — the
+                                    # non-constant interval the author refused
+                                    # to paper over), event STILLS stay out of
+                                    # the video frames, b"avc1" in the bytes
+                                    # proves H.264, a missing PNG NAMES itself
+                                    # and leaves NO partial mp4, --sim-paced
+                                    # REFUSES a non-monotonic ride then
+                                    # --segments splits AT the seek, chapters
+                                    # embed "sight @ t=12"; the execution
+                                    # tests skip CLEANLY where no ffmpeg
+                                    # resolves — the imageio-ffmpeg wheel is
+                                    # how this box got an encoder WITHOUT
+                                    # sudo) + the package's video-line BOTH
+                                    # directions (test_experiment_package:
+                                    # mp4+sidecar -> frames@fps/span/dt lines,
+                                    # mp4 WITHOUT sidecar -> "mapping is
+                                    # UNKNOWN here", no mp4 -> UNKNOWN + the
+                                    # ONE encode command); test_observe +
+                                    # test_isaac pin the sectioned card
+                                    # (== MISSION .. == ENERGY & DATA == in
+                                    # order, the mission line ANSWERING AT t)
+                                    # IN PLACE — no new test.
 python3 -I isaac/manifest.py        # REAL: gate — ISAAC_MANIFEST_CHECK_OK (13 items):
                                     # credited windows sampled exactly saw..confirmed
                                     # every 10 s; controls strictly pre-saw; marker z
@@ -1311,7 +1379,7 @@ python3 -I isaac/replay_law.py      # REAL: gate — REPLAY_LAW_CHECK_OK (30 ite
                                     # edits, goal, mode+wh ride their own rows; HUD text
                                     # deterministic; the PLAYBACK honesty line rides every render.
 python3 isaac/visual_playback.py --self-check
-                                    # REAL: gate — VISUAL_PLAYBACK_CHECK_OK (34
+                                    # REAL: gate — VISUAL_PLAYBACK_CHECK_OK (45
                                     # items; 6->9 on
                                     # API drift from run 1, 9->12 on the LIFECYCLE bug from run
                                     # 2, 12->17 on --stream, 17->22 on the VIEW laws from the
@@ -1326,7 +1394,48 @@ python3 isaac/visual_playback.py --self-check
                                     # the frame's crossing t, meta event_shots)
                                     # and the caption law counted EXACTLY twice:
                                     # routine frame + event shot burn the SAME
-                                    # 4-line PLAYBACK caption): the window
+                                    # 4-line PLAYBACK caption; 34->45 ENTRY 23 —
+                                    # the READABLE-CAPTION law (burn now runs
+                                    # through _burn_caption: TrueType at
+                                    # max(12, width//40), getlength-wrapped,
+                                    # max 6 rows over a black band — the fixed
+                                    # 16 px PIL DEFAULT bitmap font at 640 px
+                                    # frames was the author's "tiny yellow
+                                    # text" complaint; the EXACTLY-twice burn
+                                    # pin is re-ANCHORED to the CALL sites by
+                                    # indentation so the def line can never
+                                    # count as a call), BOTH CLOCKS in every
+                                    # rec_step row (frame t + wall — the
+                                    # encoder needs the real capture tempo;
+                                    # the sim rows stay the TIME law), the
+                                    # EVENT-SHOT law (capture_event(batch): ONE
+                                    # shot per crossing batch — 15 pixel-
+                                    # identical twins at one comms_restore
+                                    # were the old bug — shot from the EVENT
+                                    # AGENT's OWN eye cam when one exists, the
+                                    # sidecar names the view and marks
+                                    # shares_shot twins, own_vis applies to the
+                                    # SHOT view and restores), the key_event
+                                    # sidecar rows FINALLY LABELED (entry 20
+                                    # wrote {kind: key_event, **e} — e's own
+                                    # kind OVERWROTE the label, so the real
+                                    # recordings carry 45 UNLABELED rows and
+                                    # grep key_event = 0; entry 23 writes
+                                    # {**e, kind: key_event, event_kind:
+                                    # e[kind]} — the source-pin was green the
+                                    # whole time, the OUTPUT was the tell), the
+                                    # encode handoff NAMED three times (the
+                                    # meta.json encode line + the recording
+                                    # print + the isaac/encode_video.py
+                                    # existence pin x3), --rec-res default
+                                    # 960 (640 was UNDER-sampling the 960/1920
+                                    # rigs AND shrinking the caption font),
+                                    # --hud-font, and the --present-light
+                                    # GATE (default 0 = the map's OWN lighting
+                                    # rides untouched; the presentation aid
+                                    # NEVER touches camera geometry — the
+                                    # measured sun-4000/dome-1000 forensics
+                                    # say the dark POVs are the WORLD): the window
                                     # file's CPU laws WITHOUT a GPU:
                                     # the stage/camera/material math is IMPORTED from
                                     # render_playback (law_world/law_visible/look_at_orient/
@@ -1381,8 +1490,67 @@ python3 isaac/visual_playback.py --self-check
                                     # sidecar (per-frame caption rows + the merged feed +
                                     # ledger counts in meta.json — a future video carries its
                                     # event record in the ledgers' own words).
+python3 -I isaac/encode_video.py --self-check
+                                    # REAL: gate — ENCODE_CHECK_OK (9 items) NEW
+                                    # 2026-11-24 (entry 23 — THE MISSING STEP:
+                                    # every GPU session recorded PNG sequences
+                                    # and the header itself said "encode later
+                                    # with ffmpeg if wanted" — NOTHING ever
+                                    # encoded, so R produced screenshots and NO
+                                    # playable video. the author asked for the
+                                    # SMALLEST reliable offline step, NOT a new
+                                    # recording system; this is ONE CPU tool
+                                    # that READS a recording dir AS-IS and
+                                    # writes video.mp4 + a frame->sim-time
+                                    # sidecar; the six ledgers, the playback
+                                    # laws, the audited evidence and the
+                                    # streaming stack UNCHANGED): the ffmpeg
+                                    # RESOLUTION order (--ffmpeg arg, $FFMPEG,
+                                    # PATH, then the imageio-ffmpeg WHEEL —
+                                    # that wheel, pip-installed into the user
+                                    # env WITHOUT sudo, is how this box got a
+                                    # static ffmpeg n9.0.2 with libx264); the
+                                    # frame filter (kind == frame AND no
+                                    # event_kind — event STILLS are evidence,
+                                    # not video frames); the HONESTY stats
+                                    # (monotonic / pause_holds / seek_steps /
+                                    # sim_dt min-max-median MEASURED from the
+                                    # rows — the author's law: NO constant-
+                                    # interval claim when frames rode uneven
+                                    # times); the per-frame sidecar rows
+                                    # (idx, frame, t, view, video_t, wall_s
+                                    # when present — pause the VIDEO, read
+                                    # the LEDGER); capture-order mode = one
+                                    # constant VIDEO fps (the encoder's OWN
+                                    # tempo, labeled as such) with chapters
+                                    # from the key_event rows ONLY when
+                                    # monotonic — REFUSED loudly otherwise;
+                                    # --sim-paced rides the SIM clock via the
+                                    # concat demuxer's per-entry duration and
+                                    # REFUSES a non-monotonic ride unless
+                                    # --segments splits AT the seek; mixed
+                                    # frame sizes letterbox onto ONE canvas
+                                    # (the entry-13 rigs differ 960 vs 1920 —
+                                    # never a resize of the EVIDENCE, the
+                                    # source PNGs ride untouched); holes FAIL
+                                    # LOUDLY naming each missing PNG, no
+                                    # partial mp4; H.264 pinned (libx264/
+                                    # yuv420p/+faststart, and the pytest
+                                    # battery finds b"avc1" in the real
+                                    # bytes). EXECUTED on the REAL 331-frame
+                                    # 20261123_221210 recording (adaptive,
+                                    # sim t 37.2 -> 399.3, dt 1.0-3.316 NON-
+                                    # constant MEASURED): 6.6 MB H.264 mp4 on
+                                    # a letterboxed 1280x720 canvas + 331
+                                    # per-frame sidecar rows + chapters).
 $V/bin/python isaac/visual_playback.py --gfx-check
-                                    # REAL: gate — VIEW_GFX_CHECK_OK (9 items) NEW
+                                    # REAL: gate — VIEW_GFX_CHECK_OK (10 items;
+                                    # 9->10 ENTRY 23: it now CONSTRUCTS
+                                    # UsdLux.DomeLight.Define + an intensity
+                                    # round-trip on the in-memory stage — the
+                                    # --present-light presentation aid is an
+                                    # INSTALLED call before the next GPU
+                                    # session, not after it) NEW
                                     # 2026-11-22, where $V is the isaaclab VENV (the VENV=
                                     # line in isaac/visual.sh). the class the TEXT guards
                                     # (--ui-check/--stream-check) CANNOT catch: the second
@@ -1808,7 +1976,18 @@ tmux kill-session -t strata          # free the GPU (author's hands)
                              # options: --speed 40 (sim s per real s),
                              # --view rover_b (start in an agent's eyes),
                              # --record (start recording; also R),
-                             # --rec-res 640, --no-hud-window,
+                             # --rec-res 960 (entry 23: was 640 — that
+                             # UNDER-sampled the 960/1920 rigs AND shrank
+                             # the burned caption with it; 0 = window
+                             # size), --hud-font 17 (entry 23: the 13 px
+                             # default was the other half of the author's
+                             # "tiny text" complaint), --present-light 0
+                             # (default = the map's OWN lighting rides
+                             # untouched — the raw agent evidence; 4000
+                             # defines ONE labeled /PresentationAmbient
+                             # DomeLight for PRESENTATION only, NEVER a
+                             # camera-geometry change, and the window
+                             # SHOUTS that it did), --no-hud-window,
                              # --stream (serve the picture over WebRTC —
                              # see the SSH EYES block below).
                              # keys: SPACE pause/resume, C next cam
@@ -1817,6 +1996,13 @@ tmux kill-session -t strata          # free the GPU (author's hands)
                              # TAB cycle the FOCUS agent, V clean view
                              # (hides the overlay; burned captions keep
                              # the PLAYBACK line — honesty unaffected),
+                             # M research card (the SECTIONS: MISSION /
+                             # SELECTED AGENT / CURRENT ACTION /
+                             # AUTHORITY / OBSERVATIONS / DECISIONS /
+                             # COMMS / ENERGY & DATA / RECENT EVENTS —
+                             # entry 20's card law, entry 23's readable
+                             # layout; one overlay, TWO texts, both
+                             # FETCHED through replay_law -> observe),
                              # , / . step one LEDGER row back/fwd, [ / ]
                              # seek +-10 sim s, - / = half/double speed,
                              # R record on/off, I inspect (state + chain
@@ -1824,11 +2010,27 @@ tmux kill-session -t strata          # free the GPU (author's hands)
                              # The viewport is an ordinary isaac viewport:
                              # drag-orbit / wheel-zoom anytime.
                              # recording -> <out>/isaac/visual_recording/
-                             # <stamp>/ PNG sequence + meta.json; every
-                             # frame carries the first 4 HUD lines burned
-                             # top-left (a clip can never hide that it is
-                             # playback); encode to mp4 with ffmpeg if
-                             # wanted — no dependency added.
+                             # <stamp>/ PNG sequence + meta.json +
+                             # events.jsonl (every frame row carries BOTH
+                             # clocks — sim t + wall — and the first 4 HUD
+                             # lines burned top-left, TrueType-sized and
+                             # wrapped since entry 23, so a clip can never
+                             # hide that it is playback); event crossings
+                             # shoot ONE screenshot per BATCH from the
+                             # EVENT AGENT's own eye cam (named
+                             # event_<kind>_t_<agent>_<view>.png, sidecar
+                             # rows mark shares_shot twins) into events/;
+                             # THE VIDEO STEP, CPU, strata UP, after the
+                             # session: python3 -I isaac/encode_video.py
+                             # <rec_dir> -> video.mp4 (H.264) +
+                             # video_sidecar.jsonl (frame -> sim t, one
+                             # row each, MEASURED non-constant dt stats —
+                             # no constant-interval claim) + chapters at
+                             # the key_events. ffmpeg resolves in order:
+                             # --ffmpeg, $FFMPEG, PATH, then the
+                             # imageio-ffmpeg wheel (installed on this box
+                             # WITHOUT sudo — the system stays untouched).
+                             # meta.json names the exact encode command.
                              # FIRST RUN 2026-11-22 (the user's window):
                              # booted, preflight held, GEOMETRY RIGHT
                              # ("law swap: 778 map prims hidden behind

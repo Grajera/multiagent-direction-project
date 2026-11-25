@@ -210,6 +210,47 @@ def build_package(run_dir, pkg_dir):
         L.append("  isaac      : NOT PREPPED — no isaac_manifest.json; "
                  "camera evidence UNKNOWN here (prep: python3 -I "
                  "isaac/isaac/manifest.py)")
+
+    # ---------------- video: referenced, never re-made -----------------
+    # the author's demand (2026-11-24): the package must include or
+    # REFERENCE the playable MP4. isaac/encode_video.py makes it OFFLINE
+    # from a recording; the package just POINTS at it + hashes it
+    # (files.txt's walk covers the mp4 bytes) and prints the exact
+    # encode command when there is no video — a package that quietly
+    # omits the video is how a run becomes unreproducible footage.
+    vr = os.path.join(run_dir, "isaac", "visual_recording")
+    vrows = []
+    if os.path.isdir(vr):
+        for stamp in sorted(os.listdir(vr)):
+            vp = os.path.join(vr, stamp, "video.mp4")
+            if not os.path.exists(vp):
+                continue
+            sc = os.path.join(vr, stamp, "video_sidecar.jsonl")
+            hdr = None
+            if os.path.exists(sc):
+                first = open(sc).readline().strip()
+                hdr = json.loads(first) if first else None
+            sh = _sha(vp)[:16]
+            if hdr:
+                vrows.append(
+                    f"isaac/visual_recording/{stamp}/video.mp4 — "
+                    f"{hdr['frames']} frames @ {hdr['video_fps']:g} video "
+                    f"fps = {hdr['video_s']:g} s; sim t "
+                    f"{hdr['sim_t_first']:g}..{hdr['sim_t_last']:g}; "
+                    f"frame dt min {hdr['sim_dt_s']['min']:g}/max "
+                    f"{hdr['sim_dt_s']['max']:g} s — NON-constant by "
+                    f"law, map in video_sidecar.jsonl; sha256 {sh}")
+            else:
+                vrows.append(f"isaac/visual_recording/{stamp}/video.mp4 "
+                             f"(no video_sidecar.jsonl beside it — the "
+                             f"frame->sim-time mapping is UNKNOWN here; "
+                             f"sha256 {sh})")
+    L.append("  video      : " + (
+        "; ".join(vrows) if vrows else
+        "UNKNOWN — no video.mp4 under isaac/visual_recording. Frames "
+        "and their sidecar rows ride files.txt; make the playable "
+        "H.264 mp4 CPU-side with: python3 -I isaac/encode_video.py "
+        f"{os.path.join(run_dir, 'isaac', 'visual_recording', '<stamp>')}"))
     for n in trace.names:
         kind = trace.kind[n]
         kc = collections.Counter(dc["klass"] for dc in d["decisions"]
@@ -297,9 +338,15 @@ def build_package(run_dir, pkg_dir):
             ev_p = os.path.join(rd, "events.jsonl")
             n_ev = (sum(1 for l in open(ev_p) if '"kind": "key_event"'
                         in l) if os.path.exists(ev_p) else 0)
+            vid = ("video.mp4 PRESENT (+video_sidecar.jsonl — the "
+                   "frame->sim-time map)"
+                   if os.path.exists(os.path.join(rd, "video.mp4"))
+                   else "no video.mp4 yet (encode: python3 -I "
+                        "isaac/encode_video.py " + rd + ")")
             I.append(f"isaac/visual_recording/{stamp}: {n_png} frames "
                      f"+ event index rows {n_ev} (sidecar rows pin "
-                     "each frame's caption + t; the videos ride them)")
+                     "each frame's caption + sim t AND its real wall "
+                     f"capture time; {vid})")
     ch = os.path.join(run_dir, "package", "charts")
     if os.path.isdir(ch):
         n_png = sum(1 for f in os.listdir(ch) if f.endswith(".png"))

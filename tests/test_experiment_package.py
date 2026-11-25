@@ -75,6 +75,20 @@ def test_package_answers_from_the_pinned_arm(tmp_path):
     assert "isaac/observations.jsonl" in f
     assert "isaac/observation_compare.jsonl" in f
     assert "isaac/observation_candidates.jsonl" in f
+    # entry 23: the package must INCLUDE or REFERENCE the playable
+    # video. out/ is gitignored, so a pinned dir may or may not carry
+    # an encode — EITHER way the summary ANSWERS: hashed mp4 + measured
+    # non-constant spacing + sidecar pointer, or UNKNOWN + the EXACT
+    # encode command (isaac/encode_video.py, CPU-side):
+    assert "video      : " in s
+    vid = (ADAPTIVE / "isaac/visual_recording/20261123_221210"
+           / "video.mp4")
+    if vid.exists():
+        assert "video.mp4 — " in s and "NON-constant by law" in s
+        assert "video_sidecar.jsonl" in f        # the map is HASHED too
+        assert "video.mp4" in f                  # the mp4 bytes hashed
+    else:
+        assert "UNKNOWN — no video.mp4" in s and "encode_video.py" in s
     # determinism of the index itself: re-run -> byte-identical:
     r2 = _run(ADAPTIVE, "--into", tmp_path / "again")
     assert r2.returncode == 0
@@ -99,6 +113,33 @@ def test_forged_revoke_row_fails_the_package(tmp_path):
     assert r.returncode != 0
     s = (tmp_path / "pkg" / "forged" / "summary.txt").read_text()
     assert "AUTHORITY_FAILED" in s and "revoke_on_unseat" in s
+
+
+def test_package_video_line_both_directions(tmp_path):
+    """entry 23, BOTH directions on a COPY: with no mp4 the summary
+    says UNKNOWN and names the exact encoder; with an mp4 lacking a
+    sidecar the package says the mapping is UNKNOWN — it never lets a
+    bare mp4 pretend to carry time, and the bytes ride the hash
+    inventory either way."""
+    copied = tmp_path / "vidrun"
+    shutil.copytree(ADAPTIVE, copied)
+    stamp = copied / "isaac" / "visual_recording" / "20261123_221210"
+    for junk in ("video.mp4", "video_sidecar.jsonl"):
+        if (stamp / junk).exists():
+            (stamp / junk).unlink()
+    r = _run(copied, "--into", tmp_path / "p0")
+    assert r.returncode == 0, r.stdout + r.stderr
+    s0 = (tmp_path / "p0" / "vidrun" / "summary.txt").read_text()
+    assert "video      : UNKNOWN — no video.mp4" in s0
+    assert "isaac/encode_video.py" in s0
+    (stamp / "video.mp4").write_bytes(b"stubbytes")
+    r = _run(copied, "--into", tmp_path / "p1")
+    assert r.returncode == 0, r.stdout + r.stderr
+    s1 = (tmp_path / "p1" / "vidrun" / "summary.txt").read_text()
+    assert "no video_sidecar.jsonl beside it" in s1
+    assert "mapping is UNKNOWN here" in s1
+    f1 = (tmp_path / "p1" / "vidrun" / "files.txt").read_text()
+    assert "video.mp4  9  sha256 " in f1         # bytes hashed in
 
 
 def test_three_arms_compare_as_one_world(tmp_path):

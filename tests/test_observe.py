@@ -234,3 +234,13 @@ def test_key_events_energy_split_and_card_on_adaptive():
     assert len(why_ln) == 1 and ("recorded by rule" in why_ln[0]
                                  or "unknown (not in ledger)"
                                  in why_ln[0])
+    # entry 23: the card is ORGANIZED into the author's field list —
+    # headers add no facts, and the mission line reads the ledger:
+    secs = ("== MISSION ==", "== SELECTED AGENT ==", "== CURRENT ACTION ==",
+            "== AUTHORITY ==", "== OBSERVATIONS ==", "== DECISIONS ==",
+            "== COMMS ==", "== ENERGY & DATA ==", "== RECENT EVENTS ==")
+    assert all(s in card for s in secs), [s for s in secs if s not in card]
+    assert [card.index(s) for s in secs] == sorted(
+        card.index(s) for s in secs)
+    ml = [ln for ln in card if ln.startswith("mission")]
+    assert len(ml) == 1 and "no goal_met decision row by t" in ml[0]  # t=250 < goal 290

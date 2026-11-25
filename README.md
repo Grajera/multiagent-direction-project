@@ -238,7 +238,12 @@ later."
                 + visual_playback.py + visual.sh (author-run, NEW
                 2026-11-22) make the SAME law's world VISIBLE —
                 watchable, pausable, inspectable, recordable PLAY-
-                BACK, never live control; --stream serves that same
+                BACK, never live control; encode_video.py (entry 23,
+                2026-11-24 — the CPU step the recordings always
+                lacked: a recording dir -> playable H.264 video.mp4 +
+                a frame->sim-time sidecar that MEASURES the uneven
+                spacing instead of smoothing it; gate ENCODE_CHECK_OK);
+                --stream serves that same
                 picture (HUD included) over WebRTC to the NVIDIA
                 Isaac Sim Streaming Client for SSH sessions, paused
                 until a client connects — the THIRD stream session
@@ -258,7 +263,7 @@ later."
           newest first), PROGRESS.md (where we left off — written
           fresh each close)
 
-## status (2026-11-23 — every line re-measured the day it was written)
+## status (2026-11-24 — every line re-measured the day it was written)
 
 the sim is REAL end-to-end: `src/world.py` (real terrain + 778
 radio-cutting AABBs + the camera resolve law), `src/comms.py`
@@ -313,7 +318,7 @@ research gates (its AUTHORITY gate now also scores retry/timeout
 rows behind their knob — and since entry 17 also revoke_task rows
 behind `revoke_on_unseat`; its forged-timeout catch was the 10th,
 forge_revoke the 11th) plus its own 13-check self-check (on a fresh
-dir too) and the 191-test pytest battery green — RUN.md's menu reproduces every
+dir too) and the 197-test pytest battery green — RUN.md's menu reproduces every
 claim, CPU-only, in seconds. **entry 14 LANDED 2026-11-23 — the
 KNOWLEDGE layer + the x1 PARAMETER SWEEP** (the directive: "we need
 visibility into the decision process, not just the final result"):
@@ -724,6 +729,71 @@ observe.py's card grew a line). The GPU still owes stage A ONE
 live window — the M-card/recording checklist, exact commands in
 RUN.md; nothing GPU-dependent was claimed from CPU tests. No
 scenario touched.
+
+**entry 23 LANDED 2026-11-24 — the STAGE-A viewer session RAN and
+reported its defects; all four were measured out, then FIXED, and
+the visualization work STOPS here.** The author's live session
+reached the goal and shot screenshots but produced NO playable
+video, and one frame (rover_a eye at t≈399.3) was a dark view with
+tiny yellow text. Each complaint was MEASURED before code: (1) the
+encode step NEVER existed — the recording header itself said
+"encode later with ffmpeg if wanted" and nothing ever encoded. Fix
+= the smallest reliable step, not a new recording system:
+`isaac/encode_video.py` — a CPU tool that reads a recording dir
+as-is and writes H.264 `video.mp4` + a `video_sidecar.jsonl` with
+ONE row per frame mapping it to its sim t, plus MEASURED dt stats
+(pause holds and seek steps NAMED; the author's law: no constant-
+interval claim when frames rode uneven times — the sidecar's own
+law line says so). ffmpeg resolves --ffmpeg/$FFMPEG/PATH/then the
+imageio-ffmpeg wheel (static ffmpeg + libx264, pip-installed into
+the user env WITHOUT sudo; the system stays untouched). Chapters
+embed ONLY when the rows are monotonic; `--sim-paced` rides the
+SIM clock and REFUSES a non-monotonic ride unless `--segments`
+splits AT the seek; mixed rig sizes letterbox onto one canvas —
+the source PNGs ride untouched. EXECUTED on the real 331-frame
+recording (sim t 37.2→399.3, dt 1.0–3.316): 6.6 MB H.264 + 331
+sidecar rows + chapters. (2) the tiny text was TWO laws: the
+burned caption drew with PIL's DEFAULT bitmap font at a fixed 16 px
+on 640 px frames, and the overlay ran at 13 px. Fix: `_burn_caption`
+(TrueType, sized max(12, width//40), wrapped, ≤6 rows) +
+`--rec-res` 960 (640 under-sampled the 960/1920 rigs) +
+`--hud-font`; the M card is SECTIONED into the author's field list
+(== MISSION / SELECTED AGENT / CURRENT ACTION / AUTHORITY /
+OBSERVATIONS / DECISIONS / COMMS / ENERGY & DATA / RECENT EVENTS),
+V still clean-cuts, and every new label still has a row behind it
+or wears UNKNOWN with its reason. (3) the darkness is the WORLD:
+the map lights are the asset's own sun-4000/dome-1000; even the
+PINNED evidence blind controls sit at luma 4.2–13.5, and
+rover_a@399.3 is parked facing +X with the marker 110.6° off-axis
+— a valid agent perspective, NOT an exposure bug, so the geometry
+and raw evidence are UNTOUCHED; a labeled default-off
+`--present-light` (ONE /PresentationAmbient DomeLight, constructed
+in --gfx-check first, lesson 19) exists for presentation only and
+the window SHOUTS when it rides, naming the stage lighting in
+meta.json. (4) the event shots rode the VIEWER's camera (the
+discovery shot didn't show the discovery) and a single instant
+could produce 15 pixel-identical twins. Fix: batch the crossings —
+ONE shot per instant from the EVENT AGENT's own eye cam when one
+exists — names carry agent + camera + view + t, and twins keep
+their own rows with `shares_shot`. Building chapters exposed a
+SILENT entry-20 bug: the sidecar wrote `{"kind": "key_event",
+**e}` — every event's own `kind` OVERWROTE the label, so the real
+recordings carried 45 unlabeled rows while the source-text pin sat
+GREEN; fixed, and the encoder reads both shapes honestly. The
+package now REFERENCES the video (summary.txt prints frames@fps,
+the sim span, the measured dt spread and the mp4 sha; UNKNOWN +
+the one encode command when absent) and hashes mp4 + sidecar in
+files.txt — no duplicate logs. pytest 191→197 (test_encode_video.py
++5 executing the encoder on synthetic recordings — pause, seek,
+mixed sizes, holes, both paced modes — skipping cleanly with no
+ffmpeg; package video-line both directions); gates: ENCODE_CHECK_OK
+9 NEW, VISUAL_PLAYBACK 34→45, VIEW_GFX 9→10; the audited evidence
+(ISAAC_DETECTIONS 17, PIXEL_AUDIT 14), the six ledgers, every
+pinned digest and the streaming stack UNCHANGED. The GPU still
+owes the same live-window checklist, now WITH the encode step in
+it (RUN.md). No scenario touched. **After this the viewer is
+DONE — the author's next move is §12.6 STAGE B (closed-loop:
+pixels feed a decision), not more visualization.**
 
 what is STILL planned, said plainly: the delegation LOOSE ENDS
 (the ANSWER timeout LANDED 2026-11-22 — behind the tasker's

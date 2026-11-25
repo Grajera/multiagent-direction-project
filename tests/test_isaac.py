@@ -419,6 +419,11 @@ def test_card_and_event_index_on_the_pinned_dirs():
     adp = rlmod.Mission(dirs["adaptive"])
     card = adp.card_lines("rover_b", 250.0, cam="rover_b_eye")
     assert any("model runs in this sim" in ln for ln in card)
+    # entry 23: the window's M overlay paints the SECTIONED card —
+    # readable structure at streaming resolutions, same observe law:
+    assert any(ln.startswith("== MISSION") for ln in card)
+    assert any(ln.startswith("mission") and "no goal_met" in ln
+               for ln in card)                  # goal@290, card@t=250
     assert any("WINDOW state" in ln for ln in card)
     assert any(ln.startswith("next recd") and "LEDGER FUTURE" in ln
                for ln in card)

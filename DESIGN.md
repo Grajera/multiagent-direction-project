@@ -675,8 +675,17 @@ positive == sim saw for both camera agents, every sim flip inside
 the pixel-supported bracket; the six ledgers byte-frozen, the
 scope honesty (target-PLACED marker visibility, NOT object
 detection) baked into every output — see §12.6's STAGE-A STATUS).
-The GPU still owes stage A exactly one live window: the M-card /
-recording CHECKLIST (RUN.md's two-modes block names it). determinism religion,
+The viewer session RAN (2026-11-24) and entry 23 measured out +
+fixed every defect it reported — the recordings now become
+playable H.264 video with an explicit frame->sim-time sidecar
+(isaac/encode_video.py, CPU), the card is sectioned and legible,
+the event shots ride the right camera, and the dark-POV question
+was ANSWERED with measurements (the map's own lighting — the raw
+evidence and geometry UNTOUCHED, see the entry-23 addendum in
+§12.6). The GPU owes exactly ONE window more: the same checklist,
+now ending with the encode step (RUN.md's two-modes block names
+it) — and with that, the visualization track CLOSES and stage B
+begins. determinism religion,
 the six ledgers, the gates,
 and the s1/s2 measured corrections (§4/§7's inline amendments) are
 the ground every arm gets scored on — unchanged. no zone/area system;
@@ -1931,6 +1940,162 @@ entry 22, 2026-11-23 — STAGE A OPENED: isaac-derived camera
     IMAGE first, then the law, is what makes the sibling of the
     audit a MEASUREMENT and not a tautology.
 
+entry 23, 2026-11-24 — the STAGE-A viewer session RAN, reported
+    FOUR defects, and all four were MEASURED out before a line
+    changed; the ENCODER was the missing step; the VISUALIZATION
+    work CLOSES here at the author's law ("our priority is the PhD
+    research, not endlessly polishing the visualization" — stage B
+    is the NEXT move, nothing of stage B was started): the author's
+    directive: the mission reached its goal and screenshots were
+    generated, but there was NO playable video; one inspected
+    screenshot (rover_a eye, t≈399.3) was a dark view with tiny
+    yellow HUD text; investigate and fix the ACTUAL problems,
+    keep changes focused; smallest reliable offline encode step,
+    NOT a new recording system; explicit frame->sim-time mappings,
+    never a constant-interval claim on uneven frames; sections +
+    UNKNOWN honesty, never invented thoughts; don't change camera
+    geometry or raw perception evidence to make images pretty;
+    preserve the validated perception/visibility results; reuse
+    infrastructure, no duplicate logs. (a) FORENSICS BEFORE CODE,
+    all four answered with MEASUREMENT: (1) THE VIDEO — the encode
+    step NEVER existed: the recording header itself said "encode
+    later with ffmpeg if wanted — no dependency added," and NOTHING
+    ever encoded; the on-disk 20261123_221210 dir was 331 PNGs and
+    a sidecar with no consumer. (2) THE TINY TEXT — TWO laws: the
+    burned caption drew with PIL's DEFAULT bitmap font at a fixed
+    16 px on 640 px frames (and rec-res 640 UNDER-sampled the 960/
+    1920 rigs), and the HUD window ran a fixed 13 px; the 108-char
+    PLAYBACK line could clip with no wrap. (3) THE DARKNESS — the
+    map's OWN lighting (asset sun 4000 lux + dome sky 1000 lux);
+    even the PINNED evidence blind controls measure luma 4.2–13.5,
+    and rover_a@399.3 is PARKED facing +X with its marker 110.6°
+    OFF-AXIS — a VALID agent perspective, not an exposure bug.
+    So geometry, optics and the raw evidence stay UNTOUCHED: the
+    already-validated perception/visibility results ride the raw
+    frames, unchanged. (4) THE EVENT SHOTS — one live instant
+    could fire 15 PIXEL-IDENTICAL twins (every crossed event shot
+    the VIEWER's camera), and the names carried no camera
+    identity. AND a bug FOUND WHILE BUILDING CHAPTERS: entry 20's
+    sidecar wrote {"kind": "key_event", **e} — every event's OWN
+    kind key OVERWROTE the label, so the real recordings carry 45
+    UNLABELED rows and grep key_event = 0, while the --self-check
+    TEXT pin sat GREEN the whole time: the source pin never read
+    the WRITTEN file. (b) THE ENCODER (isaac/encode_video.py, NEW;
+    CPU, strata-UP-safe): ONE tool that READS a recording dir
+    exactly as visual_playback writes it — no new recording system,
+    no duplicate logs. ffmpeg resolves --ffmpeg arg > $FFMPEG >
+    PATH > the imageio-ffmpeg WHEEL (a py3-none-manylinux wheel
+    carrying a static ffmpeg n9.0.2 WITH libx264, pip-installed
+    into the user env WITHOUT sudo — the system stays untouched).
+    capture-order mode (the default, honest to a VIEWER's recording:
+    speed changes, pauses and seeks are part of the story): a
+    constant VIDEO fps labeled as the ENCODER's own tempo + a
+    video_sidecar.jsonl header MEASURING the sim ride (monotonic /
+    pause_holds / seek_steps / sim_dt min-max-median FROM the rows
+    — the author's law: the interval is NON-constant, and the law
+    line SAYS so) + one row per frame (idx, frame, t, view,
+    video_t, wall_s when present — pause the VIDEO, read the
+    LEDGER); MP4 chapters from the key_event rows ONLY when the
+    ride is monotonic, REFUSED loudly otherwise. --sim-paced rides
+    the SIM clock via the concat demuxer's per-entry duration and
+    REFUSES a non-monotonic ride unless --segments splits the
+    video AT the seek (per-segment sidecars). Mixed rig sizes
+    letterbox onto ONE canvas (JPEG q95) — the source PNGs ride
+    UNTOUCHED, never re-encoded evidence. A missing demanded PNG
+    names itself and leaves NO partial mp4. H.264 pinned: libx264
+    crf18 yuv420p +faststart + a metadata comment; the pytest
+    battery finds b"avc1" in the real bytes. EXECUTED on the REAL
+    331-frame recording (sim t 37.2→399.3, dt 1.0–3.316 MEASURED
+    non-constant): 6.6 MB video.mp4 on a letterboxed 1280x720
+    canvas + 331 sidecar rows + chapters. (c) THE READABILITY LAWS
+    (paint only): _burn_caption — TrueType sized max(12, width//
+    40), wrapped on font.getlength, max 6 rows over a black band
+    (the EXACTLY-twice burn pin RE-ANCHORED to the call sites by
+    INDENTATION so the def line can never masquerade as a call);
+    --rec-res default 960; --hud-font (default 17) feeds the
+    overlay style; the overlay grows to 780x660 for the card.
+    research_card SECTIONED into the author's field list — ==
+    MISSION == (a NEW mission line ANSWERING AT t, with the honest
+    caveat that a later ledger row may hold a goal_met the card
+    cannot yet see) / SELECTED AGENT / CURRENT ACTION / AUTHORITY /
+    OBSERVATIONS / DECISIONS / COMMS / ENERGY & DATA / RECENT
+    EVENTS ==; every field line kept VERBATIM, so every existing
+    pin still holds; the UNKNOWN-with-reason law and the LEDGER-
+    FUTURE label ride unchanged; V stays the clean-camera cut. (d)
+    THE EVENT-SHOT LAW: the loop COLLECTS the crossings of one
+    instant into a batch and fires capture_event(batch) ONCE while
+    recording — ONE shot per instant — from the EVENT AGENT's OWN
+    eye cam when one exists (the discovery shot SHOWS the
+    discovery; own_vis applies to the SHOT view and restores in a
+    finally), falling back to the current view; name =
+    event_<kind>_t_<t>_<agent>_<view>.png (safe-slugified, _2
+    dedup); twins that share a picture keep their OWN sidecar rows,
+    marked shares_shot. rec_step rows now carry BOTH clocks (sim t
+    + wall) + the view — the encoder needs the real capture tempo;
+    the SIM rows stay the time law. (e) THE LIGHTING LAW,
+    presentation vs EVIDENCE kept APART: default 0 = the map's own
+    lighting rides UNTOUCHED (the raw agent evidence);
+    --present-light 4000 defines ONE labeled /PresentationAmbient
+    DomeLight, the window SHOUTS that it rode, and meta.json's
+    stage_lighting names which lighting the dir rode — a
+    presentation frame can never pretend to be evidence. The aid
+    is CONSTRUCTED against the installed bindings BEFORE any GPU
+    session (--gfx-check 9->10, lesson 19's rule applied to
+    UsdLux.DomeLight). Camera geometry, rig optics and the audited
+    evidence UNTOUCHED. (f) THE LABEL FIX: the sidecar now writes
+    {**e, "kind": "key_event", "event_kind": e["kind"]} — the
+    merge law corrected, the bug's shape documented at the site;
+    the encoder reads BOTH shapes so the already-recorded 20261123
+    dirs encode honestly. (g) THE PACKAGE REFERENCES the video, it
+    never re-measures: summary.txt prints per recording stamp the
+    frames@fps, the sim span, the MEASURED dt spread and the mp4
+    sha256 — or, when the sidecar is absent, "the frame->sim-time
+    mapping is UNKNOWN here" — or UNKNOWN + the ONE encode
+    command; files.txt names the recording's video presence and
+    the walk hashes mp4 + sidecar. No new logs anywhere. (h)
+    gates + tests: NEW gate ENCODE_CHECK_OK (9: ffmpeg resolution
+    order, the frame filter that keeps event STILLS out of the
+    video, the honesty stats, the sidecar law, capture-order vs
+    sim-paced modes + the refusal, the letterbox law, the hole
+    law, the H.264 law, the chapter law); VISUAL_PLAYBACK 34->45
+    (burn helper EXACTLY twice at CALL sites, wall rows,
+    capture_event(batch) def+call, shares_shot + safe-name +
+    event-agent-cam + own_vis save/RESTORE counts pinned by
+    indentation, the key_event label law, the present-light gate +
+    stage_lighting, THREE named encode handoffs, rec-res/hud-font
+    defaults); VIEW_GFX 9->10 (the DomeLight construction); every
+    OTHER gate re-measured UNCHANGED — ISAAC_DETECTIONS 17,
+    PIXEL_AUDIT 14, MANIFEST 13, OFFLINE_BATCH 9, BATCH_CHECK 7,
+    LAW_CHECK 8, OBSERVE 21, REPLAY_LAW 30, UI_COMPAT 20,
+    STREAM_COMPAT 16, and all TEN src gates (inside src/ ONLY
+    observe.py's card re-sectioned); pytest 191->197:
+    test_encode_video.py NEW (5 tests EXECUTING the encoder on
+    SYNTHETIC recordings — pause hold + seek MEASURED into the
+    sidecar, mixed sizes onto one canvas, stills filtered out,
+    b"avc1", hole named + no partial mp4, sim-paced refusal then
+    --segments split AT the seek, chapters on a monotonic ride —
+    skipping CLEANLY where no ffmpeg resolves) +1 package test
+    (video line BOTH directions: stripped recording -> UNKNOWN +
+    the command; mp4-without-sidecar -> mapping UNKNOWN here);
+    test_observe + test_isaac pin the card sections IN PLACE
+    (index order + the mission line answering AT t) — no new
+    test. (i) THE GPU side, unchanged in shape and still OWED:
+    the same live-window checklist, now INCLUDING the encode step
+    — after recording through the goal, python3 -I isaac/
+    encode_video.py <rec_dir> must produce video.mp4 + sidecar +
+    chapters, and the package must COUNT + HASH them. NO GPU-
+    dependent behavior claimed from CPU tests. (j) docs updated in
+    their lifecycle (SCENARIOS carries NO change — no scenario was
+    touched). lesson (the guard series gains its NINTH rhyme —
+    9 NAMES, 10 RETURNS, 13 OUR CALLS, 18 the CALLBACK, 19 the
+    TRANSFORM, 20 the LABEL, 21 the PLACE, 22 the WITNESS, 23 the
+    OUTPUT): a pin that reads SOURCE cannot see the RUNTIME fact —
+    the key_event rows were mislabeled for FOUR sessions while the
+    text guard sat GREEN; only the WRITTEN file testifies. And a
+    step promised only in a header comment ("encode later if
+    wanted") is a feature HALF-built: the artifact you never
+    produce is the artifact the author cannot watch.
+
 ### 12.6 live Isaac integration — the smallest practical seam (PROPOSAL ONLY, entry 15: NOT BUILT, NOT started)
 
 the author's demand, honored as a PROPOSAL this milestone: "propose
@@ -2081,6 +2246,33 @@ until a real detector is its own milestone. GPU-side, stage A
 owes ONE live window (M-card + recording checklist, RUN.md);
 stage B's gate (brains consume seam REPORTs, seeded+stamped live
 runs NEVER rebaselined) stands as written above.
+
+STAGE-A VIEWER ADDENDUM (2026-11-24, entry 23 — the live-window
+session RAN and the check-list is now a VIDEO checklist): the
+author's Stage-A window reached the goal and shot screenshots but
+produced no playable video, and the inspected frames read badly.
+All four defects were measured out and fixed WITHOUT touching the
+validated evidence above — the audited captures, the six ledgers,
+every pinned digest and the camera rigs are UNCHANGED, and the
+raw frames the audits score are untouched: the encoder is a DOWN-
+STREAM reader of the recording dir (isaac/encode_video.py — H.264
++ a frame->sim-time sidecar that MEASURES the uneven spacing;
+chapters only when monotonic; ffmpeg via the imageio-ffmpeg wheel,
+no sudo), the caption/HUD fixes are paint-size laws (TrueType burn
+sized to the frame, --rec-res 960, --hud-font, the SECTIONED M
+card), the event shots now come from the EVENT AGENT's own eye cam
+ONE per instant, and the dark-POV question was ANSWERED, not
+papered over: the map's own lighting, luma 4.2–13.5 on the pinned
+blind controls — a VALID perspective, so nothing about geometry
+or exposure changed; a labeled default-off --present-light aids
+presentation only and meta.json names which lighting a dir rode.
+The GPU checklist is unchanged in shape and gains exactly one
+step: after recording through the goal, the encode command must
+produce video.mp4 + sidecar + chapters, and the package must
+COUNT + HASH them (it now REFERENCES the video, never re-measures
+it). With entry 23 the VIEWER track is CLOSED by the author's law
+— the next stage-A/B move is stage B's closed-loop seam, not more
+visualization.
 
 
 ### 12.7 authority HANDOFF rules — the three options entry 16 raises (DISCUSSION ONLY — nothing chosen, nothing built)
@@ -2241,9 +2433,18 @@ it must still EARN:
    OPENED and CPU-GREEN (entry 22: isaac/isaac_observations.py,
    88/88 AGREE on the pinned arms, seam-shaped REPORT candidates
    written but NEVER fed; the scope line says what the pixels
-   prove: TARGET-PLACED visibility, not object detection). STILL
-   owed before stage B is CALLED done: the one live-GPU M-card /
-   recording checklist (RUN.md). stage B = the brains CONSUME
+   prove: TARGET-PLACED visibility, not object detection). The
+   viewer session RAN (2026-11-24) and reported its defects;
+   entry 23 measured all four out and fixed them WITHOUT touching
+   the validated evidence — and BUILT the missing encode step
+   (isaac/encode_video.py: the recording now becomes a playable
+   H.264 video whose sidecar maps every frame to its sim t,
+   uneven spacing MEASURED not smoothed). STILL owed before the
+   viewer track is CLOSED: ONE more live window running the
+   checklist as written in RUN.md, now INCLUDING the encode step
+   (video.mp4 + sidecar + chapters, package counts + hashes it).
+   After that the visualization work STOPS by the author's law —
+   the PhD moves to stage B. stage B = the brains CONSUME
    those seam-shaped observations live (its own gate: seeded,
    stamped, NEVER rebaselined; headless still actuates). The
    KNOWN DIFF (stage mesh vs sampled grid, pixel vs pinhole) is

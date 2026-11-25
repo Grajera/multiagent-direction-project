@@ -1,6 +1,151 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-23 (latest) — §12.6 STAGE A OPENED: isaac pixels become
+## 2026-11-24 (latest) — the STAGE-A viewer session RAN, reported
+FOUR defects, all four were MEASURED out and fixed, the missing
+VIDEO ENCODER is BUILT and EXECUTED on the real 331-frame
+recording, and the visualization track CLOSES at the author's law
+(entry 23; isaac/encode_video.py NEW + paint fixes in
+isaac/visual_playback.py + a READ layer extension in
+tools/experiment_package.py + the card re-sectioned in
+src/observe.py; the six ledgers' laws, the comms + authority
+laws, the physics, every pinned digest, the audited evidence,
+the camera rigs and the streaming stack ALL UNCHANGED; NO new
+scenario, NO new render; the raw evidence frames UNTOUCHED;
+SCENARIOS carries no change; no Isaac launched, Strata stayed
+UP throughout)
+
+what the user asked: investigate and fix the ACTUAL problems the
+Stage-A GPU session exposed — the mission reached its goal and
+screenshots were generated but there was NO playable video; one
+inspected screenshot (frame_00330_eye_rover_a.png, t≈399.3) was a
+very dark view with tiny yellow HUD text crowded top-left; keep
+changes focused. The constraints, verbatim where load-bearing:
+"the smallest reliable offline video-encoding step using an
+available encoder, such as FFmpeg, rather than adding a new
+recording system"; "Preserve explicit frame-to-simulation-time
+mappings, and don't claim a constant simulated-time interval when
+frames were captured at uneven times"; organize the HUD into the
+named sections, avoid covering camera center, keep V as a clean-
+view option; "Do not invent thoughts or future decisions.
+Everything should still come from the existing logs, with UNKNOWN
+where necessary."; decide whether the darkness is lighting,
+placement or "simply a valid agent perspective" — "don't change
+the actual camera geometry or raw perception evidence just to
+make the image attractive"; "Preserve the already validated Isaac
+perception and physical-visibility results."; fix screenshot
+selection (agent/camera/sim-time/event identity, no duplicates);
+the package must include/reference the video + evidence + charts
++ hashes, "Reuse the existing infrastructure and don't create
+duplicate logs."; CPU checks first, pinned digests preserved, no
+Isaac while Strata runs; then ONE short GPU procedure, commit,
+and "what was fixed versus what still requires GPU verification."
+"After this, I want to stop developing the viewer and move into
+Stage B closed-loop autonomy." (Stage B NOT started — that is
+exactly what was asked.)
+
+(a) FORENSICS FIRST, all four answered by MEASUREMENT before any
+edit: (1) the encode step NEVER existed — the recording header
+itself said "encode later with ffmpeg if wanted", and nothing
+ever encoded; (2) tiny text = PIL's DEFAULT bitmap font at a
+fixed 16 px burned onto 640 px frames (rec-res 640 also under-
+sampled the 960/1920 rigs) + a fixed 13 px overlay; (3) the
+darkness is the WORLD: the asset's own sun 4000 lux + dome sky
+1000 lux, even the PINNED evidence blind controls sit at luma
+4.2-13.5, and rover_a@399.3 is parked facing +X with its marker
+110.6 deg OFF-AXIS — a valid agent perspective, NOT an exposure
+bug, so geometry/optics/raw evidence stay UNTOUCHED (the
+validated perception/visibility results ride the same frames);
+(4) event shots rode the VIEWER's camera (a discovery shot that
+does not show the discovery) and one instant could fire 15
+pixel-identical twins. FOUND ON THE WAY while building chapters:
+entry 20's sidecar wrote {"kind": "key_event", **e} — every
+event's OWN kind OVERWROTE the label, so the real 20261123 dirs
+carry 45 UNLABELED rows and grep key_event = 0 while the source-
+text pin sat GREEN; the RUNTIME file, not the source, was the
+truth. (b) THE ENCODER (isaac/encode_video.py, NEW, CPU): reads
+a recording dir exactly as visual_playback writes it (no new
+recording system); ffmpeg resolves --ffmpeg > $FFMPEG > PATH >
+the imageio-ffmpeg WHEEL (static ffmpeg n9.0.2 WITH libx264,
+pip-installed into the user env WITHOUT sudo — the system stayed
+untouched); capture-order mode = constant VIDEO fps labeled as
+the encoder's own tempo + video_sidecar.jsonl MEASURING the ride
+(monotonic / pause_holds / seek_steps / sim_dt min-max-median) +
+ONE row per frame (idx, frame, t, view, video_t, wall_s); MP4
+chapters from the key_event rows ONLY when monotonic, REFUSED
+loudly otherwise; --sim-paced rides the sim clock via concat per-
+entry durations and REFUSES non-monotonic unless --segments
+splits AT the seek; mixed rig sizes letterbox onto ONE canvas,
+source PNGs untouched; a missing demanded PNG names itself and
+leaves NO partial mp4; H.264 pinned (libx264 crf18 yuv420p
++faststart, and the battery finds b"avc1" in the bytes).
+EXECUTED on the real 20261123_221210 recording (331 frames, sim
+t 37.2->399.3, dt 1.0-3.316): 6.6 MB video.mp4 on a 1280x720
+letterbox + 331 sidecar rows + chapters. (c) READABILITY (paint
+only): _burn_caption (TrueType sized max(12, width//40),
+getlength-wrapped, max 6 rows over a black band; the EXACTLY-
+twice burn pin re-anchored to CALL sites by indentation);
+--rec-res default 960; --hud-font (17); the research_card now
+SECTIONED into the author's field list (== MISSION / SELECTED
+AGENT / CURRENT ACTION / AUTHORITY / OBSERVATIONS / DECISIONS /
+COMMS / ENERGY & DATA == + RECENT EVENTS), every field line kept
+VERBATIM so every old pin holds, the new mission line ANSWERS AT
+t with its honest caveat, UNKNOWN-with-reason + LEDGER-FUTURE
+labels unchanged, V still clean. (d) EVENT SHOTS: crossings of
+one instant are BATCHED into ONE capture_event from the EVENT
+AGENT's OWN eye cam when one exists (own_vis applied to the shot
+view and restored in a finally), names carry kind/t/agent/view
+with _2 dedup, twins share the picture but keep their own rows
+marked shares_shot; rec_step rows now carry BOTH clocks (sim t +
+wall) + view — the encoder needs the real capture tempo, the sim
+rows stay the time law. (e) LIGHTING: default 0 = the map's own
+lighting rides UNTOUCHED; --present-light 4000 defines ONE
+labeled /PresentationAmbient DomeLight, the window SHOUTS it,
+meta.json's stage_lighting names which lighting a dir rode; the
+aid is CONSTRUCTED against the installed bindings first
+(--gfx-check 9->10, lesson 19). (f) THE PACKAGE REFERENCES the
+video, never re-measures: summary.txt prints per stamp
+frames@fps + sim span + MEASURED dt spread + mp4 sha256, or
+"the frame->sim-time mapping is UNKNOWN here" (mp4 without
+sidecar), or UNKNOWN + the ONE encode command; files.txt names
+the recording's video presence and the walk hashes mp4 + sidecar.
+No new logs. (g) gates + tests: ENCODE_CHECK_OK (9) NEW;
+VISUAL_PLAYBACK 34->45; VIEW_GFX 9->10; EVERYTHING else re-
+measured UNCHANGED (ISAAC_DETECTIONS 17, PIXEL_AUDIT 14, MANIFEST
+13, OFFLINE_BATCH 9, BATCH_CHECK 7, LAW_CHECK 8, OBSERVE 21,
+REPLAY_LAW 30, UI_COMPAT 20, STREAM_COMPAT 16, all TEN src
+gates); pytest 191->197 — test_encode_video.py NEW (5: pause +
+seek MEASURED into the sidecar, mixed sizes on one canvas, stills
+filtered, b"avc1", hole named + no partial mp4, sim-paced refusal
+then --segments split AT the seek, chapters on a monotonic ride;
+skip CLEANLY without ffmpeg) +1 package video-line both
+directions; test_observe/test_isaac pin the card sections IN
+PLACE. lesson (ninth rhyme — 23 the OUTPUT): a pin reading
+SOURCE cannot see the RUNTIME fact — the mislabeled key_event
+rows sat under a GREEN text guard for four sessions; only the
+WRITTEN file testifies. And a step promised only in a comment
+("encode later if wanted") is a half-built feature: the artifact
+never produced is the artifact the author cannot watch.
+
+GPU, still OWED, one window (strata down, exact commands in
+RUN.md's two-modes block + the checklist): CPU guards first
+(--ui-check 20 / --stream-check 16 / --gfx-check 10 / --self-
+check 45 / --law-check 8), then ./isaac/visual.sh
+out/x1_adaptive_base_20261122_134046 --speed 40 --stream — SEE
+the sectioned readable M card at --hud-font over the feed, the
+TrueType wrapped caption band readable, V clean-cut + M back,
+TAB/C/SPACE/scrub with the burned caption's sim t NEVER
+disagreeing with the live HUD t, R record END TO END through
+goal t=290 — the event shots now FROM the event agent's own eye
+cam, ONE per instant — optional --present-light 4000 replay of
+one stretch to SEE raw vs presentation side by side (meta names
+which rode), Q, then CPU-side python3 -I isaac/encode_video.py
+<rec_dir> — video.mp4 + video_sidecar.jsonl + chapters MUST
+exist — then tools/experiment_package.py must COUNT + HASH the
+video. With that window the viewer track CLOSES; stage B (the
+brains consume the seam-shaped isaac observations, seeded +
+stamped live runs NEVER rebaselined) is the author's next move.
+
+## 2026-11-23 — §12.6 STAGE A OPENED: isaac pixels become
 OBSERVATIONS, the recorded observations are asked whether they
 agree, and 88/88 do (entry 22; ONE new isaac-side file — the six
 ledgers' laws, the comms + authority laws, the physics, every
