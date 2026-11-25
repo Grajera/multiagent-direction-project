@@ -60,10 +60,16 @@ only scenario.json deltas being the digest-invisible
 `authority_policy` / `authority_grants` keys). all nine law layers
 pass their self-checks (items counted from the printed ok lines:
 world 17, comms 11, rollout 19, capability 11, agent 44 (the
-isaac-eye cells, entry 24), uav 44,
-c2 23, authority 26, run_mission 44), check.py passes its own
-(CHECK_CHECK_OK, 15 checks: clean s1 + clean s2 + 13 tamper
-catches — the collision-aware COMMS_AUDIT teeth, entry 24),
+isaac-eye cells, entry 24), uav 51 (relay provenance + the
+two-source stall pin, entry 26),
+c2 27 (confirm_required + the multi-reporter accept, entry 26),
+authority 26, run_mission 45 (the `confirm.need:
+two_agents` translation loads INSTEAD of refusing, entry 26)),
+check.py passes its own
+(CHECK_CHECK_OK, 18 checks: clean s1 + clean s2 + 16 tamper
+catches — the collision-aware COMMS_AUDIT teeth, entry 24, plus
+the two-source pairing + `relayed_from`-without-the-knob forgery
+catches, entry 26),
 `isaac/` now bridges out dirs to Isaac — `isaac/manifest.py` (claims
 -> evidence-frame CAPTURES + the 778 occluder boxes with their real
 obs_names) and `isaac/pixel_audit.py` (pixels vs ledger, independent
@@ -123,7 +129,7 @@ visibility from recorded poses, NOT object detection or
 independent discovery. what the GPU still owes stage A: ONE live
 window for the M-card/recording CHECKLIST (the gates menu's two-
 mode block names it exactly).
-and the 214-test pytest battery is green, all CPU-only (five encode/
+and the 226-test pytest battery is green, all CPU-only (five encode/
 presentation probes skip under python3 -I where no ffmpeg resolves).
 SINCE 2026-11-24 (entry 24) STAGE B IS OPENED — the isaac pixels are
 an agent's LIVE EYES: `isaac/live_seam.py` feeds the stage-A witness
@@ -143,7 +149,45 @@ shifts the whole fed chain exactly +10 (d10: saw 255, confirm 295 —
 goal stays 290 by the uav's OWN un-fed chain: honest, the fed leg is
 rover-load-bearing, not yet goal-load-bearing), and a forged
 positive on a genuinely blind frame DIES at the shipped CONFIRM_LAW.
-The GPU owes the render of the two live capture plans, then
+SINCE 2026-11-25 (entry 26) STAGE B RUNS ITS FIRST EXPERIMENT CELLS:
+the UAV grew its own isaac eye (same law as the rover — with the
+eye ON its saw loop AND its 40 s dwell read the PIXEL state, never
+the LOS algebra, and an eye ON with an empty feed is BLIND where
+geometry is clear), and `isaac/live_seam.py` grew the CELL knobs —
+`--eyes a,b`, `--blind` (per-agent feed-off control), `--delay
+AGENT=SEC` (per-eye SIM booking), `--fault {json}` (appends
+scenario-declared GROUND-TRUTH comms faults), `--verify N` (arms c2
+`confirm_required=N` + `relay_provenance` on every uav; the 40 s
+law UNTOUCHED) — and each cell stamps its RESEARCH BLOCK
+(question/hypothesis/IV/controlled/measures/expected failures) from
+its `isaac/offline_batch.json` entry into scenario.json, so
+entry 25's cards/index/package fill AUTOMATICALLY. EIGHT cells ran
+on the pinned adaptive arm (live dirs `x1_adaptive_live_cam2_*` +
+`_v2_*`, digests + capture plans + research blocks PINNED in
+offline_batch.json; parent + shipped four + d0/d10 UNTOUCHED):
+cam2_d0 (both eyes fed, Δ=0) re-digests cf50e65936ef… BYTE-EXACTLY
+(pose guard 0.0005 m over 22 frames); blind_r/blind_u each close at
+290 on the SURVIVING eye while the blind agent posts ZERO belief
+rows; blind_both NEVER ends (eyes dark, bodies tasked, the world
+edit still fires — the pixels are LOAD-BEARING); v2_d0's single
+accept2 cites BOTH landed reporters (the relayed rover confirm
+counted via `relayed_from` — without the knob the relay name
+COLLIDES and the count stalls, measured in uav.py's gate);
+v2_blind_r — the headline — NEVER ends: the two-source POLICY
+converts one blind sensor into mission failure on the SAME world
+that closed at 290; v2_delay_u shifts the uav chain +10 and the
+goal 290->300 (rover chain unmoved); v2_cut's uplink_cut [284,300)
+lands both confirms at 300.30 (+14.3 s measured) and the goal at
+310. New laws default OFF — every shipped digest byte-identical
+(UAV 44->51, C2 23->27, CHECK 15->18 pairing teeth + 3 forgeries,
+RUN_MISSION 44->45 translating `confirm.need: two_agents`,
+LIVE_SEAM 16->29, PRESENTATION 8->10 engine/research lines,
+VISUAL_PLAYBACK 47->48); the engine label `Rule-Based Baseline`
+now rides EVERY artifact (cards, HUD, index column, meta.json,
+package/experiment_meta.json). These are CPU-seeded runs consuming
+RENDERED evidence — decision chain live, perception replayed; the
+fully-online form stays behind isaacsim's EULA. The GPU owes the
+render of TEN live capture plans (d0, d10 + the eight cells), then
 isaac_observations + package on them — the exact procedure is the
 gate menu's STAGE-B block below. SINCE
 2026-11-24 (entry 23) the recording IS a research VIDEO:
@@ -575,7 +619,15 @@ python3 -I src/agent.py      # AGENT_CHECK_OK (44 items; 36->38 entry 17; 38->44
                              # and being-permitted stay SEPARATE: one trace can hold
                              # accept_task AND refused_work_ok and nothing shoves;
                              # double-run digest
-python3 -I src/uav.py        # UAV_CHECK_OK (44 items): mini-hierarchy alive — order->task->
+python3 -I src/uav.py        # UAV_CHECK_OK (51 items; 44->51 ENTRY
+                             # 26 — the uav's OWN isaac eye (saw loop AND
+                             # dwell read the pixel state, empty feed =
+                             # stone-blind, no LOS fallback), the
+                             # relay_provenance knob, and the PINNED
+                             # STALL: a need-two count WITHOUT
+                             # provenance sees one voice forever (the vc
+                             # cell) — the law the cells then fix):
+                             # mini-hierarchy alive — order->task->
                              # comply cites land end-to-end (audit clean); no TASK before the
                              # rover's first HELLO reached the UAV, never to a robot with no fix
                              # (range-R discovery law); multihop is agent work (relays cite);
@@ -619,7 +671,16 @@ python3 -I src/uav.py        # UAV_CHECK_OK (44 items): mini-hierarchy alive —
                              # rover the same tick; time_to_first_command rows incl. the
                              # command-never cases (command_s None + the wait row);
                              # double-run digest
-python3 -I src/c2.py         # C2_CHECK_OK (23 items): exactly ONE order ever leaves tier 1;
+python3 -I src/c2.py         # C2_CHECK_OK (27 items; 23->27 ENTRY
+                             # 26 — confirm_required=N (default 1 = the
+                             # shipped law VERBATIM): N>1 counts DISTINCT
+                             # reporters per site (reporter =
+                             # relayed_from else sender), latches goal_met
+                             # on the Nth, fires the ONE acceptN:<site>
+                             # cite carrying EVERY counted mid, and the
+                             # c2.rule3_multi note records required /
+                             # confirmers / reporter mids / counted_at_t):
+                             # exactly ONE order ever leaves tier 1;
                              # the ORDER carries target_site (tier-1 work authorisation — the
                              # eyeless tier decides where shovels touch the world); beliefs
                              # keyed by the payload's stamped_s (25.0), never arrival
@@ -683,7 +744,14 @@ python3 -I src/authority.py  # AUTHORITY_CHECK_OK (26 items): the who-decides-wh
                              # refuses (NotImplementedError = knob with no law,
                              # ValueError = lie: discrimination moved, overlapping
                              # windows, non-delegable grant)
-python3 -I src/run_mission.py # RUN_MISSION_CHECK_OK (44 items): loads the REAL s1 AND s2
+python3 -I src/run_mission.py # RUN_MISSION_CHECK_OK (45 items; 44->45
+                             # ENTRY 26 — `confirm.need: two_agents` is NO
+                             # LONGER a refusal: the loader TRANSLATES the
+                             # policy onto the shipped laws (c2.
+                             # confirm_required=2 + relay_provenance armed
+                             # on every uav) and the 40 s dwell knobs ride
+                             # UNCHANGED; an unknown need still raises):
+                             # loads the REAL s1 AND s2
                              # yamls — uplink->radio merge, confirm block injected on
                              # uav+rovers, work ARMS only with lane_r_m (80 Wh/40 s DERIVES
                              # 7200 W; a lane-less block stays inert-but-derived); the WRECK
@@ -1043,7 +1111,7 @@ python3 viz/run_charts.py <run> [--into DIR]
 ## the gates (all CPU, deterministic, re-run after ANY change)
 
 ```bash
-python3 -I -m pytest tests/ -q      # REAL (214 tests): world LOS/camera law,
+python3 -I -m pytest tests/ -q      # REAL (226 tests): world LOS/camera law,
                                     # comms laws, rollout laws (capped energy,
                                     # death = frozen+silent, relay chain,
                                     # decision audit), the BRAINS battery
@@ -1426,8 +1494,17 @@ python3 -I isaac/replay_law.py      # REAL: gate — REPLAY_LAW_CHECK_OK (30 ite
                                     # edits, goal, mode+wh ride their own rows; HUD text
                                     # deterministic; the PLAYBACK honesty line rides every render.
 python3 isaac/visual_playback.py --self-check
-                                    # REAL: gate — VISUAL_PLAYBACK_CHECK_OK (47
-                                    # items; 45->47 ENTRY 25 — the EVENT-STILL
+                                    # REAL: gate — VISUAL_PLAYBACK_CHECK_OK (48
+                                    # items; 47->48 ENTRY 26 — every
+                                    # recording's meta.json now NAMES its
+                                    # DECISION ENGINE (presentation.
+                                    # ENGINE_LABEL + per-agent engine_fields
+                                    # from the SAME module the cards read):
+                                    # no screenshot dir can be presented
+                                    # without its engine provenance —
+                                    # deterministic python, NOT LLM/RL, and
+                                    # isaac eyes labeled EVIDENCE, not
+                                    # models; 45->47 ENTRY 25 — the EVENT-STILL
                                     # CALLOUT BAND: every event shot burns the
                                     # RECORDED event text (presentation.
                                     # event_callout = key_events law, never
@@ -1629,7 +1706,23 @@ python3 -I isaac/encode_video.py --self-check
                                     # lead-in); video.mp4 and every evidence
                                     # byte UNTOUCHED).
 python3 -I isaac/presentation.py    # REAL: gate (no args) — PRESENTATION_CHECK_
-                                    # OK (8 items) NEW 2026-11-24 (entry 25 —
+                                    # OK (10 items; 8->10 ENTRY 26 — the
+                                    # FP_STRIP mirror grows: a live dir's
+                                    # isaac/live_seam/verification knobs +
+                                    # variant LABEL ride OUT of the world
+                                    # fingerprint (a cell is a stamped DATA-
+                                    # variant of its parent; the verification
+                                    # policy is a POLICY surface like
+                                    # authority), while world/sites/fleet/
+                                    # faults/clocks stay IN — a fault cut
+                                    # leaves the family honestly; and the
+                                    # decision-engine TEXT law: ENGINE_LABEL
+                                    # Rule-Based Baseline read by every card
+                                    # + index + meta + package, a scenario
+                                    # decision_engines block prints VERBATIM
+                                    # (support only), stamped research block
+                                    # fills question/hypothesis both ways;
+                                    # NEW 2026-11-24 (entry 25 —
                                     # the PRESENTATION-EVIDENCE text laws, ONE
                                     # module read by encoder + viewer +
                                     # package, renders nothing, re-measures
@@ -1669,7 +1762,52 @@ python3 -I isaac/presentation.py    # REAL: gate (no args) — PRESENTATION_CHEC
                                     # the index prints the LEDGER time, the
                                     # capture time stays in the recording rows)
 python3 -I isaac/live_seam.py       # REAL: gate (no args) — LIVE_SEAM_CHECK_OK
-                                    # (16 items) + RUNNER (one arg), NEW
+                                    # (29 items; 16->29 ENTRY 26, the
+                                    # TWO-CAMERA + VERIFICATION cells:
+                                    # a MINI2 stage where the UAV carries
+                                    # a TELEPHOTO perch (focal 200 -> 2.4
+                                    # px at 300 m, ABOVE its floor, so
+                                    # the fed pixels and the pinned
+                                    # GEOMETRY AGREE on the verdict and
+                                    # CONFIRM_LAW CERTIFIES the uav's
+                                    # pixel-driven dwell — the entry-24
+                                    # MINI's wide blind lens stays
+                                    # untouched) + c2 target_site (the
+                                    # chase law that lets the uav's OWN
+                                    # dwell run at all): BOTH eyes lit
+                                    # at t=30 on their own tempo grids
+                                    # with their OWN isaac_pixel_sight
+                                    # notes; BLIND controls per eye (eye
+                                    # ON, feed OFF: zero belief rows
+                                    # even where that agent's own
+                                    # geometry RESOLVES — no LOS
+                                    # fallback; knowledge stays
+                                    # SEPARATE); per-eye Δ {uav:+10}:
+                                    # that eye's chain +10, the other
+                                    # unmoved; verify=2: accept2 cites
+                                    # TWO landed mids and c2.rule3_multi
+                                    # names required=2 + confirmers
+                                    # [rover,uav]; verify=2 + ONE eye
+                                    # BLIND (the mini blinds the uav;
+                                    # the REAL headline cell v2_blind_r
+                                    # blinds the rover) -> NO accept,
+                                    # goal NEVER (one voice cannot
+                                    # satisfy the policy; the 40 s law
+                                    # untouched); an injected
+                                    # uplink_cut [70,80) over the accept
+                                    # window: both dwells still EARNED,
+                                    # both confirms queued, goal NEVER —
+                                    # GROUND-TRUTH fault rows, nothing
+                                    # scripted; refusals: verify=1, blind
+                                    # outside the eyes, delay naming a
+                                    # non-eye, eyes on an EYELESS brain
+                                    # (c2). The relay provenance law is
+                                    # MEASURED both ways: relayed_from
+                                    # rides the relay row + the O->D
+                                    # trail; the vc twin (need-2 WITHOUT
+                                    # provenance) STALLS — the relay's
+                                    # name steals the rover's voice.) +
+                                    # RUNNER (one arg), NEW
                                     # 2026-11-24 (entry 24 — §12.6 STAGE B:
                                     # the isaac pixels BECOME an agent's
                                     # LIVE eyes; the stage-A candidates are
@@ -1715,6 +1853,28 @@ python3 -I isaac/live_seam.py       # REAL: gate (no args) — LIVE_SEAM_CHECK_O
                                     #        scenario-declared render+derive
                                     #        booking — the wall clock never
                                     #        enters the loop] [--eyes a,b]
+                                    #       ENTRY 26 cell knobs: [--blind
+                                    #        a,b eye ON / feed OFF for
+                                    #        those agents — the per-agent
+                                    #        feed-off control] [--delay
+                                    #        AGENT=SEC per-eye booking;
+                                    #        non-uniform stamps as a MAP
+                                    #        in isaac_sensor_latency_s]
+                                    #       [--fault '{json}' appends a
+                                    #        scenario-declared GROUND-
+                                    #        TRUTH fault; faults stay IN
+                                    #        the world fingerprint, so a
+                                    #        cut cell sits OUTSIDE the
+                                    #        closed family] [--verify N
+                                    #        c2 confirm_required=N +
+                                    #        relay_provenance armed on
+                                    #        every uav; N<2 REFUSED]
+                                    #       [--cell NAME the live family
+                                    #        label — its isaac/offline_
+                                    #        batch.json entry stamps the
+                                    #        research block into the
+                                    #        scenario: cards/index/
+                                    #        package fill automatically]
                                     # prints THE CHAIN (observation ->
                                     # decision -> report+measured latency ->
                                     # relay -> mission state -> world_edit),
@@ -1739,32 +1899,66 @@ python3 -I isaac/live_seam.py       # REAL: gate (no args) — LIVE_SEAM_CHECK_O
                                     # positive on a real blind frame DIES
                                     # at CONFIRM_LAW (pytest). THE STAGE-B
                                     # GPU PROCEDURE, exact, ONE window:
-                                    #   (0) CPU (done 2026-11-24; rebuild
+                                    #   (0) CPU (done 2026-11-24 for d0/d10;
+                                    #       the EIGHT entry-26 cells CPU-ran
+                                    #       2026-11-25; rebuild any of them
                                     #       byte-identically any time):
                                     #     python3 -I isaac/live_seam.py \
                                     #       out/x1_adaptive_base_20261122_134046 --latency 0
                                     #     python3 -I isaac/live_seam.py \
                                     #       out/x1_adaptive_base_20261122_134046 --latency 10
+                                    #     P=out/x1_adaptive_base_20261122_134046
+                                    #     python3 -I isaac/live_seam.py $P --eyes rover_b,uav --cell cam2_d0
+                                    #     python3 -I isaac/live_seam.py $P --eyes rover_b,uav --blind rover_b --cell cam2_blind_r
+                                    #     python3 -I isaac/live_seam.py $P --eyes rover_b,uav --blind uav --cell cam2_blind_u
+                                    #     python3 -I isaac/live_seam.py $P --eyes rover_b,uav --blind rover_b,uav --cell cam2_blind_both
+                                    #     python3 -I isaac/live_seam.py $P --eyes rover_b,uav --verify 2 --cell v2_d0
+                                    #     python3 -I isaac/live_seam.py $P --eyes rover_b,uav --verify 2 --blind rover_b --cell v2_blind_r
+                                    #     python3 -I isaac/live_seam.py $P --eyes rover_b,uav --verify 2 --delay uav=10 --cell v2_delay_u
+                                    #     python3 -I isaac/live_seam.py $P --eyes rover_b,uav --verify 2 --cell v2_cut --fault '{"kind":"uplink_cut","pair":["c2","uav"],"at_s":284.0,"until_s":300.0}'
                                     #   (1) tmux kill-session -t strata
                                     #   (2) ./isaac/offline_batch.sh --only x1_adaptive_live
-                                    #       (renders out/x1_adaptive_live_d0,
-                                    #       22 frames — plan BYTE-IDENTICAL
-                                    #       to adaptive's, zero new poses —
-                                    #       and _d10, 23 frames: the ONE
-                                    #       never-yet-painted rover_b/
-                                    #       crash_w_t00295.00.png + the t=245
-                                    #       response witness; both pinned in
-                                    #       isaac/offline_batch.json, shipped
-                                    #       four entries UNTOUCHED)
+                                    #       (renders ALL TEN live dirs —
+                                    #       d0 22 frames (plan BYTE-IDENTICAL
+                                    #       to adaptive's, zero new poses),
+                                    #       d10 23 (the ONE never-yet-painted
+                                    #       rover_b/crash_w_t00295.00.png +
+                                    #       the t=245 response witness), and
+                                    #       the entry-26 cells cam2_d0 23 /
+                                    #       cam2_blind_r 12 / cam2_blind_u
+                                    #       11 / cam2_blind_both 0 (nothing
+                                    #       was believed, so nothing can be
+                                    #       credited — the GPU renders NO
+                                    #       frames there) / v2_d0 23 /
+                                    #       v2_blind_r 12 / v2_delay_u 24 /
+                                    #       v2_cut 23; all TEN digests +
+                                    #       capture counts pinned in
+                                    #       isaac/offline_batch.json with
+                                    #       their research blocks, shipped
+                                    #       four + d0 + d10 entries
+                                    #       UNTOUCHED)
                                     #   (3) tmux new -s strata -d ~/Strata/run-iq3_s.sh
                                     #   (4) CPU, the SUBSEQUENT observation:
                                     #     python3 -I isaac/isaac_observations.py out/x1_adaptive_live_d0
                                     #     python3 -I isaac/isaac_observations.py out/x1_adaptive_live_d10
+                                    #     for c in cam2_d0 cam2_blind_r cam2_blind_u cam2_blind_both v2_d0 v2_blind_r v2_delay_u v2_cut; do python3 -I isaac/isaac_observations.py out/x1_adaptive_live_$c; done
                                     #   (5) CPU, the package (exit 0 ONLY
                                     #       after the render — pre-render it
                                     #       exits 1 naming the demanded
-                                    #       frames, honest by design):
+                                    #       frames, honest by design; each
+                                    #       stamped cell's cards + index +
+                                    #       experiment_meta.json print the
+                                    #       research block FROM the scenario,
+                                    #       and package/compare.txt names the
+                                    #       closed family by world fingerprint):
                                     #     python3 -I tools/experiment_package.py out/x1_adaptive_live_d0 out/x1_adaptive_live_d10
+                                    #     python3 -I tools/experiment_package.py out/x1_adaptive_live_cam2_d0 out/x1_adaptive_live_cam2_blind_r out/x1_adaptive_live_cam2_blind_u out/x1_adaptive_live_cam2_blind_both out/x1_adaptive_live_v2_d0 out/x1_adaptive_live_v2_blind_r out/x1_adaptive_live_v2_delay_u out/x1_adaptive_live_v2_cut
+                                    #       (THEN the presentation videos:
+                                    #       isaac/encode_video.py --present on
+                                    #       a viewer recording of a cell, or
+                                    #       the cards alone via presentation —
+                                    #       the stamped research makes the
+                                    #       title card state the question)
 $V/bin/python isaac/visual_playback.py --gfx-check
                                     # REAL: gate — VIEW_GFX_CHECK_OK (10 items;
                                     # 9->10 ENTRY 23: it now CONSTRUCTS
@@ -1884,8 +2078,11 @@ python3 -I isaac/visual_playback.py --stream-check
                                     # hide_ui for live streaming. PASS = the NAMES exist;
                                     # it never promises the WIRE works (firewall/NAT are
                                     # the author's) — the SSH stream run is the author's.
-python3 -I src/check.py             # REAL: no args = CHECK_CHECK_OK (15 checks:
-                                    # 12->13 entry 17; 13->15 ENTRY 24 — the
+python3 -I src/check.py             # REAL: no args = CHECK_CHECK_OK (18 checks:
+                                    # 12->13 entry 17; 15->18 ENTRY 26 — the
+                                    # two-source PAIRING law + the
+                                    # relayed_from-without-knob forgery
+                                    # (catches listed below); 13->15 ENTRY 24 — the
                                     # COMMS_AUDIT was WRONG, not the world:
                                     # mids are PER-FLOW so the same mid can
                                     # reach ONE recipient as two different
@@ -1912,7 +2109,18 @@ python3 -I src/check.py             # REAL: no args = CHECK_CHECK_OK (15 checks:
                                     # gate that REFUSES a forged pixel (the
                                     # d10-forgery pytest pins it on the real
                                     # occluded geometry). clean s1 + clean s2 scored from their own
-                                    # dumps + 13 tamper catches — incl. a
+                                    # dumps + 16 tamper catches (13->16 ENTRY
+                                    # 26: an accept1 row wearing a
+                                    # confirm_required=2 POLICY (the pairing
+                                    # law — a need-2 arm must cite N distinct
+                                    # reporters, each owning a confirmed: row,
+                                    # and goal_met must follow an accept the
+                                    # policy can actually support), and a
+                                    # relayed_from on a REPORT whose fleet spec
+                                    # never armed the relay-provenance knob —
+                                    # the SAME shape as the revoke catch, one
+                                    # law over: a row without its mechanism is
+                                    # FORGERY) — incl. a
                                     # deleted world_edits row, a work_done
                                     # decision stripped from its edit, s2's
                                     # task row RELABELED to c2 (the AUTHORITY

@@ -48,12 +48,26 @@ Writes <run>/package/ (or --into DIR/<run name>/):
                  entry 24: the PRESENTATION evidence index — one row
                  per key moment joining the recording's event rows,
                  the encoder's frame->video-time map, and the LEDGER
-                 each event cites (sim t, video t, agent, camera,
-                 event kind, suggested caption built from the
-                 RECORDED key_events text, source reference). Pick
-                 slides from this, never from frame-by-frame review.
-                 Raw isaac frames are deliberately NOT listed: they
-                 are evidence, indexed by isaac_manifest.json.
+                 each event cites (sim t, video t, agent, DECISION
+                 ENGINE, camera, event kind, suggested caption built
+                 from the RECORDED key_events text, source reference).
+                 Pick slides from this, never from frame-by-frame
+                 review. Raw isaac frames are deliberately NOT listed:
+                 they are evidence, indexed by isaac_manifest.json.
+  experiment_meta.json
+                 entry 26: the SAME facts as DATA — run/arm, the six-
+                 ledger digest + world fingerprint, scenario/variant/
+                 clocks, the authority surface + faults (GROUND
+                 TRUTH), the verification policy (lock_secs/law,
+                 confirmers_required, relay_provenance), per-agent
+                 decision-engine fields (Rule-Based Baseline for every
+                 shipped agent — deterministic python, NOT LLM/RL;
+                 model id/version/latency/tokens null with a reason
+                 until a row exists; a scenario decision_engines block
+                 would ride verbatim), the research block when the
+                 experiment stamped one, and the live-seam stamp when
+                 the run was isaac-FED. Determinism: built only from
+                 on-disk rows — re-run byte-identical.
   summary.txt also answers the FUTURE-EXPERIMENT schema (requirement
                  7): model id / version / policy type / inference
                  latency / token counts / compute — each from a row
@@ -63,10 +77,17 @@ Writes <run>/package/ (or --into DIR/<run name>/):
 
 Multi-run mode (2+ dirs): prints a comparison table with two
 fingerprints per run — the six-ledger DIGEST and a WORLD fingerprint
-(scenario minus the authority policy surface). Only runs whose WORLD
-fingerprints match are directly comparable — same world, same
-conditions, policy the ONE difference; anything else prints the
-scenario keys that differ and warns against comparing blindly.
+(the scenario minus the POLICY surfaces an experiment may vary by
+declaration: authority, scenario/variant labels, and — entry 26 — the
+verification-policy knobs, the instrument knob and the stamped
+experiment/live-seam/isaac-feed metadata; the law lives once,
+isaac/presentation.world_fp, and _world_fp delegates to it). Only
+runs whose WORLD fingerprints match are directly comparable — same
+world, same conditions, policy the ONE difference; anything else
+prints the scenario keys that differ and warns against comparing
+blindly (an experiment whose IV is a FAULT or a fleet number is by
+design outside the family: author's Part 4, compare only compatible
+controlled conditions).
 
 Exit is 0 (EXPERIMENT_PACKAGE_OK) only when every run's five-gate
 audit passes AND every manifest-demanded frame is on disk — the
@@ -101,16 +122,19 @@ def _sha(path):
 
 
 def _world_fp(scen):
-    """scenario fingerprint with the AUTHORITY policy surface and the
-    scenario NAME removed: the parts the x1 arms deliberately vary
-    (the name is an identifier, not a condition). Everything else —
-    world, sites, fleet, faults, clocks — is the condition shared."""
-    s = {k: v for k, v in scen.items()
-         if k not in ("authority", "authority_grants",
-                      "authority_policy", "scenario")}
-    return hashlib.sha256(json.dumps(s, sort_keys=True,
-                                     separators=(",", ":")).encode()
-                          ).hexdigest()
+    """DELEGATES to isaac/presentation.world_fp — ONE law, two readers
+    (entry 25 mirrored it side-by-side; entry 26 collapses the mirror
+    because the package already imports presentation, so a card's
+    baselines and compare.txt CANNOT disagree — the mirror test in
+    tests/test_presentation.py now pins the delegation holds on REAL
+    scenario dicts). The law: authority surface + scenario/variant
+    LABELS out; entry 26 adds the policy/metadata surfaces an
+    experiment may vary without leaving the comparison family
+    (research/engines blocks, live-seam stamps + isaac knobs +
+    instrument knob, confirm_required/relay_provenance); world, sites,
+    fleet numbers, faults and clocks stay IN — those are the
+    controlled conditions, and changing one leaves the family."""
+    return presentation.world_fp(scen)
 
 
 def build_package(run_dir, pkg_dir):
@@ -148,6 +172,26 @@ def build_package(run_dir, pkg_dir):
     # fills rows and the package reports them WITHOUT new code.
     for x in presentation.model_fields(scen, trace.notes, "model"):
         L.append(f"    {x}")
+    # entry 26: the DECISION ENGINE named for every agent (author:
+    # Rule-Based Baseline — deterministic python; never LLM/RL), the
+    # authority-vs-engine and isaac-evidence-vs-model distinctions
+    # printed, and the research block when the experiment stamped one
+    # (UNKNOWN pair otherwise — the entry-25 law intact).
+    for x in presentation.engine_lines(scen):
+        L.append(f"    {x}")
+    for x in presentation.research_lines(scen):
+        L.append(f"    {x}")
+    if scen.get("live_seam"):
+        ls = scen["live_seam"]
+        L.append(f"    live seam : isaac-FED closed loop (stage B, "
+                 f"entry 24/26) — eyes {ls.get('eyes')}, sensor Δ "
+                 f"{ls.get('sensor_latency_s')} s SIM seconds, "
+                 f"{ls.get('feed_frames')} isaac rows fed, pose guard "
+                 f"{ls.get('pose_guard')}; parent {ls.get('parent')} "
+                 f"(manifest {str(ls.get('parent_manifest_digest'))[:16]}"
+                 "…). Every decision below was made AT RUN TIME by the "
+                 "shipped laws consuming delivered rows — NOT a "
+                 "precomputed replay")
     grants = scen.get("authority_grants") or []
     L.append("  authority  : static map "
              + json.dumps(scen.get("authority", {}), sort_keys=True))
@@ -374,6 +418,52 @@ def build_package(run_dir, pkg_dir):
         L.append(f"    events   : {n_ev} in events.jsonl index")
     with open(os.path.join(pkg_dir, "summary.txt"), "w") as f:
         f.write("\n".join(L) + "\n")
+
+    # ---------------- experiment_meta.json (MACHINE-readable) ----------
+    # entry 26 (author part 1): the engine labels, the verification
+    # policy, the research block and the reproducibility identity, as
+    # DATA beside the text lines — the same rows, no new measurements,
+    # nothing fabricated: a field with no row is null, and the reason
+    # rides engine_fields.
+    c2spec = (scen.get("fleet") or {}).get("c2") or {}
+    uavspec = next((sp for sp in (scen.get("fleet") or {}).values()
+                    if sp.get("kind") == "uav"), {})
+    shovspec = next((sp for sp in (scen.get("fleet") or {}).values()
+                     if sp.get("kind") == "rover"), {})
+    gates_d = {}
+    for ln in gate_lines:
+        head = ln.split("  ", 1)[0]
+        gates_d[head.replace("_FAILED", "").replace("_OK", "")] = \
+            not head.endswith("_FAILED")
+    meta = {
+        "run": name,
+        "arm": presentation.batch_arm(run_dir),
+        "digest": digest,
+        "world_fp": _world_fp(scen),
+        "scenario": scen.get("scenario"),
+        "variant": scen.get("variant"),
+        "seed": None,
+        "rng": "zero-RNG by law (src/rollout.py); seed stays null",
+        "mission_s": scen.get("mission_s"), "dt_s": scen.get("dt_s"),
+        "authority_policy": scen.get("authority_policy"),
+        "authority": scen.get("authority"),
+        "authority_grants": scen.get("authority_grants"),
+        "faults": scen.get("faults"),
+        "verification_policy": {
+            "lock_secs": shovspec.get("lock_secs",
+                                      uavspec.get("lock_secs")),
+            "lock_law": shovspec.get("lock_law", uavspec.get("lock_law")),
+            "confirmers_required": c2spec.get("confirm_required", 1),
+            "relay_provenance": bool(uavspec.get("relay_provenance")),
+        },
+        "decision_engines": presentation.engine_fields(scen),
+        "research": scen.get("research"),
+        "live_seam": scen.get("live_seam"),
+        "outcome": {"goal_met_t": (goal["t"] if goal else None),
+                    "gates": gates_d},
+    }
+    with open(os.path.join(pkg_dir, "experiment_meta.json"), "w") as f:
+        f.write(json.dumps(meta, indent=1, sort_keys=True) + "\n")
 
     # ---------------- files.txt (inventory + hashes) ----------------
     I = []

@@ -442,7 +442,10 @@ class Trace:
         """the RESEARCH MODE card (entry 20): ONE agent at t, every
         field the viewer asked for — identifier/type, policy (and its
         honest model/version answer: this sim runs rule-based brains,
-        there is NO model to invent a version of), current goal,
+        there is NO model to invent a version of) and the DECISION
+        ENGINE line (entry 26: rule-based — WHO decides is authority,
+        HOW is fixed rules; an isaac-fed eye labeled as evidence, not
+        a model), current goal,
         assigned task, current action, the NEXT RECORDED decision
         (labeled as a ledger future — this is playback, the agent does
         not know it at t), authority + order sources, observations and
@@ -484,6 +487,21 @@ class Trace:
                  "the run's identity is its six-ledger digest "
                  "(tools/experiment_package.py recomputes it from the "
                  "rows; the dump does not store it)")
+        # entry 26: the DECISION ENGINE named right on the HUD — the
+        # author's label law: deterministic python, never LLM/RL; the
+        # policy names WHO decides, the engine line names HOW. An
+        # isaac-fed eye is labeled as evidence entering the rules.
+        _fspec = (self.scen.get("fleet") or {}).get(agent, {}) or {}
+        _stamp = (self.scen.get("decision_engines") or {}).get(agent)
+        L.append("engine    : " + (
+            f"{_stamp} (scenario-stamped engine block — printed "
+            "verbatim)" if _stamp else
+            "rule-based — deterministic python rules under the map "
+            "above (NOT LLM, NOT RL). Authority names WHO decides; "
+            "this line names HOW"
+            + ("; isaac eye ON: recorded pixel rows feed the rules "
+               "(frames are EVIDENCE, not a model deciding)"
+               if _fspec.get("isaac_eye") else "")))
         L.append("== SELECTED AGENT ==")
         if cam is not None:
             L.append(f"camera    : {cam} (WINDOW state — the viewer's "
@@ -1036,9 +1054,12 @@ def _check() -> list:
         "labeled-truth law as q_did_it_know_the_link_was_down")
     card = ta.research_card("rover_b", 246.0, cam="eye:rover_b")
     say(all(any(ln.startswith(l) for ln in card)
-            for l in ("policy", "model ver", "camera", "action",
-                      "last deci", "next recd", "goal", "task",
-                      "authority", "why", "energy", "comms", "events"))
+            for l in ("policy", "model ver", "engine", "camera",
+                      "action", "last deci", "next recd", "goal",
+                      "task", "authority", "why", "energy", "comms",
+                      "events"))
+        and any(ln.startswith("engine") and "NOT LLM, NOT RL" in ln
+                and "WHO decides" in ln for ln in card)
         and any("eye:rover_b" in ln and "WINDOW state" in ln
                 for ln in card)
         and any("Wh left" in ln for ln in card)

@@ -31,6 +31,18 @@ brain is three rules — plus a fourth that only the POLICY turns on
    s and can prove it (agent/uav Dwell) — flips goal_met. one accept
    decision per mission, citing the msg that carried it (basis own:
    C2's own judgment call, made on radio evidence it cannot re-check).
+   ENTRY 26 (DESIGN §4's one-vs-two question, now IMPLEMENTED):
+   `confirm_required: N>1` (fleet.c2 spec, default 1) turns rule 3
+   into N-CONFIRMER verification: c2 counts DISTINCT confirm reporters
+   per site (reporter = relayed_from when the relay named one — the
+   UAV's relay_provenance knob — else the sender), and only the Nth
+   distinct confirmer flips goal_met, with the single accept row
+   citing EVERY counted msg. Default 1 = the shipped rule VERBATIM,
+   every shipped digest untouched. Independent = each confirmer's own
+   40 s dwell (its own confirmed: row); c2 cannot manufacture the
+   second one, and check.py refuses the pairings that fake it
+   (accept2 with fewer landed mids; relayed_from without the UAV
+   knob; goal_met on an under-counted arm).
 
 4. DIRECT TASKING, ONLY WHEN THE MAP SAYS SO (DESIGN §12.5 step 2,
    2026-11-20): when the scenario's authority map gives ASSIGNMENT to
@@ -56,8 +68,11 @@ brain is three rules — plus a fourth that only the POLICY turns on
    none_eligible row. cap None (every shipped site) reproduces the
    shipped nearest-to-site law VERBATIM — digests untouched.
 
-v1 honesty: C2 cannot order a SECOND confirm (accept_confirms knob
-is there for the one-vs-two question, DESIGN §4 — default one); no
+v1 honesty: C2 cannot order a SECOND confirm (the one-vs-two question
+of DESIGN §4 landed in entry 26 as confirm_required — c2 can now
+DEMAND two independent confirmers, but it still cannot send anyone a
+second dwell order; the confirmers come from their own eyes and their
+own 40 s law); no
 waypointing, no map; under the CONTROL map no re-tasking individual
 robots below the UAV either (that is the middle man's authority by
 design) — policy: centralized moves THAT leg up on purpose, and rule
@@ -89,6 +104,17 @@ class C2(Clocked):
         self.goal = spec.get("goal")
         self.target_site = spec.get("target_site")  # s2: ORDER work authorisation
         self.accept_confirms = bool(spec.get("accept_confirms", True))
+        # entry 26: N-confirmer verification (module docstring rule 3).
+        # 1 = the shipped law, first confirm to arrive wins. The
+        # per-site count of DISTINCT reporters is internal state — the
+        # ledger records only the ONE accept, citing every counted msg.
+        self.confirm_required = int(spec.get("confirm_required", 1))
+        if self.confirm_required < 1:
+            raise ValueError(
+                f"fleet.c2.confirm_required={self.confirm_required}: at "
+                "least ONE confirmer must be required — 0 would end the "
+                "mission on nothing")
+        self._confirmers: dict = {}        # site -> {reporter: mid}
         self.alive = True
         self.action: dict = {"tgt": None}   # immobile: c2 never moves
         self.order_mid: str | None = None
@@ -196,12 +222,48 @@ class C2(Clocked):
                                      "arrived_s": round(t, 4),
                                      "note": p.get("note")}
             # ---- rule 3: the 40 s law, honored by the one who saw it,
-            # ends the mission HERE, on the cite of a radio msg
+            # ends the mission HERE, on the cite of a radio msg.
+            # confirm_required == 1 (every shipped arm): the shipped
+            # law VERBATIM. confirm_required = N > 1 (entry 26): count
+            # DISTINCT confirm reporters per site and accept only when
+            # N independent confirmations have LANDED — a reporter is
+            # the ORIGINAL sender (relayed_from when the UAV's relay
+            # named it, else the sender), each counted once, and the
+            # single accept cites EVERY counted msg (the cite law:
+            # all N landed before this act). C2 still cannot order a
+            # second dwell — independence is the confirmers' own eyes
+            # and their own Dwell rows, not a c2 command.
             if (p.get("note") == "confirm" and self.accept_confirms
                     and not self.goal_met):
-                self.goal_met = True
-                ctx.decide(klass="confirm_accept", chosen=f"accept:{site}",
-                           basis="own", enabled_by=[m.mid])
+                if self.confirm_required <= 1:
+                    self.goal_met = True
+                    ctx.decide(klass="confirm_accept",
+                               chosen=f"accept:{site}",
+                               basis="own", enabled_by=[m.mid])
+                else:
+                    who = p.get("relayed_from", m.frm)
+                    cs = self._confirmers.setdefault(site, {})
+                    if who not in cs:
+                        cs[who] = m.mid
+                    if len(cs) >= self.confirm_required:
+                        self.goal_met = True
+                        mids = sorted(cs.values())
+                        ctx.decide(klass="confirm_accept",
+                                   chosen=(f"accept{self.confirm_required}"
+                                           f":{site}"),
+                                   basis="own", enabled_by=mids)
+                        # provenance, seventh-ledger only (entry 14):
+                        # WHO confirmed, which msg carried each, what
+                        # the policy required. Plain data — the note
+                        # law's no-sets rule respected (sorted lists).
+                        ctx.note("confirm_accept", "c2.rule3_multi",
+                                 chosen=(f"accept{self.confirm_required}"
+                                         f":{site}"),
+                                 site=site,
+                                 required=self.confirm_required,
+                                 confirmers=sorted(cs),
+                                 reporter_mids=mids,
+                                 counted_at_t=round(t, 4))
 
         # ---- rule 1: one order, once, before the mission is over
         if self.goal and self.order_mid is None and not self.goal_met:
@@ -703,6 +765,65 @@ def _check() -> bool:
         "byte-reproducible: the ENTIRE rescue branch is UNREACHABLE "
         "without answer_timeout_s — which is exactly why the s1/s2/s4 "
         "digests don't move when the law exists")
+
+    # ---- entry 26: N-CONFIRMER VERIFICATION (DESIGN §4's one-vs-two
+    # question, now a law). Same echo stage, one extra voice: the
+    # verification policy changes NOTHING but c2's counting rule.
+    v2 = _echo_scenario()
+    v2["fleet"]["c2"]["confirm_required"] = 2
+    v2["fleet"]["echo2"] = {
+        "kind": "director", "start": [120.0, 30.0], "z_m": 2.0,
+        "tempo_s": 1, "up": "c2",
+        "radio": {"r_m": 500, "hello_s": 0},
+        "battery_wh": 600, "draw_w": {"idle": 15, "tx_wh_per_msg": 0.02},
+        "script": [{"at_s": 40, "to": "c2", "kind": "REPORT",
+                    "payload": {"note": "confirm", "site": "crash_x",
+                                "stamped_s": 36.0, "lock_secs": 40.0}}]}
+    r2 = Rollout(v2).run()
+    a2 = [d for d in r2.decisions if d["agent"] == "c2"
+          and d["klass"] == "confirm_accept"]
+    gm2 = [d for d in r2.decisions if d["agent"] == "c2"
+           and d["chosen"] == "goal_met"]
+    conf_in = [e for e in r2.net.ledger if e["ev"] == "deliver"
+               and e["kind"] == "REPORT"
+               and (e.get("payload") or {}).get("note") == "confirm"]
+    say(len(conf_in) == 2 and len(a2) == 1 and len(gm2) == 1
+        and a2[0]["chosen"] == "accept2:crash_x"
+        and len(a2[0]["enabled_by"]) == 2
+        and set(a2[0]["enabled_by"]) == {e["mid"] for e in conf_in}
+        and a2[0]["t"] >= max(e["t_delivered"] for e in conf_in) - 1e-9,
+        "confirm_required=2: the FIRST confirm lands with no accept row "
+        "(counted, not acted on); the SECOND distinct confirmer triggers "
+        "ONE accept2 citing BOTH landed msgs, and goal_met follows only "
+        "then — the accept never predates its weakest cite (audit clean)")
+    v1 = _echo_scenario()
+    v1["fleet"]["c2"]["confirm_required"] = 2   # one voice, two needed
+    r1 = Rollout(v1).run()
+    say(not [d for d in r1.decisions if d["agent"] == "c2"
+             and d["klass"] == "confirm_accept"]
+        and not r1.agents["c2"].goal_met
+        and Rollout(v1).run().digest() == r1.digest(),
+        "one confirmer where the POLICY demands two: the mission simply "
+        "NEVER ends — c2 counts honestly and refuses to latch on one "
+        "voice. The verification policy can change the OUTCOME; it can "
+        "never be quietly satisfied (byte-reproducible)")
+    say(Rollout(_echo_scenario()).run().digest() == ro.digest(),
+        "confirm_required ABSENT (every shipped arm): rule 3 is the "
+        "shipped first-confirm law VERBATIM — this gate's own "
+        "s1-era echo digest above is UNMOVED by entry 26")
+    try:
+        Rollout({"mission_s": 10, "dt_s": 0.1, "world": {"empty": True},
+                 "sites": [], "faults": [], "fleet": {
+                     "c2": {"kind": "c2", "start": [0.0, 0.0],
+                            "confirm_required": 0,
+                            "uplink": {"to": "uav"},
+                            "radio": {"r_m": 500, "hello_s": 0}},
+                     "uav": {"kind": "uav", "start": [10.0, 0.0]}}})
+        say(False, "confirm_required=0 must raise — a mission ended on "
+                   "zero evidence is not a policy, it is a lie")
+    except ValueError:
+        ok = ok and True
+        print("  ok  confirm_required=0 refused at construction (ValueError)")
 
     print("C2_CHECK_OK" if ok else "C2_CHECK_FAILED")
     return ok

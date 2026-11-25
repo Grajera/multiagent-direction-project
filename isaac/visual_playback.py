@@ -1420,6 +1420,15 @@ def _session(app, mission, args) -> int:
                           "— the same rows the shots fire on) + the "
                           "merged mission feed (decisions + comms + "
                           "net; HELLOs ride the fix view)",
+                # entry 26: every screenshot dir names its decision
+                # ENGINE (machine-readable, same text law as the
+                # cards/package): these agents are deterministic
+                # python — NOT LLM, NOT RL; authority says WHO
+                # decides, the engine fields say HOW; isaac eyes,
+                # when this scenario ran with them, are recorded
+                # pixel evidence feeding the rules, not models.
+                "decision_engine": presentation.ENGINE_LABEL,
+                "engines": presentation.engine_fields(tr.scen),
                 "ledgers_at_record": {
                     "decisions": len(tr.decisions),
                     "notes_instrumented": len(tr.notes),
@@ -1902,6 +1911,15 @@ def _self_check() -> int:
         "where the marker projects, where a discovery IS — stays "
         "uncovered by text (the author's short-title/compact-overlay/"
         "center-clear readability law)")
+    say(lit('"decision_eng', 'ine": presentation.ENGINE_LABEL') in src
+        and lit('"engines": presentation.engine_',
+                "fields(tr.scen)") in src,
+        "every recording's meta.json names the DECISION ENGINE "
+        "(entry 26): the Rule-Based Baseline label + per-agent "
+        "engine_fields from the SAME presentation module the cards "
+        "read — no screenshot dir can be presented without its engine "
+        "provenance (deterministic python, NOT LLM/RL; isaac eyes "
+        "labeled evidence, not models)")
     print(f"VISUAL_PLAYBACK_CHECK_OK ({len(ok)} items)")
     return 0
 

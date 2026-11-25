@@ -259,7 +259,10 @@ later."
                 default OFF), sim-time latency, the two-process pose
                 guard, and the live dir's own capture plan for the next
                 GPU window; gate LIVE_SEAM_CHECK_OK + the runner; the
-                first closed loop MEASURED on the adaptive arm);
+                first closed loop MEASURED on the adaptive arm; ENTRY
+                26's cell knobs --eyes/--blind/--delay/--fault/
+                --verify/--cell grow the EIGHT-cell experiment family
+                on that same runner — no second runner, no new log);
                 --stream serves that same
                 picture (HUD included) over WebRTC to the NVIDIA
                 Isaac Sim Streaming Client for SSH sessions, paused
@@ -280,7 +283,7 @@ later."
           newest first), PROGRESS.md (where we left off — written
           fresh each close)
 
-## status (2026-11-24 — every line re-measured the day it was written)
+## status (2026-11-25 — every line re-measured the day it was written)
 
 the sim is REAL end-to-end: `src/world.py` (real terrain + 778
 radio-cutting AABBs + the camera resolve law), `src/comms.py`
@@ -331,9 +334,18 @@ entry 17: the RELEASE law — ONE revoke row citing the delivered
 TASK + a clean release, zero joules/edits after; +6 since entry 24:
 the ISAAC-EYE cells — eyes ON + empty feed is BLIND, a fed row
 lights the belief at the first act >= t_arrive, and the note beside
-it never moves the digest), uav 44,
-c2 23 — +3 that step, the mirror timeout law now GRADED at c2's
-own tier, authority 26, run_mission 44), `src/check.py`'s five
+it never moves the digest), uav 51
+(+7 since entry 26: relay provenance — a relaying uav's REPORT
+names its original reporter — and the pin that WITHOUT it a
+need-two policy STALLS because c2's distinct-reporter count steals
+the rover's voice),
+c2 27 — +3 that step, the mirror timeout law now GRADED at c2's
+own tier, and +4 entry 26: `confirm_required=N` counting DISTINCT
+reporters per site, the single acceptN cite carrying every counted
+mid, and the `c2.rule3_multi` note (required / confirmers /
+reporter mids / counted_at); authority 26, run_mission 45 (+1
+entry 26: `confirm.need: two_agents` now LOADS and translates onto
+those laws instead of refusing), `src/check.py`'s five
 research gates (its AUTHORITY gate now also scores retry/timeout
 rows behind their knob — and since entry 17 also revoke_task rows
 behind `revoke_on_unseat`; its forged-timeout catch was the 10th,
@@ -342,9 +354,13 @@ EARLIEST landing of a per-flow mid — mids COLLIDE at a shared
 recipient in the shipped ledgers (6 in the pinned adaptive arm), and
 the last-write-wins map had made a legitimate cite look un-landed
 when the isaac-fed d10 run shifted the send order: the AUDIT was
-wrong, not the world; both teeth re-pinned) plus its own 15-check
+wrong, not the world; both teeth re-pinned; since entry 26 its
+AUTHORITY gate SCORES the two-source PAIRING — a need-2 accept must
+cite N distinct reporters, each owning a confirmed: row, and
+goal_met may only follow an accept the policy can support — and a
+`relayed_from` without the knob is CAUGHT as forgery) plus its own 18-check
 self-check (on a fresh
-dir too) and the 214-test pytest battery green — RUN.md's menu reproduces every
+dir too) and the 226-test pytest battery green — RUN.md's menu reproduces every
 claim, CPU-only, in seconds. **entry 14 LANDED 2026-11-23 — the
 KNOWLEDGE layer + the x1 PARAMETER SWEEP** (the directive: "we need
 visibility into the decision process, not just the final result"):
@@ -979,6 +995,76 @@ shot"; cards/index/sidecar are CPU-executed TODAY and need NO GPU.
 No scenario touched — SCENARIOS.md carries NO change; no pinned
 digest or recorded frame re-measured; no new top-level doc, no
 second recording system, no duplicate logs.
+
+**entry 26 LANDED 2026-11-25 — STAGE B grows its FIRST EXPERIMENT
+FAMILY: TWO isaac eyes + VERIFICATION-POLICY VARIANTS, eight cells
+MEASURED on the pinned arm (DESIGN entry 26)** (the author's
+directive: give BOTH camera agents isaac-derived observations and
+run the cells — both feeds, each feed unavailable, both
+unavailable, comms interrupted, one agent delayed, single- vs
+two-agent independent confirmation as explicit policy variants —
+while NOT labeling our agents LLM/RL ("they are deterministic
+Python agents operating under our existing authority and
+communication rules"), never fabricating model fields
+(UNKNOWN-with-reason), keeping the 40 s continuous dwell unless a
+policy explicitly changes it, and reusing the existing
+presentation/package infrastructure). THREE LAWS, each behind a
+default-OFF knob so every shipped digest stays byte-identical:
+`uav.py` grew its OWN isaac eye (the uav earns its 40 s dwell
+under the SHIPPED chase law once c2 carries a `target_site`, and
+CONFIRM_LAW still certifies the dwell — at the telephoto perch
+(focal 200 mm) the fed pixels and the pinned geometry AGREE: 2.44
+px ≥ min_px 2 at 300 m; pixels that contradict geometry still
+DIE there); `relay_provenance` (a relaying uav's REPORT payload
+gains `relayed_from` = the original reporter — measured WITHOUT it
+a need-two policy STALLS forever, because rover's up is uav and
+c2's distinct-reporter count steals the rover's voice: the VOICE
+rhyme); `c2.confirm_required = N` (default 1 = the shipped law
+verbatim; N counts DISTINCT reporters per site, ONE `acceptN:<site>`
+cite carries every counted mid, and the `c2.rule3_multi` note
+records required/confirmers/reporter mids/counted_at_t). The yaml
+loader TRANSLATES `confirm.need: two_agents` onto those laws
+instead of refusing; verification changes WHO must confirm, NEVER
+how long each one looks — the 40 s law rode UNCHANGED in every
+cell. EIGHT CELLS CPU-RAN against the pinned adaptive arm (live
+dirs `x1_adaptive_live_{cam2_d0,cam2_blind_r,cam2_blind_u,
+cam2_blind_both,v2_d0,v2_blind_r,v2_delay_u,v2_cut}`, digests +
+capture counts 23/12/11/0/23/12/24/23 pinned in
+`isaac/offline_batch.json` with their research blocks; shipped four
++ d0/d10 UNTOUCHED): both eyes fed re-digest the pinned arm
+BYTE-EXACTLY (cf50e659…, zero new captures at Δ=0); one eye BLIND
+still closes at 290 on the SURVIVOR (the blind agent earns ZERO
+belief rows — knowledge separates cleanly); BOTH blind the mission
+NEVER ends; under the TWO-SOURCE policy a single blind sensor is
+mission-FATAL (v2_blind_r NEVER — the same fault that barely
+dentied the one-confirmer arm); a +10 s delay on the uav's eye
+shifts ONLY that chain (goal 290→300, everything else unmoved); an
+injected scenario-declared GROUND-TRUTH `uplink_cut` [284,300)
+moves the deliveries +14.3 s and the goal to 310. Each cell's
+`--cell` stamp puts the research block (question/hypothesis/
+success criteria/cell knobs) INTO the dir's scenario.json, so
+entry 25's cards, evidence_index and package fill AUTOMATICALLY —
+and the package gains `package/experiment_meta.json` (per-agent
+decision engine = **Rule-Based Baseline (deterministic python —
+no LLM, no RL)**, model fields null WITH reason, the verification
+policy, the live_seam block, the outcome gates) plus a decision-
+engine column in the index; the honesty line rides every artifact:
+these are CPU-side seeded runs consuming PREVIOUSLY RENDERED camera
+evidence — the feed books the parent dir's real PNG bytes at
+sim-time arrival — fully-online isaac sensing is NOT claimed.
+gates: LIVE_SEAM 16→29, UAV 44→51, C2 23→27, RUN_MISSION 44→45,
+CHECK 15→18 (+the two-source pairing + relayed_from-without-knob
+forgery catches); EVERYTHING else re-measured UNCHANGED; pytest
+214→226 (221 passed, 5 skipped — the SAME ffmpeg-under-`-I`
+probes). The GPU still owes exactly what it owed: the render of
+TEN live capture plans (`./isaac/offline_batch.sh --only
+x1_adaptive_live`), then `isaac_observations.py` + the packages on
+them (RUN.md's STAGE-B procedure, exact; a pre-render package
+exits 1 naming the demanded frames — honest by design). No
+scenario touched — a live cell dir is a stamped DATA-variant of
+the pinned run's saved scenario, SCENARIOS.md carries NO change;
+no shipped digest rebaselined; no new top-level doc, no duplicate
+logs, no new visualization framework.
 
 what is STILL planned, said plainly: the delegation LOOSE ENDS
 (the ANSWER timeout LANDED 2026-11-22 — behind the tasker's

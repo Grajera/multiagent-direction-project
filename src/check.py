@@ -330,6 +330,79 @@ def check_authority(d: dict):
                 bad.append(f"TASK cap {cap!r} sent to {to!r}, which the "
                            f"fleet says does: "
                            f"{sorted(caps.get(to, frozenset())) or 'nothing'}")
+    # ENTRY 26 — N-CONFIRMER VERIFICATION, scored from the dumps.
+    # confirm_required N>1 on the c2 spec claims a mechanism (c2.py
+    # rule 3); the record must SHOW the mechanism worked:
+    #   * every confirm_accept on such an arm cites >= N REPORT-confirm
+    #     msgs that DELIVERED to it, with DISTINCT reporters
+    #     (relayed_from names the original voice when the relay spoke
+    #     with provenance; else the sender — one voice, one count);
+    #   * every counted reporter OWNS a confirmed: decision row for
+    #     that site — independence is each confirmer's own 40 s dwell,
+    #     never a second row wearing the same eyes;
+    #   * a goal_met row on such an arm implies such an accept exists.
+    # And the converse forgery: relayed_from on any REPORT send whose
+    # sender's fleet spec never set relay_provenance — a payload key
+    # with no code path that could have written it (the timeout/
+    # revocation knob catch, one law over). confirm_required 1 (every
+    # shipped arm) keeps rule 3 verbatim: these branches never fire.
+    need = {a: int(sp.get("confirm_required", 1))
+            for a, sp in fleet.items() if sp.get("kind") == "c2"}
+    if any(n > 1 for n in need.values()):
+        conf_rows = [e for e in d["comms"] if e.get("ev") == "deliver"
+                     and (e.get("payload") or {}).get("note") == "confirm"]
+        confirmed = {(dec["agent"], dec["chosen"][len("confirmed:"):])
+                     for dec in d["decisions"]
+                     if dec["chosen"].startswith("confirmed:")}
+        accs = [dec for dec in d["decisions"]
+                if dec["klass"] == "confirm_accept"]
+        gms = [dec for dec in d["decisions"]
+               if dec["klass"] == "mission_goal"
+               and dec["chosen"] == "goal_met"]
+        for c2a, n_req in need.items():
+            if n_req <= 1:
+                continue
+            mine = [a for a in accs if a["agent"] == c2a]
+            if gms and not mine:
+                bad.append(f"goal_met row with NO confirm_accept on "
+                           f"{c2a}: the arm's policy requires "
+                           f"{n_req} distinct confirmers before the "
+                           f"mission may end — a latch without its "
+                           f"accept is a claim without its mechanism")
+            for a in mine:
+                site = a["chosen"].split(":", 1)[1]
+                cites = [e for e in conf_rows
+                         if e["mid"] in (a["enabled_by"] or [])]
+                reps = {}
+                for e in cites:
+                    p = e.get("payload") or {}
+                    reps.setdefault(p.get("relayed_from", e["frm"]),
+                                    []).append(e["mid"])
+                if len(reps) < n_req:
+                    bad.append(
+                        f"confirm_accept {a['chosen']!r} cites "
+                        f"{sorted(a['enabled_by'] or ())} — only "
+                        f"{len(reps)} DISTINCT confirm reporters "
+                        f"({sorted(reps)}) landed, but the map's own "
+                        f"fleet spec (c2.confirm_required) demands "
+                        f"{n_req}")
+                for who in reps:
+                    if (who, site) not in confirmed:
+                        bad.append(
+                            f"confirm reporter {who!r} counted for "
+                            f"{site} has NO confirmed: row — a voice "
+                            f"without its own 40 s dwell is not a "
+                            f"second witness, it is the same witness "
+                            f"speaking twice")
+    for e in d["comms"]:
+        if (e.get("ev") == "send"
+                and "relayed_from" in (e.get("payload") or {})
+                and not fleet.get(e.get("frm"), {}).get(
+                    "relay_provenance")):
+            bad.append(f"REPORT send by {e.get('frm')!r} carries "
+                       f"relayed_from but that fleet spec sets no "
+                       f"relay_provenance — the provenance law has no "
+                       f"code path that could have written it")
     if bad:
         return False, "; ".join(bad[:3])
     n = len(d["decisions"])
@@ -337,7 +410,11 @@ def check_authority(d: dict):
                   f"order cites a msg, no blind 'sight', every capped "
                   f"TASK names a declaring hand, every stale flag rides "
                   f"a real fix age inside its tasker's own window, every "
-                  f"retry/timeout row sits behind its knob")
+                  f"retry/timeout row sits behind its knob"
+                  + (", every counted confirmer owns its own dwell row"
+                     if any(int(sp.get("confirm_required", 1)) > 1
+                            for sp in d["scen"]["fleet"].values()
+                            if sp.get("kind") == "c2") else ""))
 
 
 def _grid_samples(d: dict, name: str, tempo: float):
@@ -742,6 +819,51 @@ def _check() -> int:
         if ok:
             bad.append("AUTHORITY did not catch a forged revoke_task "
                        "row on a scenario with no revoke_on_unseat knob")
+
+        # FORGE THE PAIRING (entry 26): s2's shipped single-confirmer
+        # trace re-labeled as if the map had DEMANDED two independent
+        # confirmers. The accept row stays, the goal_met stays — only
+        # the POLICY changed after the fact. s2's trace shows ONE
+        # distinct reporter landing, so a two-required map cannot be
+        # satisfied by it: the gate must refuse the relabel.
+        def relabel_two(ds_scen):
+            ds_scen["fleet"]["c2"]["confirm_required"] = 2
+        t = tamper(td2, "scen", relabel_two)
+        ok, _ = check_authority(t)
+        ok_n += 1 if not ok else 0
+        if ok:
+            bad.append("AUTHORITY did not catch a single-confirmer "
+                       "accept row wearing a confirm_required=2 policy")
+
+        # the same relabel, AND the accept row stolen: only the
+        # goal_met remains. A latch with no accept on an N-confirmer
+        # arm is a mission ended on nothing.
+        t = tamper(td2, "scen", relabel_two)
+        t["decisions"] = [x for x in t["decisions"]
+                          if x["klass"] != "confirm_accept"]
+        ok, _ = check_authority(t)
+        ok_n += 1 if not ok else 0
+        if ok:
+            bad.append("AUTHORITY did not catch goal_met WITHOUT an "
+                       "accept row on a confirm_required=2 arm")
+
+        # FORGE the provenance payload key: s2's relayed REPORT send
+        # gains relayed_from, but s2's uav spec never set
+        # relay_provenance — a payload key no code path could have
+        # written (the knob-forgery catch, one law over).
+        def forge_prov(cs):
+            for e in cs:
+                if (e.get("ev") == "send" and e.get("kind") == "REPORT"
+                        and (e.get("payload") or {}).get("relays")):
+                    e["payload"] = dict(e["payload"],
+                                        relayed_from="rover_b")
+                    return
+        t = tamper(td2, "comms", forge_prov)
+        ok, _ = check_authority(t)
+        ok_n += 1 if not ok else 0
+        if ok:
+            bad.append("AUTHORITY did not catch relayed_from on a send "
+                       "from a relay whose spec sets no relay_provenance")
 
     if bad:
         print("CHECK_CHECK_FAILED")

@@ -76,7 +76,7 @@ def _bad(tmp_path, path, val):
 @pytest.mark.parametrize("path,val,exc", [
     ("authority.assignment", "vote", NotImplementedError),   # s3 not built
     ("seed", 7, NotImplementedError),                        # zero-RNG law
-    ("confirm.need", "two_agents", NotImplementedError),     # authority.py
+    ("confirm.need", "three", NotImplementedError),          # entry 26 built one/two only
     ("sites.0.beacon", True, NotImplementedError),           # skips discovery
     ("fleet.rover_a.kind", "hider", NotImplementedError),    # s5 not built
     ("world.bounds_m", [-900, -900, 900, 900], ValueError),  # real grid is 500
@@ -84,6 +84,21 @@ def _bad(tmp_path, path, val):
 def test_unimplemented_knobs_refuse(tmp_path, path, val, exc):
     with pytest.raises(exc):
         load_scenario(_bad(tmp_path, path, val))
+
+
+def test_confirm_need_two_agents_loads_and_arms_the_laws(tmp_path):
+    """entry 26: `confirm.need: two_agents` is NO LONGER a refusal —
+    the loader TRANSLATES the verification policy onto the shipped
+    laws: c2.confirm_required=2 and relay_provenance armed on every
+    uav (so the relay names its original reporter and c2's distinct-
+    confirmer count can actually see two voices). The 40 s dwell knobs
+    ride UNCHANGED — verification changes WHO must confirm, never how
+    long each one looks."""
+    scen = load_scenario(_bad(tmp_path, "confirm.need", "two_agents"))
+    assert scen["fleet"]["c2"]["confirm_required"] == 2
+    assert all(sp["relay_provenance"] for sp in scen["fleet"].values()
+               if sp["kind"] == "uav")
+    assert scen["fleet"]["rover_a"]["lock_secs"] == 40
 
 
 # ----------------------------------------------------------- e2e from yaml

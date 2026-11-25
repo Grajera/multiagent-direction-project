@@ -1,6 +1,6 @@
 {
  "batch": "x1-arms+v1",
- "prepared": "2026-11-22, CPU-side: isaac/manifest.py built each dir's isaac_manifest.json; digests below are pinned truth. To change a dir's ledgers or manifests, re-prep WITH the model up, then re-commit this file.",
+ "prepared": "2026-11-22, CPU-side: isaac/manifest.py built each dir's isaac_manifest.json; digests below are pinned truth. To change a dir's ledgers or manifests, re-prep WITH the model up, then re-commit this file. The entry-26 live CELLS (dirs with a research block) were CPU-ran 2026-11-25 by isaac/live_seam.py; their research block IS the experiment config (stamped into each dir's scenario.json by the runner — cards/index/package fill from it); to change a cell, re-run the command the runner printed, then re-commit this file.",
  "venv_python": "/home/michael/projects/Class/FinalProject/.venv-isaaclab/bin/python",
  "timeout_s": 2400,
  "dirs": [
@@ -45,6 +45,126 @@
    "manifest_digest": "d378383a935019510e5eb046ab25cc9aa9a4bc6010fdc1391c757650094b00e1",
    "captures": 23,
    "note": "STAGE B (entry 24): same live run with isaac_sensor_latency_s=10 (SIM seconds). the fed rover chain shifts EXACTLY +10 (saw 255, conf 295); the capture plan gains ONE frame the shipped batch never demanded — rover_b/crash_w_t00295.00.png, the post-decision witness after the delayed confirm — plus a resolvable response witness at t=245 (the shove moment seen from the LIVE pose before the fed belief lights at 255). 22 of the 23 names match the parent plan; 295 is NEW."
+  },
+  {
+   "dir": "out/x1_adaptive_live_cam2_d0",
+   "arm": "live-cam2-d0",
+   "manifest_digest": "414f5168b91ec8ece804d1434786218c4eb7a421535d03dc2e72c83bfb528b76",
+   "captures": 23,
+   "note": "STAGE B (entry 26): TWO isaac eyes on one stage (isaac/live_seam.py --eyes rover_b,uav, sensor Δ=0). measured: digest EQUALS the adaptive pin BYTE-EXACTLY (cf50e65936ef…) — rover_b believes at 245 and the uav at 246 from their OWN recorded PNG bytes (pose guard max 0.0005 m over 22 fed frames), the 40 s dwells ride the pixel locks (conf 285/286), c2's accept cites the same relayed mid m000159, goal 290. CPU-ran 2026-11-25; frames NOT yet painted — render in a strata-down window.",
+   "research": {
+    "question": "Can BOTH camera agents run on isaac-rendered pixel evidence — their own recorded frames, not the sim's LOS algebra — and reproduce the pinned headless mission byte-exactly?",
+    "hypothesis": "If the recorded frames agree with the pinned geometry at every credited window (entry 22's 88/88 witness), then replacing BOTH camera agents' eyes with their pixel verdicts moves NO ledger row: the digest stays cf50e65936ef…. Any disagreement would surface as a shifted decision timeline, not a silent fallback.",
+    "independent_variable": "perception source for rover_b AND uav: sim LOS algebra (pinned parent) vs isaac pixel rows derived from the recorded PNGs (Δ=0 sim-seconds booking)",
+    "controlled_conditions": "identical scenario (sites, world edit t=245, faults, authority map, tempos), identical positions (pose guard <= 1e-3 m), shipped 40 s continuous dwell law, one-confirmer verification as shipped, relay provenance OFF, zero RNG",
+    "dependent_measures": ["goal_met t", "first isaac-driven saw t per eye", "confirmed t per eye", "accept t + cited mids", "digest vs the pinned arm", "comms delivered rows + bytes", "energy Wh per agent", "five-gate (DETERMINISM/COMMS/AUTHORITY/CONFIRM/ENERGY) verdicts"],
+    "expected_failure_modes": ["a fed frame posed where THIS run never stood -> LIVE_SEAM_STALE_EVIDENCE (refusal, no dir plan)", "a pixel verdict contradicting the pinned geometry -> CONFIRM_LAW refuses the confirm", "a demanded frame never painted -> LIVE_SEAM_EVIDENCE_MISSING"]
+   }
+  },
+  {
+   "dir": "out/x1_adaptive_live_cam2_blind_r",
+   "arm": "live-cam2-blind-r",
+   "manifest_digest": "98e969de1b6d4aa1fe6d93e0f0a1e83f377a5503ece443f2878eee58bf1443fd",
+   "captures": 12,
+   "note": "STAGE B (entry 26): rover_b's isaac feed WITHHELD (eye knob ON, zero rows delivered), the uav fed. measured: ZERO rover_b belief rows even though rover_b's own stance geometrically resolves the marker — no silent LOS fallback; the uav's own eye carries the mission (saw 246 conf 286, accept cites m000156, goal 290); digest 75d9a41ea26b… differs.",
+   "research": {
+    "question": "When one camera agent's isaac evidence is withheld while its eye stays ON, does that agent go blind even where its own geometry is clear — and can the other agent's isaac eye still close the mission?",
+    "hypothesis": "The blind agent produces ZERO belief rows (the eye never falls back to the sim's LOS algebra); the fed uav's independent pixel eye lights saw 246, earns its own 40 s dwell and closes the mission alone.",
+    "independent_variable": "rover_b's isaac feed: 22-row fed family vs ZERO rows (eye knob ON either way)",
+    "controlled_conditions": "same parent scenario/edits/faults/authority, uav fed identically to cam2_d0, shipped one-confirmer policy, zero RNG",
+    "dependent_measures": ["rover_b saw/confirmed rows (expect zero)", "uav saw/confirmed t", "goal_met t", "accept cited mids", "digest vs parent and vs cam2_d0"],
+    "expected_failure_modes": ["a rover_b belief row lit without fed pixels (silent fallback — the shipped gates would call the sight un-backed)", "relay/mid churn changing the goal time"]
+   }
+  },
+  {
+   "dir": "out/x1_adaptive_live_cam2_blind_u",
+   "arm": "live-cam2-blind-u",
+   "manifest_digest": "97b3908b6080d411acb0c5a837daa051b540f9684362403aec1213c0cfca2e0b",
+   "captures": 11,
+   "note": "STAGE B (entry 26): the uav's isaac feed WITHHELD, rover_b fed — the mirror control. measured: zero uav belief rows; rover_b's eye carries the mission (saw 245 conf 285, its confirm RELAYED by the now-blind uav, accept cites m000158, goal 290); digest 604bc54f003f… differs. Each agent's knowledge stays SEPARATE: one agent's blindness never leaks into the other's beliefs.",
+   "research": {
+    "question": "Mirror of the blind-rover cell: with the UAV's pixels withheld, does the fed rover's isaac eye alone carry the mission, and does a blind relay still route (radio law survives a dark camera)?",
+    "hypothesis": "Zero uav belief rows; rover_b's chain (saw 245, conf 285) unchanged and its confirm still RELAYS through the uav (comms law independent of the relay's camera state) -> goal 290.",
+    "independent_variable": "the uav's isaac feed: fed vs withheld (rover_b fed either way)",
+    "controlled_conditions": "same parent scenario/edits/faults/authority, rover_b fed identically to cam2_d0, one-confirmer policy, zero RNG",
+    "dependent_measures": ["uav saw/confirmed rows (expect zero)", "rover_b saw/confirmed t", "goal_met t", "accept cited mid", "digest vs parent and vs cam2_d0"],
+    "expected_failure_modes": ["a uav belief row lit by its camera law while its eye claims isaac (fallback lie)", "the blind uav failing to relay (comms law wrongly coupled to perception)"]
+   }
+  },
+  {
+   "dir": "out/x1_adaptive_live_cam2_blind_both",
+   "arm": "live-cam2-blind-both",
+   "manifest_digest": "474485bd0b9a6ff9c1efc2c6ce938d49b8e2879b72a536da8ac6995d19eb23f8",
+   "captures": 0,
+   "note": "STAGE B (entry 26): BOTH camera feeds withheld — the load-bearing control. measured: ZERO saw/confirmed rows for either eye agent, NO accept, NO goal_met — the mission NEVER ends, even though the bodies still take their TASKs and the world edit still fires at 245 (physics continues; EYES stay dark); rover_a's stance never resolves crash_w. digest 25856840a364… differs. Its live capture plan is EMPTY (nothing was ever believed, so nothing can be credited).",
+   "research": {
+    "question": "Are the isaac pixel observations LOAD-BEARING for mission completion — or decoration over a mission that would close anyway?",
+    "hypothesis": "With both camera feeds withheld the mission NEVER ends (no belief, no confirm, no accept) while tasking, movement and the world edit continue unchanged: the isaac eyes are load-bearing, not decorative.",
+    "independent_variable": "isaac feed: both camera agents fed (cam2_d0) vs both withheld",
+    "controlled_conditions": "same parent scenario/edits/faults/authority/tasking, zero RNG; eye knobs ON in both arms (only the delivered rows differ)",
+    "dependent_measures": ["goal_met t (expect NEVER)", "saw/confirmed rows (expect zero)", "world_edits rows (expect unchanged at 245)", "accept rows (expect none)", "comms delivered rows"],
+    "expected_failure_modes": ["a belief row appearing without any fed pixel (fallback)", "a goal_met without a confirm (authority/confirm law leak)"]
+   }
+  },
+  {
+   "dir": "out/x1_adaptive_live_v2_d0",
+   "arm": "live-cam2-v2-d0",
+   "manifest_digest": "414f5168b91ec8ece804d1434786218c4eb7a421535d03dc2e72c83bfb528b76",
+   "captures": 23,
+   "note": "STAGE B (entry 26): TWO-SOURCE verification (--verify 2: c2.confirm_required=2 + relay_provenance armed on the uav; the 40 s dwell law UNCHANGED). measured: the single accept (290) cites BOTH landed mids m000159 (rover_b's confirm RELAYED, relayed_from names rover_b — without it the uav's own relay name would steal the rover's voice and the count stalls at 1) + m000160 (the uav's own dwell); goal 290, same timeline as one-voice; digest 12164f0ee815… differs (policy rows + relay bytes).",
+   "research": {
+    "question": "With collaborative verification (c2 requires TWO distinct confirm reporters), do two isaac-eyed agents close the mission on the SAME timeline as one voice while the accept cites BOTH reporters — and does relay provenance make the rover's voice survive its own relay?",
+    "hypothesis": "Distinct-reporter counting (reporter = relayed_from else sender) yields exactly {rover_b, uav}; the single accept2 cites both landed mids; goal_met stays 290 (verification changes WHO must confirm, never WHEN the world is ready).",
+    "independent_variable": "verification policy: confirm_required 1 (cam2_d0) vs 2, relay_provenance armed by the cell",
+    "controlled_conditions": "identical fed eyes (cam2_d0 feed), identical dwell law (40 s continuous), identical faults/authority, zero RNG",
+    "dependent_measures": ["accept row chosen + enabled_by length", "reporters counted (c2.rule3_multi note)", "goal_met t vs cam2_d0", "relayed_from rows in comms", "digest vs cam2_d0 (relay bytes shift)"],
+    "expected_failure_modes": ["the count stalling at 1 because the relay hides the rover (measured as uav.py's vc twin cell)", "accept citing only one mid while claiming two voices (check.py's pairing law refuses)"]
+   }
+  },
+  {
+   "dir": "out/x1_adaptive_live_v2_blind_r",
+   "arm": "live-cam2-v2-blind-r",
+   "manifest_digest": "98e969de1b6d4aa1fe6d93e0f0a1e83f377a5503ece443f2878eee58bf1443fd",
+   "captures": 12,
+   "note": "STAGE B (entry 26): the HEADLINE causal cell — two-source verification + rover_b's pixels withheld. measured: the uaw confirms cleanly (its own isaac eye, saw 246 conf 286) but ONE voice can NEVER satisfy a two-source policy: no accept row, NO goal_met — the mission NEVER ends. digest cc64a2c7d32b… differs. THE SAME fed world that closes in 290 s under one-voice verification fails outright under the verification policy: sensor loss became mission failure THROUGH the policy, with the 40 s law untouched.",
+   "research": {
+    "question": "Does a collaborative-verification POLICY convert a single agent's sensor loss into a mission outcome change — with every law (dwell, cite, authority, comms) identical to the closing cells?",
+    "hypothesis": "Blind rover_b under confirm_required=2: the uav's independent pixel confirm is clean but insufficient (1 < 2 distinct reporters) -> no accept, no goal_met, the mission NEVER ends, while the blind-rover arm under one-voice verification (cam2_blind_r) closes at 290.",
+    "independent_variable": "verification policy (confirm_required 1 vs 2) crossed with rover_b's feed state (fed vs withheld)",
+    "controlled_conditions": "identical uav feed to cam2_blind_r, identical dwell law/faults/authority, zero RNG",
+    "dependent_measures": ["goal_met t (expect NEVER) vs cam2_blind_r's 290", "accept rows (expect none)", "uav saw/confirmed t (expect unchanged 246/286)", "comms delivered (the lone confirm still lands)", "digest vs cam2_blind_r"],
+    "expected_failure_modes": ["a goal_met with only one counted reporter (policy bypass — check.py's pairing law catches)", "the blind rover's confirm appearing from nowhere (fallback)"]
+   }
+  },
+  {
+   "dir": "out/x1_adaptive_live_v2_delay_u",
+   "arm": "live-cam2-v2-delay-u",
+   "manifest_digest": "fcfe439da7413c44603cd3f7ac06068c4526a33a3578995f30ddc192cff222ee",
+   "captures": 24,
+   "note": "STAGE B (entry 26): two-source verification + a PER-EYE sensor booking (delay uav=+10 SIM seconds; rover_b Δ0). measured: the uav chain shifts EXACTLY +10 (saw 256, conf 296) and the goal shifts 290 -> 300 (accept2 at 300 cites m000159 + m000164); the rover_b chain does NOT move; digest 897621c01ba3… differs. The capture plan gains the delayed-window frame (24 vs 23): the GPU owes one NEW pose at the shifted window.",
+   "research": {
+    "question": "Does a sensor-latency booking on ONE camera eye shift only that agent's decision chain and the verification outcome built on it?",
+    "hypothesis": "Δ_uav=+10 (scenario-declared SIM seconds): uav saw 256 conf 296, its confirm mid m000164 lands after rover_b's relay, and the second voice arrives in time for the 300 accept (goal +10 = 300); rover_b's rows stay at 245/285.",
+    "independent_variable": "per-eye sensor booking: isaac_sensor_latency_s = {rover_b: 0, uav: +10}",
+    "controlled_conditions": "identical pixels/fed verdicts to v2_d0 (only the ARRIVAL times shift), same policy/faults/authority/dwell, zero RNG",
+    "dependent_measures": ["uav saw/confirmed t (expect +10)", "rover_b saw/confirmed t (expect unchanged)", "accept2 t + cited mids", "goal_met t vs v2_d0 (expect +10)", "capture-plan delta (expect one new delayed-window frame)"],
+    "expected_failure_modes": ["a global latency leak moving BOTH chains (the booking is per-eye)", "positions diverging because the delayed agent re-plans (pose guard refuses)"]
+   }
+  },
+  {
+   "dir": "out/x1_adaptive_live_v2_cut",
+   "arm": "live-cam2-v2-cut",
+   "manifest_digest": "414f5168b91ec8ece804d1434786218c4eb7a421535d03dc2e72c83bfb528b76",
+   "captures": 23,
+   "note": "STAGE B (entry 26): two-source verification + ONE injected scenario-declared GROUND-TRUTH fault (uplink_cut c2-uav [284,300)). measured: both eyes still see and dwell (conf 285/286), but BOTH confirmations queue through the cut and land at 300.30 (measured latency +14.3 s) -> accept2 at 310 cites m000159+m000160, goal 310 (+20 vs v2_d0); digest fe4014b7e450… differs. Same capture plan as v2_d0 (the decision TIMELINE moved, the credited windows did not).",
+    "research": {
+    "question": "Under collaborative verification, does a comms outage between the relay and c2 change WHEN the mission closes (and whether it closes) even when both agents' isaac evidence is intact?",
+    "hypothesis": "The cut [284,300) delays both confirm deliveries to 300.30; c2's next act (310) latches accept2 + goal_met -> goal shifts 290 -> 310 (+20). Both eyes stay clean; the comms law alone moves the outcome (faults stay IN the world fingerprint, so this cell is honestly OUTSIDE the closed family for comparison).",
+    "independent_variable": "scenario-declared fault window: none (v2_d0) vs uplink_cut [c2,uav] [284,300)",
+    "controlled_conditions": "identical fed eyes/policy/dwell/authority to v2_d0 except the injected fault; zero RNG",
+    "dependent_measures": ["confirm delivery latencies (expect +14.3 s)", "accept2 t + cites", "goal_met t vs v2_d0 (expect +20)", "faults stamped in scenario.json (GROUND TRUTH label)", "digest vs v2_d0"],
+    "expected_failure_modes": ["the cut wrongly severing a non-cited leg (the pair names exactly one pair)", "goal_met without both confirms landed (pairing law catches)"]
+   }
   }
  ]
 }

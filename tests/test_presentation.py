@@ -58,12 +58,82 @@ def test_world_fp_mirrors_the_package_law():
     """the closing card names compatible baselines by the WORLD
     fingerprint — so presentation.world_fp and the package's
     _world_fp must be the SAME function in all but name, or a card
-    and compare.txt would call different runs comparable."""
+    and compare.txt would call different runs comparable. entry 26:
+    the SAME law, and the package now DELEGATES to it — and it is the
+    live CELLS' comparability that proves the strips: fed vs blind
+    eyes, per-eye sensor bookings and the two-source POLICY knobs all
+    share the pinned parent's fingerprint (comparable BY CONSTRUCTION),
+    while an injected GROUND-TRUTH fault stays IN — the cut cell is
+    honestly outside the closed family."""
     sys.path.insert(0, str(ROOT / "tools"))
     p = _import()
     import experiment_package as ep
     scen = json.loads((ADAPTIVE / "scenario.json").read_text())["scen"]
     assert p.world_fp(scen) == ep._world_fp(scen)
+
+
+def test_engine_lines_label_every_agent_rule_based():
+    """requirement 1's honesty law, machine-readable: every agent of a
+    REAL shipped scenario prints Rule-Based Baseline, NEVER LLM/RL,
+    the authority label names WHO decides (never an "adaptive model"),
+    and an isaac-eyed agent's line tags the frames as EVIDENCE, not a
+    model deciding."""
+    p = _import()
+    scen = json.loads((ADAPTIVE / "scenario.json").read_text())["scen"]
+    L = p.engine_lines(scen)
+    txt = "\n".join(L)
+    assert "Rule-Based Baseline" in txt
+    assert "NOT LLM-powered" in txt and "NOT RL" in txt
+    assert "who may decide" in txt.lower()          # the distinctions line
+    for ag in scen["fleet"]:
+        assert any(ag in x and "Rule-Based Baseline" in x and "Authority"
+                   in x for x in L)                 # the author's label shape
+    # a scenario-stamped decision_engines block prints VERBATIM
+    # (supported, never invented):
+    fut = dict(scen)
+    fut["decision_engines"] = {"uav": {"engine_type": "RL",
+                                       "engine_label":
+                                       "RL policy rl-v3 v0.4.1 "
+                                       "(scenario-stamped config)"}}
+    got = "\n".join(p.engine_lines(fut))
+    assert "rl-v3" in got and "scenario-stamped" in got
+    f2 = {e["agent"]: e for e in p.engine_fields(fut)}
+    assert f2["uav"]["engine_type"] == "RL" and f2["uav"]["model_id"] is None \
+        and f2["rover_b"]["engine_type"] == "rule-based"
+    # isaac eyes ride the distinctions line, not a model claim
+    fed = json.loads((ROOT / "out" / "x1_adaptive_live_cam2_d0" / "scenario.json")
+                     .read_text())["scen"] if (ROOT / "out" / "x1_adaptive_live_cam2_d0" / "scenario.json").exists() else None
+    if fed is not None:
+        t2 = "\n".join(p.engine_lines(fed))
+        assert "EVIDENCE, not a model deciding" in t2
+
+
+def test_research_block_stamps_both_directions():
+    """requirement 3/6: a stamped research block prints its fields
+    VERBATIM in the intro card; an unstamped scenario keeps the honest
+    UNKNOWN pair + the SCENARIOS.md pointer — no invented question."""
+    p = _import()
+    scen = json.loads((ADAPTIVE / "scenario.json").read_text())["scen"]
+    L = p.research_lines(scen)
+    assert any("research question" in x and p.UNKNOWN in x for x in L)
+    assert any("hypothesis" in x and p.UNKNOWN in x for x in L)
+    cell = ROOT / "out" / "x1_adaptive_live_v2_blind_r"
+    if not (cell / "scenario.json").exists():
+        import pytest
+        pytest.skip("the entry-26 live cell dirs are gitignored")
+    cs = json.loads((cell / "scenario.json").read_text())["scen"]
+    assert cs.get("research"), "the cell must carry its stamped block"
+    L2 = p.research_lines(cs)
+    txt = "\n".join(L2)
+    assert cs["research"]["question"] in txt
+    assert cs["research"]["hypothesis"] in txt
+    assert cs["live_seam"]["verification"]["confirm_required"] == 2
+    # the intro card carries BOTH the engine block and the stamped
+    # research on a live cell dir (cards fill automatically):
+    intro = "\n".join(p.intro_lines(cell))
+    assert "Rule-Based Baseline" in intro
+    assert cs["research"]["independent_variable"] in intro
+    assert p.UNKNOWN not in intro.split("research question")[1][:80]
 
 
 def test_model_block_supports_but_never_fabricates():

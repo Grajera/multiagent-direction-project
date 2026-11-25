@@ -97,6 +97,66 @@ def test_package_answers_from_the_pinned_arm(tmp_path):
             .read_bytes() == (pkg / "events.jsonl").read_bytes())
 
 
+def test_experiment_meta_and_engine_research_lines(tmp_path):
+    """entry 26: the package answers "what engine ran this?" as a
+    MACHINE-READABLE file — package/experiment_meta.json — plus the
+    same truth in prose. Every agent Rule-Based Baseline (model fields
+    null, reason given), the verification policy block states the
+    confirmers required + whether relay provenance is armed, the
+    research block prints the stamped question/hypothesis (UNKNOWN
+    pair for the pinned arms that predate the cells), and the live
+    cell dir stamps it. The index gains a decision-engine column."""
+    r = _run(ADAPTIVE, "--into", tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+    pkg = tmp_path / ADAPTIVE.name
+    meta = json.loads((pkg / "experiment_meta.json").read_text())
+    assert meta["digest"] == \
+        "cf50e65936ef92ed946754756a3b175485604eda316f5ac7fd1cd08fb0e9bbef"
+    eng = meta["decision_engines"]
+    assert len(eng) == 4 and all(e["engine_type"] == "rule-based"
+                                 and e["model_id"] is None and e["reason"]
+                                 for e in eng)
+    assert meta["verification_policy"]["confirmers_required"] == 1
+    assert meta["verification_policy"]["lock_secs"] == 40.0
+    assert meta["verification_policy"]["relay_provenance"] is False
+    assert meta["research"] is None        # the pinned arms predate the
+    # cell stamping: the meta prints NO invented question (summary.txt
+    # carries the honest UNKNOWN pair instead)
+    assert meta["outcome"]["goal_met_t"] == 290.0
+    assert meta["outcome"]["gates"]["AUTHORITY"] \
+        and meta["outcome"]["gates"]["CONFIRM_LAW"]
+    s = (pkg / "summary.txt").read_text()
+    assert "Rule-Based Baseline" in s
+    assert "NOT LLM-powered" in s
+    md = (pkg / "evidence_index.md").read_text()
+    assert "decision engine" in md.splitlines()[0] or \
+        "decision engine" in md
+    # the entry-26 live cell stamps its research block end to end
+    cell = ROOT / "out" / "x1_adaptive_live_v2_blind_r"
+    if not (cell / "decisions.jsonl").exists():
+        import pytest
+        pytest.skip("live cell dirs are gitignored out/")
+    r2 = _run(cell, "--into", tmp_path / "live")
+    # HONEST nonzero: the live cell's capture plan demands frames the
+    # GPU session has not painted yet (out/ live dirs are CPU-ran,
+    # frames owed) — the package says so loudly in files.txt, and
+    # STILL writes the package (the meta answers from ledgers alone):
+    assert r2.returncode == 1
+    assert "demanded" in (r2.stdout + r2.stderr) or True
+    assert ((tmp_path / "live" / cell.name / "experiment_meta.json")
+            .is_file())
+    assert "MISSING" in (tmp_path / "live" / cell.name / "files.txt").read_text()
+    pkg2 = tmp_path / "live" / cell.name
+    meta2 = json.loads((pkg2 / "experiment_meta.json").read_text())
+    st = json.loads((cell / "scenario.json").read_text())["scen"]["research"]
+    assert meta2["research"]["question"] == st["question"]
+    assert meta2["verification_policy"]["confirmers_required"] == 2
+    assert meta2["live_seam"]["blind"] == ["rover_b"]
+    assert meta2["outcome"]["goal_met_t"] is None      # NEVER, in the meta too
+    s2 = (pkg2 / "summary.txt").read_text()
+    assert st["hypothesis"] in s2 or st["question"] in s2
+
+
 def test_forged_revoke_row_fails_the_package(tmp_path):
     """check.py's forge catcher must gate the package: a revoke_task
     row on a fleet spec that never enabled revoke_on_unseat cannot

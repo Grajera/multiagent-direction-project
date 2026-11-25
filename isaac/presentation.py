@@ -98,6 +98,25 @@ def batch_arm(run_dir):
     return None
 
 
+# entry 26: the comparison surface grew. The STRIP set names what an
+# experiment may VARY by POLICY without leaving the comparison family:
+# the authority surface (arms), the scenario NAME and variant LABEL,
+# the seventh-ledger instrument knob, and the ENTRY-26 surfaces —
+# research/decision_engines metadata, the live-seam stamps + sensor
+# latency + per-agent isaac knobs (a live dir is a DATA-variant of its
+# pinned parent's own saved scenario), and the verification-policy
+# knobs (confirm_required / relay_provenance). Everything ELSE —
+# world, sites, fleet, faults, clocks — stays IN the fingerprint: it is
+# a controlled condition, and an experiment that changes a fault or a
+# fleet number is no longer compatible by this law (author's Part 4:
+# "compare only runs with compatible controlled conditions").
+FP_STRIP = ("authority", "authority_grants", "authority_policy",
+            "scenario", "variant", "instrument", "research",
+            "decision_engines", "live_seam", "isaac_sensor_latency_s")
+FLEET_FP_STRIP = ("isaac_eye", "isaac_feed", "confirm_required",
+                  "relay_provenance")
+
+
 def world_fp(scen):
     """the package's comparison law (tools/experiment_package.py
     _world_fp), mirrored HERE so a closing card can name compatible
@@ -105,12 +124,137 @@ def world_fp(scen):
     never disagree — tests/test_presentation.py pins byte-equality of
     the digests on the REAL shipped scenario dicts."""
     import hashlib
-    s = {k: v for k, v in scen.items()
-         if k not in ("authority", "authority_grants",
-                      "authority_policy", "scenario")}
+    s = {k: v for k, v in scen.items() if k not in FP_STRIP}
+    if isinstance(s.get("fleet"), dict):
+        s["fleet"] = {a: {k: v for k, v in (sp or {}).items()
+                          if k not in FLEET_FP_STRIP}
+                      for a, sp in s["fleet"].items()}
     return hashlib.sha256(json.dumps(s, sort_keys=True,
                                      separators=(",", ":")).encode()
                           ).hexdigest()
+
+
+# ------------------------------------------------- decision engines
+# entry 26 requirement: EVERY artifact names the decision engine.
+# The correct label for this project TODAY is the author's pinned
+# one: the agents are DETERMINISTIC PYTHON brains under the
+# scenario's authority + comms laws — NOT LLM, NOT RL. Two
+# distinctions the law keeps loud:
+#   * AUTHORITY != ENGINE: "Adaptive Authority" names WHO may decide
+#     (a scenario-declared seat map), never HOW — it is not an
+#     "adaptive learned model".
+#   * ISAAC EVIDENCE != ENGINE: an isaac-fed eye supplies recorded
+#     pixel rows the rules consume; a rendered frame is not a model
+#     deciding.
+# When a scenario grows a `decision_engines` block (the future mixed
+# config the author sketches — C2 LLM / UAV RL / rover rule-based,
+# NOT implemented), those per-agent fields print VERBATIM; until
+# then every agent prints the derived Rule-Based Baseline label with
+# UNKNOWN model identity, never a fabricated id.
+
+ENGINE_LABEL = "Rule-Based Baseline (deterministic python — no LLM, no RL)"
+
+
+def engine_fields(scen, notes_rows=None):
+    """machine-readable per-agent engine rows (the author's support
+    fields). Values come ONLY from fleet/scenario rows; unavailable
+    fields are None with a reason printed beside them by the text
+    renderers. A scenario `decision_engines` block rides verbatim."""
+    de = scen.get("decision_engines") or {}
+    pol = scen.get("authority_policy")
+    out = []
+    for a, f in sorted((scen.get("fleet") or {}).items()):
+        d = dict(de.get(a) or {})
+        isaac = bool(f.get("isaac_eye"))
+        out.append({
+            "agent": a,
+            "level": ("tier-1 radio-only command" if f.get("kind") == "c2"
+                      else "tier-2 airborne relay/tasker/eye"
+                      if f.get("kind") == "uav"
+                      else "tier-3 execution"),
+            "engine_type": d.get("engine_type") or "rule-based",
+            "engine_label": (d.get("engine_label") or ENGINE_LABEL),
+            "authority_policy": pol,
+            "model_id": d.get("model_id"),          # None = none exists
+            "model_version": d.get("model_version"),
+            "inference_latency_s": d.get("inference_latency_s"),
+            "tokens": d.get("tokens"),
+            "compute": d.get("compute"),
+            "isaac_eye": isaac or None,
+            "scenario_stamped": bool(de.get(a)) or None,
+            "reason": (d.get("reason") or
+                       ("rule-based: no model row exists in "
+                        "scenario.json or the ledgers; identity is the "
+                        "six-ledger digest" +
+                        ("; isaac pixels are EVIDENCE its rules "
+                         "consume, not a model deciding"
+                         if isaac else ""))),
+        })
+    return out
+
+
+def engine_lines(scen):
+    """the CARD form: concise, the author's example shape
+    `UAV | Rule-Based | Adaptive Authority` — one line per agent,
+    plus the two loud distinctions (authority != learned model;
+    isaac eye != model). A scenario decision_engines block replaces
+    the derived label with ITS fields, printed verbatim."""
+    pol = scen.get("authority_policy") or "?"
+    de = scen.get("decision_engines") or {}
+    L = ["decision engine : Rule-Based Baseline — deterministic python "
+         "agents under the scenario's authority + comms laws. These "
+         "agents are NOT LLM-powered and NOT RL agents; no model is "
+         "loaded (model id/version: " + UNKNOWN + " — no model row "
+         "exists)"]
+    for e in engine_fields(scen):
+        tag = f"{e['agent']} | {e['engine_label'].split(' (')[0]} | " \
+              f"{pol} Authority"
+        if e.get("scenario_stamped"):
+            tag += " (scenario-stamped engine block — printed verbatim)"
+        if e.get("isaac_eye"):
+            tag += " | isaac eye: recorded pixel evidence feeds its " \
+                   "rules (frames are EVIDENCE, not a model deciding)"
+        L.append("  " + tag)
+    L.append("  distinctions: authority policy '" + str(pol) + "' names "
+             "WHO may decide (a seat map), never HOW; isaac-derived "
+             "perception is evidence entering the rules, not a learned "
+             "policy")
+    return L
+
+
+def research_lines(scen):
+    """the research-context block (author's Part 3): a live experiment
+    cell stamps question/hypothesis/IV/controlled/dependent-measures/"
+    expected-failures into its OWN scenario.json from the experiment "
+    config (isaac/offline_batch.json entry) — cards then fill "
+    AUTOMATICALLY. No block (every shipped pinned scenario) prints the "
+    honest UNKNOWN pair naming the prose pointer — the law entry 25 "
+    set, unchanged."""
+    rs = scen.get("research") or {}
+    L = []
+    if rs:
+        L.append(f"research question : {rs.get('question') or UNKNOWN} — "
+                 "scenario-stamped research block (the experiment "
+                 "config rode this run's scenario.json)")
+        L.append(f"hypothesis        : {rs.get('hypothesis') or UNKNOWN}"
+                 " — same block")
+        for key, lab in (("independent_variable", "IV           "),
+                         ("controlled_conditions", "controlled  "),
+                         ("dependent_measures", "measures    "),
+                         ("expected_failure_modes", "exp. failures")):
+            v = rs.get(key)
+            if v:
+                L.append(f"{lab}: " + (", ".join(v) if isinstance(v, list)
+                                       else str(v)) + " (stamped)")
+    else:
+        L.append(f"research question : {UNKNOWN} — scenario.json carries "
+                 "NO question field (the loader validates a fixed "
+                 "schema); this study's question rides SCENARIOS.md / "
+                 "DESIGN prose")
+        L.append(f"hypothesis        : {UNKNOWN} — same reason; the "
+                 "arms' MEASURED signatures ride package/compare.txt "
+                 "+ the charts")
+    return L
 
 
 # ------------------------------------------------------------ title card
@@ -172,11 +316,8 @@ def intro_lines(run_dir, rec_dir=None):
            else " PERMANENT") + " (scenario-declared GROUND TRUTH)"
         for f in fl) if fl else "no faults declared — links stay whole"))
     L += model_fields(scen, None, "model")
-    L.append(f"research question : {UNKNOWN} — scenario.json carries NO "
-             "question field (the loader validates a fixed schema); "
-             "this study's question rides SCENARIOS.md / DESIGN prose")
-    L.append(f"hypothesis        : {UNKNOWN} — same reason; the arms' "
-             "MEASURED signatures ride package/compare.txt + the charts")
+    L += engine_lines(scen)
+    L += research_lines(scen)
     L.append("success   : decisions.jsonl carries a goal_met decision "
              "row (observe.key_events 'mission_complete'); the closing "
              "card prints REACHED t=... or NEVER — never a guess")
@@ -325,6 +466,7 @@ def summary_lines(run_dir, frame_rows=None):
                  "WORLD fingerprint (tools/experiment_package.py "
                  "multi-run mode prints the full comparison table)")
     L += model_fields(scen, trace.notes, "model")
+    L += engine_lines(scen)
     L.append("observation/interpretation: every line above is a row "
              "citation (OBSERVED). Why an arm stalled, what a policy "
              "COST: interpretation — the author's analysis, never this "
@@ -434,6 +576,16 @@ def evidence_index_rows(rec_dir):
     text, the screenshot path IS the recording's own filename."""
     frames, stills, key_ev = read_rec_rows(rec_dir)
     hdr, vmap = read_video_map(rec_dir)
+    # entry 26: the engine beside every moment — a viewer picking
+    # slides must see WHO decided (agent), UNDER WHAT ENGINE and WHAT
+    # AUTHORITY. Derived from the run's own scenario rows; a scenario
+    # decision_engines block overrides verbatim.
+    scen = scenario_of(find_run_dir(rec_dir))
+    eng_map = {}
+    for e in engine_fields(scen):
+        eng_map[e["agent"]] = (
+            "Rule-Based" if e["engine_type"] == "rule-based"
+            else f"{e['engine_type']} (scenario-stamped)")
     ts = [float(r["t"]) for r in frames]
     monot = hdr["monotonic"] if hdr else (
         all(b >= a - 1e-9 for a, b in zip(ts, ts[1:])))
@@ -460,7 +612,9 @@ def evidence_index_rows(rec_dir):
         rows.append({
             "event": key_kind(s), "t": s.get("row_t", s["t"]),
             "row_t": s.get("row_t", s["t"]),
-            "agent": s.get("event_agent"), "view": s.get("view"),
+            "agent": s.get("event_agent"),
+            "engine": eng_map.get(s.get("event_agent")),
+            "view": s.get("view"),
             "video_t": vt, "screenshot": s["frame"],
             "caption": event_callout(s),
             "evidence": f"{src} — {note} at t={s.get('row_t', s['t']):g}",
@@ -477,6 +631,7 @@ def evidence_index_rows(rec_dir):
         rows.append({
             "event": key_kind(e), "t": e["t"], "row_t": e["t"],
             "agent": e.get("agent"), "view": None,
+            "engine": eng_map.get(e.get("agent")),
             "video_t": vt, "screenshot": None,
             "caption": event_callout(e),
             "evidence": f"{src} — {note} at t={e['t']:g}",
@@ -503,9 +658,10 @@ def render_index_md(run_name, stamp, rows, hdr):
     elif hdr:
         L.append("video: video.mp4 (raw, no cards — re-encode with "
                  "--present for the presentation copy)")
-    L += ["", "| video t (s) | sim t | event | agent | camera/view | "
-          "screenshot | suggested caption | source evidence |",
-          "|---|---|---|---|---|---|---|---|"]
+    L += ["", "| video t (s) | sim t | event | agent | decision engine "
+          "| camera/view | screenshot | suggested caption | source "
+          "evidence |",
+          "|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
         vt = ("" if r["video_t"] is None else f"{r['video_t']:.1f}")
         shot = r["screenshot"] or "— (no still; pause the video)"
@@ -513,10 +669,11 @@ def render_index_md(run_name, stamp, rows, hdr):
             shot += " (shares a shot)"
         cap = r["caption"].replace("|", "/")
         L.append(f"| {vt} | {r['t']:g} | {r['event']} | {r['agent']} | "
+                 f"{r.get('engine') or '?'} | "
                  f"{r['view'] or '?'} | {shot} | {cap} | {r['evidence']} |")
     if not rows:
-        L.append("| — | — | none | — | — | — | the recording holds no "
-                 "key-event rows (nothing crossed) | — |")
+        L.append("| — | — | none | — | — | — | — | the recording holds "
+                 "no key-event rows (nothing crossed) | — |")
     L.append("")
     L.append("Cards (title/closing) are presentation artifacts in "
              "cards/ — never counted as evidence frames; the isaac "
@@ -620,12 +777,37 @@ def _self_check() -> int:
         "the closing card PRINTS the observation-vs-interpretation "
         "split: value lines are row citations; the card states it "
         "draws no conclusions")
-    say(lit("not in (\"authority\", \"authority_grants\"") in src
-        and lit("authority_poli", "cy") in src,
+    say(lit('FP_STRIP = ("authority", "authority_grants"') in src
+        and lit("FLEET_FP_STRIP", " =") in src
+        and "authority_policy" in src,
         "world_fp mirrors the package's comparison law (same stripped "
         "keys) — compatible baselines on a card and in compare.txt "
         "can never disagree (pinned live against the tool in "
-        "tests/test_presentation.py)")
+        "tests/test_presentation.py). entry 26 grew the strip set: a "
+        "live dir's isaac knobs / live_seam stamps / instrument knob / "
+        "variant LABEL and the verification-policy knobs ride OUT of "
+        "the fingerprint (a live run is a stamped DATA-variant of its "
+        "parent's saved scenario; the verification policy is a POLICY "
+        "surface like authority), while world/sites/fleet/faults/clocks "
+        "stay IN — changing a controlled condition leaves the family")
+    say(lit("ENGINE_LABEL = \"Rule-Based Baseline") in src
+        and lit("NOT LLM-powered") in src
+        and lit("names \"\n             \"WHO may decide") in src
+        and "engine_lines" in src and "engine_fields" in src,
+        "the decision-engine law is a TEXT law read by every card and "
+        "the package: agents labeled Rule-Based Baseline (deterministic "
+        "python) — never LLM/RL; authority policy names WHO decides not "
+        "HOW; isaac pixels are EVIDENCE entering rules, not a model; a "
+        "scenario decision_engines block prints VERBATIM (support for "
+        "the future mixed config — none built) (requirement: engine ID "
+        "on intro/closing/index/metadata)")
+    say(lit("scenario-stamped research block") in src
+        and lit('rs = scen.get("research")') in src,
+        "research question/hypothesis fill AUTOMATICALLY from a stamped "
+        "research block (the experiment config rode the scenario) — and "
+        "WITHOUT one the entry-25 UNKNOWN pair + prose pointer still "
+        "prints verbatim: cards never invent a question (both "
+        "directions pinned live in tests)")
     say(lit('"event_text"') in src and lit('or row.get("te', 'xt")')
         in src and lit("kind + the L", "EDGER") in src,
         "event callouts ride the RECORDED key_events text (event_text/"

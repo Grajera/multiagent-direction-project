@@ -83,6 +83,28 @@ UAV's own authority never changes (comms law), and the site is believed
 at the first act AFTER the cut ends. time_to_first_command(ro) reads
 contact->order->stall straight out of the ledgers (requirement 7).
 
+entry 26 (2026-11-25) — THE UAV GROWS ISAAC EYES, and RELAYS carry
+PROVENANCE:
+  * `isaac_eye` + `isaac_feed` (default OFF, every shipped digest
+    byte-identical — the same knob-behind-the-law rule the rover
+    obeys since entry 24): with the knob ON the UAV's OWN eye is the
+    last PIXEL VERDICT delivered from rendered isaac frames (the
+    stage-A witness law built the rows isaac-side; the sim's
+    resolve/LOS prediction never entered one). BOTH eye sites obey —
+    the fleet-eye saw loop AND the 40 s dwell lock — world
+    site_visible is NEVER asked, so a UAV with an empty feed is blind
+    in the exact spot the geometry says clear: the isaac observation
+    is LOAD-BEARING. saw rows keep basis own + enabled_by None
+    (pixels are not messages) + a uav.isaac_pixel_sight note naming
+    the exact frame (sha256 of those PNG bytes).
+  * `relay_provenance` (default OFF): a REPORT relayed UP now also
+    carries relayed_from = the ORIGINAL reporter, keeping the cite of
+    the forwarded msg intact. The two-source verification law
+    (confirm_required, c2.py) cannot count DISTINCT confirmers if a
+    relayed confirm wears the relay's name — c2 sees only frm. The
+    payload gains ONE key ONLY while the knob is set, so every
+    shipped comms row (bytes law = len(json.dumps)) is untouched.
+
 registers AGENT_KINDS["uav"] at import.
 gate: python3 -I src/uav.py -> UAV_CHECK_OK / _FAILED
 """
@@ -124,6 +146,27 @@ class UAV(Clocked):
         self.answer_timeout_s = spec.get("answer_timeout_s")
         if self.answer_timeout_s is not None:
             self.answer_timeout_s = float(self.answer_timeout_s)
+        # entry 26 (STAGE B two-camera): the UAV's OWN isaac eye — the
+        # SAME law the rover obeys (agent.py): rows built isaac-side
+        # from rendered PNG bytes through the stage-A witness law,
+        # arriving at the first act at or after t_arrive = t_capture +
+        # the scenario-declared sensor latency (SIM seconds); the last
+        # verdict HOLDS between captures, a new capture REPLACES it,
+        # only verdict "detected" is positive. Default OFF: no shipped
+        # scenario carries these keys, so every shipped digest rides
+        # the ORIGINAL site_visible path byte-identical.
+        self.isaac_eye = bool(spec.get("isaac_eye", False))
+        self.isaac_feed = sorted((dict(r) for r in spec.get("isaac_feed", ())),
+                                 key=lambda r: (float(r["t_arrive"]),
+                                                str(r["site"])))
+        self._isaac_i = 0                  # feed cursor: rows arrive once
+        self._isaac_state: dict = {}       # site -> last verdict positive?
+        self._isaac_last: dict = {}        # site -> last row (provenance)
+        # entry 26: relay PROVENANCE (see the module docstring) — the
+        # two-source verification law needs to know WHO confirmed, and
+        # a relay otherwise wears the relay's name. Default OFF: the
+        # shipped payload/bytes law is untouched.
+        self.relay_provenance = bool(spec.get("relay_provenance", False))
         self.lock_secs = float(spec.get("lock_secs", 40.0))
         self.lock_law = spec.get("lock_law", "continuous")
         # v1 tier discovery by name (the fleet is tiny); a scenario can
@@ -155,6 +198,36 @@ class UAV(Clocked):
 
     def _site_of(self, ctx, name):
         return next((s for s in ctx.sites if s["name"] == name), None)
+
+    # ------------------------------------------------------------- eyes
+
+    def _sees(self, ctx, site) -> bool:
+        # isaac eyes (entry 26, the rover's law mirrored): the eye is
+        # then the last PIXEL VERDICT delivered on the capture grid —
+        # site_visible is NEVER asked. With an empty feed the UAV is
+        # blind where the geometry is clear: the isaac observation is
+        # load-bearing, not decorative.
+        if self.isaac_eye:
+            return self._isaac_state.get(site["name"], False)
+        return site_visible(ctx.world, self.cam, self.pos, site["pos"])
+
+    def _isaac_advance(self, t):
+        """land every feed row whose arrival (capture t + the declared
+        sensor latency, SIM seconds) is at or before this act; a
+        capture REPLACES the site's last verdict. Returns the rows
+        landed NOW (live_seam's O->D trail)."""
+        if not self.isaac_eye:
+            return []
+        landed = []
+        while (self._isaac_i < len(self.isaac_feed)
+               and float(self.isaac_feed[self._isaac_i]["t_arrive"])
+               <= t + 1e-9):
+            r = self.isaac_feed[self._isaac_i]
+            self._isaac_i += 1
+            self._isaac_state[r["site"]] = (r["verdict"] == "detected")
+            self._isaac_last[r["site"]] = r
+            landed.append(r)
+        return landed
 
     def _rovers(self, ctx):
         if self.lower is not None:
@@ -280,7 +353,17 @@ class UAV(Clocked):
                             p["site"], {"pos": s["pos"],
                                         "seen_s": p.get("stamped_s"),
                                         "own": False})
-                ctx.send(self.up_to, "REPORT", {"relays": m.mid, **p}, t)
+                # entry 26: under relay_provenance (default OFF —
+                # shipped payloads/bytes byte-identical) the relay
+                # also names WHO reported, so tier-1 verification can
+                # count DISTINCT confirmers through one relay. The
+                # cite of the forwarded msg stays the relays key.
+                if self.relay_provenance:
+                    ctx.send(self.up_to, "REPORT",
+                             {"relays": m.mid, "relayed_from": m.frm,
+                              **p}, t)
+                else:
+                    ctx.send(self.up_to, "REPORT", {"relays": m.mid, **p}, t)
                 ctx.decide(klass="assignment", chosen=f"forward:REPORT:{m.frm}",
                            basis="standing", enabled_by=[m.mid])
             elif m.kind == "QUERY" and m.frm != self.up_to:
@@ -351,12 +434,22 @@ class UAV(Clocked):
                                chosen=f"task_rejected:{d['rover']}:{d['site']}",
                                basis="order", enabled_by=[m.mid])
 
+        # ---- isaac eyes: land this act's pixel deliveries BEFORE the
+        #      fleet eye (the rover's completion-before-pixels order
+        #      mirrored: a frame and the act that consumes it ride the
+        #      same act instant). Inert when the knob is off.
+        self._isaac_advance(t)
+
         # ---- the fleet eye: the best camera on the network.
         # "believed via radio" and "seen with my own lens" are DIFFERENT
         # facts: a rover at the net edge can report first, but the saw
         # row is about MY pixels, so _seen gates it, not beliefs.
+        # entry 26: with isaac eyes the pixels ARE the isaac frames'
+        # verdicts (_sees NEVER asks site_visible then); belief-via-
+        # radio from REPORTs stays the comms path it always was —
+        # KNOWING and HEARING keep their separate provenance.
         for s in ctx.sites:
-            if not site_visible(ctx.world, self.cam, self.pos, s["pos"]):
+            if not self._sees(ctx, s):
                 continue
             self.beliefs.setdefault(s["name"], {"pos": s["pos"],
                                                 "seen_s": t, "own": True})
@@ -365,6 +458,21 @@ class UAV(Clocked):
             self._seen.add(s["name"])
             ctx.decide(klass="local_distinction", chosen=f"saw:{s['name']}",
                        basis="own", enabled_by=None)
+            if self.isaac_eye:
+                # provenance beside the belief: WHICH isaac frame lit
+                # it (the stage-A witness row the eye is holding).
+                # Notes are the seventh, inert ledger (entry 14).
+                r = self._isaac_last.get(s["name"]) or {}
+                ctx.note("local_distinction", "uav.isaac_pixel_sight",
+                         chosen=f"saw:{s['name']}",
+                         t_capture=r.get("t_capture"),
+                         t_arrive=r.get("t_arrive"),
+                         verdict=r.get("verdict"),
+                         blob_px=r.get("blob_px"),
+                         min_px=r.get("min_px"),
+                         source_frame=r.get("source_frame"),
+                         frame_sha256=r.get("frame_sha256"),
+                         source="isaac_pixels_derived")
             ctx.send(self.up_to, "REPORT",
                      {"note": "contact", "site": s["name"],
                       "pos": [round(v, 2) for v in self.pos],
@@ -512,8 +620,13 @@ class UAV(Clocked):
             name = s["name"]
             if name in self.confirmed:
                 continue
+            # entry 26: the dwell lock reads the SAME eye as the saw
+            # loop — with isaac eyes the 40 s law is credited on
+            # delivered pixel verdicts, not on the sim's LOS algebra
+            # (both call sites move together, or the eye would see
+            # what its own dwell cannot prove).
             locked = keeps_eye_on(self.action, s["pos"]) and \
-                site_visible(ctx.world, self.cam, self.pos, s["pos"])
+                self._sees(ctx, s)
             credited = self.dwell.credit(name, t, locked)
             if locked and credited >= self.lock_secs - 1e-9:
                 self.confirmed.add(name)
@@ -1320,6 +1433,150 @@ def _check() -> bool:
         "pair is cut), every arm's outcome differs for a LEDGERED reason, "
         "and none of it is reachable on s1/s2 (no cap, no knob, no such "
         "fault there)")
+
+    # 11) entry 26: THE UAV GROWS ISAAC EYES — the rover's knob law,
+    # mirrored: the feed rows are scenario DATA (built isaac-side from
+    # rendered frames by isaac/live_seam.py; here hand-built, the same
+    # row shape), and with the eye ON the fleet eye and the dwell ask
+    # the PIXEL STATE, never the sim's LOS algebra.
+    def irow(tcap, verdict, site="crash_x", agent="uav", lat=0.0):
+        return {"agent": agent, "t_capture": tcap,
+                "t_arrive": round(tcap + lat, 3), "site": site,
+                "verdict": verdict, "blob_px": 40 if verdict == "detected"
+                else 0, "min_px": 2.0,
+                "source_frame": f"isaac/frames/{agent}/f_{tcap:07.2f}.png",
+                "frame_sha256": f"sha{agent}{tcap:07.2f}",
+                "capture_why": "gate twin"}
+
+    eon = _mini_s1()
+    eon["fleet"]["uav"]["isaac_eye"] = True
+    eon["fleet"]["uav"]["isaac_feed"] = []          # eye ON, feed OFF
+    eb = Rollout(eon).run()
+    say(not [d for d in eb.decisions if d["agent"] == "uav"
+             and d["chosen"].startswith(("saw:", "confirmed:"))]
+        and [d for d in eb.decisions if d["agent"] == "rover_a"
+             and d["chosen"].startswith("saw:")]
+        and eb.audit_decisions() == [],
+        "isaac eye ON + EMPTY feed: the UAV sees NOTHING anywhere — no "
+        "saw, no aerial confirm — while rover_a (its eyes still the "
+        "geometry law) sees normally: the isaac observation is LOAD-"
+        "BEARING for THIS agent only; cameras off means blind, even "
+        "where the world is clear")
+    efd = _mini_s1()
+    efd["fleet"]["uav"]["isaac_eye"] = True
+    efd["fleet"]["uav"]["isaac_feed"] = [irow(1.0, "detected")]
+    ef = Rollout(efd).run()
+    usw = [d for d in ef.decisions if d["agent"] == "uav"
+           and d["chosen"].startswith("saw:")]
+    usc = [d for d in ef.decisions if d["agent"] == "uav"
+           and d["chosen"].startswith("confirmed:")]
+    say(usw and usw[0]["t"] == 2.0 and usc
+        and usc[0]["t"] == 52.0 == [d for d in ro.decisions
+                                    if d["agent"] == "uav"
+                                    and d["chosen"].startswith(
+                                        "confirmed:")][0]["t"]
+        and ef.agents["c2"].goal_met and ef.audit_decisions() == []
+        and ef.digest() != eb.digest(),
+        "a DETECTED isaac row arriving at t=1.0 lights the UAV's own "
+        "saw at its next act (t=2, the tempo grid) and the 40 s dwell "
+        "credits from the LOCKED acts — the pixel state holds between "
+        "captures, so the confirm lands at the SAME t as the geometry-"
+        "eye arm (t=52: approach + 40 s of locked hover, not saw+40): "
+        "where the pixels and the law agree, the eye REPRODUCES the "
+        "timeline exactly; the digest differs from the blind arm — the "
+        "feed is content-REACTIVE")
+    efd2 = _wreck()
+    efd2["fleet"]["uav"]["isaac_eye"] = True
+    t_ed = Rollout(_wreck()).run().world_edits[0]["t"]
+    efd2["fleet"]["uav"]["isaac_feed"] = [
+        {"agent": "uav", "t_capture": 5.0, "t_arrive": 5.0,
+         "site": "crash_w", "verdict": "not_detected", "blob_px": 0,
+         "min_px": 2.0, "source_frame": "isaac/frames/uav/pre.png",
+         "frame_sha256": "sha-pre", "capture_why": "gate twin"},
+        irow(t_ed + 5.0, "detected", site="crash_w")]
+    ewd = Rollout(efd2).run()
+    usw = [d for d in ewd.decisions if d["agent"] == "uav"
+           and d["chosen"].startswith("saw:")]
+    usc = [d for d in ewd.decisions if d["agent"] == "uav"
+           and d["chosen"].startswith("confirmed:")]
+    say(usw and usw[0]["t"] >= t_ed + 5.0
+        and usc and usc[0]["t"] == usw[0]["t"] + 40.0
+        and ewd.digest() != w2.digest(),
+        "on the wreck stage the isaac row at t_capture 5 says "
+        "NOT_DETECTED (state False), the shove-row frame says DETECTED "
+        "at t_ed+5: the UAV's own eye lands LATE the capture the frame "
+        "grid carried (not at t_ed like the geometry eye), its confirm "
+        "rides that later lock (+40 s), and the digest moves — the eye "
+        "is the frames, the booking is the ledger's (entry 25 lesson: "
+        "name WHICH clock every moment rides)")
+    efd3 = _mini_s1() | {"instrument": True}
+    efd3["fleet"]["uav"]["isaac_eye"] = True
+    efd3["fleet"]["uav"]["isaac_feed"] = [irow(1.0, "detected")]
+    ins3 = [n for n in Rollout(efd3).run().notes
+            if n["rule"] == "uav.isaac_pixel_sight"]
+    say(len(ins3) == 1 and ins3[0]["chosen"].startswith("saw:")
+        and ins3[0]["frame_sha256"] == "shauav0001.00"
+        and ins3[0]["source"] == "isaac_pixels_derived"
+        and ins3[0]["source_frame"].startswith("isaac/frames/uav/"),
+        "the uav.isaac_pixel_sight note names the EXACT frame (sha256 "
+        "of the isaac PNG bytes) behind the belief — provenance beside "
+        "the decision, the seventh ledger inert (notes never move a "
+        "digest; entry 14 re-pinned on the UAV's isaac rows)")
+
+    # 12) entry 26: RELAY PROVENANCE — the relay law keeps its cite,
+    # the knob adds WHO reported. OFF = the shipped payload byte-law
+    # untouched (the plain _wreck double-run above pins that digest).
+    rp = _wreck()
+    rp["fleet"]["uav"]["relay_provenance"] = True
+    rp["fleet"]["uav"]["isaac_eye"] = False
+    rp2 = Rollout(rp).run()
+    rel2 = [e for e in rp2.net.ledger if e["ev"] == "send"
+            and e["frm"] == "uav" and e["kind"] == "REPORT"
+            and (e.get("payload") or {}).get("relays")]
+    say(rel2 and all(e["payload"].get("relayed_from") == "rover_b"
+                     for e in rel2
+                     if (e["payload"] or {}).get("note") in ("contact",
+                                                             "confirm"))
+        and w2.digest() == Rollout(_wreck()).run().digest()
+        and not any("relayed_from" in (e.get("payload") or {})
+                    for e in w2.net.ledger
+                    if e.get("kind") == "REPORT"),
+        "relay_provenance ON: every relayed REPORT names the ORIGINAL "
+        "reporter (relayed_from) while keeping the relays cite; OFF: "
+        "no relayed_from key exists ANYWHERE and the plain wreck digest "
+        "is UNMOVED — a knob-gated payload key, the bytes law intact")
+
+    # 13) entry 26: TWO CONFIRMERS vs ONE, on the SAME wreck stage —
+    # rover_b and the UAV both dwell (40 s each, their own rows); the
+    # verification policy is the ONLY difference between the three arms.
+    vv = _wreck()
+    vv["fleet"]["uav"]["relay_provenance"] = True
+    vv["fleet"]["c2"]["confirm_required"] = 2
+    wv = Rollout(vv).run()
+    a2v = [d for d in wv.decisions if d["agent"] == "c2"
+           and d["klass"] == "confirm_accept"]
+    say(len(a2v) == 1 and a2v[0]["chosen"] == "accept2:crash_w"
+        and len(a2v[0]["enabled_by"]) == 2
+        and wv.agents["c2"].goal_met and wv.audit_decisions() == []
+        and wv.digest() != w2.digest(),
+        "TWO independent confirmers (rover's relayed confirm names "
+        "rover_b via provenance; the UAV's own names uav): c2 accepts "
+        "only when BOTH have landed and cites BOTH msgs; with the same "
+        "world and same dwell law, the first-arriver law (plain wreck "
+        "arm) latched on ONE — the verification POLICY moved the "
+        "accept row and the digest, nothing else moved")
+    vc = _wreck()
+    vc["fleet"]["c2"]["confirm_required"] = 2      # provenance OFF
+    wc = Rollout(vc).run()
+    say(not [d for d in wc.decisions if d["agent"] == "c2"
+             and d["klass"] == "confirm_accept"]
+        and not wc.agents["c2"].goal_met,
+        "confirm_required=2 WITHOUT relay_provenance: the relayed rover "
+        "confirm wears the RELAY's name (frm uav), collides with the "
+        "UAV's own confirm, and the distinct count stays 1 — the "
+        "mission NEVER ends. Two-source verification REQUIRES relay "
+        "provenance; the collision is a MEASURED stall, not a hidden "
+        "one (this pairing is exactly what check.py scores)")
 
     print("UAV_CHECK_OK" if ok else "UAV_CHECK_FAILED")
     return ok

@@ -30,6 +30,21 @@ What is at law here:
     law agreed at every act, never a replay mechanism), and the live
     capture plans are pinned in isaac/offline_batch.json (the four
     shipped entries unchanged).
+  * ENTRY 26, THE TWO-CAMERA FAMILY — BOTH camera agents run on isaac
+    pixels and the arm STILL re-digests byte-exactly (cam2_d0);
+    withholding one eye produces ZERO belief rows for that agent with
+    no LOS fallback, and with BOTH withheld the mission NEVER ends
+    (load-bearing, not decoration); TWO-SOURCE verification (c2
+    confirm_required=2 + uav relay_provenance) accepts only on TWO
+    distinct landed reporters — the relayed rover REPORT names its
+    original reporter, or the relay's own name steals the voice —
+    blind one eye under that policy and the SAME world that closed at
+    290 NEVER closes; a per-eye +10 s booking shifts that eye's chain
+    and the goal EXACTLY +10; one injected GROUND-TRUTH uplink_cut
+    over the accept window shifts the goal +20. The research context
+    (question/hypothesis/IV/controlled/DV/expected failures) rides
+    from isaac/offline_batch.json INTO each stamped scenario.json, so
+    cards/index/package fill without one invented claim.
 The GPU half stays the author's: these tests RUN the loop and read the
 parent's ALREADY-RENDERED frames; they skip cleanly when the gitignored
 out/ frames are not local.
@@ -204,7 +219,7 @@ def test_live_capture_plans_are_pinned_and_name_the_new_witness(tmp_path):
     pose, before the fed belief lights at 255)."""
     pins = {e["arm"]: e for e in json.loads(
         (ROOT / "isaac" / "offline_batch.json").read_text())["dirs"]}
-    assert len(pins) == 6 and all(
+    assert len(pins) == 14 and all(
         e in pins for e in ("s2-control", "centralized", "delegated",
                             "adaptive", "live-seam-d0", "live-seam-d10"))
     r0 = lmod.run_live(PARENT, 0.0, ("rover_b",), cell="d0",
@@ -222,3 +237,237 @@ def test_live_capture_plans_are_pinned_and_name_the_new_witness(tmp_path):
     wit = [c for c in m1["captures"] if "response witness" in c["why"]]
     assert len(wit) == 1 and wit[0]["t"] == 245.0 \
         and wit[0]["expect"] == "resolvable"
+
+
+# ==== entry 26: the two-camera family + verification cells ====
+
+def _rows(d: Path):
+    return [json.loads(l) for l in
+            (d / "decisions.jsonl").read_text().splitlines() if l.strip()]
+
+
+@need_frames
+def test_cam2_d0_two_isaac_eyes_re_digest_the_pinned_arm(tmp_path):
+    """BOTH camera agents on isaac pixels — rover_b AND the uav — and
+    the mission STILL re-digests the pinned adaptive arm byte-exactly:
+    each belief lit by its OWN recorded PNG bytes (pose guard <= 1 mm
+    for both stances), each 40 s dwell credited on the pixel lock,
+    c2's accept citing the SAME relayed mid. Two independent isaac
+    eyes replacing the sim's LOS algebra, zero ledger movement."""
+    r = lmod.run_live(PARENT, 0.0, ("rover_b", "uav"), cell="cam2_d0",
+                      out=tmp_path / "live_cam2", quiet=True)
+    assert r["rc"] == 0 and r["gates_ok"], r["gate_lines"]
+    assert r["digest"] == PARENT_ADAPTIVE_DIGEST      # byte-exact, TWO eyes
+    assert r["feed_n"] == 22 and r["pose_max_m"] <= 1e-3
+    rows = _rows(tmp_path / "live_cam2")
+    for ag, t_saw, t_conf in (("rover_b", 245.0, 285.0), ("uav", 246.0, 286.0)):
+        assert [d["t"] for d in rows if d["agent"] == ag
+                and d["chosen"] == "saw:crash_w"] == [t_saw]
+        assert [d["t"] for d in rows if d["agent"] == ag
+                and d["chosen"] == "confirmed:crash_w"] == [t_conf]
+    notes = [json.loads(l) for l in
+             (tmp_path / "live_cam2" / "notes.jsonl").read_text()
+             .splitlines() if l.strip()]
+    rules = sorted({n["rule"] for n in notes if "isaac_pixel_sight" in n["rule"]})
+    assert rules == ["rover.isaac_pixel_sight", "uav.isaac_pixel_sight"]
+    # the uav note names the EXACT uav frame bytes
+    fu = PARENT / "isaac" / "frames" / "uav" / "crash_w_t00246.00.png"
+    nu = [n for n in notes if n["rule"] == "uav.isaac_pixel_sight"]
+    assert len(nu) == 1 and nu[0]["frame_sha256"] == _sha(fu)
+
+
+@need_frames
+def test_blind_cells_knowledge_is_separate_and_the_both_cell_is_never(tmp_path):
+    """withheld feeds, one per eye: the blind agent produces ZERO
+    belief rows even where its own geometry resolves (no LOS fallback);
+    each fed eye alone carries the mission (goal 290); with BOTH
+    withheld the mission NEVER ends — the isaac observations are
+    load-bearing, not decoration (rover_a's stance never resolves
+    crash_w). digests differ from the pinned arm in every cell."""
+    rb = lmod.run_live(PARENT, 0.0, ("rover_b", "uav"), blind=("uav",),
+                       cell="cam2_blind_r", out=tmp_path / "b_r", quiet=True)
+    ru = lmod.run_live(PARENT, 0.0, ("rover_b", "uav"), blind=("rover_b",),
+                       cell="cam2_blind_u", out=tmp_path / "b_u", quiet=True)
+    rboth = lmod.run_live(PARENT, 0.0, ("rover_b", "uav"),
+                          blind=("rover_b", "uav"), cell="cam2_blind_both",
+                          out=tmp_path / "b_both", quiet=True)
+    for r in (rb, ru, rboth):
+        assert r["rc"] == 0 and r["gates_ok"], r["gate_lines"]
+    d_r = _rows(tmp_path / "b_r")
+    assert not [d for d in d_r if d["agent"] == "uav"
+                and d["klass"] == "local_distinction"]
+    assert [d["t"] for d in d_r if d["agent"] == "rover_b"
+            and d["chosen"] == "confirmed:crash_w"] == [285.0]
+    assert [d["t"] for d in d_r if d["chosen"] == "goal_met"] == [290.0]
+    d_u = _rows(tmp_path / "b_u")
+    assert not [d for d in d_u if d["agent"] == "rover_b"
+                and d["klass"] == "local_distinction"]
+    assert [d["t"] for d in d_u if d["chosen"] == "goal_met"] == [290.0]
+    d_b = _rows(tmp_path / "b_both")
+    assert not [d for d in d_b if d["chosen"].startswith(("saw:", "confirmed:"))
+                and d["agent"] in ("rover_b", "uav")]
+    assert not [d for d in d_b if d["chosen"] == "goal_met"]   # NEVER ends
+    for r in (rb, ru, rboth):
+        assert r["digest"] != PARENT_ADAPTIVE_DIGEST
+
+
+@need_frames
+def test_two_source_accept_cites_both_reporters_via_relay_provenance(tmp_path):
+    """--verify 2 (c2.confirm_required=2 + relay_provenance armed):
+    the single accept2 cites TWO landed mids — rover_b's confirm
+    RELAYED with relayed_from naming rover_b (without that provenance
+    the uav's relay name would steal the rover's voice and the count
+    stalls at 1: uav.py's vc twin measures the stall) — beside the
+    uav's own dwell confirm. Same timeline as one voice (goal 290):
+    verification changes WHO must confirm, never WHEN the world is
+    ready. c2.rule3_multi names required=2 + the counted confirmers."""
+    r = lmod.run_live(PARENT, 0.0, ("rover_b", "uav"), verify=2,
+                      cell="v2_d0", out=tmp_path / "v2", quiet=True)
+    assert r["rc"] == 0 and r["gates_ok"], r["gate_lines"]
+    assert r["digest"] != PARENT_ADAPTIVE_DIGEST      # policy rows + relay bytes
+    rows = _rows(tmp_path / "v2")
+    acc = [d for d in rows if d["klass"] == "confirm_accept"]
+    assert len(acc) == 1 and acc[0]["chosen"] == "accept2:crash_w"
+    assert len(acc[0]["enabled_by"]) == 2
+    assert [d["t"] for d in rows if d["chosen"] == "goal_met"] == [290.0]
+    comms = [json.loads(l) for l in
+             (tmp_path / "v2" / "comms.jsonl").read_text().splitlines()
+             if l.strip()]
+    prov = [e for e in comms if e.get("ev") == "send" and (e.get("payload")
+            or {}).get("relayed_from") == "rover_b"]
+    assert prov                                    # provenance on the relay
+    notes = [json.loads(l) for l in
+             (tmp_path / "v2" / "notes.jsonl").read_text().splitlines()
+             if l.strip()]
+    n = [x for x in notes if x["rule"] == "c2.rule3_multi"]
+    assert len(n) == 1 and n[0]["required"] == 2 \
+        and sorted(n[0]["confirmers"]) == ["rover_b", "uav"]
+
+
+@need_frames
+def test_two_source_policy_blind_eye_changes_the_mission_outcome(tmp_path):
+    """THE headline causal cell: same fed world as cam2_blind_r (the
+    uav confirms cleanly at 286) + the two-source POLICY -> one voice
+    can never satisfy it: NO accept, NO goal_met, the mission NEVER
+    ends. The 40 s dwell law untouched (the uav still earned 246->286);
+    the verification POLICY converted a sensor loss into a mission
+    failure."""
+    r = lmod.run_live(PARENT, 0.0, ("rover_b", "uav"), verify=2,
+                      blind=("rover_b",), cell="v2_blind_r",
+                      out=tmp_path / "v2b", quiet=True)
+    assert r["rc"] == 0 and r["gates_ok"], r["gate_lines"]
+    rows = _rows(tmp_path / "v2b")
+    assert [d["t"] for d in rows if d["agent"] == "uav"
+            and d["chosen"] == "confirmed:crash_w"] == [286.0]
+    assert not [d for d in rows if d["klass"] == "confirm_accept"]
+    assert not [d for d in rows if d["chosen"] == "goal_met"]
+    # the uav's clean confirm still LANDED — the failure is the COUNT,
+    # not the comms
+    comms = [json.loads(l) for l in
+             (tmp_path / "v2b" / "comms.jsonl").read_text().splitlines()
+             if l.strip()]
+    assert any(e.get("ev") == "deliver" and e.get("to") == "c2"
+               and (e.get("payload") or {}).get("note") == "confirm"
+               for e in comms)
+
+
+@need_frames
+def test_per_eye_delay_shifts_only_that_eye_and_the_goal(tmp_path):
+    """--delay uav=10 (per-eye SIM-seconds booking): the uav chain
+    shifts EXACTLY +10 (saw 256 conf 296) and the two-source goal
+    moves 290 -> 300; rover_b's rows stay at 245/285 — a per-agent
+    sensor booking, not a global pause."""
+    r = lmod.run_live(PARENT, 0.0, ("rover_b", "uav"), verify=2,
+                      delay={"uav": 10.0}, cell="v2_delay_u",
+                      out=tmp_path / "v2d", quiet=True)
+    assert r["rc"] == 0 and r["gates_ok"], r["gate_lines"]
+    rows = _rows(tmp_path / "v2d")
+    assert [d["t"] for d in rows if d["agent"] == "uav"
+            and d["chosen"] == "saw:crash_w"] == [256.0]
+    assert [d["t"] for d in rows if d["agent"] == "uav"
+            and d["chosen"] == "confirmed:crash_w"] == [296.0]
+    assert [d["t"] for d in rows if d["agent"] == "rover_b"
+            and d["chosen"] == "saw:crash_w"] == [245.0]
+    acc = [d for d in rows if d["klass"] == "confirm_accept"]
+    assert len(acc) == 1 and acc[0]["t"] == 300.0 and len(acc[0]["enabled_by"]) == 2
+    assert [d["t"] for d in rows if d["chosen"] == "goal_met"] == [300.0]
+    sc = json.loads((tmp_path / "v2d" / "scenario.json").read_text())["scen"]
+    assert sc["isaac_sensor_latency_s"] == {"rover_b": 0.0, "uav": 10.0}
+
+
+@need_frames
+def test_injected_comms_fault_shifts_the_two_source_goal(tmp_path):
+    """same eyes + policy as v2_d0, ONE injected scenario-declared
+    GROUND-TRUTH fault (uplink_cut c2-uav [284,300)): both dwell
+    windows still complete (conf 285/286) but both confirmations queue
+    through the cut (measured +14.3 s) -> accept2 at 310, goal +20.
+    The fault rides scenario.json as GROUND TRUTH; nothing scripted."""
+    r = lmod.run_live(PARENT, 0.0, ("rover_b", "uav"), verify=2,
+                      faults=[{"kind": "uplink_cut", "pair": ["c2", "uav"],
+                               "at_s": 284.0, "until_s": 300.0}],
+                      cell="v2_cut", out=tmp_path / "v2c", quiet=True)
+    assert r["rc"] == 0 and r["gates_ok"], r["gate_lines"]
+    rows = _rows(tmp_path / "v2c")
+    assert [d["t"] for d in rows if d["chosen"] == "goal_met"] == [310.0]
+    sc = json.loads((tmp_path / "v2c" / "scenario.json").read_text())["scen"]
+    assert any(f["kind"] == "uplink_cut" for f in sc["faults"])
+    assert sc["live_seam"]["injected_faults"]
+    dl = [c for c in r["chain"] if c["kind"] == "report_delivered"
+          and c["note"] == "confirm" and c["agent"] == "c2"]
+    assert dl and max(c["latency_s"] for c in dl) > 14.0
+
+
+@need_frames
+def test_research_block_stamps_from_the_batch_config(tmp_path):
+    """the experiment config in isaac/offline_batch.json rides INTO
+    the scenario (cards/index/package fill automatically): the stamp
+    fires when the planned dir matches an entry, and a redirected --out
+    that matches nothing gets NO research block (the cards' honest
+    UNKNOWN pair still prints — no block, no claim)."""
+    pins = [e for e in json.loads(
+        (ROOT / "isaac" / "offline_batch.json").read_text())["dirs"]
+        if e.get("research")]
+    assert len(pins) == 8
+    ent = next(e for e in pins if e["dir"].endswith("v2_blind_r"))
+    r = lmod.run_live(PARENT, 0.0, ("rover_b", "uav"), verify=2,
+                      blind=("rover_b",), cell="v2_blind_r",
+                      out=tmp_path / "x1_adaptive_live_v2_blind_r",
+                      quiet=True)
+    sc = json.loads((tmp_path / "x1_adaptive_live_v2_blind_r" / "scenario.json")
+                    .read_text())["scen"]
+    assert sc["live_seam"]["research_stamped"]
+    assert sc["research"] == ent["research"]
+    r2 = lmod.run_live(PARENT, 0.0, ("rover_b", "uav"), verify=2,
+                       blind=("rover_b",), cell="v2_blind_r",
+                       out=tmp_path / "nowhere_match", quiet=True)
+    sc2 = json.loads((tmp_path / "nowhere_match" / "scenario.json")
+                     .read_text())["scen"]
+    assert not sc2["live_seam"]["research_stamped"] and "research" not in sc2
+
+
+def test_batch_pins_grew_to_the_cell_family_shipped_entries_untouched():
+    """the six entry-24-era pins keep their exact digests; the eight
+    entry-26 cells are pinned with research blocks; every live cell dir
+    on disk carries a live manifest matching its pinned digest."""
+    entries = json.loads(
+        (ROOT / "isaac" / "offline_batch.json").read_text())["dirs"]
+    by = {e["arm"]: e for e in entries}
+    assert len(by) == 14
+    for arm, dig in (("s2-control", "f4353f03e0d02eb9"),
+                     ("centralized", "809627f55ae23e07"),
+                     ("delegated", "9fc08928cb12fa75"),
+                     ("adaptive", "9fc08928cb12fa75"),
+                     ("live-seam-d0", "9fc08928cb12fa75"),
+                     ("live-seam-d10", "d378383a93501951")):
+        assert by[arm]["manifest_digest"].startswith(dig)
+    for arm in ("live-cam2-d0", "live-cam2-blind-r", "live-cam2-blind-u",
+                "live-cam2-blind-both", "live-cam2-v2-d0",
+                "live-cam2-v2-blind-r", "live-cam2-v2-delay-u",
+                "live-cam2-v2-cut"):
+        e = by[arm]
+        assert e["research"]["question"] and e["research"]["hypothesis"]
+        d = ROOT / e["dir"]
+        if (d / "isaac_manifest.json").exists():   # gitignored out/: skip when absent
+            lm = json.loads((d / "isaac_manifest.json").read_text())
+            assert lm["digest"] == e["manifest_digest"]
+            assert len(lm["captures"]) == e["captures"]

@@ -709,7 +709,20 @@ event callout, and every package writes an evidence_index.md joining
 moments -> ledger t + video t + screenshot + caption + ledger
 pointer — raw frames, ledgers, digests and the raw mp4 NEVER
 mutated (isaac/presentation.py; see §12.6's PRESENTATION
-ADDENDUM). determinism religion,
+ADDENDUM). STAGE B GREW ITS FIRST EXPERIMENT FAMILY (entry 26,
+2026-11-25, CPU-MEASURED): isaac eyes on BOTH camera agents (the
+UAV grew its own eye law — the same _sees/_isaac_advance shape as
+the rover), and EIGHT stamped cells on the pinned adaptive arm —
+two fed eyes re-digest the pinned hash BYTE-EXACTLY; each eye
+WITHHELD leaves that agent stone-blind (zero belief rows, geometry
+ignored); both withheld, the mission NEVER ends — the pixels are
+LOAD-BEARING; and a verification-policy variant (c2
+confirm_required=2 + uav relay_provenance, the 40 s dwell law
+UNTOUCHED) turns a single blind sensor into a MISSION FAILURE
+(v2_blind_r never ends where the same world closed at 290), with a
+per-eye +10 s booking and an uplink_cut cell shifting the close
++10 / +20 exactly as booked (see the §12.6 TWO-CAMERA ADDENDUM +
+isaac/offline_batch.json's stamped research blocks). determinism religion,
 the six ledgers, the gates,
 and the s1/s2 measured corrections (§4/§7's inline amendments) are
 the ground every arm gets scored on — unchanged. no zone/area system;
@@ -2648,13 +2661,12 @@ before: rover_b/crash_w_t00295.00.png, plus a resolvable response
 witness at 245). The honest limit, measured: at delta=+10 the
 mission goal stays 290 by the UAV's OWN headless chain — the fed
 rover leg is load-bearing for the ROVER, not yet for the goal,
-because only one camera agent has isaac eyes. Stage B's NEXT step
-is the author's named experiment (both camera agents fed, comms
-failures, the 40 s camera confirmation); the uav isaac eye is
-DEFINED (live_seam refuses to fake it) and NOT built. GPU window
-OWED: render the two live capture plans (RUN.md), then score them
-with isaac_observations + package — the follow-up observation in
-isaac pixels closes milestone item 9's evidence loop.
+because only one camera agent has isaac eyes. That limit is CLOSED
+by entry 26 (below): the uav grew its own eye law and EIGHT stamped
+cells ran — both agents fed, each blind alone, both blind, and
+single- vs two-source confirmation under delays and a comms cut.
+The entry-24 GPU window still OWED its renders for d0/d10; entry 26
+adds EIGHT more live capture plans to the same list (RUN.md).
 PRESENTATION-EVIDENCE ADDENDUM (2026-11-24, entry 25 — CPU-
 EXECUTED on real bytes; the ONE GPU line it owes is named below):
 the viewer track being closed did NOT mean the recordings were
@@ -2679,6 +2691,97 @@ the standing checklist: SEE the green callout band on an event shot
 (cards/index/sidecar are CPU artifacts needing no window). Raw
 isaac frames, ledgers, digests and scenario files: UNTOUCHED, as
 always.
+TWO-CAMERA + VERIFICATION ADDENDUM (2026-11-25, entry 26 — the
+FIRST stamped experiment CELLS of stage B; CPU-MEASURED on real
+bytes; the GPU render they demand is listed in RUN.md): entry 24's
+honest limit — only Rover had isaac eyes, so at Δ=+10 the goal was
+NOT yet isaac-bearing — is CLOSED. src/uav.py grew the SAME eye
+law as agent.py (`isaac_eye`/`isaac_feed` knobs, `_sees`/
+`_isaac_advance`, a `uav.isaac_pixel_sight` note naming the exact
+frame sha): with the eye ON, BOTH the fleet-eye saw loop AND the
+40 s dwell lock ask the PIXEL state, never the LOS algebra, and
+there is NO silent fallback — an eye ON with an empty feed is
+stone-blind where the geometry is CLEAR. Two new laws ride beside
+it, both default OFF (every shipped digest byte-identical, re-
+measured): `relay_provenance` (a uav relayed REPORT payload gains
+`relayed_from: <original reporter>` — without it the relay's OWN
+name collides at c2 and one voice counts twice, a measured stall:
+uav.py's vc cell) and c2 `confirm_required = N` (default 1 = the
+shipped law VERBATIM; N>1 counts DISTINCT reporters per site —
+reporter = `relayed_from` else sender — latches `goal_met` on the
+Nth, and the ONE accept `acceptN:site` cites EVERY counted mid;
+check.py now scores the pairing: distinct ≥ N, every counted
+reporter OWNS a confirmed: row, `goal_met` implies the accept, and
+a `relayed_from` without the knob is a FORGERY — three new tamper
+catches, CHECK 15 -> 18). The run loader translates a scenario's
+`confirm.need: two_agents` onto those knobs (run_mission: no law
+invented, the 40 s dwell untouched). live_seam gained the CELL
+knobs — `--eyes a,b`, `--blind` (eye ON / feed OFF per agent),
+`--delay AGENT=SEC` (per-eye sensor booking; a non-uniform map
+stamps as a map), `--fault` (appends scenario-declared GROUND-
+TRUTH faults), `--verify N` (arms c2 + every uav) — and each cell
+LOOKS UP its own entry in isaac/offline_batch.json BY PLANNED DIR
+NAME and stamps its research block (question / hypothesis / IV /
+controlled / measures / expected failures) into scenario.json, so
+entry 25's cards, index and package fill AUTOMATICALLY; a cell with
+no entry gets no claim (the UNKNOWN pair still prints). EIGHT
+cells ran on the pinned adaptive arm (live dirs x1_adaptive_live_
+cam2_* / v2_*, digests + capture plans pinned in offline_batch.json
+with their research blocks; parent + shipped four + d0/d10
+UNTOUCHED): cam2_d0 (two fed eyes, Δ=0) re-digests cf50e65936ef…
+BYTE-EXACTLY — rover_b believes at 245 and the uav at 246 from
+their OWN recorded PNG bytes, dwells 285/286, pose guard max 0.5
+mm; blind_r / blind_u each carry the mission on the surviving eye
+(goal 290) while the blind agent posts ZERO belief rows despite
+clear geometry; blind_both NEVER ends (eyes dark, bodies still
+tasked, the world edit still fires — load-bearing, measured);
+v2_d0's single accept2 cites BOTH landed mids (the rover's RELAYED
+confirm counted via relayed_from — the provenance row IS the join
+from c2's count back to the original reporter); v2_blind_r — the
+headline — the SAME fed world that closes at 290 under one voice
+NEVER closes under the two-source policy (one clean uav confirm,
+1 < 2; no accept, no goal) — a verification POLICY converting a
+sensor loss into mission failure, every law else identical;
+v2_delay_u shifts the uav chain exactly +10 and the goal 290 ->
+300 while the rover chain stands still; v2_cut (uplink_cut
+[c2,uav] [284,300)) queues both confirms to 300.30 (measured
++14.3 s) and the goal to 310 (+20) — faults stay IN the world
+fingerprint, so the cut cell sits honestly OUTSIDE the closed
+family while fed/blind/delay/policy variants sit INSIDE it (the
+comparison law grew its strips once, in presentation.world_fp, and
+experiment_package now DELEGATES to it). The engine label rode
+EVERY artifact: `Rule-Based Baseline` in intro/summary cards, the
+HUD research card's new `engine` line, the evidence index's new
+decision-engine column, meta.json, and package/experiment_meta.json
+(machine-readable per-agent engine + verification-policy blocks);
+a future `decision_engines` / model block prints VERBATIM — nothing
+fabricated, every absent field an honest UNKNOWN with its reason.
+The text-law gates GREW with the labeling: PRESENTATION_CHECK_OK
+8 -> 10 (the world_fp FP_STRIP mirror — a live cell's isaac /
+live_seam / verification-policy knobs + variant LABEL ride OUT,
+world/sites/fleet/faults/clocks stay IN — and the ENGINE_LABEL
+law) and VISUAL_PLAYBACK_CHECK_OK 47 -> 48 (every recording's
+meta.json names its decision engine, from the SAME module the
+cards read: no screenshot dir gets presented without its engine
+provenance); LIVE_SEAM_CHECK_OK 16 -> 29, UAV_CHECK_OK 44 -> 51,
+C2_CHECK_OK 23 -> 27, RUN_MISSION_CHECK_OK 44 -> 45, CHECK_CHECK_OK
+15 -> 18; every OTHER gate re-measured green UNCHANGED; pytest
+214 -> 226.
+These are CPU-seeded runs CONSUMING previously rendered camera
+evidence: the decision chain is live and reactive, the PERCEPTION
+is still a replay — the fully-online form (actuation steering the
+next capture) stays gated behind isaacsim's EULA, and the GPU owes
+TEN live capture plans their first render — the eight cells PLUS
+the d0/d10 plans entry 24 pinned and never rendered (RUN.md's
+STAGE-B block, exact). lesson
+(the guard series gains its TWELFTH rhyme — 9 NAMES, 10 RETURNS,
+13 OUR CALLS, 18 the CALLBACK, 19 the TRANSFORM, 20 the LABEL, 21
+the PLACE, 22 the WITNESS, 23 the OUTPUT, 24 the LOOP, 25 the
+CLOCK, 26 the VOICE): an independence count that reads the
+DELIVERY names rather than the ORIGIN can count ONE voice TWICE —
+a relay carries a name, not a witness, so the payload must carry
+WHOSE evidence it is, or the two-source policy enforces nothing
+while looking enforced.
 
 ### 12.7 authority HANDOFF rules — the three options entry 16 raises (DISCUSSION ONLY — nothing chosen, nothing built)
 
@@ -2868,7 +2971,15 @@ it must still EARN:
    agents, so a SEVERED camera leg makes the goal isaac-bearing —
    measured at delta=+10 the goal is NOT yet isaac-bearing (the
    uav's own headless chain wins the race; the fed chain lands at
-   295, after goal). The
+   295, after goal). THAT step is RUN (entry 26, 2026-11-25,
+   CPU-MEASURED): both camera agents fed re-digest the pinned arm
+   byte-exactly; withhold ONE eye and the mission still closes on
+   the survivor; withhold BOTH and it NEVER ends — the goal is now
+   genuinely isaac-bearing, and the two-source verification variant
+   makes even ONE severed sensor mission-fatal (see §12.6's TWO-
+   CAMERA ADDENDUM). The GPU still owes the ten live capture plans
+   (d0, d10 + the eight cells) their render, then isaac-
+   observations + package on them. The
    KNOWN DIFF (stage mesh vs sampled grid, pixel vs pinhole) is
    now MEASURED, not just described: 88/88 agreement + the pixel
    flip BRACKET that resolves the sim's flip only to the capture
@@ -2882,14 +2993,26 @@ it must still EARN:
    is MEASURED for ONE agent since entry 24 (the fed rover's dwell
    rode PIXEL VERDICTS end to end, CONFIRM_LAW green); the
    MULTI-agent form — both camera agents fed, one leg severed,
-   who-then-confirms — is the immediate next experiment, and stage
-   A's scope line still binds it: confirmation of a DECLARED
-   marker, not open-world finding.
+   who-then-confirms — is RUN (entry 26, CPU): both fed re-digest
+   the pin byte-exactly; one eye withheld still closes (290) on the
+   survivor; BOTH withheld NEVER closes; and the verification
+   POLICY is now a measured variant (confirm_required 2 + relay
+   provenance): the two-source accept cites both reporters, the
+   policy alone turns one blind sensor into a mission that never
+   ends, and per-eye delay / comms-cut cells shift the close by
+   exactly what was booked. The 40 s continuous lock law was NEVER
+   changed (the author's law; verification changes WHO confirms,
+   never HOW LONG one looks). stage A's scope line still binds it:
+   confirmation of a DECLARED marker, not open-world finding.
 3. COMMS-CONSTRAINED COORDINATION: the 30-cell sweep (interval /
    freshness / patience axes) is RUN and pinned; the package's
-   compare.txt makes arm reading a one-glance table. Next measured
-   step when the author asks: fault-FAMILY x policy cells beyond the
-   shipped fault pair — same run_cell path, same axes machinery.
+   compare.txt makes arm reading a one-glance table. FIRST
+   fault-FAMILY x policy cell beyond the shipped pair is RUN (entry
+   26's v2_cut: uplink_cut [c2,uav] over the accept window delays
+   BOTH confirm deliveries +14.3 s and the two-source close +20 —
+   the injected fault is a scenario-declared GROUND-TRUTH row, and
+   the world-fingerprint law keeps the cut cell honestly OUTSIDE
+   the closed family) — same run_cell path, same axes machinery.
 4. ADAPTIVE AUTONOMY / RULE OF PRIMACY: §12.7's three handoff rules
    are MEASURED-INFORMED (band + REVOKE prototype), the CHOICE is
    the author's and still open; the issue-time double-tasking probe

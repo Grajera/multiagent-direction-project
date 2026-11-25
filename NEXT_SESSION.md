@@ -1,6 +1,178 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-24 (latest) — the PRESENTATION-EVIDENCE layer: videos and
+## 2026-11-25 (latest) — STAGE B grows its FIRST EXPERIMENT FAMILY:
+TWO isaac eyes + VERIFICATION-POLICY VARIANTS, and EIGHT cells run
++ MEASURED on the pinned adaptive arm — both eyes fed re-digest the
+pinned arm BYTE-EXACTLY, one eye BLIND still closes on the
+SURVIVOR, BOTH blind NEVER ends, and under a TWO-SOURCE policy a
+single blind sensor is mission-FATAL (entry 26; isaac/live_seam.py
+grew the cell knobs --eyes/--blind/--delay/--fault/--verify/--cell
+on the SAME runner — no second runner; src/uav.py the uav's OWN
+isaac eye law; src/agent.py the relay_provenance knob; src/c2.py
+confirm_required=N + ONE acceptN cite + the c2.rule3_multi note;
+src/run_mission.py TRANSLATES confirm.need: two_agents instead of
+refusing; src/check.py the two-source PAIRING law + the
+relayed_from-without-knob forgery catch; the package gains
+experiment_meta.json + the Rule-Based Baseline line;
+isaac/offline_batch.json +8 pinned cells (shipped four + d0/d10
+UNTOUCHED); gates LIVE_SEAM 16→29, UAV 44→51, C2 23→27,
+RUN_MISSION 44→45, CHECK 15→18, PRESENTATION 8→10,
+VISUAL_PLAYBACK 47→48; pytest 214→226; NO shipped digest
+rebaselined; NO scenario touched — SCENARIOS.md carries NO change
+(a live cell dir is a stamped DATA-variant of the pinned run's own
+saved scenario); every agent labeled Rule-Based Baseline (no LLM/
+RL words anywhere, model fields null WITH reason); no new
+visualization framework, no duplicate logs, no new top-level
+Markdown; no Isaac launched, Strata stayed UP throughout)
+
+what the user asked: build the FIRST real experiment family on top
+of stage B's live seam — give BOTH camera agents isaac-derived
+observations, then run the cells: both feeds; each agent's feed
+unavailable; both unavailable; comms interrupted; one agent
+delayed; single- vs two-agent (multi-agent) independent
+confirmation as EXPLICITLY separate verification-policy variants —
+with the honesty laws nailed verbatim: "Do not label our current
+agents as LLM-powered or reinforcement-learning agents. They are
+deterministic Python agents operating under our existing authority
+and communication rules." (the label is **Decision Engine:
+Rule-Based Baseline**); "Do not fabricate model IDs, inference
+times, reasoning traces, or processing measurements. If something
+is unavailable, use an accurate UNKNOWN label with a reason."; no
+new visualization framework or duplicate logging — reuse the
+existing presentation/experiment infrastructure; "Maintain the
+existing 40-second continuous confirmation requirement unless a
+separate experimental policy explicitly changes it. Do not change
+the rules just to produce a successful result."; no precomputed
+missions replayed as if live; "Clearly distinguish CPU-side seeded
+runs consuming previously rendered camera evidence from fully
+online Isaac sensing/action."; keep the pinned experiments and
+digests; update the six Markdown files by their roles; commit.
+
+(a) THE SECOND EYE, honestly earned: `uav.py` grew its OWN
+isaac-eye law under the SAME inert knobs (default OFF — every
+shipped digest byte-identical). The uav's dwell had to be won
+under the SHIPPED chase law, not a new one: the uav chases only a
+site it is TASKED to (goal_mid), so the cell scenarios give c2 a
+`target_site`; once tasked, `locked = keeps_eye_on(action, pos)
+and self._sees(...)` runs the SAME 40 s dwell as the rover's. And
+CONFIRM_LAW still CERTIFIES: the mini's uav perches 300 m out with
+a TELEPHOTO rig (focal 200 mm → the marker projects 2.44 px ≥
+min_px 2 — the CAM2MINI pin), so the fed PIXELS and the pinned
+GEOMETRY agree; pixels contradicting geometry would still DIE at
+the shipped law. A forged positive on a genuinely blind frame stays
+killed there — entry 24's control rides the uav too.
+(b) THE VOICE THE RELAY MUST SHOW — the law entry 26 FOUND by
+MEASUREMENT: rover's `up` is uav, so in the shipped hierarchy
+EVERY report reaches c2 through the uav's mouth. A need-two policy
+WITHOUT provenance STALLS FOREVER: c2's distinct-reporter count
+sees ONE voice (the uav) and counts the rover's report as a
+duplicate. The measured stall is pinned (uav.py's gate). The fix
+is the inert `relay_provenance` knob: a relaying REPORT payload
+gains `"relayed_from": <original reporter>`, and c2 counts the
+ORIGINAL voice. The check gate catches the converse forgery —
+relayed_from on a fleet spec that never armed the knob (the SAME
+shape as the revoke catch, one law over).
+(c) VERIFICATION AS POLICY, NOT AS RULE-EDITING: c2 grows
+`confirm_required = N` (default 1 = the shipped law VERBATIM —
+every shipped digest byte-identical); N>1 counts DISTINCT
+reporters per site, fires ONE `acceptN:<site>` cite carrying every
+counted mid, and records the `c2.rule3_multi` note (required /
+confirmers / reporter mids / counted_at_t). check.py SCORES the
+pairing: distinct ≥ N, each reporter owns a confirmed: row, and
+goal_met may only follow an accept the policy can support. The
+yaml loader TRANSLATES `confirm.need: two_agents` onto those laws
+(unknown values still raise honestly); the 40 s dwell knobs ride
+UNCHANGED in every cell — verification changes WHO must confirm,
+NEVER how long each one looks (the author's law, honored by
+construction).
+(d) THE EIGHT-CELL LADDER, MEASURED on the pinned adaptive arm
+(parent cf50e659…, digests + capture counts pinned in
+isaac/offline_batch.json): cam2_d0 BOTH eyes fed — the whole arm
+re-digests the pinned run BYTE-EXACTLY (Δ=0 demands NO new
+capture); cam2_blind_r / _u feed OFF for one eye — the blind agent
+earns ZERO belief rows (knowledge separates cleanly) and the
+mission still closes at 290 on the SURVIVOR; cam2_blind_both —
+NEVER ends, and the GPU has NOTHING to render there (0 captures,
+honest); v2_d0 the two-source policy with both eyes — closes at
+290 with ONE accept2 citing BOTH reporters via relayed_from;
+v2_blind_r — the SAME fault that barely dentied the one-confirmer
+arm is mission-FATAL under need-two (NEVER) — the experiment's
+whole point, in one digest pair; v2_delay_u the uav's eye +10 s —
+ONLY that chain shifts (saw 256, confirm 296, goal 290→300; the
+capture plan GAINS the delayed-window frame, 24 vs 23), the rover
+chain unmoved; v2_cut an injected scenario-declared GROUND-
+TRUTH `uplink_cut` [284,300) — deliveries +14.3 s, goal 310, and
+the fault stays INSIDE the world fingerprint so package/compare.txt
+names the cut cell honestly OUTSIDE the closed family.
+(e) RESEARCH STAMPING without a new channel: the runner looks its
+own planned dir up in isaac/offline_batch.json's dirs[] and stamps
+the `research` block (question / hypothesis / success criteria /
+cell knobs) into the live scenario.json — entry 25's cards,
+evidence_index and package fill AUTOMATICALLY; an unmatched --out
+stamps NOTHING (the honest UNKNOWN pair remains, pinned both
+ways). The package gains `package/experiment_meta.json` (the same
+truth machine-readable: per-agent engine, verification policy,
+live_seam block, outcome gates) plus a decision-engine column in
+the index.
+(f) THE LABEL, everywhere: `Rule-Based Baseline (deterministic
+python — no LLM, no RL)` on every card/index/package line; model
+fields null WITH reason; the distinctions line "names WHO may
+decide (a seat map), never HOW"; the isaac-eye tag "frames are
+EVIDENCE, not a model deciding". The author's don't-label rule
+made STRUCTURAL — no artifact can call these agents LLM or RL.
+(g) THE HONESTY LINE rides every output: these are CPU-side seeded
+runs consuming PREVIOUSLY RENDERED camera evidence — the feed
+books the parent dir's real PNG bytes at sim-time arrival (the
+wall clock never enters the loop) — fully-online isaac sensing is
+NOT claimed, and the live dir's capture plan + pose guard exist
+precisely so a GPU window can later CHECK what the fed eyes
+believed.
+(h) GATE EVIDENCE TODAY (all CPU, strata UP): LIVE_SEAM_CHECK_OK
+29 (16→29) / UAV_CHECK_OK 51 / C2_CHECK_OK 27 / RUN_MISSION 45 /
+CHECK_CHECK_OK 18 (16 tamper catches) — and EVERYTHING else
+re-measured UNCHANGED: WORLD 17 / COMMS 11 / CAPABILITY 11 /
+ROLLOUT 19 / AGENT 44 / AUTHORITY 26 / OBSERVE 21 / MANIFEST 15 /
+PIXEL_AUDIT 14 / ISAAC_DETECTIONS 17 / OFFLINE_BATCH 9 /
+BATCH_CHECK 7 / REPLAY_LAW 30 / LAW_CHECK 8 / VISUAL_PLAYBACK 48
+(the meta engine line) / ENCODE 13 / PRESENTATION 10 (the FP_STRIP
+mirror + the ENGINE_LABEL law) / UI 20 / STREAM 16 / VIEW_GFX 10 /
+RUN_CHARTS 4; EXPERIMENT_PACKAGE_OK (4 runs); pytest 226 (221
+passed, 5 skipped — the SAME ffmpeg-under--I probes), with
+test_live_seam +8, test_presentation +2, test_experiment_package
++1, test_run_mission +1. THE TRAP FOUND AND FIXED on the way: the
+mini needed a uav FLEET camera in the scenario yaml — isaac/
+manifest.build reads rigs from the scenario, not from the parent
+dir; and a stray bare `isaac/offline_batch.py` run (no --self-
+check) opened a real session entry that died HONESTLY on the EULA
+refusal, zero frames, Isaac never launched, Strata untouched —
+deleted, and the CPU entry is --self-check.
+
+the relabel chain for this entry: entry 24 opened STAGE B with
+ONE fed agent; entry 25 put the PRESENTATION layer on top; entry
+26 grows STAGE B's FIRST EXPERIMENT FAMILY — the author's
+"two-camera isaac integration + collaborative verification"
+experiment is now RUNNING on CPU and MEASURED; what stays open is
+the GPU render of the TEN live dirs, and the research questions
+the cells now let us ASK at scale.
+
+next actions owed, in order: (1) the ONE strata-down GPU window
+renders TEN live capture plans now, not two:
+`tmux kill-session -t strata && ./isaac/offline_batch.sh --only
+x1_adaptive_live && tmux new -s strata -d ~/Strata/run-iq3_s.sh`
+(d0 22, d10 23, cam2_d0 23, cam2_blind_r 12, cam2_blind_u 11,
+cam2_blind_both 0, v2_d0 23, v2_delay_u 24, v2_blind_r 12, v2_cut
+23 — RUN.md's STAGE-B block, exact); (2) the CPU follow-ups AFTER
+the render: isaac_observations.py on every live dir (the stage-A
+witness CHECKING what the fed eyes believed, on the cells' own
+frames), then the packages exit 0 (pre-render they exit 1 naming
+the demanded frames — honest by design), then --present a video of
+ONE cell and SEE the green callout band + the title card now
+STATING the stamped question; (3) then the research the cells
+unlock: the fault × policy grid at scale, and whatever the author
+names next — the presentation layer and the viewer stay CLOSED
+tracks.
+
+## 2026-11-24 (previous) — the PRESENTATION-EVIDENCE layer: videos and
 screenshots now ANSWER what they test — title + closing research
 cards burned as video segments, RECORDED event callouts on every
 event still, and a per-package EVIDENCE INDEX tying each moment to

@@ -20,14 +20,15 @@ THE SEAM, as proposed in §12.6 and now measured:
      frame or a moved aim REFUSES the whole run (stage-A's loud
      words, unchanged): the loop never runs on holes or lies.
   2. THE EYES ARE LIVE, THE WORLD IS STILL HEADLESS (§12.6 stage B's
-     own words: headless still actuates). The feed-target agent's
-     Rover spec carries isaac_eye + isaac_feed (src/agent.py, default
-     OFF — every shipped digest byte-identical); its belief seeding
-     and its 40 s dwell lock then answer to PIXEL VERDICTS ONLY, and
-     nothing else: the feed-off control makes the agent blind even
-     where the geometry is clear, which is what makes the isaac
-     observation load-bearing rather than decorative. Motion, comms
-     links, authority, work, energy: the shipped laws, untouched.
+     own words: headless still actuates). The feed-target agent's spec
+     carries isaac_eye + isaac_feed (Rover since entry 24, THE UAV
+     SINCE ENTRY 26 — src/agent.py / src/uav.py, default OFF — every
+     shipped digest byte-identical); belief seeding and the 40 s dwell
+     lock then answer to PIXEL VERDICTS ONLY, and nothing else: the
+     feed-off control makes the agent blind even where the geometry
+     is clear, which is what makes the isaac observation
+     load-bearing rather than decorative. Motion, comms links,
+     authority, work, energy: the shipped laws, untouched.
   3. THE CLOCK IS SIM TIME, THE LATENCY IS BOOKED IN SIM TIME. A
      capture at t lands on the eye at the first act at or after
      t_arrive = t_capture + isaac_sensor_latency_s — a scenario-
@@ -74,18 +75,57 @@ THE SEAM, as proposed in §12.6 and now measured:
      happens, is a MEASUREMENT of pixel-vs-law agreement at every
      act — not the mechanism: every row was decided live.
 
+EXPERIMENT CELLS (entry 26 — the two-camera collaborative family):
+run_live grows the controlled-variant knobs, all scenario-stamped so
+the DETERMINISM gate still replays the cell alone:
+  eyes=(rover_b, uav)   BOTH camera agents fed from isaac frames
+  blind=("rover_b",)    an eye ON with an EMPTY feed: that agent is
+                        blind where geometry is clear (its own
+                        feed-off control, per agent)
+  delay={"uav": 10.0}   per-eye sim-seconds sensor booking (the
+                        freshness independent variable; --latency
+                        stays the uniform default)
+  faults=[{...}]        scenario-declared GROUND-TRUTH faults ADDED
+                        for the cell (evidence-delivery IV); the
+                        fault ledger says so
+  verify=2              two-source verification: c2 confirm_required
+                        =2 + relay_provenance armed on every uav
+                        (src/c2.py rule 3 / src/uav.py) — the
+                        confirmers are INDEPENDENT by their own dwell
+                        rows; check.py refuses the fake pairings
+  research block        an experiment entry in isaac/offline_batch.
+                       .json ("research" beside the cell's dir) rides
+                        into the live scenario.json, so presentation
+                        cards/answers fill AUTOMATICALLY — no block,
+                        no claim (the UNKNOWN pair still prints).
+The 40 s continuous lock_secs law is NEVER touched by these cells —
+verification changes WHO must confirm, not how long each stares.
+CPU-side vs online, named honestly: these cells are SEEDED (zero
+RNG), replayable runs whose eyes consume frames RENDERED IN AN
+EARLIER GPU session from the parent's poses — the pose guard is what
+keeps that honest (a frame this run never stood at is REFUSED, and
+the live dir writes its own capture plan for the next GPU session).
+A fully-online seam (render in the loop, act on it in the same
+session) is NOT built and is not what any live cell measures.
+
 WHAT IS NOT CLAIMED: the scope line rides stage A UNCHANGED — every
 fed frame testifies to a MANIFEST-DECLARED marker from a pose this
 run actually held: TARGET-PLACED visibility. NOT object detection,
-NOT classification, NOT independent discovery. And for THIS milestone
-only Rover grows an isaac-eye law: the UAV's own eye stays the
-headless algebra until its own milestone (live_seam REFUSES to put
-isaac eyes on a brain that has no such law, so nobody can quietly
-half-close a loop and call it closed).
+NOT classification, NOT independent discovery. Both camera brains
+(Rover AND UAV) now carry an isaac-eye law; live_seam still REFUSES
+to put isaac eyes on a brain that has no such law (c2, scripted,
+director), so nobody can quietly half-close a loop and call it
+closed.
 
 run:  python3 -I isaac/live_seam.py out/<parent run dir>
           [--latency S]  sim-seconds render+derive booking (default 0)
-          [--eyes rover_b]  agents whose pixel evidence comes from isaac
+          [--eyes rover_b,uav]  agents whose pixel evidence comes from
+                                isaac frames
+          [--blind rover_b]     eye ON, feed OFF (per-agent control)
+          [--delay uav=10]      per-eye latency (repeatable)
+          [--fault '{"kind": "uplink_cut", "pair": ["c2","uav"],
+                     "at_s": 284.0, "until_s": 300.0}']  (repeatable)
+          [--verify 2]          two independent confirmers required
       [--cell NAME] [--out DIR]
       python3 -I isaac/live_seam.py            # gate LIVE_SEAM_CHECK_OK
 forged feeds exist as a python-call-only test hook (NO CLI flag): the
@@ -147,11 +187,19 @@ def _refuse(msg: str) -> dict:
 def run_live(parent: str | Path, latency_s: float = 0.0,
              eyes: tuple = ("rover_b",), cell: str | None = None,
              out: str | Path | None = None, forge: list | None = None,
-             no_feed: bool = False, quiet: bool = False) -> dict:
+             no_feed: bool = False, quiet: bool = False,
+             blind=(), delay: dict | None = None, faults=None,
+             verify: int | None = None) -> dict:
     """ONE closed-loop live run. Returns a measured dict (rc 0 only
     with clean evidence, clean pose guard AND all five check.py gates
     green; for the gate/pytest forged cells rc reflects exactly what
-    the shipped gates decided)."""
+    the shipped gates decided).
+
+    entry 26 knobs (module docstring "EXPERIMENT CELLS"): blind
+    (eye ON, feed OFF — that agent's own feed-off control), delay
+    (per-eye sim-seconds sensor booking), faults (extra scenario-
+    declared GROUND-TRUTH comms faults), verify (N-confirmer
+    verification, c2.py rule 3 + uav relay_provenance armed)."""
     parent = Path(parent)
     scenj = json.loads((parent / "scenario.json").read_text())
     live_scen = copy.deepcopy(scenj["scen"])
@@ -167,6 +215,19 @@ def run_live(parent: str | Path, latency_s: float = 0.0,
         if a not in live_scen["fleet"]:
             return _refuse(f"FAIL: eye {a!r} is not in this scenario's "
                            f"fleet {sorted(live_scen['fleet'])}")
+    blind = set(blind)
+    if not blind <= set(eyes):
+        return _refuse(f"FAIL: blind {sorted(blind)} must be a subset of "
+                       f"the isaac eyes {sorted(eyes)} — an agent with no "
+                       "eye never had isaac evidence to withhold")
+    delay = {a: float(v) for a, v in (delay or {}).items()}
+    if not set(delay) <= set(eyes):
+        return _refuse(f"FAIL: delay {sorted(delay)} must name isaac "
+                       f"eyes {sorted(eyes)} — a non-fed agent has no "
+                       "sensor booking to shift")
+
+    def lat_for(a: str) -> float:
+        return delay.get(a, float(latency_s))
 
     # ---- (1) THE FEED: derived from the PNG bytes, stage-A witness
     #      law, claim never in scope (derive_observation reads neither
@@ -175,7 +236,10 @@ def run_live(parent: str | Path, latency_s: float = 0.0,
     feed = []
     if not no_feed:
         for cap in man["captures"]:
-            if cap["agent"] not in eyes:
+            if cap["agent"] not in eyes or cap["agent"] in blind:
+                # entry 26: a BLIND eye keeps its isaac_eye knob ON
+                # but receives NOTHING — the exact per-agent feed-off
+                # control, while the OTHER camera agents are fed.
                 continue
             o = iobs.derive_observation(man_path, cap, mpos.get(cap["site"]))
             if o["verdict"] == iobs.UNAVAIL:
@@ -185,7 +249,8 @@ def run_live(parent: str | Path, latency_s: float = 0.0,
             feed.append({
                 "agent": cap["agent"],
                 "t_capture": round(float(cap["t"]), 4),
-                "t_arrive": round(float(cap["t"]) + float(latency_s), 4),
+                "t_arrive": round(float(cap["t"]) + lat_for(cap["agent"]),
+                                  4),
                 "site": o["site"], "verdict": o["verdict"],
                 "blob_px": o["blob_px"], "min_px": cap["min_px"],
                 "source_frame": o["source_frame"],
@@ -209,15 +274,78 @@ def run_live(parent: str | Path, latency_s: float = 0.0,
     for a in eyes:
         sp = live_scen["fleet"][a]
         sp["isaac_eye"] = True
-        sp["isaac_feed"] = [r for r in feed if r["agent"] == a]
-    live_scen["isaac_sensor_latency_s"] = float(latency_s)
+        sp["isaac_feed"] = ([] if a in blind
+                            else [r for r in feed if r["agent"] == a])
+    lat_map = {a: lat_for(a) for a in sorted(eyes)}
+    live_scen["isaac_sensor_latency_s"] = (
+        float(latency_s) if len(set(lat_map.values())) == 1 else lat_map)
+
+    # entry 26: VERIFICATION POLICY cell — two independent confirmers.
+    # c2 counts distinct reporters (rule 3), so the relay must name
+    # its source: relay_provenance is ARMED here, by the cell, so no
+    # scenario can demand two voices and silently walk into the
+    # relay-name collision the uav gate measures. The 40 s dwell law
+    # is NOT touched: verification changes WHO must confirm, never
+    # how long each one holds its gaze (the author's law).
+    if verify is not None:
+        nv = int(verify)
+        if nv < 2:
+            return _refuse(f"FAIL: verify={nv} — the shipped law needs "
+                           "ONE confirmer (omit --verify); two-source "
+                           "verification means verify>=2")
+        c2a = next((n for n, sp in live_scen["fleet"].items()
+                    if sp.get("kind") == "c2"), None)
+        if c2a is None:
+            return _refuse("FAIL: verify — no c2 in this fleet to count "
+                           "confirmers (confirm_accept has no owner)")
+        live_scen["fleet"][c2a]["confirm_required"] = nv
+        armed_uavs = [n for n, sp in live_scen["fleet"].items()
+                      if sp.get("kind") == "uav"]
+        for n in armed_uavs:
+            live_scen["fleet"][n]["relay_provenance"] = True
+
+    # entry 26: comms-constraint cells ADD scenario-declared faults
+    # (GROUND TRUTH rows the fault ledger and the cards label as
+    # such). The comms law does the rest — nothing is scripted.
+    if faults:
+        live_scen["faults"] = list(live_scen.get("faults") or []) \
+            + [dict(fl) for fl in faults]
+
+    # entry 26: research context rides the EXPERIMENT CONFIG (the
+    # cell's isaac/offline_batch.json entry) INTO the scenario, so
+    # intro/closing cards, the evidence index and the package fill
+    # automatically — and a cell with no entry gets no claim (the
+    # cards' honest UNKNOWN pair still prints).
+    planned = (Path(out) if out
+               else parent.parent / _live_dir_name(parent, cell))
+    try:
+        _entries = json.loads((ROOT / "isaac"
+                               / "offline_batch.json").read_text()
+                              ).get("dirs", ())
+    except Exception:
+        _entries = ()
+    _ent = next((e for e in _entries
+                 if Path(str(e.get("dir", ""))).name == planned.name), None)
+    if _ent is not None and _ent.get("research"):
+        live_scen["research"] = _ent["research"]
+
     live_scen["live_seam"] = {
         "stage": "12.6 stage B — brains consume isaac observations "
                  "(headless still actuates)",
         "parent": str(parent),
         "parent_manifest_digest": man.get("digest"),
-        "sensor_latency_s": float(latency_s),
+        "sensor_latency_s": (float(latency_s)
+                             if len(set(lat_map.values())) == 1
+                             else lat_map),
         "eyes": sorted(eyes),
+        "blind": sorted(blind) or None,
+        "delay_s": lat_map if delay else None,
+        "verification": ({"confirm_required": nv,
+                          "relay_provenance_armed": armed_uavs}
+                         if verify is not None else None),
+        "injected_faults": ([dict(fl) for fl in faults] if faults
+                            else None),
+        "research_stamped": bool(live_scen.get("research")),
         "feed_frames": len(feed),
         "forged": [f for f in (forge or ())] or None,
         "no_feed_control": bool(no_feed),
@@ -228,16 +356,17 @@ def run_live(parent: str | Path, latency_s: float = 0.0,
         if not hasattr(ro.agents[a], "_isaac_advance"):
             return _refuse(
                 f"FAIL: the brain for {a!r} ({type(ro.agents[a]).__name__}) "
-                "has NO isaac-eye law — isaac eyes exist for the Rover "
-                "only, until that brain grows its own (stage B's next "
-                "steps); refusing to fake a closed loop")
-        if not no_feed and not [c for c in man["captures"]
-                                if c["agent"] == a]:
+                "has NO isaac-eye law — Rover (entry 24) and UAV "
+                "(entry 26) have one; a brain without one (c2, "
+                "scripted) must grow its own before it gets isaac "
+                "eyes; refusing to fake a closed loop")
+        if (not no_feed and a not in blind
+                and not [c for c in man["captures"] if c["agent"] == a]):
             return _refuse(f"FAIL: isaac painted NO captures for {a!r} — "
                            "the eye would be silently blind while the "
                            "stamp claims isaac-fed; paint the evidence "
                            "plan first (the GPU session) or run the "
-                           "explicit feed-off control")
+                           "EXPLICIT blind/feed-off control")
     ro.run()                           # THE LIVE RUN — every decision
                                        # row below was decided AT RUN
                                        # TIME by the shipped rule laws
@@ -348,10 +477,13 @@ def run_live(parent: str | Path, latency_s: float = 0.0,
                           "note": e["payload"].get("note"),
                           "site": e["payload"].get("site"),
                           "relays": e["payload"].get("relays"),
+                          "relayed_from": e["payload"].get(
+                              "relayed_from"),   # entry 26 provenance
                           "bytes": e["bytes"]})
         if e.get("ev") == "deliver" and e.get("kind") == "REPORT":
             chain.append({"kind": "report_delivered", "t": e["t"],
                           "agent": e["to"], "frm": e["frm"], "mid": e["mid"],
+                          "relayed_from": e["payload"].get("relayed_from"),
                           "note": e["payload"].get("note"),
                           "latency_s": round(e["t"] - e["t_sent"], 3),
                           "cited_by": sorted(
@@ -388,6 +520,26 @@ def run_live(parent: str | Path, latency_s: float = 0.0,
         print(f"# §12.6 STAGE B live seam — parent {parent}  cell {cell}"
               f"  eyes {sorted(eyes)}  sensor Δ {latency_s:g} s (SIM "
               "seconds, scenario-declared booking)")
+        # entry 26: every controlled variant of the cell, NAMED, so a
+        # printed cell is a complete experiment line (IV stamped).
+        if blind:
+            print(f"  IV: BLIND feed for {sorted(blind)} (eye ON, zero "
+                  "rows delivered — that agent is blind where the "
+                  "geometry is CLEAR)")
+        if delay:
+            print("  IV: per-eye sensor Δ "
+                  + ", ".join(f"{a}+{delay[a]:g} s" for a in sorted(delay)))
+        if verify is not None:
+            print(f"  IV: TWO-SOURCE verification — c2 "
+                  f"confirm_required={nv}; relay_provenance armed on "
+                  f"{armed_uavs}; the 40 s dwell law UNCHANGED")
+        if faults:
+            print("  IV: injected scenario-declared GROUND-TRUTH "
+                  f"faults: {json.dumps(faults, sort_keys=True)}")
+        if live_scen.get("research"):
+            print("  research: STAMPED from the isaac/offline_batch.json "
+                  "entry for this dir — cards/index/package fill "
+                  "automatically (no block, no claim)")
         n_v = {}
         for r in feed:
             n_v[r["verdict"]] = n_v.get(r["verdict"], 0) + 1
@@ -465,9 +617,21 @@ def run_live(parent: str | Path, latency_s: float = 0.0,
             print(f"LIVE_SEAM_OK ({len(feed)} isaac observations fed; "
                   f"guard {res['pose_max_m']:.4f} m; five gates green; "
                   f"O->D trail isaac/live_feeds.jsonl) -> {live_dir}")
+            flags = ["--latency", f"{latency_s:g}",
+                     "--eyes", ",".join(sorted(eyes))]
+            if blind:
+                flags += ["--blind", ",".join(sorted(blind))]
+            for a in sorted(delay):
+                flags += ["--delay", f"{a}={delay[a]:g}"]
+            for flt in (faults or []):
+                flags += ["--fault", json.dumps(flt, sort_keys=True)]
+            if verify is not None:
+                flags += ["--verify", str(verify)]
+            flags += ["--cell", cell]
             print("  next (GPU, strata-down, author-run): "
-                  f"python3 -I isaac/live_seam.py {parent} --latency "
-                  f"{latency_s:g}   # rebuild this dir byte-identically, then")
+                  f"python3 -I isaac/live_seam.py {parent} "
+                  + " ".join(flags) + "   # rebuild this dir "
+                  "byte-identically, then")
             print(f"    tmux kill-session -t strata && ./isaac/offline_batch"
                   f".sh --only {Path(live_dir).name} && tmux new -s strata "
                   f"-d ~/Strata/run-iq3_s.sh")
@@ -565,23 +729,37 @@ def _self_check() -> int:
             "    start: [0.0, 0.0]\n"
             "    camera: {focal_mm: 8.0, res_x: 64, apw_mm: 20.955, "
             "min_px: 2.0, marker_size_m: 1.2}\n"
+            "  uav:\n"
+            "    start: [0.0, 300.0]\n"
+            # (the CAM2MINI telephoto perch — isaac/manifest.build
+            #  reads rigs from the STAGE yaml, the same law the pinned
+            #  batch uses; the entry-24 MINI's wide-lens uav earns no
+            #  captures either way, so this line only ever describes
+            #  the two-camera family)
+            "    camera: {focal_mm: 200.0, res_x: 64, apw_mm: 20.955, "
+            "min_px: 2.0, marker_size_m: 1.2}\n"
             "sites:\n"
             "  - name: crash_x\n    kind: crash\n    pos: [0.0, 0.0]\n")
 
+        POSES = {"rover": [0.0, 0.0, 2.0], "uav": [0.0, 300.0, 6.0]}
+        # (px_pred rows below are the manifest's own annotation; the
+        # WITNESS law reads PNG pixels, never these numbers)
+        PXP = {"rover": 20.9, "uav": 2.4}    # CAM2MINI's uav lens (below)
+
         def make_parent(name, cred_side=7, cred_names=None,
-                        aim_at=(0.0, 0.0, 0.6)):
+                        aim_at=(0.0, 0.0, 0.6), agents=("rover",),
+                        scen=None):
             par = td / "out" / name
             par.mkdir(parents=True)
-            ro = Rollout(copy.deepcopy(MINI)).run()
+            scen = scen or MINI
+            ro = Rollout(copy.deepcopy(scen)).run()
             ro.dump(par)
             (par / "scenario.json").write_text(json.dumps(
-                {"source_path": str(yc), "scen": copy.deepcopy(MINI)},
+                {"source_path": str(yc), "scen": copy.deepcopy(scen)},
                 sort_keys=True, indent=1))
-            fr = par / "isaac" / "frames" / "rover"
-            fr.mkdir(parents=True)
             marker = [0.0, 0.0, 0.6]
 
-            def paint(t, side):
+            def paint(fr, t, side):
                 im = Image.new("RGB", (64, 64), (90, 120, 140))
                 if side > 0:
                     px = im.load()
@@ -591,21 +769,28 @@ def _self_check() -> int:
                 im.save(fr / isman.frame_name("crash_x", t))
 
             caps = []
-            for t, exp in [(5.0, "not_resolvable"), (10.0, "not_resolvable"),
-                           (15.0, "not_resolvable"), (30.0, "resolvable"),
-                           (40.0, "resolvable"), (50.0, "resolvable"),
-                           (60.0, "resolvable"), (70.0, "resolvable")]:
-                side = cred_side if exp == "resolvable" else 0
-                paint(t, side)
-                fname = cred_names.get(t) if cred_names else None
-                if fname is None:
-                    fname = isman.frame_name("crash_x", t)
-                caps.append({"agent": "rover", "t": t, "site": "crash_x",
-                             "pose": [0.0, 0.0, 2.0], "yaw_deg": 0.0,
-                             "aim_at": list(aim_at), "dist_m": 1.4,
-                             "px_pred": 20.9, "min_px": 2.0, "expect": exp,
-                             "why": "gate control" if exp == "not_resolvable"
-                             else "gate credited", "frame": fname})
+            for a in agents:
+                fr = par / "isaac" / "frames" / a
+                fr.mkdir(parents=True)
+                for t, exp in [(5.0, "not_resolvable"),
+                               (10.0, "not_resolvable"),
+                               (15.0, "not_resolvable"),
+                               (30.0, "resolvable"),
+                               (40.0, "resolvable"), (50.0, "resolvable"),
+                               (60.0, "resolvable"), (70.0, "resolvable")]:
+                    side = cred_side if exp == "resolvable" else 0
+                    paint(fr, t, side)
+                    fname = cred_names.get(t) if cred_names else None
+                    if fname is None:
+                        fname = isman.frame_name("crash_x", t)
+                    caps.append(
+                        {"agent": a, "t": t, "site": "crash_x",
+                         "pose": list(POSES[a]), "yaw_deg": 0.0,
+                         "aim_at": list(aim_at),
+                         "dist_m": 1.4 if a == "rover" else 299.4,
+                         "px_pred": PXP[a], "min_px": 2.0, "expect": exp,
+                         "why": "gate control" if exp == "not_resolvable"
+                         else "gate credited", "frame": fname})
             (par / "isaac_manifest.json").write_text(json.dumps({
                 "digest": "gate", "out_dir": str(par),
                 "world": {"usd": str(td / "stage.usd"), "bounds_m":
@@ -614,13 +799,39 @@ def _self_check() -> int:
                                     "emissive": 6.0},
                 "markers": [{"name": "crash_x", "pos": marker, "size_m": 1.2}],
                 "occluders": [], "edits": [],
-                "agents": {"rover": {"rig": dict(CAM)}},
+                "agents": {a: {"rig": dict(scen["fleet"][a]["camera"])}
+                           for a in agents},
                 "poses": {}, "captures": caps}))
             (td / "stage.usd").write_text("existence only — the gate "
                                           "never renders")
             return par
 
         par = make_parent("mini_parent")
+        # entry 26 CAM2MINI: the two-camera family's stage. Two
+        # changes to the entry-24 MINI, each earned:
+        #  * the UAV stands at a TELEPHOTO perch (focal 200 -> 2.4 px
+        #    at 300 m, ABOVE its own floor 2): with the isaac eye ON
+        #    the sim's LOS algebra is NEVER asked at decision time —
+        #    the feed's verdicts are its world — but check.py's
+        #    CONFIRM_LAW re-judges every credited window against
+        #    GEOMETRY, and here the painted pixels and the pinned
+        #    geometry AGREE on the verdict, so the shipped gate
+        #    CERTIFIES the uav's pixel-driven dwell instead of
+        #    refusing it (a pixel that CONTRADICTS the world still
+        #    dies at that law — pytest's forged-pixel control on the
+        #    real arms measures exactly that). The entry-24 MINI
+        #    keeps its WIDE blind lens untouched for the rover-only
+        #    cells.
+        #  * c2's ORDER names target_site: the "goal in hand" law
+        #    (uav.py chase) is what lets the uav's action point AT
+        #    the believed site, so its OWN 40 s dwell can run at all
+        #    — a second independent confirmer must earn its gaze the
+        #    shipped way, not by a new mechanism.
+        MINI2 = copy.deepcopy(MINI)
+        MINI2["fleet"]["uav"]["camera"] = {"focal_mm": 200.0, "res_x": 64,
+                                          "apw_mm": 20.955, "min_px": 2.0,
+                                          "marker_size_m": 1.2}
+        MINI2["fleet"]["c2"]["target_site"] = "crash_x"
 
         def decs(d, **kw):
             rows = [json.loads(l) for l in
@@ -748,14 +959,16 @@ def _self_check() -> int:
             "loop never reads yesterday's eyes")
 
         # (8) eyes on a brain WITHOUT the law: refused (no half-closed
-        # loops — the UAV's isaac eye is a future milestone, not a
-        # quiet default).
-        r8 = run_live(par, 0.0, ("uav",), cell="gate_nolaw",
+        # loops). entry 26 grew the law for Rover AND UAV; c2 is the
+        # tier with NO eyes — an ORDER-giving brain must grow its own
+        # eye law before it ever gets isaac rows.
+        r8 = run_live(par, 0.0, ("c2",), cell="gate_nolaw",
                       out=td / "live_nolaw", quiet=True)
         say(r8["rc"] == 1 and "NO isaac-eye law" in r8["refuse"],
             "isaac eyes REFUSE to attach to a brain without the law — "
-            "scope honesty: only Rover carries isaac eyes for this "
-            "milestone; the UAV grows its own as its own milestone")
+            "Rover (entry 24) and UAV (entry 26) have one; a brain "
+            "without one (c2, scripted) must grow its own before it "
+            "gets isaac eyes; refusing to fake a closed loop")
 
         # (9) forged feed: content-reactivity — the brain believes what
         # the (lying) pixels say; the dir self-labels the forgery.
@@ -790,6 +1003,190 @@ def _self_check() -> int:
             "RNG; the feed is seeded scenario data, and check.py's "
             "DETERMINISM gate re-ran each live dir from it alone)")
 
+        # ==== entry 26: the TWO-CAMERA family + VERIFICATION cells ====
+        par2 = make_parent("mini_parent_cam2", agents=("rover", "uav"),
+                           scen=MINI2)
+
+        def sawrows(d, agent):
+            return [x for x in decs(d, klass="local_distinction")
+                    if x["agent"] == agent
+                    and x["chosen"].startswith("saw:")]
+
+        def confrows(d, agent):
+            return [x for x in decs(d, klass="local_distinction")
+                    if x["agent"] == agent
+                    and x["chosen"].startswith("confirmed:")]
+
+        def goal(d):
+            return [x for x in decs(d, klass="mission_goal")
+                    if x["chosen"] == "goal_met"]
+
+        # (11) both camera agents fed, Δ=0: TWO independent isaac
+        # eyes on one stage; the uav's own belief lights at its own
+        # first positive frame, its own provenance note names its
+        # own PNG bytes, and the pose guard rides BOTH stances.
+        r11 = run_live(par2, 0.0, ("rover", "uav"), cell="gate_cam2",
+                       out=td / "live_cam2", quiet=True)
+        say(r11["rc"] == 0 and r11["gates_ok"] and not r11["stale"]
+            and len(r11["feed"]) == 16,
+            "TWO isaac eyes run one stage: exit 0, five gates green, 16 "
+            "fed frames derived from the PNG bytes of BOTH camera "
+            "agents' stances (the uav's pixel-driven dwell rides "
+            "CONFIRM_LAW green because its frames and its geometry "
+            "AGREE on the verdict)")
+        say(len(sawrows(r11["dir"], "rover")) == 1
+            and sawrows(r11["dir"], "rover")[0]["t"] == 30.0
+            and len(sawrows(r11["dir"], "uav")) == 1
+            and sawrows(r11["dir"], "uav")[0]["t"] == 30.0,
+            "BOTH camera agents believe at their own first positive "
+            "isaac frame (t=30 on both tempo grids) — the uav grew the "
+            "SAME eye law as the rover, no separate vision story")
+        notes11 = [json.loads(l) for l in
+                   (Path(r11["dir"]) / "notes.jsonl").read_text()
+                   .splitlines() if l.strip()]
+        sha_u = _sha(par2 / "isaac" / "frames" / "uav" /
+                     isman.frame_name("crash_x", 30.0))
+        pn11 = [n for n in notes11 if n["rule"] == "uav.isaac_pixel_sight"]
+        say(len(pn11) == 1 and pn11[0]["frame_sha256"] == sha_u,
+            "the uav.isaac_pixel_sight note names the EXACT uav frame: "
+            "pixel provenance rides the second eye exactly as it rides "
+            "the rover's (entry 24's law, duplicated not re-invented)")
+        say(len(confrows(r11["dir"], "uav")) == 1
+            and confrows(r11["dir"], "uav")[0]["t"] == 70.0
+            and r11["pose_max_m"] <= TOL_POSE_M,
+            "the uav's 40 s dwell ran from its PIXEL lock (30 -> 70) "
+            "while the pose guard stayed clean for BOTH camera agents "
+            "(max deviation under tolerance — the loop reads ONLY "
+            "frames posed where each agent actually stood)")
+
+        # (12) the BLIND controls, one per eye: the eye knob stays ON,
+        # the feed delivers NOTHING, and the agent stays blind even
+        # where its own geometry resolves (no silent LOS fallback).
+        rbu = run_live(par2, 0.0, ("rover", "uav"), blind=("uav",),
+                       cell="gate_cam2_bu", out=td / "live_cam2_bu",
+                       quiet=True)
+        say(rbu["rc"] == 0 and rbu["gates_ok"]
+            and not sawrows(rbu["dir"], "uav")
+            and not confrows(rbu["dir"], "uav")
+            and goal(rbu["dir"]),
+            "BLIND-uav control: isaac_eye ON, zero rows delivered -> "
+            "ZERO uav belief rows even though its telephoto perch "
+            "RESOLVES the marker geometrically — the eye never falls "
+            "back to the LOS algebra; the mission still closes on the "
+            "fed rover's confirm (verify ONE, as shipped)")
+        rbr = run_live(par2, 0.0, ("rover", "uav"), blind=("rover",),
+                       cell="gate_cam2_br", out=td / "live_cam2_br",
+                       quiet=True)
+        say(rbr["rc"] == 0 and rbr["gates_ok"]
+            and not sawrows(rbr["dir"], "rover")
+            and len(sawrows(rbr["dir"], "uav")) == 1
+            and goal(rbr["dir"]),
+            "BLIND-rover twin: with the rover's pixels withheld the "
+            "UAV's own eye carries the mission — each agent's "
+            "knowledge stays SEPARATE (one agent's blindness never "
+            "leaks into the other's beliefs)")
+
+        # (13) per-eye sensor Δ: two clocks on one stage.
+        rd = run_live(par2, 0.0, ("rover", "uav"), delay={"uav": 10.0},
+                      cell="gate_cam2_delay", out=td / "live_cam2_delay",
+                      quiet=True)
+        say(len(sawrows(rd["dir"], "uav")) == 1
+            and sawrows(rd["dir"], "uav")[0]["t"] == 40.0
+            and sawrows(rd["dir"], "rover")[0]["t"] == 30.0,
+            "per-eye Δ {uav: +10 s}: the uav chain shifts EXACTLY +10 "
+            "(sight 30->40) while the rover chain does NOT move — the "
+            "delay is a per-agent sensor booking, not a global pause")
+
+        # (14) TWO-SOURCE verification closes the mission: c2 counts
+        # DISTINCT reporters — the relayed rover REPORT names its
+        # original reporter (relay_provenance armed by the cell, so
+        # the relay's name cannot steal the rover's voice) beside the
+        # uav's own dwell confirm; the single accept cites BOTH.
+        r14 = run_live(par2, 0.0, ("rover", "uav"), verify=2,
+                       cell="gate_cam2_v2", out=td / "live_cam2_v2",
+                       quiet=True)
+        acc = decs(r14["dir"], klass="confirm_accept")
+        say(r14["rc"] == 0 and r14["gates_ok"] and len(acc) == 1
+            and acc[0]["chosen"] == "accept2:crash_x"
+            and len(acc[0]["enabled_by"] or []) == 2 and goal(r14["dir"]),
+            "two-source verification: the ONE accept cites TWO landed "
+            "mids — the rover's confirm RELAYED with relayed_from "
+            "naming the rover (provenance armed, else the uav's own "
+            "relay name would collide and the count stalls: uav.py "
+            "gate vc measures that stall) and the uav's OWN dwell "
+            "confirm; goal_met rides the Nth distinct voice, not the "
+            "first arrival")
+        prov = [c for c in r14["chain"] if c["kind"] == "report_sent"
+                and c.get("relayed_from") == "rover"]
+        say(prov and acc,
+            "the O->D trail carries the provenance: the relay row "
+            "names WHOSE evidence it carries — the machine-readable "
+            "join from c2's count back to the original reporter")
+        say([n for n in (json.loads(l) for l in
+                         (Path(r14["dir"]) / "notes.jsonl").read_text()
+                         .splitlines() if l.strip())
+             if n.get("rule") == "c2.rule3_multi"
+             and n.get("required") == 2 and sorted(n.get("confirmers", []))
+             == ["rover", "uav"]],
+            "c2.rule3_multi names the policy it counted (required 2) "
+            "and the confirmers it counted — the verification outcome "
+            "is a LEDGER ROW, not a caption")
+
+        # (15) the BLIND eye changes the MISSION under the two-source
+        # policy: one voice cannot satisfy it, and dwelling LONGER
+        # would not either — independence is WHOSE eyes.
+        r15 = run_live(par2, 0.0, ("rover", "uav"), verify=2,
+                       blind=("uav",), cell="gate_cam2_v2b",
+                       out=td / "live_cam2_v2b", quiet=True)
+        say(r15["rc"] == 0 and r15["gates_ok"]
+            and not decs(r15["dir"], klass="confirm_accept")
+            and not goal(r15["dir"]) and len(confrows(r15["dir"], "rover"))
+            == 1,
+            "the same fed world + the two-source POLICY: blind the uav "
+            "and the rover alone — dwelling its full 40 s, reporting "
+            "cleanly — can NEVER end the mission (no accept, no "
+            "goal_met): changing the verification policy changed the "
+            "OUTCOME, and the 40 s law itself stayed UNTOUCHED")
+
+        # (16) the comms-constrained twin: SAME eyes, SAME policy, one
+        # scenario-declared GROUND-TRUTH fault over the accept window.
+        # Both eyes still see, both still dwell — the confirmations
+        # simply cannot LAND before the mission ends.
+        r16 = run_live(par2, 0.0, ("rover", "uav"), verify=2,
+                       faults=[{"kind": "uplink_cut",
+                                "pair": ["c2", "uav"], "at_s": 70.0,
+                                "until_s": 80.0}],
+                       cell="gate_cam2_cut", out=td / "live_cam2_cut",
+                       quiet=True)
+        scen16 = json.loads((Path(r16["dir"]) / "scenario.json")
+                            .read_text())["scen"]
+        say(r16["rc"] == 0 and r16["gates_ok"]
+            and scen16["faults"] and scen16["live_seam"]["injected_faults"]
+            and len(confrows(r16["dir"], "rover")) == 1
+            and len(confrows(r16["dir"], "uav")) == 1
+            and not goal(r16["dir"]),
+            "comms-constrained twin: c2-uav uplink cut [70,80) over the "
+            "accept window — BOTH isaac eyes still see and BOTH still "
+            "earn their 40 s confirms, but neither confirmation can "
+            "LAND -> the goal NEVER latches (the fault is a "
+            "scenario-declared GROUND-TRUTH row, the comms law did the "
+            "rest; nothing about the failure was scripted)")
+
+        # (17) the new refusals: a verify that ASKS for the shipped
+        # one-voice law, and a blind name that has no eye to withhold.
+        r17a = run_live(par2, 0.0, ("rover", "uav"), verify=1,
+                        cell="gate_refuse_v1", out=td / "live_refuse_v1",
+                        quiet=True)
+        r17b = run_live(par2, 0.0, ("rover", "uav"), blind=("c2",),
+                        cell="gate_refuse_bl", out=td / "live_refuse_bl",
+                        quiet=True)
+        say(r17a["rc"] == 1 and "verify=1" in r17a["refuse"]
+            and r17b["rc"] == 1 and "subset" in r17b["refuse"],
+            "refusals BEFORE anything runs: verify=1 (the shipped law "
+            "needs ONE — omit the knob, don't re-assert it) and a "
+            "blind name outside the eyes (an agent with no eye never "
+            "had isaac evidence to withhold)")
+
     print(f"LIVE_SEAM_CHECK_OK ({len(ok)} items)")
     return 0
 
@@ -810,12 +1207,40 @@ if __name__ == "__main__":
         ap.add_argument("--eyes", default="rover_b",
                         help="csv of agents whose PIXEL EVIDENCE comes "
                              "from isaac frames (must be brains with an "
-                             "isaac-eye law)")
+                             "isaac-eye law: rover (entry 24), uav "
+                             "(entry 26))")
+        ap.add_argument("--blind", default="",
+                        help="csv subset of --eyes: eye ON, feed OFF — "
+                             "that agent's own feed-off control (entry "
+                             "26); it stays blind where geometry is clear")
+        ap.add_argument("--delay", action="append", default=[],
+                        metavar="AGENT=SECONDS",
+                        help="per-eye sensor booking override in SIM "
+                             "seconds (repeatable; the freshness IV)")
+        ap.add_argument("--fault", action="append", default=[],
+                        metavar="JSON",
+                        help="extra scenario-declared GROUND-TRUTH "
+                             "fault for the cell (repeatable; the "
+                             "comms-constraint IV)")
+        ap.add_argument("--verify", type=int, default=None,
+                        help="N-confirmer verification (2 = two "
+                             "independent confirmers must land before "
+                             "c2 accepts; arms relay_provenance; the "
+                             "40 s dwell law unchanged)")
         ap.add_argument("--cell", default=None, help="live family label")
         ap.add_argument("--out", default=None)
         a = ap.parse_args()
+        dl = {}
+        for x in a.delay:
+            k, _, v = x.partition("=")
+            dl[k.strip()] = float(v)
         sys.exit(run_live(a.parent, latency_s=a.latency,
                           eyes=tuple(x.strip() for x in a.eyes.split(",")
                                      if x.strip()),
-                          cell=a.cell, out=a.out)["rc"])
+                          cell=a.cell, out=a.out,
+                          blind=tuple(x.strip() for x in a.blind.split(",")
+                                      if x.strip()),
+                          delay=dl or None,
+                          faults=[json.loads(x) for x in a.fault] or None,
+                          verify=a.verify)["rc"])
     sys.exit(_self_check())

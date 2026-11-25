@@ -41,7 +41,12 @@ mapping rules (each is a law, tested by the gate + pytest):
               from authority.py — a lie about the world, not an
               unimplemented knob.
   seed        must be null (zero-RNG religion; a seed = a future law).
-  need        confirm.need must be "one" (two_agents lands with s3/x1).
+  need        confirm.need: "one" (shipped law) or "two_agents"
+              (entry 26, DESIGN §4 — N-confirmer verification).
+              "two_agents" translates to fleet.c2.confirm_required=2
+              and arms relay_provenance on every uav (a relayed
+              confirm that never names its reporter would silently
+              under-count — see c2.py rule 3 / uav.py).
   sites       pos 2-D -> Rollout stands the marker at ground+0.6;
               beacon: true is NOT implemented (discovery is HELLO +
               own pixels — a site beacon would skip that law).
@@ -246,10 +251,12 @@ def load_scenario(path: str) -> dict:
     instrument = bool(raw.get("instrument", False))
 
     conf = raw.get("confirm", {})
-    if conf.get("need", "one") != "one":
+    if conf.get("need", "one") not in ("one", "two_agents"):
         raise NotImplementedError(
-            f"confirm.need={conf.get('need')!r}: only 'one' is implemented; "
-            f"two_agents lands with authority.py")
+            f"confirm.need={conf.get('need')!r}: 'one' and 'two_agents' "
+            "(entry 26, c2.rule3 + N distinct confirmers) are implemented; "
+            "N>2 would need a stated law for what each extra witness "
+            "adds — a knob without a law is a typo pretending to be one")
     if conf.get("law", "continuous") not in ("continuous", "cumulative"):
         raise ValueError(f"confirm.law must be continuous|cumulative, "
                          f"got {conf.get('law')!r}")
@@ -348,6 +355,23 @@ def load_scenario(path: str) -> dict:
                 f"fleet.c2.target_site={c2spec['target_site']!r} names no "
                 f"site ({sorted(known)}) — an ORDER authorising work on a "
                 f"site that does not exist is a lie, not a scenario")
+
+    # entry 26: TWO-AGENT VERIFICATION — confirm.need translates to the
+    # c2 counting law AND arms relay_provenance on every uav: a relayed
+    # confirm that never names its reporter would collide with the
+    # relay's own confirm and silently under-count (the collision is
+    # MEASURED in the uav gate; here the loader refuses to set a trap
+    # the scenario author did not choose).
+    if conf.get("need", "one") == "two_agents":
+        if fleet.get("c2") is None:
+            raise ValueError(
+                "confirm.need=two_agents names no verifier: the fleet has "
+                "no c2 to count confirmers (c2.py rule 3 needs an owner of "
+                "confirm_accept)")
+        fleet["c2"]["confirm_required"] = 2
+        for nm, sp in fleet.items():
+            if sp.get("kind") == "uav":
+                sp["relay_provenance"] = True
 
     _wreck_check(fleet, sites, world)
 
@@ -505,8 +529,31 @@ def _check() -> int:
     refuses2("authority divergence (assignment: vote) -> NotImplementedError",
              lambda r: r["authority"].__setitem__("assignment", "vote"))
     refuses2("seed: 7 -> NotImplementedError", lambda r: r.__setitem__("seed", 7))
-    refuses2("confirm.need: two_agents -> NotImplementedError",
-             lambda r: r["confirm"].__setitem__("need", "two_agents"))
+    refuses2("confirm.need: 'three' -> NotImplementedError (entry 26 "
+             "implemented 'one' and 'two_agents'; more needs a stated "
+             "law for what each extra witness adds)",
+             lambda r: r["confirm"].__setitem__("need", "three"))
+
+    # entry 26: the one refusal that BECAME a law. two_agents loads now,
+    # and the loader TRANSLATES the research policy into the fleet knobs
+    # the brains actually read — no scenario author can set need:two and
+    # silently walk into the relay-name collision.
+    import tempfile as _tv
+    with open(scenario_path("s1_hier_control")) as f:
+        _raw2 = yaml.safe_load(f)
+    _raw2["confirm"]["need"] = "two_agents"
+    with _tv.NamedTemporaryFile("w", suffix=".yaml", delete=False) as g:
+        yaml.safe_dump(_raw2, g)
+        _p2 = g.name
+    _s2 = load_scenario(_p2)
+    os.unlink(_p2)
+    cond("confirm.need: two_agents TRANSLATES (entry 26): c2.confirm_"
+         "required=2 and every uav relay_provenance=True — the loader "
+         "turns the verification policy into the fleet knobs c2.py rule "
+         "3 and uav.py actually read (the un-provenanced collision is "
+         "the stall the uav gate scores; the loader refuses to set it)",
+         _s2["fleet"]["c2"].get("confirm_required") == 2
+         and _s2["fleet"]["uav"].get("relay_provenance") is True)
     refuses2("site beacon: true -> NotImplementedError",
              lambda r: r["sites"][0].__setitem__("beacon", True))
     refuses2("unregistered kind (hider) -> NotImplementedError",
