@@ -1,6 +1,131 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-25 (latest) — STAGE B grows its FIRST EXPERIMENT FAMILY:
+## 2026-11-26 (latest) — THE STAGE-B GPU WINDOW RAN: 10/10 live plans
+painted, ONE pixel-audit FAIL, and the FAIL was the RENDERER lying —
+identical manifests rendered different pixels; fixed with the CONVERGED-
+FRAME law (entry 27; isaac/render_playback.py; LAW_CHECK 8->11; pytest
+226->227 — 222 passed, 5 unchanged ffmpeg skips; every other isaac CPU
+gate RE-MEASURED UNCHANGED: MANIFEST 15 / PIXEL_AUDIT 14 / DETECTIONS 17
+/ OFFLINE_BATCH 9 / BATCH_CHECK 7 / REPLAY_LAW 30 / LIVE_SEAM 29; NO
+scenario, digest, threshold or detector law moved; no RL started)
+
+what the user asked: entry 26's GPU batch (out/isaac_batch_20261126_
+135853) rendered all 10 live dirs, but the pixel audit FAILED 1/23 in
+out/x1_adaptive_live_cam2_d0 (uav/crash_w t=246: expect resolvable,
+px_pred 14.4, blob_px=0). Investigate THAT failure before any
+collaborative-verification conclusions or RL development: inspect the
+real PNG + manifest entry, compare t=245/t=256, check pose/heading/
+target/centering/visibility/occlusion/render state/capture timing, say
+which layer is wrong, KEEP the independent detector unless a detector
+defect is EVIDENCED, never weaken thresholds/digests/sim laws to pass
+the gate, check the effect on the claimed discovery/dwell/two-source/
+outcome, re-run CPU audits+tests after a justified correction, prepare
+the SMALLEST targeted GPU re-render (not all 10 unnecessarily),
+preserve all evidence + explain in the existing docs, verify the whole
+batch summary (10/10 renders != 10/10 audits), then finish stage-B
+observation/package validation; no RL until the camera evidence is
+trustworthy; report root cause + evidence + fix + tests + validity.
+
+(a) THE BATCH READ WHOLE, not assumed: all 10 dirs painted every
+demanded frame (blind_both honestly painted ZERO — 0 captures, its
+rc=1 is INFORMATION); env_agreement true; the audit section names
+exactly ONE fail (cam2_d0 1/23); the batch's OWN cross-arm probe
+flagged the same capture as the ONLY verdict flip among cells sharing
+manifest digest 414f5168… — cam2_d0 / v2_d0 / v2_cut have BYTE-
+IDENTICAL capture plans and rendered uav@246 blob 0 / 27 / 16 (plus
+non-flipping rover drift 130 vs 147 — same mechanism). all_ok: false.
+(b) THE MEASUREMENTS (before any edit): manifest uav@246 pose (75,275,
+93.431) aim_at (75,275,32.364) — aim == marker pos, audit premise
+holds; pose/aim IDENTICAL across the three cells (same digest);
+occluders 537/538/539/569 clear at t=245 by the ledger law and the
+failing frame's CENTER SHOWS THE MARKER — a blown emissive core
+(255,239,234) AT the principal point, not grey cube (213,210,207), not
+terrain; same-dir same-pose neighbors PASS (t=245 blob 19, t=256 blob
+26); center-window chroma coverage: 35 px (FAIL) vs 100-269 px
+(PASSes); the failing capture is index 5 of the capture list — the uav
+camera's FIRST step at its pose (indices 0-4 were rover_b; the probe
+seeded only captures[0]'s agent, so the uav cam warmed 30+ steps at
+its UNSEEDED (0,0,0) seat). RUNTIME STATE: Replicator/RTX carry
+accumulation/denoise/exposure state ACROSS orchestrator steps, and the
+renderer shipped exactly ONE step per capture — the first frame after
+a pose jump is the PREVIOUS view's state. VERDICT: the RENDERER, not
+the detector (same law reads 27 and 16 in the twins), not the manifest,
+not the sim decision (the run's belief at 246 rode the PARENT dir's
+pinned frame, out/x1_adaptive_base_20261122_134046 uav@246 sha
+95dfe5d3… blob 26 detected — a CPU-seeded run consuming PREVIOUSLY
+rendered evidence, so the discovery/dwell/two-source/outcome claims
+stand on evidence this defect never touched; the bad frame is the live
+dir's OWN response-witness verification layer).
+(c) THE FIX (renderer-side only, per pixel_audit's own law "fix the
+RENDERER, never the thresholds"): EVERY camera seeds its own first
+capture pose before the probe; ONE CAPTURE = ONE CONVERGED VIEW —
+warm_to_convergence(step, fetch): step until two consecutive denoised
+frames agree (WARM_TOL 0.05 mean-abs on 0..255; WARM_MAX_STEPS 12) and
+ship the LAST frame; a view that never settles prints
+WARM_NOT_CONVERGED LOUD and STILL ships its last frame. The function
+is pure python (step/fetch injected) so it EXECUTES on CPU: --law-check
+grew 8 -> 11 (three executed synthetic-sequence items); tests/
+test_isaac.py +test_capture_warm_law_executes (no venv, no GPU).
+Thresholds/min_px/geometry/scenario/detectors: ZERO changes; no digest
+rebaselined (digests pin MANIFESTS, not frames). Pixels remain NOT
+byte-identical across runs (per-run RTX RNG) — convergence buys a
+stable VERDICT; the cross-arm probe (identical capture lists => REFUSE
+flips, jitter REPORTED) is the standing guard for this class.
+(d) EVIDENCE PRESERVED: out/isaac_batch_20261126_135853/
+defect_evidence/ — the failing PNG (sha e94b66d5…, matching the
+observations row), a passing same-pose neighbor, the v2_d0 PASS twin,
+and defect_note.json with every measured number + the sha of the
+feed frame the run ACTUALLY used (95dfe5d3…, untouched).
+(e) THE TEST THE GPU RETIRED HONESTLY: test_experiment_package pinned
+the live cell's package exit 1 ("frames owed, pre-render is honest") —
+the render PAINTED them, exit 0; the test now scores BOTH directions
+from the ON-DISK manifest/frames (the package's law: ok = audit and no
+missing frames — existence decides, never which session painted).
+(f) TESTED TODAY: full battery python3 -I -m pytest tests/ -q = 222
+passed, 5 skipped (the SAME ffmpeg-under--I probes) — 227 collected,
+226->227; isaac CPU gates re-run GREEN UNCHANGED (MANIFEST 15 /
+PIXEL_AUDIT 14 / OFFLINE_BATCH 9 / BATCH_CHECK 7 / REPLAY_LAW 30 /
+ISAAC_DETECTIONS 17 / LIVE_SEAM 29) + LAW_CHECK_OK 11 EXECUTED under
+the batch's OWN venv python (pxr-only, no Kit, strata UP safe).
+(g) THE GPU NOW OWES ONE SHORT WINDOW (author's hands, RUN.md's
+STAGE-B block, exact): tmux kill-session -t strata;
+./isaac/offline_batch.sh --only x1_adaptive_live (the TEN live dirs
+THROUGH THE WARM LAW — NOT the pinned four arms: they passed on their
+193341 frames and one comparison family rides ONE render generation);
+strata back; then python3 -I isaac/batch_check.py latest (expect
+all_ok + zero verdict flips; blob jitter across cells stays REPORTED),
+isaac_observations.py per live dir (the t=246 DISAGREE row must flip
+to AGREE), and the packages rebuild (exit 0). Then stage B's
+observation+package validation CLOSES and the RL question is the
+AUTHOR's to open — on evidence that survives its own audit.
+(h) DOCS: DESIGN entry 27 + §12.6 EVIDENCE-INTEGRITY ADDENDUM + the
+§12.4 live line + §12.8 stage-1 verdict; RUN.md battery 226->227, the
+LAW_CHECK menu entry (11 items), the LIVE-FAMILY SESSION record + the
+exact re-render block; README status date + the entry-27 paragraph;
+SCENARIOS.md carries NO change (no scenario touched).
+lesson (the guard series gains its THIRTEENTH rhyme — … 24 the LOOP,
+25 the CLOCK, 26 the VOICE, 27 the STATE): an evidence frame whose
+look depends on the renderer's HISTORY observes the GPU's SCHEDULE,
+not the world — identical digests rendered blob 0 and 27 of one
+capture, and a witness that never had to CONVERGE can be blamed for
+silence; the audit caught the frame, the cross-arm probe caught the
+class, and neither was right about the WORLD — the fix was WHERE and
+WHEN the pixels were MADE, exactly one step short of entry 21's
+"the auditor was wrong, never the world": this time NEITHER was
+wrong — the CAMERA was.
+
+relabel chain: entry 24 OPENED stage B (one isaac eye, loop closed,
+GPU owed 2 plans); entry 25 put the PRESENTATION layer on the frozen
+viewer; entry 26 GREW stage B's first experiment family — TWO eyes +
+verification-policy variants, eight stamped cells, GPU owed ten;
+entry 27 (latest): the GPU window RAN, 10/10 frames painted, the
+ONE audit FAIL was the renderer's render-STATE lie, fixed by the
+CONVERGED-FRAME law (LAW_CHECK 11) — the family's evidence now waits
+on ONE warm-law re-render of the ten live dirs, after which
+stage-B observation+package validation CLOSES; RL stays gated
+unstarted, its gate being precisely this trust.
+
+## 2026-11-25 — STAGE B grows its FIRST EXPERIMENT FAMILY:
 TWO isaac eyes + VERIFICATION-POLICY VARIANTS, and EIGHT cells run
 + MEASURED on the pinned adaptive arm — both eyes fed re-digest the
 pinned arm BYTE-EXACTLY, one eye BLIND still closes on the

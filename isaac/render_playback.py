@@ -79,6 +79,38 @@ proven through the camera era, trap-for-trap:
     cannot drift into two worlds pretending to match. The offline
     batch path through main() is behavior-identical to before the
     split: same calls, same order, evidence digests untouched.
+  * ONE CAPTURE = ONE CONVERGED VIEW (2026-11-26, live batch
+    isaac_batch_20261126_135853 — the defect that forced this law):
+    the shipped loop stepped the orchestrator ONCE per capture, and
+    Replicator/RTX carry state ACROSS steps (accumulation buffer,
+    denoiser reprojection history, exposure adaptation), so the
+    FIRST step at a fresh pose ships a stale-state frame. THE
+    EVIDENCE, MEASURED: the three cam2 cells (cam2_d0 / v2_d0 /
+    v2_cut) share ONE manifest digest 414f5168… — byte-identical
+    inputs — yet rendered different pixels: uav@246 measured blob
+    0 (cam2_d0) / 27 (v2_d0) / 16 (v2_cut); in cam2_d0 that
+    capture sits at list index 5 — the uav camera's FIRST step at
+    its pose after 30+ probe steps at its UNSEEDED (0,0,0) seat —
+    the marker core blown to (255,239,234) with only 35 chroma px
+    in the 48 px center window against 100-269 in its converged
+    neighbors (t=245 blob 19, t=256 blob 26, SAME pose). The
+    audit called the frame blind (PIXEL_AUDIT_FAILED 1 of 23) and
+    the batch cross-arm probe caught the flip. The fix is
+    RENDERER-side, per pixel_audit's own law ("if pixels and ledger
+    disagree, fix the RENDERER, never the thresholds"): (a) EVERY
+    camera seeds its OWN first capture pose before the probe (no
+    camera warms up on a view of the origin it never demanded);
+    (b) every capture steps to CONVERGENCE via
+    warm_to_convergence — consecutive denoised frames within
+    WARM_TOL, capped at WARM_MAX_STEPS, a view that never settles
+    prints WARM_NOT_CONVERGED LOUD and still ships its LAST frame
+    (never a stale one). The warm law is pure python (step/fetch
+    injected), so --law-check EXECUTES it on the CPU (LAW_CHECK
+    8 -> 11). Pixels are STILL not byte-identical across runs
+    (per-run RTX sampling RNG) — convergence makes the VERDICT
+    stable, which is what the audit demands; the cross-arm probe
+    measures the residual blob spread and REFUSES verdict flips
+    on identical capture lists.
 """
 from __future__ import annotations
 
@@ -238,6 +270,44 @@ def law_visible(t, oc_prims, removed_at, UsdGeom):
             img.MakeVisible()
 
 
+# the capture warm law (see the header's ONE CAPTURE = ONE CONVERGED
+# VIEW): WARM_TOL is the mean abs channel difference between two
+# CONSECUTIVE denoised frames that reads as "this view has settled";
+# WARM_MAX_STEPS caps the search so a pathological view is honest
+# (printed NOT-CONVERGED) instead of silent. 0.05 on a 0..255 scale
+# is ~12.8k differing units over a 1920x1920x3 frame — settled
+# denoised RTX frames sit at ~0; a pose jump sits at tens.
+WARM_TOL = 0.05
+WARM_MAX_STEPS = 12
+
+
+def warm_to_convergence(step, fetch, max_steps=WARM_MAX_STEPS,
+                        tol=WARM_TOL):
+    """THE capture law: step until two consecutive frames agree within
+    tol, and hand back the LAST one — NEVER the first step at a fresh
+    pose (that frame carries the previous view's accumulation/
+    denoise/exposure state; the 2026-11-26 batch measured it flipping
+    a verdict on a byte-identical manifest). Pure python: step() and
+    fetch() are injected — main() wires them to rep.orchestrator.step
+    and the rgb annotator, --law-check and pytest wire them to
+    synthetic sequences, so this law EXECUTES on the CPU (lesson 19,
+    the TRANSFORM, now applied to render STATE). Returns
+    (arr, steps_taken, converged)."""
+    prev = None
+    arr = None
+    steps = 0
+    for _ in range(max_steps):
+        step()
+        arr = fetch()
+        steps += 1
+        if prev is not None and np.abs(
+                np.asarray(arr)[..., :3].astype(np.int16)
+                - np.asarray(prev)[..., :3].astype(np.int16)).mean() <= tol:
+            return arr, steps, True
+        prev = arr
+    return arr, steps, False
+
+
 def _law_check() -> int:
     """EXECUTED stage-law guard (venv python; pxr only — IN-MEMORY
     stage, no isaacsim import, no Kit kernel, no GPU, no Isaac launch):
@@ -254,7 +324,12 @@ def _law_check() -> int:
     the construction, measure the corner. this calls
     the SHIPPED law_world/law_visible on a mini-manifest and asserts
     the REAL local-transform corners, visibility tokens and shove
-    times. the expected "0 map prims hidden … 2 names unresolvable"
+    times — and EXECUTES the capture warm law (the 2026-11-26 live-
+    batch defect: one step per capture shipped stale RTX state, and
+    identical manifest digests rendered different pixels) on
+    SYNTHETIC frame sequences: warm_to_convergence is pure python, so
+    the CPU guard runs the SHIPPED function, no Kit needed.
+    the expected "0 map prims hidden … 2 names unresolvable"
     print IS the honest in-memory stage: no map here, cubes only."""
     from pxr import Usd, UsdGeom, UsdLux, UsdShade, Sdf, Gf
     stage = Usd.Stage.CreateInMemory()
@@ -327,10 +402,34 @@ def _law_check() -> int:
     say(vis("/Occluders/Box0537") == "invisible"
         and vis("/Markers/crash_w") != "invisible",
         "clear persists past the shove; law_visible never touches markers")
+
+    # the capture warm law EXECUTED (the 2026-11-26 defect, CPU-side):
+    def fr(v):
+        return np.full((4, 4, 3), v, dtype=np.uint8)
+    seq = [fr(10), fr(60), fr(62), fr(62)]        # pose jump, then settle
+    it = iter(seq)
+    arr, steps, conv = warm_to_convergence(lambda: None, lambda: next(it))
+    say(conv and steps == 4 and int(arr[0, 0, 0]) == 62,
+        "warm law: the shipped frame is the CONVERGED last one (4 steps: "
+        "the 10->60 pose jump and 60->62 settle each keep the loop alive; "
+        "the 62->62 agreement closes it) — never the fresh-pose frame")
+    seq2 = [fr(v) for v in (0, 200) * WARM_MAX_STEPS]   # never settles
+    it2 = iter(seq2)
+    arr2, steps2, conv2 = warm_to_convergence(lambda: None, lambda: next(it2))
+    say(not conv2 and steps2 == WARM_MAX_STEPS
+        and int(arr2[0, 0, 0]) == int(seq2[WARM_MAX_STEPS - 1][0, 0, 0]),
+        "warm law: a view that never converges says NOT-CONVERGED at the "
+        "cap (never silent) and still ships its LAST frame, not a stale one")
+    seq3 = [fr(77), fr(77)]                       # already stable
+    it3 = iter(seq3)
+    arr3, steps3, conv3 = warm_to_convergence(lambda: None, lambda: next(it3))
+    say(conv3 and steps3 == 2,
+        "warm law: a settled view closes after 2 steps (convergence is "
+        "measured per capture, not assumed)")
     if fails:
-        print(f"LAW_CHECK FAILED ({len(fails)}/8)")
+        print(f"LAW_CHECK FAILED ({len(fails)}/11)")
         return 1
-    print("LAW_CHECK_OK 8")
+    print("LAW_CHECK_OK 11")
     return 0
 
 
@@ -398,10 +497,18 @@ def main() -> int:
         ornt.Set(look_at_orient(aim[0] - pose[0], aim[1] - pose[1],
                                 aim[2] - pose[2], Gf))
 
-    # seed the first capture's pose BEFORE probing (unseeded prims sit at
-    # (0,0,0) -> false black-but-data RENDER_FAIL, baseline trap #4)
+    # seed EVERY camera's first capture pose BEFORE probing (baseline
+    # trap #4: unseeded prims sit at (0,0,0) -> false black RENDER_FAIL).
+    # 2026-11-26 sharpened this law: an UNSEEDED camera also accumulated
+    # 30+ probe steps of view-of-origin state, then shipped its very
+    # first capture from that stale state — cam2_d0's uav@246 (blob 0
+    # where its converged neighbors measure 19/26). Seed all, then probe.
     c0 = man["captures"][0]
-    put(c0["agent"], c0["t"], c0["pose"], c0["aim_at"])
+    _first = {}
+    for c in man["captures"]:
+        _first.setdefault(c["agent"], c)
+    for a, c in _first.items():
+        put(a, c["t"], c["pose"], c["aim_at"])
     law_visible(c0["t"], oc_prims, removed_at,    # probe must see the
                 UsdGeom)                          # law's world at c0's t
     probe_ok = False                              # law's world at c0's t
@@ -424,9 +531,15 @@ def main() -> int:
         law_visible(c["t"], oc_prims, removed_at,  # per capture: the frame
                     UsdGeom)                       # must hold its OWN t's
                                                    # world (edits included)
-        rep.orchestrator.step()                   # must hold its OWN t's
-                                                  # world (edits included)
-        arr = np.asarray(anns[c["agent"]].get_data(do_array_copy=True))
+        arr, wsteps, conv = warm_to_convergence(   # ONE CAPTURE = ONE
+            rep.orchestrator.step,                 # CONVERGED VIEW: the
+            lambda a=c["agent"]: np.asarray(       # first step at a fresh
+                anns[a].get_data(do_array_copy=True)))  # pose ships stale
+        if not conv:                               # RTX state (2026-11-26
+            print(f"  WARM_NOT_CONVERGED {c['agent']}/{c['frame']} after "
+                  f"{wsteps} steps — the LAST frame ships anyway; the "
+                  "audit re-measures it, never trusts it")
+        arr = np.asarray(arr)
         if arr.dtype != np.uint8:
             arr = np.clip(arr, 0, 255).astype(np.uint8)
         out = fdir / c["agent"] / c["frame"]
@@ -434,7 +547,8 @@ def main() -> int:
         Image.fromarray(np.ascontiguousarray(arr[..., :3])).save(out)
         n += 1
         print(f"frame {c['agent']}/{c['frame']}  t={c['t']:7.2f}  "
-              f"{c['site']:<8} {c['expect']}")
+              f"{c['site']:<8} {c['expect']}  warm={wsteps}"
+              f"{' CONV' if conv else ' NOT-CONVERGED'}")
     print(f"ISAAC_RENDER_DONE ({n} frames -> {fdir}) "
           f"manifest digest {man['digest'][:16]}…")
     app.close()

@@ -722,7 +722,17 @@ UNTOUCHED) turns a single blind sensor into a MISSION FAILURE
 (v2_blind_r never ends where the same world closed at 290), with a
 per-eye +10 s booking and an uplink_cut cell shifting the close
 +10 / +20 exactly as booked (see the §12.6 TWO-CAMERA ADDENDUM +
-isaac/offline_batch.json's stamped research blocks). determinism religion,
+isaac/offline_batch.json's stamped research blocks). THE STAGE-B
+GPU WINDOW RAN 2026-11-26 (entry 27): all ten live plans painted,
+13 of 14 render dirs' audits + the full cross-arm probe GREEN, and
+the ONE FAIL — a marginal uav capture measured blind in one cell
+while its byte-identical twins measured 27/16 — was ROOT-CAUSED to
+RENDER STATE (one orchestrator step per capture shipped stale RTX
+accumulation/exposure) and fixed RENDERER-side: every capture now
+ships a CONVERGED frame (LAW_CHECK 8 -> 11); the run's OWN feed
+rode the parent's pinned frames, so no research claim moved. One
+warm-law re-render of the ten live dirs closes it (§12.6 EVIDENCE-
+INTEGRITY ADDENDUM). determinism religion,
 the six ledgers, the gates,
 and the s1/s2 measured corrections (§4/§7's inline amendments) are
 the ground every arm gets scored on — unchanged. no zone/area system;
@@ -2783,6 +2793,88 @@ a relay carries a name, not a witness, so the payload must carry
 WHOSE evidence it is, or the two-source policy enforces nothing
 while looking enforced.
 
+EVIDENCE-INTEGRITY ADDENDUM (2026-11-26, entry 27 — the stage-B
+GPU window RAN, the first FAIL in five audit generations came out
+of it, and the RENDERER is the one who lied; the audit and the
+detectors never moved): the author rendered the ten live capture
+plans (out/isaac_batch_20261126_135853; all 10 dirs painted their
+demanded frames, blind_both honestly painted ZERO — zero captures;
+summary + batch_report record it). the complete batch verdict,
+read rather than assumed: 13/14 preflighted, every demanded frame
+FOUND everywhere, env agreement true — and ONE audit FAIL in the
+whole batch: out/x1_adaptive_live_cam2_d0, uav/crash_w t=246.0,
+expect resolvable (px_pred 14.4, min_px 2) but blob_px=0 —
+PIXEL_AUDIT_FAILED (1 of 23) — and the batch's OWN cross-arm probe
+flagged the same frame as the ONLY verdict flip among cells that
+share manifest digest 414f5168… (cam2_d0 / v2_d0 / v2_cut: BYTE-
+IDENTICAL capture plans, blob 0 / 27 / 16 for the same capture,
+plus rover blobs drifting 130 vs 147 elsewhere — the same
+mechanism, non-flipping). THE FORENSICS, measured before any edit:
+the pose/aim ARE the manifest's (identical across the three cells;
+aim_at == marker pos, audit premise stands); the occluders cleared
+at t=245 by the ledger law and the center of the failing frame
+SHOWS THE MARKER — a blown emissive core (255,239,234) AT the
+principal point, not grey cube, not terrain; capture timing rides
+the ledger's saw row (246.0). What differs is RENDER STATE: the
+renderer stepped the orchestrator ONCE per capture, and
+Replicator/RTX carry accumulation/denoise/exposure state ACROSS
+steps — uav@246 sits at capture-list index 5, the uav camera's
+FIRST step at its pose after the probe warmed 30+ steps at the
+UNSEEDED (0,0,0) seat, and a fresh-pose first step ships the
+PREVIOUS view's state: 35 chroma px in the 48 px center window
+against 100-269 px in same-pose neighbors (t=245 blob 19, t=256
+blob 26, SAME dir, SAME pose — only the frames AFTER a pose jump
+are stale). The chroma detector is NOT defective: the same law
+reads the same capture as 27 in v2_d0 and 16 in v2_cut; blob=0 is
+an honest read of a BAD frame. The sim decision is untouched: the
+run's uav belief at 246 rode the PARENT dir's pinned frame (out/
+x1_adaptive_base_20261122_134046, uav@246 sha 95dfe5d3…, blob 26,
+detected — stage-A 88/88 territory), so the discovery-at-246 /
+40 s dwell / two-source / outcome claims stand on evidence this
+defect never touched; the failing frame is the live dir's OWN
+response-witness verification, and it re-derives under the fixed
+law. THE FIX, renderer-side per pixel_audit's own law (thresholds,
+min_px, geometry, scenario, digests: ALL UNTOUCHED): (a) EVERY
+camera seeds its own first capture pose before the probe; (b) ONE
+CAPTURE = ONE CONVERGED VIEW — warm_to_convergence steps until two
+consecutive denoised frames agree (WARM_TOL 0.05 mean-abs on the
+0..255 scale, cap WARM_MAX_STEPS 12) and ships the LAST frame; a
+view that never settles prints WARM_NOT_CONVERGED LOUD and still
+ships its last frame, never a stale one; the warm law is pure
+python (step/fetch injected), so --law-check EXECUTES it on the
+CPU: LAW_CHECK_OK 8 -> 11, plus tests/test_isaac.py
+test_capture_warm_law_executes (no venv, no GPU). Pixels are
+STILL not byte-identical across runs (per-run RTX sampling RNG) —
+what convergence buys is a stable VERDICT, and the cross-arm
+probe (identical capture lists ⇒ REFUSE verdict flips; blob
+jitter REPORTED) is the standing detector of exactly this class.
+The defect's bytes are PRESERVED, not deleted: out/
+isaac_batch_20261126_135853/defect_evidence/ (the failing PNG
+sha e94b66d5…, its passing sibling, the v2_d0 PASS copy, and
+defect_note.json with every measured number). A test the GPU
+session ALSO retired: test_experiment_package pinned the live
+cell's package exit 1 "frames owed" — the render PAINTED them, and
+the test now scores BOTH directions off the on-disk frames (exit
+tracks existence, never which session painted); pytest 226 -> 227
+(222 passed, 5 unchanged ffmpeg skips). THE GPU owes ONE more
+short window: re-render the TEN live cells through the warm law
+(`./isaac/offline_batch.sh --only x1_adaptive_live`), then
+`batch_check.py latest` + `isaac_observations.py` on the live dirs
++ package rebuilds — RUN.md's STAGE-B block, exact; the FOUR
+pinned arms keep their 193341 frames (they passed; mixing render
+generations inside one comparison family is the one thing the
+probe exists to catch). RL stays gated behind exactly this
+question: do not build models on camera evidence whose verdict
+depends on how many frames the GPU happened to render beforehand.
+lesson (the guard series gains its THIRTEENTH rhyme — 9 NAMES,
+10 RETURNS, 13 OUR CALLS, 18 the CALLBACK, 19 the TRANSFORM, 20
+the LABEL, 21 the PLACE, 22 the WITNESS, 23 the OUTPUT, 24 the
+LOOP, 25 the CLOCK, 26 the VOICE, 27 the STATE): an evidence frame
+whose look depends on the renderer's HISTORY observes the GPU's
+schedule, not the world — identical digests rendered blob 0 and
+27, and the ONLY witness that can't be blamed for silence is one
+that was made to CONVERGE before it testified.
+
 ### 12.7 authority HANDOFF rules — the three options entry 16 raises (DISCUSSION ONLY — nothing chosen, nothing built)
 
 what the sim ACTUALLY runs today is option (a) — and it is worth
@@ -2977,9 +3069,17 @@ it must still EARN:
    the survivor; withhold BOTH and it NEVER ends — the goal is now
    genuinely isaac-bearing, and the two-source verification variant
    makes even ONE severed sensor mission-fatal (see §12.6's TWO-
-   CAMERA ADDENDUM). The GPU still owes the ten live capture plans
-   (d0, d10 + the eight cells) their render, then isaac-
-   observations + package on them. The
+   CAMERA ADDENDUM). The GPU window for the ten live capture plans
+   (d0, d10 + the eight cells) RAN 2026-11-26
+   (out/isaac_batch_20261126_135853): every demanded frame painted,
+   env agreement, and ONE audit FAIL in the batch — cam2_d0
+   uav@246 — root-caused to RENDER STATE, not the world, the
+   detector or the ledger (three cells sharing manifest digest
+   414f5168… rendered blob 0 / 27 / 16 of the SAME capture; §12.6's
+   EVIDENCE-INTEGRITY ADDENDUM, entry 27). The renderer now demands
+   a CONVERGED view per capture (LAW_CHECK 8 -> 11); the GPU owes
+   ONE re-render of the ten live dirs through the warm law, then
+   isaac-observations + packages on them. The
    KNOWN DIFF (stage mesh vs sampled grid, pixel vs pinhole) is
    now MEASURED, not just described: 88/88 agreement + the pixel
    flip BRACKET that resolves the sim's flip only to the capture

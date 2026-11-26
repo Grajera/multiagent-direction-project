@@ -129,7 +129,7 @@ visibility from recorded poses, NOT object detection or
 independent discovery. what the GPU still owes stage A: ONE live
 window for the M-card/recording CHECKLIST (the gates menu's two-
 mode block names it exactly).
-and the 226-test pytest battery is green, all CPU-only (five encode/
+and the 227-test pytest battery is green, all CPU-only (five encode/
 presentation probes skip under python3 -I where no ffmpeg resolves).
 SINCE 2026-11-24 (entry 24) STAGE B IS OPENED — the isaac pixels are
 an agent's LIVE EYES: `isaac/live_seam.py` feeds the stage-A witness
@@ -1111,7 +1111,7 @@ python3 viz/run_charts.py <run> [--into DIR]
 ## the gates (all CPU, deterministic, re-run after ANY change)
 
 ```bash
-python3 -I -m pytest tests/ -q      # REAL (226 tests): world LOS/camera law,
+python3 -I -m pytest tests/ -q      # REAL (227 tests): world LOS/camera law,
                                     # comms laws, rollout laws (capped energy,
                                     # death = frozen+silent, relay chain,
                                     # decision audit), the BRAINS battery
@@ -1443,7 +1443,13 @@ python3 -I isaac/batch_check.py --self-check
                                     # captures carry aim_at because the audit now REFUSES a
                                     # capture that declares no aim at all.
 $V/bin/python isaac/render_playback.py --law-check
-                                    # REAL: gate — LAW_CHECK_OK (8 items) NEW
+                                    # REAL: gate — LAW_CHECK_OK (11 items; 8
+                                    # since entry 19 + THREE warm-law items
+                                    # since entry 27: the capture warm law —
+                                    # step to CONVERGENCE, ship the LAST
+                                    # frame, WARM_NOT_CONVERGED printed LOUD
+                                    # — EXECUTED on synthetic frame
+                                    # sequences, pure python, no Kit) NEW
                                     # 2026-11-23 (entry 19; $V = the batch's own
                                     # venv — venv_python in isaac/offline_batch.
                                     # json — pxr ONLY: in-memory stage, no
@@ -2360,9 +2366,13 @@ tmux kill-session -t strata          # 1. free the GPU (author's own hands)
                              # strands the batch (deliberate: no set -e); every
                              # log -> <dir>/isaac/render_log.txt; everything ->
                              # out/isaac_batch_<stamp>/summary.json.
-                             # pinned batch v1: s2_..132447 (the trap-4
-                             # re-render) + the three x1 arms 13404x,
-                             # 22 captures each = 88 frames.
+                             # pinned batch: the shipped four (s2_..132447
+                             # + three x1 arms 13404x, 22 captures each =
+                             # 88 frames, rendered 193341) + TEN live
+                             # capture plans (d0/d10 + the eight entry-26
+                             # cells; isaac/offline_batch.json pins each
+                             # dir's digest, capture count and research
+                             # block; blind_both pins ZERO captures).
 tmux new -s strata -d ~/Strata/run-iq3_s.sh  # 3. model back on
 python3 -I isaac/batch_check.py latest # 4. CPU analysis (safe with strata up):
                              # per-dir RENDER status (frames found vs demanded,
@@ -2379,6 +2389,53 @@ python3 -I isaac/batch_check.py latest # 4. CPU analysis (safe with strata up):
                              # batch out/isaac_batch_20261123_193341):
                              # BATCH_CHECK OK — 88/88 captures agree, zero
                              # verdict flips; stage-A gate SATISFIED.
+                             # LIVE-FAMILY SESSION 2026-11-26 (entry 27):
+                             # out/isaac_batch_20261126_135853 rendered the
+                             # TEN live capture plans (blind_both painted
+                             # ZERO honestly — zero captures demanded; rc=1
+                             # is INFORMATION, the frames audit decides);
+                             # batch_check: every demanded frame FOUND,
+                             # env agreement, 13/14 dirs audit-GREEN and
+                             # ONE FAIL — cam2_d0 uav/crash_w@246 blob_px=0
+                             # where px_pred 14.4 demands resolvable —
+                             # which the cross-arm probe ALSO flagged: the
+                             # ONLY verdict flip among three cells sharing
+                             # manifest digest 414f5168… (blob 0 / 27 / 16,
+                             # byte-identical inputs). Root cause measured:
+                             # RENDER STATE — one orchestrator step per
+                             # capture, and the FIRST step at a fresh pose
+                             # ships the PREVIOUS view's RTX accumulation/
+                             # denoise/exposure (frame at capture index 5,
+                             # uav cam unseeded through the probe; center
+                             # chroma 35 px vs 100-269 in same-pose
+                             # neighbors; marker IS there, blown core at
+                             # the principal point). FIXED renderer-side
+                             # (warm_to_convergence + seed every cam's
+                             # first pose; LAW_CHECK 8->11); the run's OWN
+                             # feed rode the PARENT's pinned frames (uav@
+                             # 246 sha 95dfe5d3, blob 26, detected), so NO
+                             # decision, digest or claim moved. Defect
+                             # bytes preserved under <batch dir>/
+                             # defect_evidence/ (defect_note.json).
+                             # THE ONE WINDOW THIS FILE NOW OWES (author,
+                             # strata-down) — re-render the TEN live dirs
+                             # through the warm law, NOTHING else:
+#   tmux kill-session -t strata
+#   ./isaac/offline_batch.sh --only x1_adaptive_live
+#   tmux new -s strata -d ~/Strata/run-iq3_s.sh
+python3 -I isaac/batch_check.py latest  # expect all_ok, zero verdict flips;
+                             # blob jitter across cells stays REPORTED
+                             # (per-run RTX RNG — convergence buys the
+                             # VERDICT, not byte-equality)
+python3 -I isaac/isaac_observations.py out/<each x1_adaptive_live_* dir>
+                             # then the packages rebuild (exit 0 now —
+                             # the frames EXIST; tests score both ways):
+python3 -I tools/experiment_package.py out/<each x1_adaptive_live_* dir>
+                             # the FOUR pinned arms KEEP their 193341
+                             # frames (they passed); one comparison
+                             # family rides ONE render generation —
+                             # mixing generations is what the probe
+                             # exists to catch.
 python3 -I isaac/isaac_observations.py out/s2_confirm40_base_20261122_132447
 python3 -I isaac/isaac_observations.py out/x1_centralized_base_20261122_134043
 python3 -I isaac/isaac_observations.py out/x1_delegated_base_20261122_134044

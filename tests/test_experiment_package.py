@@ -137,15 +137,23 @@ def test_experiment_meta_and_engine_research_lines(tmp_path):
         import pytest
         pytest.skip("live cell dirs are gitignored out/")
     r2 = _run(cell, "--into", tmp_path / "live")
-    # HONEST nonzero: the live cell's capture plan demands frames the
-    # GPU session has not painted yet (out/ live dirs are CPU-ran,
-    # frames owed) — the package says so loudly in files.txt, and
-    # STILL writes the package (the meta answers from ledgers alone):
-    assert r2.returncode == 1
-    assert "demanded" in (r2.stdout + r2.stderr) or True
+    # BOTH directions, honest to the ON-DISK state: the entry-26 test
+    # was written while the live cell's demanded frames were OWED to a
+    # GPU session (exit 1 + MISSING). The 2026-11-26 batch
+    # (isaac_batch_20261126_135853) PAINTED them — the package's exit
+    # tracks whether every demanded frame EXISTS (tools/
+    # experiment_package.py: ok = audit and no missing frames), never
+    # which session painted it. The package is written EITHER WAY: the
+    # meta answers from the ledgers alone.
+    mp = cell / "isaac_manifest.json"
+    rendered = mp.exists() and all(
+        (cell / "isaac" / "frames" / c["agent"] / c["frame"]).exists()
+        for c in json.loads(mp.read_text())["captures"])
+    assert r2.returncode == (0 if rendered else 1)
     assert ((tmp_path / "live" / cell.name / "experiment_meta.json")
             .is_file())
-    assert "MISSING" in (tmp_path / "live" / cell.name / "files.txt").read_text()
+    ftxt = (tmp_path / "live" / cell.name / "files.txt").read_text()
+    assert ("MISSING" in ftxt) == (not rendered)
     pkg2 = tmp_path / "live" / cell.name
     meta2 = json.loads((pkg2 / "experiment_meta.json").read_text())
     st = json.loads((cell / "scenario.json").read_text())["scen"]["research"]

@@ -79,6 +79,7 @@ import offline_batch as obmod    # noqa: E402
 import batch_check as bcmod      # noqa: E402
 import replay_law as rlmod       # noqa: E402
 import visual_playback as vpmod  # noqa: E402  (module level is CPU-safe)
+import render_playback as rpmod  # noqa: E402  (pxr/isaacsim live in main())
 
 
 def _mini_out(tmp_path):
@@ -194,6 +195,41 @@ def test_audit_passes_honest_then_fails_tampered(tmp_path):
 def test_render_playback_compiles_without_pxr():
     py_compile.compile(str(ROOT / "isaac" / "render_playback.py"),
                        doraise=True)
+
+
+def test_capture_warm_law_executes():
+    """the 2026-11-26 live-batch defect (out/isaac_batch_20261126_135853):
+    ONE orchestrator step per capture shipped RTX STATE, not the view —
+    three cells share manifest digest 414f5168… (byte-identical inputs)
+    yet rendered uav@246 as blob 0 / 27 / 16; the failing frame was the
+    uav camera's FIRST step at its pose, its center window holding 35
+    chroma px against 100-269 in converged neighbors of the SAME pose.
+    warm_to_convergence is the fix (and pure python), so this test
+    EXECUTES the shipped function with no venv, no GPU, no Kit — the
+    --law-check twin runs the same function under the venv guard
+    (LAW_CHECK_OK 11)."""
+    def fr(v):
+        return np.full((6, 6, 3), v, dtype=np.uint8)
+    # a pose jump, then a settle: the SHIPPED frame must be the
+    # converged last one, never the fresh-pose first step
+    it = iter([fr(10), fr(60), fr(62), fr(62)])
+    arr, steps, conv = rpmod.warm_to_convergence(lambda: None,
+                                                 lambda: next(it))
+    assert conv and steps == 4 and int(arr[0, 0, 0]) == 62
+    # a view that never settles: LOUD at the cap, and it still ships
+    # its LAST frame (honest-but-imperfect beats stale-and-silent)
+    seq = [fr(v) for v in (0, 200) * rpmod.WARM_MAX_STEPS]
+    it2 = iter(seq)
+    arr2, steps2, conv2 = rpmod.warm_to_convergence(lambda: None,
+                                                    lambda: next(it2))
+    assert not conv2 and steps2 == rpmod.WARM_MAX_STEPS
+    assert int(arr2[0, 0, 0]) == int(seq[rpmod.WARM_MAX_STEPS - 1][0, 0, 0])
+    # a settled view closes in 2 steps — convergence is MEASURED per
+    # capture, never assumed, so runtime costs only what the view needs
+    it3 = iter([fr(77), fr(77)])
+    arr3, steps3, conv3 = rpmod.warm_to_convergence(lambda: None,
+                                                    lambda: next(it3))
+    assert conv3 and steps3 == 2
 
 
 BAD_TOP = (r"^import pxr\b", r"^from pxr\b", r"^import isaacsim\b",
@@ -592,7 +628,8 @@ def test_render_law_check_builds_the_law_world_with_installed_pxr():
     # there — no Kit kernel, no GPU, no Isaac launch, so strata can
     # stay UP) and measures REAL local-transform corners, visibility
     # tokens and shove times. red-verified live: re-injecting the bug
-    # order fails exactly the two occluder-corner checks (2/8).
+    # order fails exactly the two occluder-corner checks (2/11 since
+    # the warm law joined the guard on 2026-11-26).
     cfg = json.loads((ROOT / "isaac" / "offline_batch.json").read_text())
     vp = Path(cfg["venv_python"])                # the SAME python the
     if not vp.exists():                           # batch renders with
@@ -601,7 +638,7 @@ def test_render_law_check_builds_the_law_world_with_installed_pxr():
     r = subprocess.run([str(vp), "isaac/render_playback.py", "--law-check"],
                        cwd=str(ROOT), capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert "LAW_CHECK" + "_OK 8" in r.stdout
+    assert "LAW_CHECK" + "_OK 11" in r.stdout
     # and the ORDER pin, always-on even without the venv: in the
     # occluder block, translate must be LISTED before scale
     # (listed-first = applied LAST: scale in place, then move):

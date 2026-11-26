@@ -283,7 +283,7 @@ later."
           newest first), PROGRESS.md (where we left off — written
           fresh each close)
 
-## status (2026-11-25 — every line re-measured the day it was written)
+## status (2026-11-26 — every line re-measured the day it was written)
 
 the sim is REAL end-to-end: `src/world.py` (real terrain + 778
 radio-cutting AABBs + the camera resolve law), `src/comms.py`
@@ -1065,6 +1065,55 @@ scenario touched — a live cell dir is a stamped DATA-variant of
 the pinned run's saved scenario, SCENARIOS.md carries NO change;
 no shipped digest rebaselined; no new top-level doc, no duplicate
 logs, no new visualization framework.
+
+**entry 27 LANDED 2026-11-26 — the stage-B GPU window RAN, its one
+FAIL was root-caused to RENDER STATE, and the renderer now ships
+CONVERGED frames** (the author's order: investigate the single
+pixel-audit disagreement before any verification conclusions or RL
+work — `out/x1_adaptive_live_cam2_d0`, uav/crash_w t=246, expect
+resolvable / px_pred 14.4, measured blob_px=0 — PIXEL_AUDIT_FAILED
+1 of 23). Measured forensics, not assumption: the complete batch
+verdict read whole (every frame painted, env agreement, 13/14 dirs
+GREEN, the cross-arm probe naming the same frame as the batch's
+ONLY verdict flip); the failing capture's pose/aim/occlusion/timing
+all verified against the manifest (three cells share digest
+414f5168… — byte-identical inputs — and rendered blob 0 / 27 / 16
+of that SAME capture); the marker IS in the frame (blown emissive
+core at the principal point); the ONLY difference is that the
+renderer stepped the orchestrator ONCE per capture and RTX carries
+accumulation/denoise/exposure state ACROSS steps — uav@246 was the
+uav camera's FIRST step at its pose (30+ probe steps at the
+unseeded origin first), and a fresh-pose first step ships the
+PREVIOUS view: 35 chroma px in the center window against 100-269
+in same-pose neighbors. Detector law, thresholds, min_px,
+geometry, scenario, digests: UNTOUCHED (pixel_audit's own rule —
+fix the RENDERER, never the thresholds). `isaac/render_playback.py`
+grew the warm law: every camera seeds its own first capture pose
+before the probe, and every capture steps to CONVERGENCE
+(`warm_to_convergence`, consecutive denoised frames within 0.05
+mean-abs, cap 12, `WARM_NOT_CONVERGED` printed LOUD and still
+honest); pure python (step/fetch injected) so `--law-check`
+EXECUTES it on synthetic sequences: **LAW_CHECK_OK 8 -> 11** +
+`test_capture_warm_law_executes` (no venv, no GPU). The research
+findings STAND: the run's uav belief at 246 rode the PARENT dir's
+pinned frames (sha 95dfe5d3…, blob 26, detected), so discovery /
+dwell / two-source / outcome never touched the bad frame; the
+stage-A flip bracket on the live dir still runs (243, 245] and
+CONTAINS the world edit. Defect bytes PRESERVED at
+`out/isaac_batch_20261126_135853/defect_evidence/` (defect_note.json
+carries every number). One test the GPU session retired honestly:
+the package test pinned live-cell exit 1 "frames owed" — frames now
+EXIST, and the test scores BOTH directions off disk (exit tracks
+existence, never which session painted). pytest 226 -> 227 (222
+passed, 5 unchanged ffmpeg skips); every other isaac CPU gate
+re-measured UNCHANGED (MANIFEST 15 / PIXEL_AUDIT 14 / DETECTIONS 17
+/ OFFLINE_BATCH 9 / BATCH_CHECK 7 / REPLAY_LAW 30 / LIVE_SEAM 29).
+THE GPU owes ONE short window: re-render the ten live dirs through
+the warm law (`./isaac/offline_batch.sh --only x1_adaptive_live`),
+then `batch_check.py latest` + stage-A observations + packages —
+RUN.md's STAGE-B block, exact; the four pinned arms keep their
+193341 frames (one family, one render generation). RL stays gated
+behind exactly this trust question, unstarted.
 
 what is STILL planned, said plainly: the delegation LOOSE ENDS
 (the ANSWER timeout LANDED 2026-11-22 — behind the tasker's
