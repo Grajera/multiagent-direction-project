@@ -471,3 +471,31 @@ def test_batch_pins_grew_to_the_cell_family_shipped_entries_untouched():
             lm = json.loads((d / "isaac_manifest.json").read_text())
             assert lm["digest"] == e["manifest_digest"]
             assert len(lm["captures"]) == e["captures"]
+
+
+def test_unconverged_render_ledger_refuses_the_cell(tmp_path, monkeypatch):
+    """entry 27 follow-up (the author's law): a frame the renderer
+    itself recorded WARM_NOT_CONVERGED is an evidence-quality
+    UNRESOLVED capture — it must NEVER masquerade as a trustworthy
+    positive OR negative Isaac observation. The live seam REFUSES the
+    whole cell on it (the same loud path as a missing frame or a
+    moved aim), so a stale render-state frame can never light — nor
+    silently fail to light — a belief on the GPU's schedule. The
+    ledger row here is SYNTHETIC (monkeypatched witness); the frames
+    on disk stay honest."""
+    real = lmod.iobs.derive_observation
+
+    def fake(man_path, cap, marker_pos):
+        o = real(man_path, cap, marker_pos)
+        if cap["agent"] == "rover_b" and cap["t"] == 245.0:
+            return dict(o, verdict=lmod.iobs.UNCONV,
+                        note=("RENDER NOT CONVERGED — synthetic test "
+                              "ledger row"))
+        return o
+
+    monkeypatch.setattr(lmod.iobs, "derive_observation", fake)
+    r = lmod.run_live(PARENT, 0.0, ("rover_b",), cell="unconv",
+                      out=tmp_path / "live_unconv", quiet=True)
+    assert r["rc"] == 1 and "LIVE_SEAM_REFUSED" in r["refuse"]
+    assert "NOT CONVERGED" in r["refuse"]
+    assert not (tmp_path / "live_unconv" / "decisions.jsonl").exists()

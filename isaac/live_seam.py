@@ -17,8 +17,11 @@ THE SEAM, as proposed in §12.6 and now measured:
      marker: chroma mask + the entry-21 position window + the rig's
      OWN min_px floor). cap["expect"] and px_pred NEVER enter a row —
      the claim must never contaminate the witness. A missing demanded
-     frame or a moved aim REFUSES the whole run (stage-A's loud
-     words, unchanged): the loop never runs on holes or lies.
+     frame, a moved aim, OR a WARM_NOT_CONVERGED row in the renderer's
+     own ledger (isaac/render_convergence.jsonl, entry 27) REFUSES the
+     whole run (stage-A's loud words, unchanged): the loop never runs
+     on holes, lies, or stale render state — an unconverged frame is
+     NEITHER a trustworthy positive NOR a trustworthy negative.
   2. THE EYES ARE LIVE, THE WORLD IS STILL HEADLESS (§12.6 stage B's
      own words: headless still actuates). The feed-target agent's spec
      carries isaac_eye + isaac_feed (Rover since entry 24, THE UAV
@@ -245,6 +248,14 @@ def run_live(parent: str | Path, latency_s: float = 0.0,
             if o["verdict"] == iobs.UNAVAIL:
                 return _refuse("LIVE_SEAM_EVIDENCE_MISSING: " + o["note"])
             if o["verdict"] == iobs.PREMISE:
+                return _refuse("LIVE_SEAM_REFUSED — " + o["note"])
+            if o["verdict"] == iobs.UNCONV:
+                # entry 27: the renderer's own ledger says this frame
+                # shipped WARM_NOT_CONVERGED — stale render state is
+                # NEITHER a positive NOR a negative. The loop REFUSES
+                # it (re-render through the warm law first); an
+                # unconverged frame must never light, or fail to
+                # light, a belief on the GPU's schedule.
                 return _refuse("LIVE_SEAM_REFUSED — " + o["note"])
             feed.append({
                 "agent": cap["agent"],

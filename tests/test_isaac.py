@@ -265,6 +265,26 @@ def test_launcher_keeps_the_eula_author_side():
 
 # ------------------------------------------------------- the offline batch
 
+def test_unconverged_frame_is_never_a_trustworthy_observation():
+    """entry 27 follow-up (the author's law): a capture the renderer
+    itself recorded WARM_NOT_CONVERGED must be an EXPLICIT evidence-
+    quality failure / UNRESOLVED capture in every validation result —
+    never silently a positive, never silently a negative. Behavior
+    teeth live in the three CPU self-checks EXECUTED here (pixel_audit
+    scores the ledger BEFORE pixels; isaac_observations REFUSES the
+    frame pre-pixel and skips it in brackets/candidates; batch_check
+    names it per dir and flips the exit); the structural pins keep the
+    renderer writing the ledger and live_seam refusing on it."""
+    import isaac_observations as iomod
+    assert pmod._self_check() == 0        # UNRESOLVED gate + sidecar
+    assert iomod._self_check() == 0       # render_unconverged verdict
+    assert bcmod._self_check() == 0       # per-dir unconverged report
+    rp = (ROOT / "isaac" / "render_playback.py").read_text()
+    assert "render_convergence.jsonl" in rp and "WARM_NOT_CONVERGED" in rp
+    ls = (ROOT / "isaac" / "live_seam.py").read_text()
+    assert "iobs.UNCONV" in ls             # the seam REFUSES it too
+
+
 def test_offline_batch_mechanics_self_check():
     # preflight REFUSES a drifted manifest and renders nothing; a crash
     # and a hang are RECORDED without stranding the batch; a hung

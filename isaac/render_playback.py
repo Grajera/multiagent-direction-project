@@ -110,7 +110,16 @@ proven through the camera era, trap-for-trap:
     (per-run RTX sampling RNG) — convergence makes the VERDICT
     stable, which is what the audit demands; the cross-arm probe
     measures the residual blob spread and REFUSES verdict flips
-    on identical capture lists.
+    on identical capture lists. Every capture's convergence state
+    ALSO lands in the renderer's OWN evidence-quality ledger,
+    isaac/render_convergence.jsonl (header law + per-capture rows,
+    flushed as frames land): WARM_NOT_CONVERGED is not a log line,
+    it is an evidence-quality FACT — pixel_audit, isaac_observations,
+    live_seam and batch_check REFUSE such a capture explicitly; a
+    stale-state frame can NEVER masquerade as a trustworthy positive
+    or negative Isaac observation. Dirs rendered before this ledger
+    existed (no sidecar) are DOCUMENTED as pre-warm-law renders,
+    never silently trusted nor silently condemned.
 """
 from __future__ import annotations
 
@@ -525,6 +534,18 @@ def main() -> int:
         return 1
 
     fdir = man_path.parent / "isaac" / "frames"
+    # the renderer's OWN evidence-quality ledger (entry 27): every
+    # capture's convergence state, written AS the frames land, so a
+    # WARM_NOT_CONVERGED frame can never downstream masquerade as a
+    # trustworthy positive or negative observation — pixel_audit,
+    # isaac_observations and batch_check all REFUSE it explicitly.
+    conv_fp = man_path.parent / "isaac" / "render_convergence.jsonl"
+    conv_fp.parent.mkdir(parents=True, exist_ok=True)
+    conv_f = open(conv_fp, "w")
+    conv_f.write(json.dumps(
+        {"kind": "header", "law": "warm_to_convergence",
+         "tol": WARM_TOL, "max_steps": WARM_MAX_STEPS,
+         "digest": man["digest"]}) + "\n")
     n = 0
     for c in man["captures"]:
         put(c["agent"], c["t"], c["pose"], c["aim_at"])
@@ -545,10 +566,16 @@ def main() -> int:
         out = fdir / c["agent"] / c["frame"]
         out.parent.mkdir(parents=True, exist_ok=True)
         Image.fromarray(np.ascontiguousarray(arr[..., :3])).save(out)
+        conv_f.write(json.dumps(
+            {"kind": "capture", "agent": c["agent"], "frame": c["frame"],
+             "t": c["t"], "site": c["site"], "steps": wsteps,
+             "converged": bool(conv)}) + "\n")
+        conv_f.flush()
         n += 1
         print(f"frame {c['agent']}/{c['frame']}  t={c['t']:7.2f}  "
               f"{c['site']:<8} {c['expect']}  warm={wsteps}"
               f"{' CONV' if conv else ' NOT-CONVERGED'}")
+    conv_f.close()
     print(f"ISAAC_RENDER_DONE ({n} frames -> {fdir}) "
           f"manifest digest {man['digest'][:16]}…")
     app.close()

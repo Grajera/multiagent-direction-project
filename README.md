@@ -1104,10 +1104,25 @@ CONTAINS the world edit. Defect bytes PRESERVED at
 carries every number). One test the GPU session retired honestly:
 the package test pinned live-cell exit 1 "frames owed" — frames now
 EXIST, and the test scores BOTH directions off disk (exit tracks
-existence, never which session painted). pytest 226 -> 227 (222
-passed, 5 unchanged ffmpeg skips); every other isaac CPU gate
-re-measured UNCHANGED (MANIFEST 15 / PIXEL_AUDIT 14 / DETECTIONS 17
-/ OFFLINE_BATCH 9 / BATCH_CHECK 7 / REPLAY_LAW 30 / LIVE_SEAM 29).
+existence, never which session painted). FOLLOW-UP THE SAME DAY
+(the author's added law: a `WARM_NOT_CONVERGED` frame must NEVER
+silently count as a trustworthy positive or negative Isaac
+observation): the warm-law renderer now writes its OWN per-capture
+evidence-quality ledger, `isaac/render_convergence.jsonl`, and every
+validation consumer refuses the frame it condemns —
+`pixel_audit` scores a non-converged capture UNRESOLVED from the
+LEDGER, before pixels (**PIXEL_AUDIT 14 -> 18**); `isaac_observations`
+gives it a sixth verdict, `render_unconverged` — refused pre-pixel,
+never a bracket edge, never a REPORT candidate (**ISAAC_DETECTIONS
+17 -> 24**); `live_seam` REFUSES a cell whose feed frame the ledger
+condemns (test-pinned); `batch_check` prints UNRESOLVED CAPTURES per
+dir and flips the exit (**BATCH_CHECK 7 -> 11**). Dirs rendered
+BEFORE the ledger (the 193341 batch) are REPORTED "pre-warm-law
+render — no ledger", never guessed: convergence is never invented
+from absence. pytest 226 -> 229 (224 passed, 5 unchanged ffmpeg
+skips); the rest of the isaac CPU gates re-measured UNCHANGED
+(MANIFEST 15 / OFFLINE_BATCH 9 / REPLAY_LAW 30 / LIVE_SEAM 29 /
+LAW_CHECK 11).
 THE GPU owes ONE short window: re-render the ten live dirs through
 the warm law (`./isaac/offline_batch.sh --only x1_adaptive_live`),
 then `batch_check.py latest` + stage-A observations + packages —

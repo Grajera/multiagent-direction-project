@@ -103,6 +103,31 @@ AUTHOR's to open — on evidence that survives its own audit.
 LAW_CHECK menu entry (11 items), the LIVE-FAMILY SESSION record + the
 exact re-render block; README status date + the entry-27 paragraph;
 SCENARIOS.md carries NO change (no scenario touched).
+(i) FOLLOW-UP THE SAME DAY (committed apart — 71aa5d9 fix, second
+commit the chain; the author's law: WARM_NOT_CONVERGED must be an
+EXPLICIT evidence-quality failure / UNRESOLVED capture in every
+validation result, NEVER silently a trustworthy positive OR
+negative Isaac observation): the warm-law renderer writes its OWN
+per-capture evidence-quality ledger isaac/render_convergence.jsonl
+(header law + flushed rows: agent/frame/steps/converged). Every
+consumer refuses what it condemns, BEFORE anything rides it:
+pixel_audit scores such a capture UNRESOLVED from the LEDGER before
+pixels — thresholds/chroma/position law UNTOUCHED (PIXEL_AUDIT 14 ->
+18); isaac_observations gives it the SIXTH verdict
+render_unconverged — refused pre-pixel (no blob/sha/verdict), never
+a bracket edge, never a REPORT candidate, compare row
+RENDER_UNCONVERGED (ISAAC_DETECTIONS 17 -> 24); live_seam REFUSES
+the WHOLE cell on such a feed frame — the same loud path as a hole
+or a moved aim (new test: test_unconverged_render_ledger_refuses_
+the_cell); batch_check prints UNRESOLVED CAPTURES per dir, records
+unconverged[] in the report, flips all_ok (BATCH_CHECK 7 -> 11);
+test_isaac pins the whole chain (three self-checks executed + text
+pins). Absence DOCUMENTED, never guessed: pre-warm-law dirs report
+"no render_convergence.jsonl — pre-warm-law render"; the real
+cam2_d0 keeps its measured 1/23 FAIL exactly as the defect_note
+documents. pytest 227 -> 229 (224 passed, 5 unchanged ffmpeg skips);
+MANIFEST 15 / OFFLINE_BATCH 9 / REPLAY_LAW 30 / LIVE_SEAM 29 /
+LAW_CHECK 11 UNCHANGED.
 lesson (the guard series gains its THIRTEENTH rhyme — … 24 the LOOP,
 25 the CLOCK, 26 the VOICE, 27 the STATE): an evidence frame whose
 look depends on the renderer's HISTORY observes the GPU's SCHEDULE,

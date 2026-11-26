@@ -16,7 +16,12 @@ exit 0 only when EVERY answer is clean.
     resolve law + chroma blob) over each arm's own manifest. the
     controls are the payoff: a blob on a pre-shove control means the
     GEOMETRY lied — the pile was not really where the ledger's law
-    says it was.
+    says it was. ALSO read here (entry 27): each dir's render-side
+    evidence-quality ledger isaac/render_convergence.jsonl — a
+    WARM_NOT_CONVERGED capture is reported UNRESOLVED and flips the
+    exit; a stale render-state frame is NEVER silently a trustworthy
+    positive or negative observation. A dir with NO ledger is
+    reported as a pre-warm-law render (documented, never guessed).
  3. ENV AGREEMENT — the x1 equivalence proof, checked BEFORE trusting
     any cross-arm comparison: the three arms' manifests must agree
     byte-for-byte on world / marker_material / markers / occluders /
@@ -207,8 +212,19 @@ def check(batch_dir: str | Path, root: Path = None) -> int:
         lines, fails = audit_lines(d)
         for ln in lines:
             print("  " + ln)
-        audits[rec["dir"]] = {"fails": fails}
-        all_ok &= (fails == 0)
+        conv = pmod.convergence_rows(d / "isaac_manifest.json")
+        unc = sorted(f"{a}/{fr}" for (a, fr), c in conv.items() if not c)
+        audits[rec["dir"]] = {"fails": fails, "unconverged": unc,
+                              "convergence_ledger": bool(conv)}
+        if unc:
+            print("  UNRESOLVED CAPTURES (renderer's ledger says "
+                  "WARM_NOT_CONVERGED — scored NEITHER resolvable nor "
+                  "blind; re-render through the warm law): "
+                  + "  ".join(unc))
+        elif not conv and rec["captures_expected"]:
+            print("  (no render_convergence.jsonl — pre-warm-law "
+                  "render; documented, not guessed)")
+        all_ok &= (fails == 0 and not unc)
 
     print("\n## 3. ENV AGREEMENT (x1 equivalence proof)")
     x1 = [rec["dir"] for rec in summary["records"] if "/x1_" in rec["dir"]]
@@ -347,6 +363,32 @@ def _self_check() -> int:
             and rep["cross_arm_probes"][0]["max_blob_diff"] == 0
             and not rep["cross_arm_probes"][0]["verdict_flips"],
             "env agreement + identical-capture blob probe both ran clean")
+        say(rep["audit"]["out/x1_alpha"]["convergence_ledger"] is False,
+            "a pre-warm-law render (no ledger) is REPORTED as such — "
+            "convergence is never invented from its absence")
+        # entry 27: the renderer's evidence-quality ledger — a
+        # WARM_NOT_CONVERGED row must FAIL the batch as UNRESOLVED,
+        # never ride on as a trustworthy positive or negative:
+        unc_cap = _manifest(td / "out" / "x1_alpha")["captures"][1]
+        conv = (td / "out" / "x1_alpha" / "isaac" /
+                "render_convergence.jsonl")
+        conv.write_text(json.dumps({"kind": "header"}) + "\n"
+                        + json.dumps({"kind": "capture", "agent": "a",
+                                      "frame": unc_cap["frame"],
+                                      "converged": False}) + "\n")
+        say(check(bdir, root=td) == 1,
+            "WARM_NOT_CONVERGED ledger row -> batch FAILED: the capture "
+            "is UNRESOLVED (the pixel audit refuses it from the LEDGER, "
+            "before pixels)")
+        rep = json.loads((bdir / "batch_report.json").read_text())
+        say(rep["audit"]["out/x1_alpha"]["unconverged"]
+            == [f"a/{unc_cap['frame']}"]
+            and rep["audit"]["out/x1_beta"]["unconverged"] == [],
+            "the report names the unconverged capture PER DIR")
+        conv.unlink()
+        say(check(bdir, root=td) == 0,
+            "ledger removed -> honest batch OK again (the frame itself "
+            "is honest; only the LEDGER's word gates it)")
         # the lie 1: paint a control frame visible in beta only
         ctrl = [c for c in _manifest(td / "out" / "x1_beta")["captures"]
                 if c["expect"] == "not_resolvable"][0]

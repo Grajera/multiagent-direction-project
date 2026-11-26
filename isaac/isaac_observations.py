@@ -25,6 +25,13 @@ capture the manifest demanded, this file:
          premise_moved  aim_at drifted from the declared marker pos —
                         the center-projection law is dead: FAIL LOUDLY,
                         re-derive the observer, never quietly retune
+         render_unconverged  the renderer's OWN ledger
+                        (isaac/render_convergence.jsonl, entry 27) says
+                        this frame shipped UNCONVERGED (WARM_NOT_
+                        CONVERGED): a stale render-state frame proves
+                        NOTHING — neither positive nor negative; it is
+                        REFUSED before pixels are read, never counted
+                        in a bracket, never fed to a belief
      Each row carries its ASSOCIATION: agent, target site, sim time t,
      camera pose + yaw, source frame WITH the sha256 of those exact
      PNG bytes, the blob's bbox, the rig that measured it, and the
@@ -82,6 +89,9 @@ import pixel_audit as pa              # ONE marker law (entry-21 position)
 
 DETECTED, NOT_DETECTED = "detected", "not_detected"
 BELOW, UNAVAIL, PREMISE = "below_min_px", "unavailable", "premise_moved"
+UNCONV = "render_unconverged"        # entry 27: renderer's own ledger
+# says WARM_NOT_CONVERGED — evidence-quality UNRESOLVED, never a
+# positive, never a negative
 
 SCOPE_LINE = ("scope: every capture aims_at a MANIFEST-DECLARED marker "
               "from a RECORDED pose — target-placed visibility. This is "
@@ -140,6 +150,18 @@ def derive_observation(man_path: Path, cap: dict, marker_pos) -> dict:
                        f"{marker_pos} — the center-projection law no "
                        "longer holds; re-derive the observer, do not "
                        "retune it")
+        return obs
+    if pa.convergence_rows(man_path).get((cap["agent"],
+                                          cap["frame"])) is False:
+        obs["verdict"] = UNCONV
+        obs["note"] = (f"t={cap['t']:7.2f} {cap['agent']}/{cap['site']} "
+                       "RENDER NOT CONVERGED — the renderer's own "
+                       "ledger (isaac/render_convergence.jsonl, entry "
+                       "27) recorded WARM_NOT_CONVERGED for this frame: "
+                       "stale render state proves NEITHER presence nor "
+                       "absence; the observation is UNRESOLVED — "
+                       "re-render through the warm law before any "
+                       "belief or audit claim rides it")
         return obs
     arr = np.asarray(Image.open(fp).convert("RGB"))
     H, W = arr.shape[0], arr.shape[1]
@@ -210,8 +232,12 @@ def _pair_row(agent: str, site: str, samples, sim: dict) -> dict:
     """the per-(agent,site) TIMING story: sim rows vs the bracket the
     pixels support. Every explanation names a LAW and cites its row."""
     samples = sorted(samples)                      # [(t, verdict), ...]
+    # entry 27: an UNRESOLVED (unconverged-render) capture is NEITHER
+    # positive NOR negative — it never lands in either edge of the
+    # bracket; the bracket is built only from frames the pixels spoke
+    # through (the renderer's ledger said converged, or it predates it):
     pos = [t for t, v in samples if v == DETECTED]
-    neg = [t for t, v in samples if v != DETECTED]
+    neg = [t for t, v in samples if v not in (DETECTED, UNCONV)]
     first_pos = pos[0] if pos else None
     last_neg = max((t for t in neg if first_pos is None or t < first_pos),
                    default=None)
@@ -348,7 +374,7 @@ def derive(out_dir: str | Path) -> int:
     sim = _sim_claims(out_dir)
 
     counts = {v: 0 for v in (DETECTED, NOT_DETECTED, BELOW, UNAVAIL,
-                             PREMISE)}
+                             PREMISE, UNCONV)}
     agree = disagree = 0
     cmp_rows, pairs = [], {}
     for cap, o in zip(man["captures"], obs):
@@ -356,8 +382,10 @@ def derive(out_dir: str | Path) -> int:
         pairs.setdefault((cap["agent"], cap["site"]), []).append(
             (cap["t"], o["verdict"]))
         claim_res = cap["expect"] == "resolvable"
-        if o["verdict"] in (UNAVAIL, PREMISE):
-            ag = "EVIDENCE_GAP" if o["verdict"] == UNAVAIL else "PREMISE_MOVED"
+        if o["verdict"] in (UNAVAIL, PREMISE, UNCONV):
+            ag = ("EVIDENCE_GAP" if o["verdict"] == UNAVAIL else
+                  "PREMISE_MOVED" if o["verdict"] == PREMISE else
+                  "RENDER_UNCONVERGED")
             note = o["note"]
         else:
             isaac_res = o["verdict"] == DETECTED
@@ -612,6 +640,47 @@ def _self_check() -> int:
             d / "isaac" / "observations.jsonl")[1]["note"],
             "the premise law speaks the SAME loud words as the audit "
             "(entry 21): re-derive, never retune")
+        man2["captures"][1]["aim_at"] = list(MPOS)
+        (d / "isaac_manifest.json").write_text(json.dumps(man2))
+        say(derive(d) == 0, "plan restored -> clean again (the failure "
+                            "tracked the plan, not the path)")
+
+        # entry 27: the renderer's OWN evidence-quality ledger — a
+        # WARM_NOT_CONVERGED capture is UNRESOLVED: REFUSED before
+        # pixels, never a positive, never a negative, never in a
+        # bracket, never fed (the 2026-11-26 defect chain):
+        (d / "isaac" / "render_convergence.jsonl").write_text(
+            json.dumps({"kind": "header"}) + "\n"
+            + json.dumps({"kind": "capture", "agent": "rover_b",
+                          "frame": fname(50.0),
+                          "converged": False}) + "\n")
+        say(derive(d) == 1, "renderer's UNCONVERGED ledger row -> the "
+                            "stage-A run FAILS, never silent")
+        o50 = next(o for o in _jsonl(d / "isaac" / "observations.jsonl")
+                   if o["t"] == 50.0)
+        say(o50["verdict"] == UNCONV and o50["blob_px"] is None
+            and o50["frame_sha256"] is None,
+            "unconverged frame REFUSED BEFORE pixels: no blob, no sha, "
+            "no verdict — it proves neither presence nor absence")
+        cmps = _jsonl(d / "isaac" / "observation_compare.jsonl")
+        say(any(r["agreement"] == "RENDER_UNCONVERGED" for r in cmps
+                if r["kind"] == "capture"),
+            "the compare row names it RENDER_UNCONVERGED — not AGREE, "
+            "not DISAGREE, not an ordinary evidence gap")
+        pr = next(r for r in cmps if r["kind"] == "pair")
+        say(pr["isaac_first_positive_t"] == 60.0
+            and pr["isaac_last_nonpositive_t"] == 30.0,
+            "the bracket SKIPS the unresolved capture: first positive "
+            "moves to the next clean cred frame (t=60); the unconverged "
+            "t=50 is neither edge of the bracket")
+        say(not [c for c in _jsonl(
+            d / "isaac" / "observation_candidates.jsonl")
+            if c["t_sent"] == 50.0],
+            "the unresolved frame yields NO REPORT-shaped candidate — "
+            "a stale frame never becomes fuel for a belief")
+        (d / "isaac" / "render_convergence.jsonl").unlink()
+        say(derive(d) == 0, "no ledger -> convergence is never INVENTED: "
+                            "the same plan scores clean from pixels")
     print(f"ISAAC_DETECTIONS_CHECK_OK ({len(ok)} items)")
     return 0
 

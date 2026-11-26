@@ -2866,6 +2866,31 @@ generations inside one comparison family is the one thing the
 probe exists to catch). RL stays gated behind exactly this
 question: do not build models on camera evidence whose verdict
 depends on how many frames the GPU happened to render beforehand.
+FOLLOW-UP THE SAME DAY (the author's added law, committed apart):
+WARM_NOT_CONVERGED must be an EXPLICIT evidence-quality failure /
+UNRESOLVED capture in every validation result — NEVER silently a
+trustworthy positive or negative Isaac observation. The seam is the
+renderer's OWN ledger: isaac/render_convergence.jsonl — header law +
+one flushed row per capture (agent/frame/steps/converged), written
+by the warm law AS the frames land. Every consumer refuses what it
+condemns, loudly and before anything rides it: pixel_audit scores
+the capture UNRESOLVED from the LEDGER, before pixels (its
+thresholds/chroma/position law UNTOUCHED — PIXEL_AUDIT_CHECK 14 ->
+18); isaac_observations gives the frame a sixth verdict,
+render_unconverged — REFUSED before pixels (no blob, no sha, no
+verdict), never a bracket edge, never a REPORT-shaped candidate,
+compare row RENDER_UNCONVERGED (ISAAC_DETECTIONS_CHECK 17 -> 24);
+live_seam REFUSES the WHOLE cell on such a feed frame — the same
+loud path as a hole or a moved aim, so a stale frame can never
+light, nor silently fail to light, a belief on the GPU's schedule
+(test-pinned); batch_check prints UNRESOLVED CAPTURES per dir,
+records unconverged[] in the report and flips all_ok
+(BATCH_CHECK_CHECK 7 -> 11). Absence is DOCUMENTED, never guessed:
+dirs rendered before the ledger (the pinned 193341 batch) report
+"no render_convergence.jsonl — pre-warm-law render"; convergence is
+never INVENTED from absence, and the real cam2_d0 dir keeps its
+measured 1/23 pixel FAIL exactly as the defect_evidence documents
+it. pytest 227 -> 229 (224 passed, 5 unchanged ffmpeg skips).
 lesson (the guard series gains its THIRTEENTH rhyme — 9 NAMES,
 10 RETURNS, 13 OUR CALLS, 18 the CALLBACK, 19 the TRANSFORM, 20
 the LABEL, 21 the PLACE, 22 the WITNESS, 23 the OUTPUT, 24 the

@@ -55,29 +55,60 @@ byte-identical across runs (per-run RTX RNG) — convergence buys the
 stable VERDICT; the cross-arm probe (identical capture lists ⇒
 refuse flips, jitter REPORTED) is the standing class guard.
 
-TESTED: full battery python3 -I -m pytest tests/ -q = 222 passed,
-5 skipped (227 collected, 226 -> 227) — one stale test retired
-honestly: test_experiment_package pinned the live-cell package exit
-1 "frames owed"; the GPU PAINTED them, so the test now scores BOTH
-directions off the on-disk manifest/frames (the package's law is
-existence, never which session painted). isaac CPU gates re-run
-GREEN UNCHANGED (MANIFEST 15 / PIXEL_AUDIT 14 / DETECTIONS 17 /
-OFFLINE_BATCH 9 / BATCH_CHECK 7 / REPLAY_LAW 30 / LIVE_SEAM 29) +
-LAW_CHECK_OK 11 executed under the batch's OWN venv python (pxr
-only, no Kit kernel, strata UP safe). Evidence PRESERVED: out/
+THE FOLLOW-UP LAW (the author's next order, committed apart):
+WARM_NOT_CONVERGED must be an EXPLICIT evidence-quality failure /
+UNRESOLVED capture in the relevant validation results — it may
+NEVER silently count as a trustworthy positive or negative Isaac
+observation. Implementation: the warm-law renderer writes its OWN
+per-capture evidence-quality ledger, isaac/render_convergence.jsonl
+(header law + flushed rows agent/frame/steps/converged, written as
+the frames land), and EVERY consumer refuses what it condemns
+before anything rides it: pixel_audit scores the capture UNRESOLVED
+from the LEDGER, before pixels (thresholds/chroma/position law
+UNTOUCHED; gate 14 -> 18); isaac_observations gives it a SIXTH
+verdict, render_unconverged — refused pre-pixel (no blob, no sha,
+no verdict), never a bracket edge, never a REPORT-shaped candidate,
+compare row RENDER_UNCONVERGED (gate 17 -> 24); live_seam REFUSES
+the WHOLE cell on such a feed frame — the same loud refuse path as
+a missing frame or a moved aim (test_unconverged_render_ledger_
+refuses_the_cell); batch_check prints UNRESOLVED CAPTURES per dir,
+records unconverged[] in the report, and flips all_ok (gate 7 ->
+11). Absence is DOCUMENTED, never guessed: dirs rendered before the
+ledger report "pre-warm-law render — no ledger"; convergence is
+never invented from absence, and the real cam2_d0 dir keeps its
+measured 1/23 FAIL exactly as defect_evidence documents it.
+
+TESTED: full battery python3 -I -m pytest tests/ -q = 224 passed,
+5 skipped (229 collected, 226 -> 227 -> 229) — one stale test
+retired honestly: test_experiment_package pinned the live-cell
+package exit 1 "frames owed"; the GPU PAINTED them, so the test now
+scores BOTH directions off the on-disk manifest/frames (the
+package's law is existence, never which session painted). isaac CPU
+gates re-run GREEN: MANIFEST 15 / OFFLINE_BATCH 9 / REPLAY_LAW 30 /
+LIVE_SEAM 29 UNCHANGED; PIXEL_AUDIT 14->18, ISAAC_DETECTIONS 17->24,
+BATCH_CHECK 7->11 (the chain's teeth) + LAW_CHECK_OK 11 executed
+under the batch's OWN venv python (pxr only, no Kit kernel, strata
+UP safe). Evidence PRESERVED: out/
 isaac_batch_20261126_135853/defect_evidence/ — the failing PNG
 (sha e94b66d5…, matching the observations row), a same-pose passing
 neighbor, the v2_d0 PASS twin, and defect_note.json carrying every
 measured number and the sha of the feed frame the run actually used.
 
-CHANGED files: isaac/render_playback.py (seed-every-cam + the warm
-law + the ONE CAPTURE = ONE CONVERGED VIEW header law + LAW_CHECK
-8->11); tests/test_isaac.py (+rpmod import, +test_capture_warm_law_
-executes, the LAW_CHECK 11 pin); tests/test_experiment_package.py
-(both-directions live-cell exit scoring); the six Markdown files by
-their roles (SCENARIOS.md carries NO change — no scenario touched);
-NO src/, tools/, manifest/pixel-audit/observation law, pinned digest
-or pinned arm touched.
+CHANGED files (fix commit): isaac/render_playback.py (seed-every-cam
++ the warm law + the ONE CAPTURE = ONE CONVERGED VIEW header law +
+LAW_CHECK 8->11); tests/test_isaac.py (+rpmod import,
++test_capture_warm_law_executes, the LAW_CHECK 11 pin);
+tests/test_experiment_package.py (both-directions live-cell exit
+scoring). CHANGED files (chain commit): render_playback again (the
+render_convergence.jsonl ledger) + isaac/pixel_audit.py,
+isaac/isaac_observations.py, isaac/live_seam.py, isaac/batch_check.py
+(the refuse-each-what-it-consumes chain, gates 18/24/—/11) +
+tests/test_isaac.py (+the unconverged-observation pin) +
+tests/test_live_seam.py (+test_unconverged_render_ledger_refuses_
+the_cell); the six Markdown files by their roles (SCENARIOS.md
+carries NO change — no scenario touched). NO src/, tools/,
+manifest/pixel-audit thresholds/observation law, pinned digest or
+pinned arm touched in EITHER commit.
 
 NEXT (the author's hands, RUN.md's STAGE-B block, exact): ONE short
 strata-down window — tmux kill-session -t strata;

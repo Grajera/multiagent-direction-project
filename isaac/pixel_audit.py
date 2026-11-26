@@ -88,6 +88,29 @@ def components(mask: np.ndarray):
     return out
 
 
+def convergence_rows(man_path: Path) -> dict:
+    """(agent, frame) -> converged bool, from the renderer's OWN
+    evidence-quality ledger isaac/render_convergence.jsonl (entry 27:
+    an evidence frame ships ONLY after warm_to_convergence settles;
+    a WARM_NOT_CONVERGED frame is recorded and must NEVER silently
+    count as a trustworthy positive or negative pixel verdict).
+    No ledger -> {} : frames rendered BEFORE the warm law (the pinned
+    193341 batch) have no convergence rows — that is DOCUMENTED, not
+    silently trusted or silently condemned; the sidecar rides the
+    warm-law render, and the batch probe/audit judge what exists."""
+    fp = Path(man_path).parent / "isaac" / "render_convergence.jsonl"
+    if not fp.exists():
+        return {}
+    rows = {}
+    for ln in fp.read_text().splitlines():
+        if not ln.strip():
+            continue
+        r = json.loads(ln)
+        if r.get("kind") == "capture":
+            rows[(r["agent"], r["frame"])] = bool(r["converged"])
+    return rows
+
+
 def _mask(arr):
     a = arr[..., :3].astype(np.int16)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
@@ -147,17 +170,30 @@ def blob_maxdim(arr: np.ndarray, center=None, win: int = 2) -> int:
     return centered_marker(arr, center, win)[0]
 
 
-def audit_capture(man_path: Path, cap: dict,
-                  marker_pos=None) -> tuple[bool, str]:
+def audit_capture(man_path: Path, cap: dict, marker_pos=None,
+                  converged=None) -> tuple[bool, str]:
     """one manifest capture vs its PNG -> (ok, line). The center-
     projection premise is CHECKED, not trusted: if the manifest ever
     aims somewhere other than the site marker, the audit's projection
     law has moved and this FAILS LOUDLY — the auditor must then be
-    re-derived from the new aim law, never quietly retuned."""
+    re-derived from the new aim law, never quietly retuned.
+    `converged` (entry 27) is the renderer's own verdict for THIS
+    frame from render_convergence.jsonl: False = WARM_NOT_CONVERGED —
+    scored as an explicit UNRESOLVED evidence-quality FAIL from the
+    LEDGER, before pixels are even measured (a stale-state frame can
+    support neither resolvable nor blind); None = no ledger (pre-warm-
+    law render — documented, judged from pixels as always)."""
     fp = man_path.parent / "isaac" / "frames" / cap["agent"] / cap["frame"]
     rig_px = cap["px_pred"]
     if not fp.exists():
         return False, f"MISSING FRAME {fp}"
+    if converged is False:
+        return False, (f"FAIL t={cap['t']:7.2f} {cap['agent']}/"
+                       f"{cap['site']:<8} UNRESOLVED — RENDER NOT "
+                       "CONVERGED (recorded by the renderer's own "
+                       "render_convergence.jsonl; this capture is "
+                       "scored NEITHER resolvable nor blind — "
+                       "re-render through the warm law)")
     if marker_pos is not None:
         aim = cap.get("aim_at")
         if aim is None or len(aim) != len(marker_pos) \
@@ -183,7 +219,8 @@ def audit(out_dir: str | Path) -> int:
     man_path = Path(out_dir) / "isaac_manifest.json"
     man = json.loads(man_path.read_text())
     mpos = {m["name"]: m["pos"] for m in man["markers"]}
-    fails = 0
+    conv = convergence_rows(man_path)      # entry 27: the renderer's own
+    fails = 0                             # evidence-quality ledger
     for cap in man["captures"]:
         mp = mpos.get(cap["site"])
         if mp is None:  # the premise needs the marker's pos — missing
@@ -192,7 +229,8 @@ def audit(out_dir: str | Path) -> int:
                                "declared marker in the manifest: the audit "
                                "cannot know where the marker projects")
         else:
-            ok, line = audit_capture(man_path, cap, mp)
+            ok, line = audit_capture(man_path, cap, mp,
+                                     conv.get((cap["agent"], cap["frame"])))
         print(line)
         fails += 0 if ok else 1
     n = len(man["captures"])
@@ -291,6 +329,40 @@ def _self_check() -> int:
                                             aim=[75.0, 275.0, 99.0]),
                               MPOS)[0],
             "aim_at != marker pos -> FAIL LOUDLY (premise moved)")
+        # entry 27: the renderer's OWN evidence-quality ledger — a
+        # WARM_NOT_CONVERGED capture is UNRESOLVED, scored from the
+        # LEDGER before pixels, never silently a positive or a negative
+        # (the 2026-11-26 lesson: identical manifests, drifting verdicts):
+        frame(fname(185.0), 6)             # an HONEST blob frame...
+        say(audit_capture(man_path, cap(185.0, "resolvable"), MPOS,
+                          converged=False)[0] is False
+            and "UNRESOLVED — RENDER NOT CONVERGED" in audit_capture(
+                man_path, cap(185.0, "resolvable"), MPOS,
+                converged=False)[1],
+            "converged=False -> UNRESOLVED FAIL even when the pixels "
+            "would AGREE: a stale-state frame can prove nothing")
+        say(audit_capture(man_path, cap(185.0, "resolvable"), MPOS,
+                          converged=True)[0]
+            and audit_capture(man_path, cap(185.0, "resolvable"), MPOS,
+                              None)[0],
+            "converged=True / no ledger (pre-warm-law render) -> pixels "
+            "judged as always (documented, never silently condemned)")
+        (td / "isaac_manifest.json").write_text(json.dumps(
+            {"markers": [{"name": "crash_w", "pos": MPOS}],
+             "captures": [cap(145.0, "not_resolvable"),
+                          cap(185.0, "resolvable")]}))
+        fconv = td / "isaac" / "render_convergence.jsonl"
+        fconv.write_text(json.dumps({"kind": "header",
+                                     "law": "warm_to_convergence"}) + "\n"
+                         + json.dumps({"kind": "capture", "agent": "rover_b",
+                                       "frame": fname(185.0),
+                                       "converged": False}) + "\n")
+        say(audit(td) == 1, "audit() reads the sidecar end to end: the "
+                            "UNCONVERGED capture fails the run even "
+                            "though its pixels would AGREE")
+        fconv.unlink()
+        say(audit(td) == 0, "no ledger -> convergence never INVENTED: "
+                            "the same two captures pass from pixels alone")
         l = px_law(8.0, 1.2, 60.0, 960, 20.955, 2.0)
         say(abs(l["px"] - 8.0 * 1.2 / 60.0 * 960 / 20.955) < 1e-9
             and l["resolvable"], "px law mirror = pinhole >= min_px")

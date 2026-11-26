@@ -129,7 +129,7 @@ visibility from recorded poses, NOT object detection or
 independent discovery. what the GPU still owes stage A: ONE live
 window for the M-card/recording CHECKLIST (the gates menu's two-
 mode block names it exactly).
-and the 227-test pytest battery is green, all CPU-only (five encode/
+and the 229-test pytest battery is green, all CPU-only (five encode/
 presentation probes skip under python3 -I where no ffmpeg resolves).
 SINCE 2026-11-24 (entry 24) STAGE B IS OPENED — the isaac pixels are
 an agent's LIVE EYES: `isaac/live_seam.py` feeds the stage-A witness
@@ -1111,7 +1111,7 @@ python3 viz/run_charts.py <run> [--into DIR]
 ## the gates (all CPU, deterministic, re-run after ANY change)
 
 ```bash
-python3 -I -m pytest tests/ -q      # REAL (227 tests): world LOS/camera law,
+python3 -I -m pytest tests/ -q      # REAL (229 tests): world LOS/camera law,
                                     # comms laws, rollout laws (capped energy,
                                     # death = frozen+silent, relay chain,
                                     # decision audit), the BRAINS battery
@@ -1362,8 +1362,8 @@ python3 -I isaac/manifest.py        # REAL: gate — ISAAC_MANIFEST_CHECK_OK (15
                                     # renderer hides THAT mesh prim and stands the
                                     # law cube in the box's AABB; the Pad_H6 cite in
                                     # the gate = the box that contains s2's marker).
-python3 -I isaac/pixel_audit.py     # REAL: gate — PIXEL_AUDIT_CHECK_OK (14 items; was 7
-                                    # until entry 21, 12->14 entry 22): the total verdict
+python3 -I isaac/pixel_audit.py     # REAL: gate — PIXEL_AUDIT_CHECK_OK (18 items; was 7
+                                    # until entry 21, 12->14 entry 22, +4 entry 27): the total verdict
                                     # matrix — blob/ resolvable ok, tiny blob/resolvable
                                     # FAIL, blank/ control ok, blob on a control FAIL
                                     # (that is the geometry-lying catch), missing frame
@@ -1378,15 +1378,31 @@ python3 -I isaac/pixel_audit.py     # REAL: gate — PIXEL_AUDIT_CHECK_OK (14 it
                                     # blob_maxdim its scalar face, the two PINNED equal,
                                     # so the audit and the stage-A observer (isaac/
                                     # isaac_observations.py) can never disagree about
-                                    # one frame.
+                                    # one frame — AND SINCE ENTRY 27 the RENDERER'S
+                                    # OWN evidence-quality ledger: convergence_rows()
+                                    # reads isaac/render_convergence.jsonl (written by
+                                    # render_playback per capture); a WARM_NOT_CONVERGED
+                                    # capture is scored UNRESOLVED — FAIL — from the
+                                    # LEDGER BEFORE pixels (a stale render-state frame
+                                    # proves NEITHER resolvable nor blind); converged=
+                                    # True or NO ledger (pre-warm-law render) judges
+                                    # from pixels as always — convergence is never
+                                    # invented from absence.
 python3 -I isaac/isaac_observations.py
-                                    # REAL: gate — ISAAC_DETECTIONS_CHECK_OK (17 items)
+                                    # REAL: gate — ISAAC_DETECTIONS_CHECK_OK (24 items;
+                                    # 17 until entry 27, +7 for the render-unconverged
+                                    # chain)
                                     # NEW 2026-11-23 (entry 22, §12.6 STAGE A): the
                                     # pixel->OBSERVATION law on synthetic frames — FIVE
                                     # honest verdicts (detected / not_detected /
                                     # below_min_px = insufficient image evidence /
                                     # unavailable = missing demanded frame /
-                                    # premise_moved), derived from PIXELS ONLY
+                                    # premise_moved; +SIXTH entry 27:
+                                    # render_unconverged = the renderer's ledger says
+                                    # WARM_NOT_CONVERGED — REFUSED before pixels, no
+                                    # blob/sha/verdict, skipped in brackets, no
+                                    # candidate, compare row RENDER_UNCONVERGED) —
+                                    # derived from PIXELS ONLY
                                     # (cap["expect"]/px_pred never enter a verdict —
                                     # the claim must never contaminate the witness);
                                     # AGREE both directions; the THREE FORGERY classes
@@ -1432,10 +1448,14 @@ python3 -I isaac/offline_batch.py --self-check
                                     # KILLED at timeout_s; incomplete runs name the exact unpainted
                                     # frames; exit flips 0 only when every demanded frame exists.
 python3 -I isaac/batch_check.py --self-check
-                                    # REAL: gate — BATCH_CHECK_CHECK_OK (7 items, toother since
-                                    # entry 21): the after-the-GPU checker on a synthetic honest
-                                    # batch: passes clean; a FORGED control blob, a deleted frame
-                                    # and an x1 env-drift all FAIL it — the cross-arm probe on
+                                    # REAL: gate — BATCH_CHECK_CHECK_OK (11 items; 7 since
+                                    # entry 21, +4 entry 27): the after-the-GPU checker on a synthetic
+                                    # honest batch: passes clean; a FORGED control blob, a deleted frame,
+                                    # an x1 env-drift and a WARM_NOT_CONVERGED row in the renderer's
+                                    # render_convergence.jsonl all FAIL it (the last as an UNRESOLVED
+                                    # capture, named PER DIR in the report — stale render state never
+                                    # counts as a trustworthy positive or negative; no ledger = a
+                                    # pre-warm-law render, REPORTED, never guessed) — the cross-arm probe on
                                     # identical capture lists catches the one-sided forgery AS A
                                     # VERDICT FLIP (blob >= min_px in one render, not the other;
                                     # px jitter <= a few px at the AA boundary between render
@@ -2417,6 +2437,29 @@ python3 -I isaac/batch_check.py latest # 4. CPU analysis (safe with strata up):
                              # decision, digest or claim moved. Defect
                              # bytes preserved under <batch dir>/
                              # defect_evidence/ (defect_note.json).
+                             # ENTRY 27 FOLLOW-UP (the author's law:
+                             # WARM_NOT_CONVERGED is an explicit
+                             # evidence-quality failure, NEVER silently
+                             # a positive or a negative): the warm-law
+                             # renderer writes its OWN per-capture
+                             # ledger isaac/render_convergence.jsonl;
+                             # batch_check reads it per dir — a
+                             # WARM_NOT_CONVERGED capture is printed
+                             # UNRESOLVED CAPTURES + flips all_ok
+                             # (pixel_audit refuses it from the LEDGER
+                             # before pixels; isaac_observations gives
+                             # it the render_unconverged verdict — no
+                             # blob/sha/bracket-edge/candidate; the
+                             # live seam REFUSES a cell on such a
+                             # frame); dirs rendered BEFORE the ledger
+                             # exist (the 193341 batch) are REPORTED
+                             # "no render_convergence.jsonl — pre-
+                             # warm-law render" — documented, never
+                             # guessed, convergence never invented
+                             # from absence. Gates rebaselined by the
+                             # teeth: PIXEL_AUDIT 14->18,
+                             # ISAAC_DETECTIONS 17->24, BATCH_CHECK
+                             # 7->11.
                              # THE ONE WINDOW THIS FILE NOW OWES (author,
                              # strata-down) — re-render the TEN live dirs
                              # through the warm law, NOTHING else:
