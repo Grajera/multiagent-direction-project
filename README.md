@@ -1243,6 +1243,43 @@ its OWN decision-engine stamp — the Rule-Based Baseline label never
 moves onto it, and the Adaptive Authority policy stays a separate
 axis from both.
 
+**entry 32 — THE PRE-DECLARED SARSA COMPARISON RAN: THE DISEASE
+WAS THE MAX, AND FIXING IT DID NOT BUY WINNING (2026-11-27)**: the
+same pipeline re-trained with the ON-POLICY SARSA target — `r + γ·
+Q(s', the action ACTUALLY EXECUTED)`, recorded never resampled,
+terminals bootstrapping under neither algo; **SARSA still boot-
+straps** — the ONLY variable was `td_target` (`--algo sarsa`). The
+DIVERGENCE ALARMS WERE PRE-DECLARED before any sarsa run (‖θ‖₂ >
+100; TD updates/ep > 25 as a 20-ep rolling mean — replayed on entry
+31's committed curves they flag all five diverged runs at ep
+239–372 and NEVER the stable one; the monitor is observational and
+FLAGS-KEEPS: loud print + origin stamp, zero runs stopped).
+MEASURED (9 sarsa runs + 2×120-row evals, 240/240 gates OK, 120/120
+digests identical across runs, entry 31's 75 digests re-verified
+byte-identical): **diverged training runs 5/6 → 0/6** (‖θ‖₂ 8e20 →
+≤8.9; updates 40–47k → 2.1–3.1k; eval hold-rows ~290 → 0). The
+three SHUFFLED sarsa runs still tripped the STALL counter (ep
+440–540) but stayed BOUNDED — stall ≠ divergence. All six sarsa
+learning runs, controls included, eval **15/15 success** (qlearn
+learned rows were 6/15) — but **reliability ≠ superiority**: stage
+b paired [+190,+190,0] dominates the totals (570/570/550 vs rule's
+460) and the random null still wins completions. THE LEARNED→KNOWN
+result: **sarsa seeds 0/1 are digest-IDENTICAL to the hand-set
+parallel arm on ALL FIVE stages** (they re-learned it, b-hole
+included); seed 2 is digest-identical to the RULE law on 4/5
+stages (c regressed 230). And with the target stable the SHUFFLED
+control also hits 15/15 — the entry-31→32 gain is attributable to
+the TARGET, not to learning about outcomes. GATES: RL_TRAIN_CHECK_OK
+**11 → 16** (target law executed non-vacuously; a′ recorded-not-
+resampled; alarm executed both ways + origin stamp; sarsa≠qlearn θ
+with field-for-field identical config; the ALGO-FREE init control —
+one byte-identical θ serves both families); pytest 252 → 258.
+policy.py UNTOUCHED (sha stays 7e55fe12faad…); no scenario, digest,
+threshold or isaac file moved. Next honest step (NOT pre-committed):
+the b-stage discriminator says the remaining gap is COMPETENCE,
+not stability — the observation/features themselves bound what any
+law in this class can do about an unarmed near hand.
+
 **entry 31 — THE FIRST RL TRAINING RUN RAN; THE ANSWER IS NO, AND
 THE DISEASE HAS A NAME (2026-11-27)**: `tools/rl_train.py` trains a
 masked Q-learning (off-policy TD, γ=1) arm over the SHIPPED

@@ -2126,6 +2126,20 @@ SINCE 2026-11-27 (entry 31 — DESIGN §12.9.9) THE FIRST TRAINING RUNS
 ARE REAL — CPU-ONLY, no new sim infrastructure:
 python3 -I tools/rl_train.py --self-check
                                     # REAL: gate — RL_TRAIN_CHECK_OK (11 items;
+                                    # 11->16 ENTRY 32 — SARSA pins: the TD-target
+                                    # law EXECUTED on real transitions (qlearn=
+                                    # max, sarsa=Q(s', EXECUTED action), terminals
+                                    # bootstrap under NEITHER, non-vacuous strict
+                                    # suboptimality); a' recorded-not-resampled +
+                                    # inside next_legal; the pre-declared alarm
+                                    # EXECUTED both directions (fires on |theta|
+                                    # >100 and 20-ep update-mean >25, silent on
+                                    # stable shapes and partial windows; a flagged
+                                    # run's origin NAMES the flag — kept, never
+                                    # discarded); sarsa!=qlearn theta with field-
+                                    # for-field identical config + sarsa
+                                    # determinism; the ALGO-FREE init control is
+                                    # ONE byte-identical theta for both families;
                                     # NEW ENTRY 31 — the format check EXECUTED
                                     # (greedy training theta == shipped weights
                                     # arm consult-by-consult on a REAL episode);
@@ -2186,10 +2200,74 @@ python3 -I tools/rl_experiment.py --arms inline,rule_based,weights,random,rl:0,r
                                     # select 0.0012-0.0024 ms ~= the rule (the
                                     # linear class costs nothing extra — and
                                     # cannot represent history-dependent laws).
-                                    # FOLLOW-UP (pre-declared, §12.9.9): SAME
-                                    # pipeline + ON-POLICY SARSA target;
-                                    # divergence alarms: |theta| growth and
-                                    # updates-per-episode.
+SINCE 2026-11-27 (entry 32 — DESIGN §12.9.10) THE PRE-DECLARED
+SARSA FOLLOW-UP IS RUN — the SAME pipeline, the ONLY variable the
+TD target; CPU-ONLY like every RL entry:
+python3 -I tools/rl_train.py --algo sarsa --seed K [--control shuffled|init]
+                                    # REAL: the SARSA comparison runs ->
+                                    # tools/checkpoints/sarsa[_shuf|_init]_
+                                    # v1_sK.json (+.curves.json). The ONLY
+                                    # algorithmic change: td_target reads
+                                    # Q(s', the action ACTUALLY EXECUTED at
+                                    # s') — recorded, never resampled —
+                                    # instead of max_a Q. SARSA STILL
+                                    # BOOTSTRAPS; terminals bootstrap under
+                                    # neither algo. Config EXACTLY matches
+                                    # the qlearn twins (seeds 0/1/2, 250
+                                    # eps/stage, alpha .05, eps .30->.02,
+                                    # gamma 1, same reward/mask/class).
+                                    # PRE-DECLARED divergence alarms (set
+                                    # BEFORE any sarsa run, from entry-31
+                                    # numbers only): |theta|_2 > 100, or TD
+                                    # updates/ep > 25 as a 20-episode
+                                    # rolling mean — replayed, they flag
+                                    # all five diverged entry-31 runs and
+                                    # NEVER the stable one. Crossing prints
+                                    # DIVERGENCE_FLAGGED, stamps the
+                                    # training block AND the origin, and
+                                    # the run CONTINUES + is KEPT (never
+                                    # stopped, never silently discarded).
+                                    # Curves now record per episode: holds,
+                                    # updates, |theta|_2, TD-error mean/max.
+python3 -I tools/rl_experiment.py --arms inline,rule_based,weights,random,rl:0,rl:1,rl:2,ctrl_init:0,ctrl_init:1,ctrl_init:2,ctrl_shuf:0,ctrl_shuf:1,ctrl_shuf:2,rl_sarsa:0,rl_sarsa:1,rl_sarsa:2,ctrl_init_sarsa:0,ctrl_init_sarsa:1,ctrl_init_sarsa:2,ctrl_shuf_sarsa:0,ctrl_shuf_sarsa:1,ctrl_shuf_sarsa:2 --seeds 0,1,2
+                                    # REAL: the PAIRED comparison eval — 5
+                                    # stages x 24 arms = 120 rows, the SAME
+                                    # five gates per row, uncertainty.json
+                                    # covers all SIX trained families,
+                                    # labels honest ("...SARSA... STILL
+                                    # bootstraps"), paired-init rows carry
+                                    # BYTE-IDENTICAL theta (visible: both
+                                    # init families digest-identical).
+                                    # MEASURED (sarsa_eval1 + eval2: 120
+                                    # DIGESTS IDENTICAL across runs; 240/
+                                    # 240 rows ALL GATES OK; entry-31's 75
+                                    # digests RE-VERIFIED byte-identical
+                                    # inside the new run): DIVERGED TRAIN-
+                                    # ING RUNS 5/6 -> 0/6 (|theta|<=8.9,
+                                    # updates 2.1-3.1k vs 40-47k; eval
+                                    # holds 0/mission) — the MAX was the
+                                    # amplifier, causally (only td_target
+                                    # changed). The three shuffled sarsa
+                                    # runs FLAGGED on the stall counter
+                                    # (ep440-540) but stayed BOUNDED —
+                                    # stall != divergence. All six sarsa
+                                    # learning runs EVAL 5/5 on all five
+                                    # stages (15/15), incl. the shuffled
+                                    # control (qlearn-shuf was 1/5 0/5
+                                    # 0/5): the gain is the TARGET, not
+                                    # the outcome signal. rl_sarsa s0/s1
+                                    # digest-IDENTICAL to the HAND-SET
+                                    # parallel arm on ALL FIVE stages
+                                    # (b: 270 inherited); s2 digest-
+                                    # identical to RULE on a/b/h1/h2,
+                                    # c:230 regression; paired vs rule
+                                    # b [+190,+190,0] DOMINATES stage
+                                    # sums (570/570/550 vs 460) — relia-
+                                    # bility gained, SUPERIORITY NOT:
+                                    # rule stays the only no-pathology
+                                    # arm; random null still wins totals.
+                                    # ctrl_init_sarsa == ctrl_init digests
+                                    # 15/15 (byte-identical paired theta).
 $V/bin/python isaac/visual_playback.py --gfx-check
                                     # REAL: gate — VIEW_GFX_CHECK_OK (10 items;
                                     # 9->10 ENTRY 23: it now CONSTRUCTS

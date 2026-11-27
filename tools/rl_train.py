@@ -91,15 +91,41 @@ seconds and simulated-seconds are MEASURED, never claimed.
 run `python3 -I tools/rl_train.py --self-check` for RL_TRAIN_CHECK_OK;
 run with --seed K [--control shuffled] to produce a real checkpoint
 under tools/checkpoints/ and print TRAIN_RL_OK.
+
+ENTRY 32 — THE SARSA COMPARISON (DESIGN §12.9.10; --algo sarsa). The
+hypothesis under test: replacing the OFF-POLICY MAX bootstrap
+(entry 31's dominant failure: 5/6 runs diverged through the hold-
+loop amplifying max_a Q of the same inflated shared theta at gamma=1)
+with the ON-POLICY TD target r + gamma*Q(s', a'), where a' is the
+action the BEHAVIOR POLICY ACTUALLY EXECUTED at s' (recorded at
+execution time, NEVER resampled for the update — requirement:
+SARSA's (s,a,r,s',a') must be the transition that really happened;
+terminals never bootstrap), reduces the instability. EVERYTHING ELSE
+IS FIXED: same five stages, same 3+3 seeds and controls, same 8-
+parameter class, same observation and mask, same reward terms and
+gamma=1, same alpha/epsilon/budget, same eval grid and gates. The
+ONLY experimental variable is the TD target (plus the next-action
+recording SARSA needs to exist at all). HONEST WORDING, PRE-
+COMMITTED: SARSA STILL BOOTSTRAPS — it is not a stabilizer by
+construction; this experiment tests only whether removing the max
+removes the divergence. DIVERGENCE ALARMS ARE PRE-DECLARED (the
+constants below, declared 2026-11-27 BEFORE any SARSA run existed,
+thresholds taken ONLY from entry 31's measured numbers — see the
+DIVERGENCE block): a run crossing them is FLAGGED (loud print, in
+the checkpoint's training block AND its origin string) and KEPT —
+never stopped mid-budget, never silently discarded.
 """
 from __future__ import annotations
 
 import argparse
+import collections
 import copy
 import hashlib
 import json
+import math
 import os
 import random
+import statistics
 import sys
 import time
 
@@ -136,6 +162,57 @@ GAMMA = 1.0          # episodic, horizon bounded by mission_s
 ALPHA_DEFAULT = 0.05
 EPS0, EPS_MIN, EPS_DECAY = 0.30, 0.02, 0.7
 INIT_THETA_RANGE = 0.5
+
+# PRE-DECLARED divergence alarms (entry 32; declared 2026-11-27 in
+# DESIGN §12.9.10 BEFORE any SARSA run existed — thresholds derived
+# ONLY from entry 31's COMMITTED measurements, never from any SARSA
+# number):
+#   |theta|_2 > 100: with gamma=1 the per-episode return is bounded
+#     by +-outcome(10) - 0.02*300s - 0.02*~106Wh - 0.05*~20 sends
+#     -> |return| < ~20, so a linear fit of those Q values over
+#     features of magnitude ~<10 needs |theta| far below 100; entry
+#     31 measured the STABLE run ending at |theta|_2 = 9.81 and the
+#     DIVERGED ones at 6e6..8e20 — 100 sits above every measured
+#     non-diverged value and below every measured blow-up.
+#   TD updates/episode: the update count IS the decision count (every
+#     transition of every collected episode gets exactly one update);
+#     entry 31 measured the stable run at 3630/750 = 4.8 updates/ep
+#     (its max 20-episode rolling mean is 18.8 — verified against the
+#     committed curves) and the diverged runs at 53-63/ep sustained
+#     (their 20-ep rolling mean crosses 25.0 at ep 239-372). A single
+#     episode is NOT flagged (the stable run legitimately contains
+#     146-decision retry-regime episodes); the WINDOW mean is the
+#     stall signature — a stalling policy manufacturing its own
+#     training data is entry 31's lesson, and this counter names it.
+# Crossing flags the run (loud print + training block + origin) but
+# never STOPS it: the budget stays fixed for a fair comparison, and
+# a flagged checkpoint is KEPT and committed (requirement: divergent
+# runs are flagged, never silently discarded). The monitor is
+# OBSERVATIONAL: recording cannot consume RNG, so flagging (or its
+# absence) can never change theta.
+DIVERGENCE = {"theta_norm_l2": 100.0,
+              "updates_per_ep": 25.0,
+              "window_episodes": 20}
+
+
+def divergence_hit(theta: dict, window: list) -> tuple | None:
+    """the pre-declared alarm as PURE ARITHMETIC — the exact function
+    the training loop calls after every flush, so the gate EXECUTES
+    the decision it makes without staging a pathological sim run.
+    window = the per-episode TD-update counts (== per-episode decision
+    counts) of the rolling window. Returns (criterion, value) or None.
+    PURE: no RNG, no sim — recording and flagging can never move
+    theta."""
+    nrm = math.sqrt(sum(theta.get(k, 0.0) * theta.get(k, 0.0)
+                        for k in THETA_KEYS))
+    if nrm > DIVERGENCE["theta_norm_l2"]:
+        return (f"|theta|_2 > {DIVERGENCE['theta_norm_l2']}", nrm)
+    if len(window) >= DIVERGENCE["window_episodes"]:
+        m = statistics.fmean(window)
+        if m > DIVERGENCE["updates_per_ep"]:
+            return ("TD updates/episode (20-episode rolling mean) > "
+                    f"{DIVERGENCE['updates_per_ep']}", m)
+    return None
 
 THETA_KEYS = (["intercept", "wait"] + list(policy_mod.WeightsPolicy.FEATURES))
 
@@ -204,6 +281,49 @@ def greedy_q(theta: dict, obs: dict) -> float:
     return best
 
 
+def feats_for_action(obs: dict, action: str) -> dict:
+    """the gradient dQ/dtheta of the (obs, action) pair ACTUALLY
+    available: wait -> the wait bias; a hand -> the shipped feature
+    vector of THAT candidate (same single source: feats())."""
+    if action == "wait":
+        return {"wait": 1.0}
+    c = next(cc for cc in obs["candidates"] if cc["rover"] == action)
+    return feats(c)
+
+
+def q_eval(theta: dict, obs: dict, action: str) -> float:
+    """Q(s, a) for the SPECIFIC action a taken at s — the on-policy
+    half of SARSA. (greedy_q is Q-learning's max_a Q(s',.) over the
+    mask; q_eval is its no-max counterpart.)"""
+    f = feats_for_action(obs, action)
+    return sum(theta.get(k, 0.0) * v for k, v in f.items())
+
+
+def td_target(theta: dict, tr: dict, algo: str) -> float:
+    """THE one experimental variable of entry 32, isolated:
+      qlearn (entry 31):  r + gamma * max_a Q(s', a)      (off-policy)
+      sarsa  (entry 32):  r + gamma * Q(s', a')           (on-policy)
+    where a' is tr["next_action"] — the action the BEHAVIOR POLICY
+    ACTUALLY EXECUTED at s', recorded at execution time by the
+    injected policy and carried in the transition (the update NEVER
+    resamples it: training sees exactly the transition that really
+    happened; SARSA's (s, a, r, s', a') is the executed tuple).
+    TERMINAL transitions: the target is the reward ALONE — no
+    bootstrap past the end (one terminal transition per episode is
+    pinned in tests). SARSA STILL BOOTSTRAPS (r + gamma*Q(s',a'));
+    the claim under test is only that removing the MAX may cut the
+    overestimate-through-the-hold-loop feedback entry 31 localized."""
+    tgt = tr["reward"]
+    if not tr["terminal"]:
+        if algo == "qlearn":
+            tgt += GAMMA * greedy_q(theta, tr["next_obs"])
+        elif algo == "sarsa":
+            tgt += GAMMA * q_eval(theta, tr["next_obs"], tr["next_action"])
+        else:
+            raise ValueError(f"unknown algo {algo!r} (qlearn|sarsa)")
+    return tgt
+
+
 class DecisionEnv:
     """one episode = one full Rollout of a real rl_coord yaml (the
     SHIPPED loader path, run_mission.load_scenario — training and
@@ -255,7 +375,15 @@ class DecisionEnv:
                         "action": d["action"], "reward": r,
                         "terminal": terminal,
                         "next_obs": dec[i + 1]["obs"] if not terminal else None,
-                        "next_legal": dec[i + 1]["legal"] if not terminal else None})
+                        "next_legal": dec[i + 1]["legal"] if not terminal else None,
+                        # SARSA's a' (entry 32): the action the behavior
+                        # policy ACTUALLY EXECUTED at s' — read straight
+                        # off the capture, never resampled. This
+                        # recording is identical under both algos (it
+                        # consumes no RNG and enters no update under
+                        # qlearn, so entry 31's theta path is bit-safe).
+                        "next_action": dec[i + 1]["action"]
+                        if not terminal else None})
         return {"stage": stage, "success": success,
                 "completion_s": t_goal, "end_t": end_t,
                 "energy_wh": round(sum(w for _, w in e_rows), 6),
@@ -263,6 +391,10 @@ class DecisionEnv:
                                  if e.get("ev") == "send"),
                 "sends_non_hello": len(s_rows),
                 "decisions": len(dec), "transitions": trs,
+                # entry 32 measurement (requirement 5): the hold count
+                # is THE stall signal entry 31 localized — counted per
+                # episode, at training time, not only in eval digests
+                "holds": sum(1 for d in dec if d["action"] == "wait"),
                 "return": round(sum(tr["reward"] for tr in trs), 6),
                 "digest": ro.digest(),
                 "ro": ro}                # raw ledgers for INDEPENDENT
@@ -271,10 +403,22 @@ class DecisionEnv:
 
 
 def train(seed: int, control: str, per_stage: int, alpha: float,
-          eval_every: int, quiet: bool = False) -> tuple[dict, dict]:
+          eval_every: int, quiet: bool = False,
+          algo: str = "qlearn") -> tuple[dict, dict]:
     """one independent training run; returns (theta, record).
     control: "none" | "shuffled" (terminal outcome term permuted
-    across a block of episodes) | "init" (no episodes at all)."""
+    across a block of episodes) | "init" (no episodes at all).
+    algo (entry 32, THE experimental variable): "qlearn" (entry 31 —
+    off-policy max bootstrap) | "sarsa" (on-policy bootstrap of the
+    EXECUTED next action). Every other training law — init draw,
+    episode order/seed, eps schedule, alpha, budget, flush schedule,
+    reward, mask — is IDENTICAL across algos, and the init theta
+    draw depends on (seed) ONLY, never on algo: the paired init
+    control is therefore the same theta for both families (pinned).
+    Determinism: same (algo, seed) -> byte-identical theta; the
+    divergence monitor RECORDS (no RNG consumed) and never steers."""
+    if algo not in ("qlearn", "sarsa"):
+        raise ValueError(f"algo {algo!r} must be qlearn|sarsa")
     rng_t = random.Random(f"theta:{seed}")
     theta = {k: round(rng_t.uniform(-INIT_THETA_RANGE, INIT_THETA_RANGE), 6)
              for k in THETA_KEYS}
@@ -282,6 +426,9 @@ def train(seed: int, control: str, per_stage: int, alpha: float,
     total = 0 if control == "init" else 3 * per_stage
     eps_of = lambda ep: (EPS_MIN + (EPS0 - EPS_MIN)
                          * max(0.0, 1.0 - ep / (EPS_DECAY * max(1, total))))
+
+    def theta_norm() -> float:
+        return math.sqrt(sum(theta[k] * theta[k] for k in THETA_KEYS))
 
     def evaluate(th: dict) -> dict:
         out = {}
@@ -294,6 +441,8 @@ def train(seed: int, control: str, per_stage: int, alpha: float,
 
     t0 = time.time()
     curves = {"episodes": [], "evals": []}
+    div = {"flagged": False, "first_flag": None}
+    dec_window = collections.deque(maxlen=DIVERGENCE["window_episodes"])
     if control == "init":
         curves["evals"] = [{"ep": 0, "final": True, "eval": evaluate(theta)}]
         wall, sim_s, n_upd = 0.0, 0.0, 0
@@ -301,12 +450,38 @@ def train(seed: int, control: str, per_stage: int, alpha: float,
         n_upd, sim_s, block = 0, 0.0, []
         block_seq = [0]
         BLOCK = 20
+
+        def flag(ep_i, criterion, value):
+            div["flagged"] = True
+            div["first_flag"] = {"ep": ep_i, "criterion": criterion,
+                                 "value": round(float(value), 4)}
+            print(f"DIVERGENCE_FLAGGED ep={ep_i}: {criterion} "
+                  f"(value {float(value):.4g}) — pre-declared alarm; "
+                  "the run CONTINUES to its fixed budget and its "
+                  "checkpoint is KEPT and committed (FLAGGED, never "
+                  "silently discarded)", flush=True)
+
+        def check_div(ep_i):
+            if div["flagged"]:
+                return
+            hit = divergence_hit(theta, list(dec_window))
+            if hit:
+                flag(ep_i, hit[0], hit[1])
+
         def flush(items):
-            """apply Q-updates for a block of episodes; under the
+            """apply TD updates for a block of episodes; under the
             SHUFFLED control the terminal outcome term is first
             PERMUTED across the block (only episodes that HAVE a
             terminal transition take part — the permuted multiset is
-            pinned equal to the original in --self-check)."""
+            pinned equal to the original in --self-check). The
+            bootstrap choice — max (qlearn, entry 31) vs the EXECUTED
+            next action (sarsa, entry 32) — lives ENTIRELY in
+            td_target(); everything else here is the entry-31 path
+            refactored through feats_for_action/q_eval (identical
+            arithmetic, so a qlearn re-run lands on entry 31's
+            theta byte-for-byte). TD-error magnitudes and per-episode
+            update counts are RECORDED (requirement 5) — recording
+            consumes no RNG, so it cannot steer theta."""
             nonlocal n_upd
             if control == "shuffled":
                 idx = [i for i, ep in enumerate(items) if ep["transitions"]]
@@ -322,31 +497,46 @@ def train(seed: int, control: str, per_stage: int, alpha: float,
                         terms[j] - (REWARD["success"] if ep["success"]
                                     else REWARD["fail"]))
             for ep in items:
+                s_abs, m_abs, cnt = 0.0, 0.0, 0
                 for tr in ep["transitions"]:
-                    if tr["action"] == "wait":
-                        f = {"wait": 1.0}
-                        q = theta.get("wait", 0.0)
-                    else:
-                        c = next(cc for cc in tr["obs"]["candidates"]
-                                 if cc["rover"] == tr["action"])
-                        f = feats(c)
-                        q = sum(theta.get(k, 0.0) * v for k, v in f.items())
-                    tgt = tr["reward"]
-                    if not tr["terminal"]:
-                        tgt += GAMMA * greedy_q(theta, tr["next_obs"])
+                    f = feats_for_action(tr["obs"], tr["action"])
+                    q = q_eval(theta, tr["obs"], tr["action"])
+                    tgt = td_target(theta, tr, algo)
                     dlt = tgt - q
                     for k, v in f.items():
                         theta[k] = theta.get(k, 0.0) + alpha * dlt * v
                     n_upd += 1
+                    cnt += 1
+                    a_d = abs(dlt)
+                    s_abs += a_d
+                    if a_d > m_abs:
+                        m_abs = a_d
+                st = ep["_curve"]
+                st["updates"] = cnt
+                st["td_abs_mean"] = round(s_abs / cnt, 6) if cnt else 0.0
+                st["td_abs_max"] = round(m_abs, 6)
+                # norm AFTER this episode's (or block's) updates landed;
+                # for the shuffled control the 20 eps of one block share
+                # the post-block norm — the update batches, and the
+                # number says so
+                st["theta_norm"] = round(theta_norm(), 6)
+                check_div(st["ep"])
             items.clear()
         for ep_i in range(total):
             stage = TRAIN_STAGES[ep_i % 3]
             ep = env.episode(stage, theta, eps_of(ep_i), seed * 100003 + ep_i)
             sim_s += ep["end_t"]
-            curves["episodes"].append(
-                {"ep": ep_i, "stage": stage, "success": ep["success"],
-                 "completion_s": ep["completion_s"],
-                 "decisions": ep["decisions"], "return": ep["return"]})
+            entry = {"ep": ep_i, "stage": stage, "success": ep["success"],
+                     "completion_s": ep["completion_s"],
+                     "decisions": ep["decisions"], "holds": ep["holds"],
+                     "return": ep["return"]}
+            ep["_curve"] = entry
+            curves["episodes"].append(entry)
+            # updates per episode == decisions per episode EXACTLY
+            # (every transition of every collected episode receives
+            # exactly one TD update — qlearn's or sarsa's); the
+            # pre-declared stall alarm counts these
+            dec_window.append(ep["decisions"])
             if control == "shuffled":
                 block.append(ep)
                 if len(block) >= BLOCK:
@@ -364,7 +554,12 @@ def train(seed: int, control: str, per_stage: int, alpha: float,
 
     record = {
         "kind": ("masked Q-learning (off-policy TD, gamma=1) over the "
-                 "shipped linear candidate-Q class"),
+                 "shipped linear candidate-Q class" if algo == "qlearn"
+                 else "masked SARSA (ON-POLICY TD, gamma=1; the target "
+                      "bootstraps Q(s', a_actual), NOT max_a Q — SARSA "
+                      "STILL BOOTSTRAPS — over the shipped linear "
+                      "candidate-Q class)"),
+        "algo": algo,
         "control": control,
         "train_stages": TRAIN_STAGES, "heldout_stages": HELDOUT_STAGES,
         "episodes_per_stage": per_stage, "episodes_total": total,
@@ -378,6 +573,32 @@ def train(seed: int, control: str, per_stage: int, alpha: float,
         "selection_rule": "NONE — final theta ships; held-out stages "
                           "appear in curves for REPORTING only, never "
                           "for model choice",
+        "divergence": {
+            "pre_declared": True,
+            "declared": "2026-11-27, BEFORE any SARSA run existed "
+                        "(DESIGN §12.9.10); thresholds derived from "
+                        "entry 31's COMMITTED measurements ONLY (the "
+                        "stable run |theta|_2=9.81 at 4.8 updates/ep, "
+                        "max 20-ep rolling mean 18.8; diverged runs "
+                        "6e6..8e20 at 53-63/ep, window means cross "
+                        "25.0 at ep239-372)",
+            "criteria": {
+                "theta_norm_l2": {">": DIVERGENCE["theta_norm_l2"]},
+                "td_updates_per_episode": {
+                    ">": DIVERGENCE["updates_per_ep"],
+                    "rolling_window_episodes":
+                        DIVERGENCE["window_episodes"]},
+            },
+            "effect": "flagged LOUDLY (printed; named in this block "
+                      "AND in the origin string) and KEPT — never "
+                      "stopped mid-budget, never silently discarded; "
+                      "the monitor is OBSERVATIONAL (consumes no RNG, "
+                      "cannot move theta)",
+            "flagged": div["flagged"],
+            "first_flag": div["first_flag"],
+            "theta_norm_final": round(
+                math.sqrt(sum(theta[k] * theta[k] for k in THETA_KEYS)), 6),
+        },
         "seed": seed, "eval_every": eval_every,
         "wall_s": round(wall, 3), "simulated_s": round(sim_s, 1),
         "curves": curves,
@@ -385,38 +606,71 @@ def train(seed: int, control: str, per_stage: int, alpha: float,
     return theta, record
 
 
-def ck_name(control: str, seed: int) -> str:
-    stem = {"none": "qlearn", "shuffled": "qlearn_shuf",
-            "init": "qlearn_init"}[control]
-    return f"{stem}_v1_s{seed}.json"
+def ck_name(control: str, seed: int, algo: str = "qlearn") -> str:
+    stem = {"none": "", "shuffled": "_shuf", "init": "_init"}[control]
+    return f"{algo}{stem}_v1_s{seed}.json"
 
 
 def origin_of(control: str, seed: int, record: dict) -> str:
+    algo = record.get("algo", "qlearn")
     if control == "init":
-        return ("CONTROL — UNTRAINED random-init weights of the RL class "
+        base = ("CONTROL — UNTRAINED random-init weights of the RL class "
                 "(init theta from tools/rl_train.py, seed "
                 f"{seed}); NO learning process touched this file. It is "
                 "the no-learning baseline of the SAME hypothesis class "
                 "the RL arm trains in.")
+        if algo == "sarsa":
+            base += (" The init theta draw is ALGO-FREE: these weights "
+                     f"are BYTE-IDENTICAL to {ck_name('init', seed, 'qlearn')} "
+                     "for the same seed (pinned in the gate) — the "
+                     "paired no-learning control is literally the same "
+                     "theta for the Q-learning and SARSA families.")
+        return base
     if control == "shuffled":
-        return ("CONTROL — RL_TRAIN: masked Q-learning ran, but the "
-                "TERMINAL success/fail term was PERMUTED across blocks "
-                "of episodes (learning decoupled from whether the "
-                "mission actually succeeded; time/energy/comms costs "
-                f"intact). seed {seed}. NOT hand-set.")
-    return ("RL_TRAIN: masked Q-learning (off-policy TD, gamma 1) over "
-            "the shipped linear candidate-Q class (tools/rl_train.py, "
-            f"seed {seed}); train stages {TRAIN_STAGES} ONLY, "
-            f"{record['episodes_per_stage']} episodes/stage; reward "
-            f"terms {REWARD}; held-out rl_coord_h1/h2 NEVER trained on. "
-            "NOT hand-set; a real learning process produced this file.")
+        learner = ("masked Q-learning" if algo == "qlearn"
+                   else "masked SARSA (on-policy TD target on the "
+                        "executed next action)")
+        s = (f"CONTROL — RL_TRAIN: {learner} ran, but the "
+             "TERMINAL success/fail term was PERMUTED across blocks "
+             "of episodes (learning decoupled from whether the "
+             "mission actually succeeded; time/energy/comms costs "
+             f"intact). seed {seed}. NOT hand-set.")
+    else:
+        if algo == "sarsa":
+            s = ("RL_TRAIN: masked SARSA (ON-POLICY TD target: r + "
+                 "gamma*Q(s', action ACTUALLY EXECUTED at s' — never "
+                 "max_a Q; SARSA STILL BOOTSTRAPS — this checkpoint "
+                 "tests removing the off-policy MAX, not "
+                 "bootstrapping; gamma 1) over the shipped linear "
+                 "candidate-Q class (tools/rl_train.py, "
+                 f"seed {seed}); train stages {TRAIN_STAGES} ONLY, "
+                 f"{record['episodes_per_stage']} episodes/stage; reward "
+                 f"terms {REWARD}; held-out rl_coord_h1/h2 NEVER trained "
+                 "on. NOT hand-set; a real learning process produced "
+                 "this file.")
+        else:
+            s = ("RL_TRAIN: masked Q-learning (off-policy TD, gamma 1) over "
+                 "the shipped linear candidate-Q class (tools/rl_train.py, "
+                 f"seed {seed}); train stages {TRAIN_STAGES} ONLY, "
+                 f"{record['episodes_per_stage']} episodes/stage; reward "
+                 f"terms {REWARD}; held-out rl_coord_h1/h2 NEVER trained on. "
+                 "NOT hand-set; a real learning process produced this file.")
+    dv = record.get("divergence") or {}
+    if dv.get("flagged"):
+        ff = dv["first_flag"]
+        s += (f" DIVERGENCE FLAGGED (pre-declared criterion "
+              f"{ff['criterion']!r} first at ep {ff['ep']}, value "
+              f"{ff['value']}): run KEPT and committed — flagged, "
+              "never silently discarded.")
+    return s
 
 
 def save_run(control: str, seed: int, theta: dict, record: dict) -> str:
+    algo = record["algo"]
     os.makedirs(CK_DIR, exist_ok=True)
-    path = os.path.join(CK_DIR, ck_name(control, seed))
+    path = os.path.join(CK_DIR, ck_name(control, seed, algo))
     curves = record.pop("curves")
-    ck = {"policy_id": f"rlcoord.{ck_name(control, seed)[:-5]}",
+    ck = {"policy_id": f"rlcoord.{ck_name(control, seed, algo)[:-5]}",
           "origin": origin_of(control, seed, record),
           "features_source": ("src/policy.py WeightsPolicy.FEATURES — "
                               "observation facts ONLY (no hidden "
@@ -542,7 +796,7 @@ def _self_check() -> int:
          != greedy_seq and len(probe["transitions"]) > 0)
 
     # 4) training determinism: same seed -> byte-identical theta.
-    t1, _ = train(7, "none", PER, ALPHA, 0)
+    t1, r_t1 = train(7, "none", PER, ALPHA, 0)
     t2, _ = train(7, "none", PER, ALPHA, 0)
     cond("same training seed -> identical final theta (json bytes) — a "
          "training run is reproducible from (algorithm, seed) alone",
@@ -550,7 +804,7 @@ def _self_check() -> int:
 
     # 5) the shuffled control permutes WITHOUT changing the
     #    multiset, and moves theta off the plain run's path.
-    plain, _ = train(5, "none", PER, ALPHA, 0)
+    plain, rec_plain = train(5, "none", PER, ALPHA, 0)
     shuf, rec_s = train(5, "shuffled", PER, ALPHA, 0)
     vals = list(range(4)); orig = list(vals)
     random.Random("shuf:gate").shuffle(vals)
@@ -604,6 +858,147 @@ def _self_check() -> int:
         finally:
             globals()["CK_DIR"] = old
 
+    # ---- entry 32: the SARSA comparison — every pin EXECUTED ------
+
+    # 8) THE TD-target law, EXECUTED on REAL captured transitions:
+    #    qlearn = r + gamma*max_a Q(s', .) over the mask; sarsa =
+    #    r + gamma*Q(s', a') with a' = the RECORDED executed next
+    #    action (never resampled — item 9 pins that the recording IS
+    #    what happened); terminal = reward ALONE, no bootstrap past
+    #    the end, under BOTH algos. The pin is NON-VACUOUS: at least
+    #    one explored transition has q(s', a_executed) STRICTLY below
+    #    max_a Q(s', .) — on exactly those transitions the two
+    #    algorithms see different targets, which is the WHOLE
+    #    experiment (SARSA still bootstraps; only the MAX left).
+    # (stage c, eps 0.5, seed 4242: measured NON-VACUOUS — at least
+    # one executed next action sits strictly below the mask max, so
+    # the two targets really differ on this episode)
+    trs2 = DecisionEnv().episode("rl_coord_c", plain, 0.5, 4242)["transitions"]
+    tgt_ok, strict = True, 0
+    for tr in trs2:
+        for a in ("qlearn", "sarsa"):
+            tt = td_target(plain, tr, a)
+            if tr["terminal"]:
+                tgt_ok &= tt == tr["reward"]
+            else:
+                mx = greedy_q(plain, tr["next_obs"])
+                qn = q_eval(plain, tr["next_obs"], tr["next_action"])
+                tgt_ok &= tt == tr["reward"] + GAMMA * (mx if a == "qlearn"
+                                                        else qn)
+                if qn < mx:
+                    strict += 1
+    cond("the ONE experimental variable IS the target (measured, not "
+         "asserted): on REAL transitions qlearn==r+gamma*max, "
+         "sarsa==r+gamma*Q(s',a_executed), terminals bootstrap under "
+         "NEITHER algo; and >=1 transition where a_executed < max — "
+         "the two targets genuinely differ there",
+         tgt_ok and strict > 0 and len(trs2) > 0)
+
+    # 9) the ON-POLICY executed-action law (the (s,a,r,s',a') tuple
+    #    must be the transition that really happened): every non-
+    #    terminal transition's next_action EQUALS the next recorded
+    #    executed action and lies in next_legal; the terminal one is
+    #    None. Under eps>0 at least one executed action undercuts
+    #    greedy (item 8's strict count) — SARSA trains on the
+    #    BEHAVIOR stream, and the eval greedy is the eps->final-0
+    #    extraction, same as entry 31's arm.
+    ident_legal = all(tr["next_action"] == trs2[i + 1]["action"]
+                      and tr["next_action"] in trs2[i + 1]["legal"]
+                      for i, tr in enumerate(trs2[:-1]))
+    cond("SARSA's a' is the EXECUTED next action, recorded at "
+         "execution time: equals the next transition's action, inside "
+         "next_legal; terminal carries NO next action — the update "
+         "never resamples it", ident_legal and trs2[-1]["next_action"] is None)
+
+    # 10) the PRE-DECLARED divergence alarm, EXECUTED: the decision
+    #     function fires on theta inflation and on a sustained update
+    #     storm, stays silent otherwise and until the window is full
+    #     (entry 31's stable run peaked at a 20-ep mean of 18.8 —
+    #     single-episode spikes must NOT false-flag); the criteria
+    #     recorded in every run ARE these constants; a clean small
+    #     sarsa run is NOT flagged; and a flagged run's ORIGIN string
+    #     says so LOUDLY — the checkpoint is written and kept, never
+    #     withheld (no silent discard).
+    fat = {k: 0.0 for k in THETA_KEYS}
+    fat["intercept"] = 1000.0
+    hit_norm = divergence_hit(fat, [])
+    storm = divergence_hit({k: 0.0 for k in THETA_KEYS}, [120] * 20)
+    calm = divergence_hit({k: 0.0 for k in THETA_KEYS}, [18] * 20)
+    notfull = divergence_hit({k: 0.0 for k in THETA_KEYS}, [120] * 19)
+    _th_c, rec_c = train(6, "none", PER, ALPHA, 0, algo="sarsa")
+    fake_rec = {"algo": "sarsa", "episodes_per_stage": PER,
+                "divergence": {"flagged": True,
+                               "first_flag": {"ep": 40,
+                                              "criterion": "x",
+                                              "value": 1.0}}}
+    with tempfile.TemporaryDirectory() as td:
+        old = CK_DIR
+        try:
+            globals()["CK_DIR"] = td
+            origin_flagged = origin_of("none", 9, fake_rec)
+        finally:
+            globals()["CK_DIR"] = old
+    cond("divergence alarm EXECUTED: |theta|_2>100 and 20-ep update "
+         "mean>25 both FIRE, a stable-shaped window does NOT, a "
+         "not-yet-full window does NOT (single-episode spikes never "
+         "false-flag — the stable entry-31 run peaked at 18.8); "
+         "recorded criteria == the declared constants; a clean sarsa "
+         "run is unflagged; a FLAGGED run's origin NAMES the flag "
+         "(loud, kept, never discarded)",
+         hit_norm and storm and calm is None and notfull is None
+         and rec_c["divergence"]["flagged"] is False
+         and rec_c["divergence"]["criteria"]["theta_norm_l2"][">"]
+         == DIVERGENCE["theta_norm_l2"]
+         and rec_c["divergence"]["criteria"]["td_updates_per_episode"][">"]
+         == DIVERGENCE["updates_per_ep"]
+         and "DIVERGENCE FLAGGED" in origin_flagged)
+
+    # 11) the target bites: same seed, same budget, DIFFERENT theta —
+    #     and the recorded configs agree field-for-field except
+    #     algo/kind (the difference is the TARGET, nothing else);
+    #     sarsa is deterministic too.
+    sa1, r_sa1 = train(7, "none", PER, ALPHA, 0, algo="sarsa")
+    sa2, _ = train(7, "none", PER, ALPHA, 0, algo="sarsa")
+    q1b, r_q1b = t1, r_t1   # the seed-7 qlearn run from item 4 (no re-train)
+    cfg = lambda r: {k: r[k] for k in
+                     ("train_stages", "heldout_stages", "episodes_per_stage",
+                      "episodes_total", "alpha", "gamma", "eps0", "eps_min",
+                      "eps_decay_frac", "init_theta_range", "reward_terms",
+                      "selection_rule", "seed", "control", "comms_counting")}
+    cond("same seed under both algos -> DIFFERENT theta (the TD target "
+         "bites), while every other training-config field is IDENTICAL "
+         "between the two records (exact comparison by construction); "
+         "sarsa determinism: same seed twice -> identical bytes",
+         json.dumps(sa1, sort_keys=True) != json.dumps(q1b, sort_keys=True)
+         and json.dumps(sa1, sort_keys=True) == json.dumps(sa2, sort_keys=True)
+         and cfg(r_sa1) == cfg(r_q1b)
+         and r_sa1["algo"] == "sarsa" and r_q1b["algo"] == "qlearn")
+
+    # 12) the paired no-learning control is ALGO-FREE: the init theta
+    #     draw depends on (seed) only, so the Q-learning and SARSA
+    #     families share ONE byte-identical init control; both load
+    #     through the shipped loader.
+    with tempfile.TemporaryDirectory() as td:
+        old = CK_DIR
+        try:
+            globals()["CK_DIR"] = td
+            th_q, _ = train(3, "init", 0, ALPHA, 0, algo="qlearn")
+            th_s, rec_s2 = train(3, "init", 0, ALPHA, 0, algo="sarsa")
+            p_s = save_run("init", 3, th_s, rec_s2)
+            l_s = policy_mod.load_policy({"name": "weights",
+                                          "checkpoint": p_s})
+            cond("the init control is ALGO-FREE: qlearn-init and "
+                 "sarsa-init for the same seed are BYTE-IDENTICAL "
+                 "theta (one paired control serves both families, and "
+                 "the origin says so); it loads through the shipped "
+                 "seam",
+                 json.dumps(th_q, sort_keys=True)
+                 == json.dumps(th_s, sort_keys=True)
+                 and isinstance(l_s, policy_mod.WeightsPolicy)
+                 and "BYTE-IDENTICAL" in json.load(open(p_s))["origin"])
+        finally:
+            globals()["CK_DIR"] = old
+
     if bad:
         print("RL_TRAIN_CHECK_FAILED")
         for m in bad:
@@ -617,11 +1012,17 @@ def _self_check() -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="train the RL coordination "
-                                 "arm (masked Q-learning; DESIGN §12.9.4)")
+                                 "arm (masked Q-learning / SARSA; "
+                                 "DESIGN §12.9.4 + §12.9.10)")
     ap.add_argument("--self-check", action="store_true")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--control", default="none",
                     choices=("none", "shuffled", "init"))
+    ap.add_argument("--algo", default="qlearn", choices=("qlearn", "sarsa"),
+                    help="qlearn = entry 31 off-policy max bootstrap; "
+                         "sarsa = entry 32 on-policy bootstrap of the "
+                         "EXECUTED next action (still bootstraps; the "
+                         "ONLY variable is the TD target)")
     ap.add_argument("--episodes", type=int, default=250,
                     help="episodes per TRAIN stage (total = 3x)")
     ap.add_argument("--alpha", type=float, default=ALPHA_DEFAULT)
@@ -630,7 +1031,7 @@ def main() -> int:
     if a.self_check:
         return _self_check()
     theta, record = train(a.seed, a.control, a.episodes, a.alpha,
-                          a.eval_every)
+                          a.eval_every, algo=a.algo)
     # grab the final eval BEFORE save_run (which pops "curves" out of
     # the record to write it beside the checkpoint — a KeyError here
     # would crash AFTER the files landed and lie about the run: this
@@ -644,9 +1045,12 @@ def main() -> int:
         f"{st.split('_')[-1]}={'OK' if v['success'] else 'FAIL'}"
         f"({v['completion_s']})" if v['success'] else
         f"{st.split('_')[-1]}=NEVER" for st, v in ev.items()))
+    dv = record["divergence"]
     print(f"wall {record['wall_s']}s  simulated {record['simulated_s']}s  "
-          f"episodes {record['episodes_total']}  updates {record['updates']}")
-    print(f"TRAIN_RL_OK ({a.control} seed {a.seed} -> {path})")
+          f"episodes {record['episodes_total']}  updates {record['updates']}  "
+          f"|theta|_2 {dv['theta_norm_final']:g}  "
+          f"divergence: {'FLAGGED ' + dv['first_flag']['criterion'] + ' first at ep ' + str(dv['first_flag']['ep']) if dv['flagged'] else 'no pre-declared alarm crossed'}")
+    print(f"TRAIN_RL_OK ({a.algo} {a.control} seed {a.seed} -> {path})")
     return 0
 
 

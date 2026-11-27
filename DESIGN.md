@@ -3724,6 +3724,216 @@ overestimate-through-the-hold-loop feedback this entry localized;
 divergence alarms pre-declared: |θ| growth and updates-per-episode
 (the two numbers that named the failure here).
 
+12.9.10 THE SARSA COMPARISON — the pre-declared follow-up, RUN
+(entry 32, 2026-11-27; tools/rl_train.py --algo sarsa +
+tools/checkpoints/sarsa*.json + tests; CPU-ONLY: no isaac, no GPU,
+no pinned scenario/digest/threshold/evidence-check moved;
+policy.py UNTOUCHED; entry 31's committed checkpoints/curves/eval
+dirs UNTOUCHED — this section ADDS, never edits, prior evidence).
+
+HYPOTHESIS UNDER TEST, STATED HONESTLY: replacing the OFF-POLICY
+MAX bootstrap with the ON-POLICY TD target r + γ·Q(s', a'), where
+a' is the action the BEHAVIOR policy ACTUALLY EXECUTED at s', will
+reduce the instability entry 31 localized (the stalling policy
+manufacturing its own training data and feeding it through an
+undiscounted max of the same shared θ). THE SENTENCE THIS EXPERIMENT
+DOES NOT SUPPORT: "SARSA removes bootstrapping" or "SARSA is
+stable" — IT STILL BOOTSTRAPS; the only variable is WHICH ACTION'S
+VALUE the target reads. If SARSA also diverges, that IS the answer
+and it is REPORTED, not rescued.
+
+WHAT CHANGED — the complete list: (1) td_target(theta, tr, algo) —
+the ONLY arithmetic difference: qlearn reads max_a Q(s',·) over the
+mask, sarsa reads Q(s', tr["next_action"]); terminal transitions
+bootstrap under NEITHER (target = reward alone). (2) The env now
+RECORDS next_action per transition — the executed next action read
+straight off the policy capture, NEVER resampled for the update
+(SARSA's (s,a,r,s',a') IS the transition that really happened;
+pin test_sarsa_next_action_is_recorded_not_resampled). (3) The
+--algo sarsa flag and checkpoint naming sarsa[_shuf|_init]_v1_sK.
+(4) The OBSERVATIONAL divergence monitor + measurement fields
+below. NOTHING ELSE moved: same five stages, same seeds 0/1/2 ×
+{none, shuffled, init}, same 250 eps/stage, α .05, ε .30→.02,
+γ 1.0, same reward terms, same mask/seam/observation, same 8-
+parameter class, same flush schedule (per-episode for none; 20-
+episode blocks for shuffled), same eval grid and five gates, same
+selection rule (NONE — final θ ships). The qlearn refactor through
+feats_for_action/q_eval keeps the arithmetic ORDER — a qlearn
+re-run lands on entry 31's θ byte-for-byte. The init θ draw is
+ALGO-FREE (seeded by (seed) only): the paired no-learning control
+is ONE byte-identical theta serving BOTH families (pinned at gate +
+artifact level).
+
+PRE-DECLARED DIVERGENCE ALARMS (constants in tools/rl_train.py,
+declared 2026-11-27 BEFORE any SARSA run existed; thresholds derived
+ONLY from entry 31's committed measurements):
+  |θ|₂ > 100 — γ=1 bounds per-episode returns at |return| ≲ 20
+  (±outcome 10 + 0.02·300s + 0.02·~106Wh + 0.05·~20 sends), so a
+  linear fit needs |θ| far under 100; entry 31 MEASURED the stable
+  run ending at 9.81 and the diverged ones at 6e6..8e20.
+  TD updates/episode > 25.0 as a 20-episode ROLLING MEAN — the
+  update count IS the decision count (one update per transition of
+  every collected episode, both algos); entry 31: stable 4.8/ep
+  (max 20-ep window mean 18.8 — single 146-decision retry-regime
+  episodes exist, so SINGLE-episode thresholds would false-flag;
+  the WINDOW mean is the stall signature), diverged 53–63/ep.
+  REPLAYED ON THE COMMITTED EVIDENCE before any sarsa run: the
+  window rule crosses at ep 239–372 on ALL FIVE diverged runs and
+  NEVER on the stable one (pin
+  test_predeclared_alarms_separate_entry31_evidence_replayed). The
+  alarm FLAGS — prints LOUDLY, stamps the training block AND the
+  origin string — and the run COMPLETES its fixed budget and its
+  checkpoint is KEPT and committed: flagged, never silently
+  discarded, never rescued by stopping early (fixed budget keeps
+  the comparison exact). The monitor is OBSERVATIONAL (pure
+  arithmetic, consumes no RNG — it cannot steer θ). Within the
+  train gate itself the tiny seed-5 SHUFFLED diagnostic trips the
+  window alarm at ep 20 (20-ep mean 108.8) — the monitor fires on
+  exactly the run CLASS (shuffled terminal = noise) that entry 31's
+  3/3-shuffled-divergence evidence condemned: working as designed.
+  Curves additionally RECORD per episode: holds (wait actions),
+  updates, |θ|₂, and TD-error |δ| mean/max (requirement 5); the
+  qlearn curves keep the same fields on any re-run (entry 31's
+  committed curves are NOT rewritten).
+
+STATUS AT DECLARATION: training NOT RUN yet — this paragraph
+exists before the runs; the MEASURED block follows below once the
+9 sarsa-family runs (3 none + 3 shuffled + 3 init) and the doubled
+eval exist.
+
+MEASURED (out/rl_experiment_20261127_sarsa_eval1 AND _eval2; 120
+rows each = 5 stages x 24 arms; ALL FIVE GATES OK on ALL 240 rows;
+ALL 120 DIGESTS IDENTICAL across the two runs; entry 31's 75 arm-
+digests (15 arms x 5 stages) RE-VERIFIED BYTE-IDENTICAL against its
+own eval1/eval2 inside the new run — the refactor moved NOTHING; 9
+new sarsa checkpoints committed (sha: none s0 9adca96a8335, s1
+3fc4ef763211, s2 a9f693430445; shuf s0 47431fbd15c1, s1
+fd5b981556fa, s2 3ab74615d60b; init s0 8879b923fe9a, s1
+8be1d85eefb4, s2 ddc8a2fe3121; uncontended wall_s: plain 720.7/
+713.4/678.6, shuffled 682.6/688.8/687.7 — same budget, same cost
+per training run as entry 31):
+
+TRAINING-SIDE (the two pre-declared alarms separate the phenomena
+exactly as designed):
+  plain (none):  3/3 STABLE — |theta|_2 8.85/8.08/7.91 (entry 31
+    qlearn: 6.2e6 / 1.9e7 / 9.81); TD updates 3138/2755/2131
+    (entry 31: 44854/40075/3630); TD |delta| per update mean
+    ~1.7-2.0 early -> 0.8-1.3 late, max <= 14.0; holds/ep <= 1.6
+    late; NO flag, no alarm crossed. Success 1.00 every 150-ep
+    window; returns +7.25->+7.94 (s0 IMPROVED), +7.46->+6.52 (s1
+    DECLINED), +7.72->+6.82 (s2 DECLINED) — recorded honestly.
+  shuffled:    3/3 FLAGGED on the stall counter (20-ep update-mean
+    crosses 25.0 at ep 520/440/540, values 32.3/78.0/37.2) — and
+    3/3 BOUNDED: updates 8432/7627/5749, |theta|_2 6.16/7.80/7.88.
+    Entry 31's shuffled trio: updates 41k-47k, |theta| 3.9e15-
+    7.7e20. The flagged runs CONTINUED and ship (origin stamp names
+    the flag) — flagged, never discarded.
+  THE HEADLINE PAIR: DIVERGED TRAINING RUNS 5/6 -> 0/6. SARSA still
+  bootstraps; only the MAX moved; the blow-up moved with it.
+
+EVAL-SIDE (completion_s a/b/c | h1/h2; NEVER = failure, never
+averaged away; success counts over the 3 TRAINING seeds):
+    rule_based      80/80/140 | 80/80   5/5
+    weights(hand)   60/270/120 | 60/60  5/5
+    random(0/1/2)   530/420/380 s totals; all succeed
+    rl s0/s1/s2     1/5, 0/5, 5/5 (entry 31, re-verified identical)
+    ctrl_shuf s0-2  1/5, 0/5, 0/5
+    ctrl_init s0-2  5/5, 5/5, 0/5
+    rl_sarsa s0     60/270/120 | 60/60  5/5
+    rl_sarsa s1     60/270/120 | 60/60  5/5
+    rl_sarsa s2     80/80/230  | 80/80  5/5     (family 15/15)
+    ctrl_shuf_sarsa 5/5, 5/5, 5/5     (family 15/15)
+    ctrl_init_sarsa == ctrl_init (15/15 digests EQUAL — the paired
+                      control is literally the same theta)
+  per-stage paired delta vs rule (s0,s1,s2): a [-20,-20,0]
+  b [+190,+190,0] c [-20,-20,+90] h1 [-20,-20,0] h2 [-20,-20,0];
+  stage sums rule 460 s vs rl_sarsa 570/570/550.
+  DIGEST IDENTITIES (trajectory, not checkpoint): rl_sarsa s0 AND
+  s1 are digest-IDENTICAL to the HAND-SET weights arm on ALL FIVE
+  stages (46f73f83c395 a, 27d8a296ae32 b, 150187fe7815 c,
+  46f73f83c395 h1, a797ec383472 h2) — two independently trained
+  thetas induce the hand-written parallel law stage-for-stage.
+  rl_sarsa s2 is digest-IDENTICAL to the RULE BASELINE on a/b/h1/
+  h2 (ea585a213b8c / df36a9cedeb5 / ea585a213b8c / 4e7cf1b90bb0)
+  and differs ONLY on c (230 vs rule 140 — a regression).
+  holds/row: rl_sarsa plain trio 0.0 (diverged qlearn arms carried
+  248-277); select_ms 0.0014-0.0043 (linear class, same band as
+  the rule's 0.0009 and weights' 0.0027); energy: parallel-basin
+  rows ~99.6-102.6 Wh (they START the push, world_edits 1),
+  rule-basin rows 36-53 — the energy honesty line is UNCHANGED.
+
+INTERPRETATIONS (separated): (1) THE HYPOTHESIS'S STABILITY CLAIM IS
+SUPPORTED MEASURED: replacing the off-policy max with the on-policy
+target of the EXECUTED action eliminated the divergence class on
+this pipeline (5/6 -> 0/6, |theta|<=8.9, holds->0, updates back to
+the stable baseline's scale). Because the ONLY variable was
+td_target, this is CAUSAL, not correlational — entry 31's named
+mechanism (max-bootstrap of the inflated shared linear theta at
+gamma=1, amplified by the hold loop) is confirmed from the other
+side. (2) STALL != DIVERGENCE: the shuffled trio still stalls (the
+stall counter flags it), but bounded — the hold tendency under
+noise-terminals partially survives the target change; the counter
+separates the phenomenon from the blow-up exactly as pre-declared.
+(3) RELIABILITY != SUPERIORITY: the success cliff is gone (trained
+eval rows 6/15 -> 15/15) but the comparison verdict STANDS:
+rule_based is still the only arm with NO pathological stage; the
+sarsa trio is on AVERAGE slower than rule (stage b's inherited
+parallel-collapse +190 x2 dominates; c +90 once); the hand-set
+parallel remains the fastest law with the same known b hole; and
+the random null STILL wins the completion totals (380-530) without
+ever failing — the grid saturates on success. (4) THE POSITIVE
+RESULT IS LEARNED->KNOWN-LAW CONVERGENCE: two seeds independently
+recovered the parallel law digest-for-digest, one recovered the
+rule law on 4/5 stages — the class+reward+stable target discovers
+the laws a human wrote, WITH THEIR HOLES. b remains the
+discriminator: qlearn's one lucky stable seed fixed b (60); both
+sarsa stable seeds fell into the parallel trap (270) — fixing
+stability did not buy stage-b competence. (5) OUTCOME SIGNAL vs
+STABLE TARGET: with the max removed the SHUFFLED control also
+reaches 15/15 success (qlearn-shuf was 1/5,0/5,0/5) — so the
+entry-31->32 gain is attributable to the TARGET change, not to
+learning about outcomes; trained vs decoupled are indistinguishable
+on the success axis and unordered on completion (n=3). (6) PAIRED
+vs OWN INIT (sarsa): s0 init 5/5 sum 360 -> trained 5/5 sum 570
+(TIME REGRESSED, success held); s1 init 5/5 (110 holds/row) ->
+trained 5/5 (holds GONE); s2 init NEVER x5 -> trained 5/5 (RULE-
+LAW RESCUE). Same inits under qlearn: s1 REGRESSED to 0/5 — on
+identical inits the target change flips the cliff.
+UNCERTAINTY: n=3 independent training seeds, 15 eval rows/family;
+paired deltas carry NEVER honestly; nothing tuned after results
+(alpha/eps/reward/budget UNTOUCHED — requirement honored: the
+alarm observes, zero runs stopped, no rescue).
+
+LESSON (the guard series gains its EIGHTEENTH rhyme — … 30 the
+WAKE, 31 the SPIRAL, 32 the MAX): the MAX, not the bootstrap, was
+the knife — with the ONLY change being WHICH action's value the
+target reads, 8e20 became 8 and the 60x data-manufacturing spiral
+fell back to baseline, while the stall itself merely got BOUNDED
+(the pre-declared counter still flags 3/3 shuffled runs — a
+phenomenon named at one scale is not the same disease at another;
+count the updates AND the norm, they tell different stories). But
+the same measurement that PROVED the diagnosis also refused to buy
+competence: the stable learner faithfully re-learned the hand-
+written laws — holes included (both stable seeds fell into the b-
+trap the hand-set arm has) — and the shuffled control tied the
+trained one once the target stopped exploding. Stability and
+winning are different questions; answer them in that order, and
+never describe SARSA as bootstrapping-free: it bootstraps, it just
+bootstraps the truth about what it did.
+
+GATES/TESTS THIS ENTRY: RL_TRAIN_CHECK_OK 11 -> 16 (new pins: the
+target law EXECUTED on real transitions incl. non-vacuous strict
+suboptimality and terminal non-bootstrap; the executed-a' identity
++ legality law; the alarm pure-function EXECUTED both directions +
+origin-stamp wiring; sarsa≠qlearn θ with field-for-field identical
+config + sarsa determinism; the ALGO-FREE init control).
+RL_EXPERIMENT_CHECK_OK 11 (arms extended; default grid UNCHANGED);
+new pytest pins in tests/test_rl_train.py (5) and
+tests/test_rl_experiment.py (1); a meta-note WORDING fix (the old
+note garbled "held-out stages a/b/c" — train stages are a/b/c,
+held-out h1/h2; meta notes are not digested, no measured value
+moved).
+
 ### 12.8 research roadmap — the six stages, in the author's order (DOC ONLY, entry 20; NOTHING here is implemented)
 
 the author's sequence (2026-11-23): (1) Isaac-in-the-loop

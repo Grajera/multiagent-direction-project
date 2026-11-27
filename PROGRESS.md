@@ -1,119 +1,134 @@
 # PROGRESS.md — where we left off (write this file fresh each close)
 
-written 2026-11-27, closing entry 31: THE FIRST RL TRAINING RUN
-RAN, and the research question got its first honest ANSWER — NO,
-not supported by the held-out comparisons — plus a NAMED
-ALGORITHMIC DISEASE (off-policy γ=1 max-bootstrap through the
-hold loop diverges 5 of 6 seeds). No GPU ran; Strata untouched; no
-pinned scenario, digest, threshold or evidence check moved;
-src/policy.py UNTOUCHED (its code sha stays 7e55fe12faad…).
+written 2026-11-27, closing entry 32: THE PRE-DECLARED SARSA
+COMPARISON RAN END-TO-END, AND IT SETTLES entry 31'S DIAGNOSIS
+CAUSALLY — THE OFF-POLICY **MAX** WAS THE AMPLIFIER, not the
+bootstrap, not the reward, not the stages — WHILE REFUSING TO BUY
+WINNING: every sarsa run now finishes its missions, and none beats
+the Rule-Based Baseline stage-for-stage overall. No GPU ran;
+Strata untouched; no pinned scenario, digest, threshold or evidence
+check moved; src/policy.py UNTOUCHED (code sha stays 7e55fe12faad…);
+entry 31's checkpoints/curves/eval dirs UNTOUCHED — this entry ADDS.
 
-THE FORMAT CHECK FIRST (the author's order): can the shipped
-checkpoint (WeightsPolicy {weights}+wait bias) represent a LEARNED
-mapping? YES — WeightsPolicy.select IS argmax over the legal mask
-of a linear candidate score, i.e. a masked linear candidate-Q
-policy; Q-learning over THAT class outputs exactly a checkpoint.
-No format surgery. Pinned twice: consult-by-consult action
-identity (RL_TRAIN_CHECK), and DIGEST-BYTE-IDENTICAL traces of the
-injected greedy training policy vs the checkpoint arm on ALL FIVE
-stages (test_format_check_at_digest_level_every_stage). Tabular Q
-rejected (continuous features; buckets would be an invented law; a
-table doesn't fit the checkpoint); DQN rejected (heavier than an
-8-parameter problem, opaque to the origin-string audit).
+THE EXPERIMENT (tools/rl_train.py --algo sarsa; DESIGN §12.9.10):
+the SAME pipeline as entry 31 — same five stages, same seeds 0/1/2
+× {none, shuffled, init}, same 250 eps/stage, α .05, ε .30→.02,
+γ 1.0, same reward terms, same mask/seam/observation, same 8-
+parameter class, same flush schedule, same eval grid and five
+gates. THE ONLY variable: td_target — qlearn reads r + γ·max_a
+Q(s',·); sarsa reads r + γ·Q(s', a') where a' is the action the
+BEHAVIOR POLICY ACTUALLY EXECUTED at s', recorded on the transition
+at execution time, NEVER resampled (the (s,a,r,s',a') tuple is the
+transition that really happened); terminal transitions bootstrap
+under NEITHER algo. HONEST WORDING CARRIED EVERYWHERE: SARSA still
+bootstraps — the experiment tests removing the MAX, not
+bootstrapping. The init θ draw is ALGO-FREE: the paired no-learning
+control is ONE byte-identical theta for both families (pinned at
+gate AND artifact level; the two init families' eval digests match
+15/15).
 
-THE RUN (tools/rl_train.py; DESIGN §12.9.9): masked Q-learning,
-off-policy TD, γ=1.0 (episodic — justified by the TERMINATION PIN:
-exactly one terminal transition per episode, NEVER missions end at
-the mission clock — never an invented completion time — return ==
-outcome+coefficients re-derived INDEPENDENTLY from the raw ledgers,
-no value leaks past the end); reward +10/−10 success/fail, −0.02/s,
-−0.02/Wh, −0.05 per NON-HELLO send (HELLO beacons are a measured-
-constant 450/mission duty cycle — counting them would teach
-nothing; the REPORTED metric still counts every send); mask enforced
-by the shipped seam — the reward has NO violation term BECAUSE
-violations RAISE at choose. Train stages a/b/c ONLY (pinned from
-every checkpoint's training block), 250 eps/stage, α 0.05, ε
-0.30→0.02, 3 seeds + shuffled-terminal controls + untrained-init
-controls; NO checkpoint selection (final θ ships). Nine checkpoints
-+ curves COMMITTED under tools/checkpoints/ (shas in DESIGN
-§12.9.9).
+THE ALARMS WERE PRE-DECLARED BEFORE ANY SARSA RUN EXISTED
+(DESIGN §12.9.10 + constants in tools/rl_train.py, thresholds from
+entry 31's committed numbers ONLY): ‖θ‖₂ > 100 (γ=1 bounds returns
+at |return|≲20; entry 31 stable ended 9.81, diverged 6e6..8e20),
+or TD updates/episode > 25 as a 20-EPISODE ROLLING MEAN (updates ==
+decisions == one per transition; entry 31 stable 4.8/ep, its max
+window 18.8; diverged 53–63/ep). REPLAY PIN: the window rule
+crosses at ep 239–372 on ALL FIVE diverged entry-31 runs and NEVER
+on the stable one. Crossing = FLAG: loud print + training block +
+origin string; the run CONTINUES to its fixed budget and its
+checkpoint is KEPT — never stopped, never silently discarded; the
+monitor is pure arithmetic (cannot steer θ). Even the tiny gate
+diagnostic of a shuffled run trips it (seed 5, ep 20, window 108.8)
+— the monitor fires on exactly the class entry 31 condemned.
 
-THE MEASURED TABLE (out/rl_experiment_20261127_eval1 + _eval2; 75
-rows each, ALL FIVE GATES OK on ALL 150 rows, ALL 75 DIGESTS
-IDENTICAL across the two runs, ZERO AUTHORITY_OK failures):
-completion_s a/b/c | h1/h2 — rule_based 80/80/140 | 80/80 (5/5,
-the ONLY 5/5 arm); hand-set weights 60/270/120 | 60/60; random
-all succeed (b won by 60s); RL s0 NEVER/260/NEVER | NEVER/NEVER
-(1/5), s1 NEVER×5, s2 60/60/120 | 60/60 (5/5); ctrl_shuf s0
-NEVER/280/NEVER | NEVER/NEVER, s1/s2 NEVER×5; ctrl_init s0 60/60/
-120 | 60/60, s1 60/280/120 | 60/60, s2 NEVER×5. Uncertainty: n=3
-training seeds, 15 eval rows per family; paired deltas vs rule
-carry NEVER honestly (never averaged away).
+MEASURED — TRAINING (9 new checkpoints + curves committed; shas in
+DESIGN §12.9.10; uncontended wall_s 678–721 plain / 683–689
+shuffled — same cost as entry 31):
+  plain:  3/3 STABLE. ‖θ‖₂ 8.85/8.08/7.91; updates 3138/2755/2131
+    (qlearn: 44854/40075 diverged, 3630 stable); TD |δ| mean
+    ~1.7–2.0 → 0.8–1.3 late, max ≤14.0; holds/ep ≤1.6; no flag.
+    150-ep returns: s0 +7.25→+7.94 IMPROVED; s1 +7.46→+6.52 and
+    s2 +7.72→+6.82 DECLINED — reported, not smoothed.
+  shuffled: 3/3 FLAGGED on the stall counter (ep 520/440/540,
+    values 32.3/78.0/37.2) AND 3/3 BOUNDED (updates 8432/7627/
+    5749, ‖θ‖₂ 6.2–7.9 — vs qlearn-shuf 41k–47k updates, 3.9e15–
+    7.7e20). STALL ≠ DIVERGENCE: the hold tendency under noise
+    terminals partly survives; the blow-up does not.
+  HEADLINE: DIVERGED TRAINING RUNS 5/6 → 0/6 with ONLY td_target
+  changed — causal support for entry 31's named mechanism.
 
-THE DOMINANT FINDING (measured, not interpreted): 5 of 6 learning
-runs DIVERGED — |θ| to 1e1..1e21, greedy eval NEVER, ~290 hold
-rows/mission (≈2 beliefs × 145 uav acts). The UPDATE COUNT is the
-disease's signature: 41k–47k TD updates/run for diverged arms vs
-3.6k for the stable seed-2 run — the stalling policy manufactures
-~60× its own training data, each a fresh γ=1 max-bootstrap of the
-same inflated θ. The SHUFFLED control diverged 3/3 too: the reward
-is NOT the culprit; the bootstrap is. The stable seed-2 run's
-curves IMPROVED over training (+8.2→+8.3 window returns at success
-1.00) and its held-out evals matched its train-stage evals at
-EVERY checkpoint (a:60 b:60 c:120 h1:60 h2:60 from ep125 on) —
-learning HELPING is OBSERVED, and overfitting was NOT detected on
-the one stable seed (h1's capability-mask collapse and h2 both
-handled; honest caveat: h2 mirrors feature VALUES, so for a
-feature policy it tests digest-level transfer, h1/b are the real
-axes). PAIRED trained-vs-init per seed: s0 5/5→1/5 REGRESSED, s1
-5/5→0/5 REGRESSED, s2 0/5→5/5 IMPROVED — this pipeline is a
-VARIANCE source, not a reliable gain. Energy honesty stays visible:
-NEVER arms spend LESS (13–17 Wh idling vs ~96–100 Wh for the push-
-starting successes) — energy must stay a tiebreaker, never a goal.
-Latency: trained select 0.0012–0.0024 ms ≈ the rule's — a real
-benefit of the linear class, whose honest limit is that it cannot
-represent history-dependent laws.
+MEASURED — EVAL (out/rl_experiment_20261127_sarsa_eval1 AND _eval2;
+5 stages × 24 arms = 120 rows each; ALL FIVE GATES OK on ALL 240;
+ALL 120 DIGESTS IDENTICAL across the two runs; entry 31's 75 arm-
+digests RE-VERIFIED byte-identical inside the new run — the qlearn
+refactor through feats_for_action/q_eval moved NOTHING):
+  completion a/b/c | h1/h2 — rl_sarsa s0 AND s1: 60/270/120 |
+  60/60, DIGEST-IDENTICAL to the hand-set parallel arm on ALL FIVE
+  stages (two independently trained thetas re-learned the human
+  law, b:270 hole included); s2: 80/80/230 | 80/80, DIGEST-
+  IDENTICAL to the Rule-Based Baseline on a/b/h1/h2 (c is its own
+  230 — a regression). rl_sarsa family 15/15 success;
+  ctrl_shuf_sarsa ALSO 15/15 (qlearn-shuf was 1/5 0/5 0/5) — with
+  a stable target, the noise-terminal control still learns working
+  policies: the entry-31→32 gain is the TARGET, not the outcome
+  signal. ctrl_init_sarsa digests == ctrl_init 15/15.
+  Paired vs rule: a [−20,−20,0] b [+190,+190,0] c [−20,−20,+90]
+  h1/h2 [−20,−20,0]; stage sums rule 460 vs sarsa 570/570/550 —
+  RELIABILITY GAINED (success cliff gone: trained rows 6/15 →
+  15/15; hold-rows/mission ~290 → 0), SUPERIORITY NOT (b
+  dominates; random null still wins totals 380–530; rule stays the
+  only no-pathology arm). Energy honesty unchanged (parallel-basin
+  ~99–103 Wh, rule-basin 36–53); select_ms 0.0014–0.0043, same
+  linear-class band.
 
-BOOKKEEPING KEPT HONEST (two incidents, both disclosed in DESIGN
-§12.9.9): the first six training runs crashed at main()'s final
-PRINT (KeyError after save_run popped "curves") AFTER checkpoint+
-curves wrote COMPLETE — fixed print order, data kept, TRAIN_RL_OK
-re-printed on audit. A gate-battery loop omitted --self-check and
-accidentally RAN A FULL seed-0 RETRAIN, overwriting
-qlearn_v1_s0.json: audited BYTE-IDENTICAL θ / updates (44854) /
-sim-seconds (118540.0) vs the pre-overwrite audit — determinism
-PROVEN under real machine contention; only recorded wall_s differs
-(843.6 s contended → 730.5 s uncontended); new sha b15a368902db…
-replaces 0d9192f4e581…; every eval digest stands.
+GATES/TESTS THIS ENTRY: RL_TRAIN_CHECK_OK **11 → 16** (target law
+EXECUTED on real transitions with non-vacuous strict suboptimality
++ terminal non-bootstrap; a′ executed-not-resampled + inside
+next_legal; alarm pure-function EXECUTED both directions + origin-
+stamp wiring + recorded-criteria == constants; sarsa≠qlearn θ with
+field-for-field identical configs + sarsa determinism; ALGO-FREE
+init control byte-identity). RL_EXPERIMENT_CHECK_OK (11) unchanged;
+new arms rl_sarsa/ctrl_shuf_sarsa/ctrl_init_sarsa with honest
+labels ("STILL bootstraps", "BYTE-IDENTICAL" paired-init wording);
+one meta-NOTE WORDING fix (old note garbled train-vs-held-out stage
+names — meta notes are not digested, no measured value moved).
+Full battery re-measured UNCHANGED: POLICY 15, CHECK 19, UAV 54,
+C2 27, RUN_MISSION 45, ROLLOUT 19, WORLD 17, COMMS 11, AGENT 44,
+CAPABILITY 11, AUTHORITY 26, OBSERVE 21; every isaac CPU gate
+unchanged (MANIFEST 15, PIXEL_AUDIT 18, ISAAC_DETECTIONS 25,
+OFFLINE_BATCH 9, BATCH_CHECK_CHECK 11, LAW_CHECK 16 under the venv,
+REPLAY_LAW 30, ENCODE 13, PRESENTATION 10, LIVE_SEAM 29,
+VISUAL_PLAYBACK 48, UI_COMPAT 20, STREAM_COMPAT 16, VIEW_GFX 10).
+pytest 252 → 258 collected, 253 passed, 5 SAME ffmpeg-under--I
+skips — 5 new in test_rl_train.py + 1 in test_rl_experiment.py.
+SCENARIOS.md carries NO change (no scenario touched); NO new sim
+infrastructure; NO isaac file touched.
 
-GATES/TESTS THIS ENTRY: RL_TRAIN_CHECK_OK (11) NEW;
-RL_EXPERIMENT_CHECK_OK (11) re-measured; POLICY_CHECK 15 / CHECK 19
-/ UAV 54 / C2 27 / RUN_MISSION 45 / ROLLOUT 19 / WORLD 17 / COMMS
-11 / AGENT 44 / CAPABILITY 11 / AUTHORITY 26 / OBSERVE 21
-re-measured UNCHANGED; every isaac gate UNCHANGED (no isaac file
-touched). pytest 242 -> 252 collected, 247 passed, 5 SAME ffmpeg
-skips — tests/test_rl_train.py (7) + 3 new in test_rl_experiment.py
-(trained-arm gates + causal law + missing-checkpoint refusal +
-RUN-status honesty + label honesty + uncertainty arithmetic).
-
-NEXT (author's decision points): the ONE most useful follow-up is
-pre-declared in DESIGN §12.9.9: the SAME pipeline with the
-ON-POLICY SARSA target (removes exactly the overestimate-through-
-the-stall feedback this entry localized; |θ| growth and updates-
-per-episode are the PRE-DECLARED divergence alarms). The Stage-B
-GPU debt stays exactly as entry 30 left it: re-render/re-verify
-cam2_blind_u's ONE capture in a future author window; batch_check
-must flip that dir 11/11 there or the UNRESOLVED row stays — and
-it changes NO conclusion meanwhile. Renderer development stays
-DONE; no more simulation infrastructure per the author's order.
-lesson (the guard series gains its SEVENTEENTH rhyme — … 29 the
-PULSE, 30 the WAKE, 31 the SPIRAL): a stalling policy MANUFACTURES
-its own training data — the diverged arms ran ~60× the TD updates
-because they held nearly every site nearly every act, and every
-hold fed the same inflated max back through an undiscounted target;
-γ=1 made the OBJECTIVE honest (return == the mission metric) and
-the FEEDBACK unbounded in the same breath. Count the updates per
-episode, not just the return: the update count was the FIRST
-number that named the disease, and the shuffled control named the
-cause — a noise-terminal run diverged too, so the reward was never
-the culprit, the bootstrap was.
+NEXT (author's decision points): the b-stage is now THE
+discriminator and it says the remaining gap is COMPETENCE, not
+stability: qlearn's one lucky stable seed fixed b (60 s), both
+stable sarsa seeds fell into the parallel trap (270 s) — what ANY
+law in this 8-parameter class can do about an unarmed near hand is
+bounded by the OBSERVATION itself (armedness invisible by the
+lawful-channels law), so more seeds of THIS learner cannot fix b.
+If the RL thread continues, the honest next question is whether the
+LAWFUL channels can carry a signal that distinguishes b's trap at
+all — NOT new learner machinery. The Stage-B GPU debt stays as
+entry 30/31 left it (cam2_blind_u's ONE capture, future author
+window); renderer stays DONE.
+lesson (the guard series gains its EIGHTEENTH rhyme — … 30 the
+WAKE, 31 the SPIRAL, 32 the MAX): the MAX, not the bootstrap, was
+the knife — with the only change being WHICH action's value the
+target reads, 8e20 became 8 and the 60× data-manufacturing spiral
+fell back to baseline, while the stall itself merely got BOUNDED
+(the same counter flags it on 3/3 shuffled runs — a phenomenon
+named at one scale is not the same disease at another: count the
+updates AND the norm; they tell different stories). The measurement
+that PROVED the diagnosis also refused to buy competence: the
+stable learner faithfully re-learned the hand-written laws, holes
+included, and the shuffled control TIED the trained one once the
+target stopped exploding — stability and winning are different
+questions, answer them in that order, and never call SARSA
+bootstrapping-free: it bootstraps, it just bootstraps the truth
+about what it actually did.

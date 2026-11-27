@@ -50,6 +50,19 @@ arms (decision-engine labels ride EVERY artifact, honesty law):
                    (learning decoupled from mission success) and the
                    untrained random-init checkpoint of the same
                    class. Labels name them as CONTROLS.
+    rl_sarsa:<k> / ctrl_shuf_sarsa:<k> / ctrl_init_sarsa:<k> —
+                   entry 32 (DESIGN §12.9.10): the SAME pipeline
+                   re-trained with the ON-POLICY SARSA target
+                   (r + gamma*Q(s', a_executed) — it STILL
+                   bootstraps; the only change is dropping the
+                   off-policy max), checkpoints
+                   tools/checkpoints/sarsa[_shuf|_init]_v1_s<k>.json.
+                   The paired-init fact: the init theta draw is
+                   algo-free, so ctrl_init_sarsa weights are BYTE-
+                   IDENTICAL to ctrl_init (qlearn) for the same seed
+                   — pinned in the train gate; both labels say so.
+                   Labels name the algorithm honestly (never
+                   implying the max survived).
 
 metrics per row (DESIGN §12.9.6 — success, completion time, energy,
 communications, authority compliance):
@@ -109,7 +122,13 @@ TRAINER = os.path.join(ROOT, "tools", "rl_train.py")
 # are TRAINING seeds — the eval trajectory of a learned arm is
 # deterministic, its uncertainty lives ACROSS training runs)
 TRAINED_FAMILIES = {"rl": "qlearn", "ctrl_shuf": "qlearn_shuf",
-                    "ctrl_init": "qlearn_init"}
+                    "ctrl_init": "qlearn_init",
+                    # entry 32 (§12.9.10): the SARSA family — same seam,
+                    # same checkpoint format; ONLY the TD target that
+                    # trained them differs
+                    "rl_sarsa": "sarsa",
+                    "ctrl_shuf_sarsa": "sarsa_shuf",
+                    "ctrl_init_sarsa": "sarsa_init"}
 
 ENGINE_LABELS = {
     "inline": "Rule-Based Baseline (shipped inline law)",
@@ -134,14 +153,33 @@ def engine_label(arm):
                     "linear candidate-Q class (train stages a/b/c "
                     "ONLY; training seed "
                     f"{k}; checkpoint origin VERBATIM in the row)")
+        if fam == "rl_sarsa":
+            return ("Trained RL — masked SARSA over the SAME shipped "
+                    "linear candidate-Q class (ON-POLICY TD target: "
+                    "it bootstraps Q(s', the action ACTUALLY "
+                    "EXECUTED — it STILL bootstraps; only the off-"
+                    "policy max was dropped; train stages a/b/c "
+                    "ONLY; training seed "
+                    f"{k}; checkpoint origin VERBATIM in the row)")
         if fam == "ctrl_shuf":
             return ("Learning CONTROL — masked Q-learning ran but the "
                     "terminal success/fail term was PERMUTED across "
                     "episode blocks (learning decoupled from mission "
                     f"outcomes); training seed {k}")
+        if fam == "ctrl_shuf_sarsa":
+            return ("Learning CONTROL — masked SARSA ran but the "
+                    "terminal success/fail term was PERMUTED across "
+                    "episode blocks (learning decoupled from mission "
+                    f"outcomes); training seed {k}")
+        if fam == "ctrl_init":
+            return ("NO-LEARNING CONTROL — untrained random-init "
+                    "checkpoint of the RL class (NO learning process "
+                    f"touched it); seed {k}")
         return ("NO-LEARNING CONTROL — untrained random-init "
                 "checkpoint of the RL class (NO learning process "
-                f"touched it); seed {k}")
+                "touched it; theta BYTE-IDENTICAL to the Q-learning "
+                f"init control of the same seed — the init draw is "
+                f"algo-free); seed {k}")
     raise ValueError(f"arm {arm!r} has no decision-engine label — "
                      "every arm must say HONESTLY what it is (entry "
                      "26 honesty law: no unlabeled arm, no implied RL)")
@@ -162,7 +200,8 @@ def trained_ckpt_path(arm: str) -> str | None:
         raise FileNotFoundError(
             f"arm {arm!r}: no learned checkpoint at {path} — run "
             "tools/rl_train.py --seed "
-            f"{k} --control {{none|shuffled|init}} first; a trained "
+            f"{k} --algo {{qlearn|sarsa}} --control "
+            "{none|shuffled|init} first; a trained "
             "arm without its checkpoint is REFUSED, never run as a "
             "mystery policy")
     return path
@@ -185,7 +224,8 @@ def arm_spec(arm: str) -> dict | None:
         return {"name": "weights", "checkpoint": path}
     raise ValueError(f"arm {arm!r} unknown (inline|rule_based|weights|"
                      "random:<seed>|rl:<seed>|ctrl_shuf:<seed>|"
-                     "ctrl_init:<seed>)")
+                     "ctrl_init:<seed>|rl_sarsa:<seed>|"
+                     "ctrl_shuf_sarsa:<seed>|ctrl_init_sarsa:<seed>)")
 
 
 def run_row(scenario_name, arm, out_root):
@@ -357,12 +397,16 @@ def experiment(scenarios, arms, seeds, out_root):
             "checkpoints": ck_ids,
             "trainer": {"path": TRAINER,
                         "sha256": hashlib.sha256(tr_raw).hexdigest()},
-            "note": "k in rl:<k>/ctrl_*:<k> is a TRAINING seed (each a "
-                    "fully independent learning run); the greedy eval "
-                    "trajectory is deterministic, so spread comes "
-                    "across training seeds (uncertainty.json), and "
-                    "held-out stages a/b/c never saw a training "
-                    "episode",
+            "note": "k in rl:<k>/ctrl_*:<k> (and the _sarsa families) "
+                    "is a TRAINING seed (each a fully independent "
+                    "learning run); the greedy eval trajectory is "
+                    "deterministic, so spread comes across training "
+                    "seeds (uncertainty.json); training used the "
+                    "rl_coord_a/b/c stages ONLY — held-out "
+                    "rl_coord_h1/h2 never saw a training episode "
+                    "(entry 32 wording fix: the old note garbled "
+                    "train vs held-out stage names; meta notes are "
+                    "not digested, NO measured value moved)",
         }
     else:
         rl_block = {

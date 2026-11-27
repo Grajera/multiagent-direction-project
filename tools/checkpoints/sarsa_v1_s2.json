@@ -1,0 +1,68 @@
+{
+ "features_source": "src/policy.py WeightsPolicy.FEATURES \u2014 observation facts ONLY (no hidden simulator truth; no energy figure exists in any observation)",
+ "origin": "RL_TRAIN: masked SARSA (ON-POLICY TD target: r + gamma*Q(s', action ACTUALLY EXECUTED at s' \u2014 never max_a Q; SARSA STILL BOOTSTRAPS \u2014 this checkpoint tests removing the off-policy MAX, not bootstrapping; gamma 1) over the shipped linear candidate-Q class (tools/rl_train.py, seed 2); train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 250 episodes/stage; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05}; held-out rl_coord_h1/h2 NEVER trained on. NOT hand-set; a real learning process produced this file.",
+ "policy_id": "rlcoord.sarsa_v1_s2",
+ "training": {
+  "algo": "sarsa",
+  "alpha": 0.05,
+  "comms_counting": "NON-HELLO sends in the reward (HELLO beacons are a fixed scenario-knob duty cycle: measured constant per stage across arms); the REPORTED metric still counts every send",
+  "control": "none",
+  "divergence": {
+   "criteria": {
+    "td_updates_per_episode": {
+     ">": 25.0,
+     "rolling_window_episodes": 20
+    },
+    "theta_norm_l2": {
+     ">": 100.0
+    }
+   },
+   "declared": "2026-11-27, BEFORE any SARSA run existed (DESIGN \u00a712.9.10); thresholds derived from entry 31's COMMITTED measurements ONLY (the stable run |theta|_2=9.81 at 4.8 updates/ep, max 20-ep rolling mean 18.8; diverged runs 6e6..8e20 at 53-63/ep, window means cross 25.0 at ep239-372)",
+   "effect": "flagged LOUDLY (printed; named in this block AND in the origin string) and KEPT \u2014 never stopped mid-budget, never silently discarded; the monitor is OBSERVATIONAL (consumes no RNG, cannot move theta)",
+   "first_flag": null,
+   "flagged": false,
+   "pre_declared": true,
+   "theta_norm_final": 7.910428
+  },
+  "episodes_per_stage": 250,
+  "episodes_total": 750,
+  "eps0": 0.3,
+  "eps_decay_frac": 0.7,
+  "eps_min": 0.02,
+  "eval_every": 25,
+  "gamma": 1.0,
+  "heldout_stages": [
+   "rl_coord_h1",
+   "rl_coord_h2"
+  ],
+  "init_theta_range": 0.5,
+  "kind": "masked SARSA (ON-POLICY TD, gamma=1; the target bootstraps Q(s', a_actual), NOT max_a Q \u2014 SARSA STILL BOOTSTRAPS \u2014 over the shipped linear candidate-Q class)",
+  "reward_terms": {
+   "comms_per_send": -0.05,
+   "energy_per_wh": -0.02,
+   "fail": -10.0,
+   "success": 10.0,
+   "time_per_s": -0.02
+  },
+  "seed": 2,
+  "selection_rule": "NONE \u2014 final theta ships; held-out stages appear in curves for REPORTING only, never for model choice",
+  "simulated_s": 103160.0,
+  "train_stages": [
+   "rl_coord_a",
+   "rl_coord_b",
+   "rl_coord_c"
+  ],
+  "updates": 2131,
+  "wall_s": 678.641
+ },
+ "weights": {
+  "already_tasked": -0.6578934398992614,
+  "banned": 0.361452,
+  "dist_m": -1.4650959753256323,
+  "fix_age_s": 0.5303457431094882,
+  "intercept": 6.8785423905721785,
+  "outdated": 0.3170813108695975,
+  "site_dist_m": 0.5773822736470611,
+  "wait": 3.440258039748044
+ }
+}

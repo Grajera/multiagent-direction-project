@@ -1,6 +1,43 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-27 (latest) — ENTRY 31: THE FIRST RL TRAINING RUN RAN AND
+## 2026-11-27 (latest) — ENTRY 32: THE PRE-DECLARED SARSA COMPARISON
+RAN — THE MAX WAS THE KNIFE, AND STABILITY ≠ WINNING (DESIGN
+§12.9.10): `--algo sarsa` = the SAME pipeline, the ONLY variable
+`td_target` — qlearn r+γ·max_a Q(s',·) vs SARSA r+γ·Q(s', the
+action ACTUALLY EXECUTED at s' (recorded at execution, never
+resampled; terminals bootstrap under NEITHER; SARSA STILL BOOT-
+STRAPS, said everywhere). Divergence alarms PRE-DECLARED before any
+sarsa run from entry-31 numbers only (‖θ‖₂>100; 20-ep update-mean
+>25 — replay pins: flags all five diverged entry-31 runs at ep
+239–372, NEVER the stable one); FLAG-KEEP law EXECUTED (loud print
++ origin stamp; zero runs stopped; even the gate's tiny shuffled
+diagnostic trips it — works as designed). MEASURED (9 sarsa runs +
+2×120-row evals; 240/240 gates OK; 120/120 digests identical;
+entry-31's 75 digests RE-VERIFIED byte-identical): diverged runs
+**5/6 → 0/6** (‖θ‖ 8e20→≤8.9; updates 40–47k→2.1–3.1k; hold rows
+290→0) — CAUSAL support for entry 31's mechanism; shuffled sarsa
+3/3 FLAGGED-but-BOUNDED (stall ≠ divergence, the pre-declared
+counter separated them). All six sarsa runs eval 15/15 incl.
+shuffled control (15/15 too — the gain is the TARGET, not the
+outcome signal; qlearn-shuf was 1/5 0/5 0/5). rl_sarsa s0/s1
+**digest-identical to the hand-set parallel arm on ALL FIVE
+stages** (re-learned it, b:270 hole included); s2 digest-identical
+to RULE on 4/5 stages (c:230 regression); paired vs rule b
+[+190,+190,0] → stage sums 570/570/550 vs rule 460 — **reliability
+gained, superiority NOT; random null still wins totals**. Paired-
+init θ byte-identical across families (digests 15/15 equal). Gates:
+RL_TRAIN_CHECK_OK **11→16**; RL_EXPERIMENT_CHECK 11 (+3 sarsa arm
+families, honest labels); pytest 252→258 (253 passed, same 5
+skips); policy.py sha STAYS 7e55fe12faad…; no scenario/digest/
+threshold/isaac file moved; SCENARIOS.md unchanged. NEXT: the b-
+stage says the remaining gap is COMPETENCE bounded by the OBSERV-
+ATION (armedness invisible by the lawful-channels law), not the
+learner — if the RL thread continues ask whether lawfully-visible
+channels can carry ANY signal that separates b's trap, NOT more
+learner machinery; the Stage-B GPU debt (cam2_blind_u ONE capture)
+stays owed to an author window; renderer stays DONE.
+
+## 2026-11-27 — ENTRY 31: THE FIRST RL TRAINING RUN RAN AND
 THE ANSWER IS NO (held-out does NOT support "RL superior"); the
 disease is NAMED (DESIGN §12.9.9): `tools/rl_train.py` = masked
 Q-learning (off-policy TD, γ=1) trained INTO the SHIPPED checkpoint

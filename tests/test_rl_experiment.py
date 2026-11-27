@@ -207,3 +207,42 @@ def test_decision_surface_reports_real_choices():
             assert su["decisions"] >= 2
             assert su["decisions_with_2plus_hands"] >= 2
             assert len(su["sites"]) == 2
+
+
+def test_sarsa_family_labels_and_paths_honest():
+    """entry 32 (§12.9.10): the SARSA arms are NAMED honestly — the
+    label says ON-POLICY and STILL BOOTSTRAPS (SARSA removes the
+    off-policy MAX, never bootstrapping itself — a label claiming
+    stability would be a claim the rows cannot support), controls
+    name themselves, the paired init label says the theta is shared
+    with the Q-learning init (byte-identical); the checkpoint path
+    law points the sarsa arms at the sarsa FILES, and a missing one
+    REFUSES loudly by name."""
+    lab = rx.engine_label("rl_sarsa:0")
+    assert "Trained RL" in lab and "SARSA" in lab
+    assert "STILL bootstraps" in lab and "EXECUTED" in lab
+    assert "Rule-Based Baseline" not in lab
+    assert "max" in lab  # says WHAT was dropped
+    assert "SARSA" in rx.engine_label("ctrl_shuf_sarsa:1") and \
+        "CONTROL" in rx.engine_label("ctrl_shuf_sarsa:1")
+    assert "BYTE-IDENTICAL" in rx.engine_label("ctrl_init_sarsa:2")
+    assert rx.trained_ckpt_path("rl_sarsa:0").endswith("sarsa_v1_s0.json")
+    assert rx.trained_ckpt_path("ctrl_shuf_sarsa:2").endswith(
+        "sarsa_shuf_v1_s2.json")
+    try:
+        rx.arm_spec("rl_sarsa:99")
+        raise AssertionError("rl_sarsa:99 has no committed checkpoint — "
+                             "must REFUSE, never run a mystery policy")
+    except FileNotFoundError as e:
+        assert "sarsa_v1_s99.json" in str(e)
+    # the paired-init comparison is honest at the ARTIFACT level too:
+    # a sarsa-init arm and a qlearn-init arm for the same seed carry
+    # the SAME weights — the rows show it while the labels say it
+    for k in (0, 1, 2):
+        q = json.load(open(pathlib.Path(rx.CK_DIR)
+                           / f"qlearn_init_v1_s{k}.json"))["weights"]
+        s = json.load(open(pathlib.Path(rx.CK_DIR)
+                           / f"sarsa_init_v1_s{k}.json"))["weights"]
+        assert q == s, (f"seed {k}: the paired no-learning control "
+                        "diverged between families — the paired "
+                        "comparison would be broken")
