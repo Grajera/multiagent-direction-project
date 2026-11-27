@@ -1,134 +1,120 @@
 # PROGRESS.md — where we left off (write this file fresh each close)
 
-written 2026-11-27, closing entry 32: THE PRE-DECLARED SARSA
-COMPARISON RAN END-TO-END, AND IT SETTLES entry 31'S DIAGNOSIS
-CAUSALLY — THE OFF-POLICY **MAX** WAS THE AMPLIFIER, not the
-bootstrap, not the reward, not the stages — WHILE REFUSING TO BUY
-WINNING: every sarsa run now finishes its missions, and none beats
-the Rule-Based Baseline stage-for-stage overall. No GPU ran;
-Strata untouched; no pinned scenario, digest, threshold or evidence
-check moved; src/policy.py UNTOUCHED (code sha stays 7e55fe12faad…);
-entry 31's checkpoints/curves/eval dirs UNTOUCHED — this entry ADDS.
+written 2026-11-27, closing entry 33: THE B-STAGE OBSERVABILITY vs
+REPRESENTATION AUDIT ANSWERED THE AUTHOR'S QUESTION — the UAV
+observation CANNOT distinguish the suitable rover from the
+unsuitable nearby one BEFORE delegation (the fact that matters,
+installed armedness, is off the air BY LAW; the two candidate rows
+are identical except the two distances, and the suitable hand is the
+FARTHER one), AND the 190 s b-cliff is NOT that unobservable first
+guess — it is the retry DIVERTING the hand that already holds the
+cheap survey site, one decision whose facts (banned + already_tasked
++ wait) the observation ALREADY carries and only ONE of six trained
+thetas acts on. No GPU ran; Strata untouched; no pinned scenario,
+digest, threshold or evidence check moved; NOTHING retrained; NO
+feature added; NO new learning algorithm; src/policy.py UNTOUCHED
+(sha stays 7e55fe12faad…); entry 31/32 checkpoints, curves and eval
+dirs UNTOUCHED — this entry ADDS an auditor and RE-VERIFIES
+byte-identical evidence.
 
-THE EXPERIMENT (tools/rl_train.py --algo sarsa; DESIGN §12.9.10):
-the SAME pipeline as entry 31 — same five stages, same seeds 0/1/2
-× {none, shuffled, init}, same 250 eps/stage, α .05, ε .30→.02,
-γ 1.0, same reward terms, same mask/seam/observation, same 8-
-parameter class, same flush schedule, same eval grid and five
-gates. THE ONLY variable: td_target — qlearn reads r + γ·max_a
-Q(s',·); sarsa reads r + γ·Q(s', a') where a' is the action the
-BEHAVIOR POLICY ACTUALLY EXECUTED at s', recorded on the transition
-at execution time, NEVER resampled (the (s,a,r,s',a') tuple is the
-transition that really happened); terminal transitions bootstrap
-under NEITHER algo. HONEST WORDING CARRIED EVERYWHERE: SARSA still
-bootstraps — the experiment tests removing the MAX, not
-bootstrapping. The init θ draw is ALGO-FREE: the paired no-learning
-control is ONE byte-identical theta for both families (pinned at
-gate AND artifact level; the two init families' eval digests match
-15/15).
+THE AUDIT (tools/rl_b_probe.py; DESIGN §12.9.11): re-runs the
+committed 24-arm B grid (inline, rule, hand-set, random×3, rl×3,
+ctrl×6, sarsa×3, ctrl_sarsa×6) on rl_coord_b + rl_coord_a through
+the SHIPPED loader, wraps the seam with a TRANSPARENT obs-spy (deep-
+copies every obs handed to choose(); gate-pinned digest-identical),
+and recomputes each committed θ's scores per decision — strict->
+argmax reproduces the RECORDED choice on every decision of rl:2 and
+rl_sarsa:0 (gate + tests). PRESERVATION MEASURED: 24/24 B digests
+byte-identical to the committed eval1 AND sarsa_eval1 rows.
 
-THE ALARMS WERE PRE-DECLARED BEFORE ANY SARSA RUN EXISTED
-(DESIGN §12.9.10 + constants in tools/rl_train.py, thresholds from
-entry 31's committed numbers ONLY): ‖θ‖₂ > 100 (γ=1 bounds returns
-at |return|≲20; entry 31 stable ended 9.81, diverged 6e6..8e20),
-or TD updates/episode > 25 as a 20-EPISODE ROLLING MEAN (updates ==
-decisions == one per transition; entry 31 stable 4.8/ep, its max
-window 18.8; diverged 53–63/ep). REPLAY PIN: the window rule
-crosses at ep 239–372 on ALL FIVE diverged entry-31 runs and NEVER
-on the stable one. Crossing = FLAG: loud print + training block +
-origin string; the run CONTINUES to its fixed budget and its
-checkpoint is KEPT — never stopped, never silently discarded; the
-monitor is pure arithmetic (cannot steer θ). Even the tiny gate
-diagnostic of a shuffled run trips it (seed 5, ep 20, window 108.8)
-— the monitor fires on exactly the class entry 31 condemned.
+MEASURED FACTS (out/rl_b_probe_20261127_112500/):
+* OBSERVATION CONTENT: obs keys exactly {t,agent,site,task_cap,
+  goal_in_hand,beliefs_unconfirmed,dispatched,ineligible,candidates};
+  candidates exactly the declared eight; NO battery/Wh/work/lane/
+  armedness/link/energy key anywhere (field-by-field scan).
+* PRE-ORDER (t=12.00 crash_w, every arm): rover_a fix 104.4 m,
+  site 156.2 m; rover_b fix 235.37 m, site 408.53 m; fix_age 2.0,
+  current, cap_declared True, unbanned, un-tasked — BOTH. Differing
+  observable keys: dist_m, site_dist_m ONLY. SIM truth (judge notes,
+  auditor-side): rover_a capset {push_debris,survey} armed NONE →
+  reject why='unarmed'; rover_b armed push_debris → accept. The
+  suitable hand is strictly FARTHER on every visible axis → the
+  pre-order distinction is UNAVAILABLE; armedness arrives ONLY as
+  the post-order reject, a 2.00 s round trip (task 12.00 → deliver
+  12.31 → ANSWER 13.00 → ban row 14.00) that lands as the mask:
+  banned + ineligible + legal [rover_b, wait].
+* STAGE-A MIRROR: the SAME feature multiset at the same t, rover
+  NAMES swapped and the armedness truth swapped — rule/hand-set/
+  sarsa all pick the 104.4/156.2 FEATURE ROW on both stages (right
+  on a, wrong on b). No observation-only ranking can be right on
+  both; no stage identity exists to condition on.
+* COMPLETION SEMANTICS: mission done at the FIRST crash confirm C2
+  accepts — crash_y (survey: drive+eyes) is the cheap site; the
+  buried crash_w needs an armed hand (408 m + 40 s push + 40 s
+  dwell: work_start 179.00, edit 219.00, confirm 259/260 — AFTER
+  every 80 s close). The rule's WRONG pre-order pick costs 2 s and
+  changes nothing: rover_a, banned at crash_w, still takes crash_y
+  (comply 13.00, saw 31.00, confirmed 71.00 → accept+goal 80.00).
+* THE FORK that decides b: first crash_w decision after the ban —
+  mask [rover_b, wait], rover_b already_tasked (holds crash_y).
+  TASK = divert (a rover keeps ONE task; last accept wins) →
+  crash_y never confirms → goal 270 (hand-set trap digest
+  27d8a296ae32 = rl_sarsa:0 = rl_sarsa:1 chains). HOLD = rover_b
+  dwells, confirms crash_y at 53.00 → goal 60.00 (b-optimal;
+  random:0 + ctrl_init:0 reach it too, the latter by untrained
+  luck). Recomputed margins (task − wait) at the fork:
+  hand-set +935.90 (wait −1000: the law never waits); rl_sarsa:0
+  +0.0901 (rover_b 3.3437 vs wait 3.2535 — HAIRLINE); rl_sarsa:1
+  +1.0828; rl_sarsa:2 +2.1791 (rule-law, divert harmless); rl:2
+  −0.3965 (4.2333 vs 4.6299) → HOLDS crash_w every act from t=14
+  to 300 (144 hold rows) → GOAL 60, LEARNED. rl:2 and rl_sarsa:0
+  face the IDENTICAL state; the checkpoints' arithmetic alone
+  flips the action.
+* REPRESENTATION: the 8-parameter class EXPRESSS the b-optimal
+  answer (already_tasked is a feature, wait a parameter) and a
+  committed trained θ EXECUTES it — representation is NOT the b
+  bottleneck. Why 5/6 thetas sit wrong: the intercept (≈7.5–8.5)
+  enters every hand's score but not the wait bias, so "task
+  someone" is the default; the double-task penalty w_at
+  (−0.66…−1.40) is the only lever, and only the qlearn seed-2
+  combination cleared the line; the divert's ≈−4.2 reward units
+  (≈210 mission s at −0.02/s) land ~40–150 sim-seconds after the
+  fork — γ=1 credit assignment, not capacity.
 
-MEASURED — TRAINING (9 new checkpoints + curves committed; shas in
-DESIGN §12.9.10; uncontended wall_s 678–721 plain / 683–689
-shuffled — same cost as entry 31):
-  plain:  3/3 STABLE. ‖θ‖₂ 8.85/8.08/7.91; updates 3138/2755/2131
-    (qlearn: 44854/40075 diverged, 3630 stable); TD |δ| mean
-    ~1.7–2.0 → 0.8–1.3 late, max ≤14.0; holds/ep ≤1.6; no flag.
-    150-ep returns: s0 +7.25→+7.94 IMPROVED; s1 +7.46→+6.52 and
-    s2 +7.72→+6.82 DECLINED — reported, not smoothed.
-  shuffled: 3/3 FLAGGED on the stall counter (ep 520/440/540,
-    values 32.3/78.0/37.2) AND 3/3 BOUNDED (updates 8432/7627/
-    5749, ‖θ‖₂ 6.2–7.9 — vs qlearn-shuf 41k–47k updates, 3.9e15–
-    7.7e20). STALL ≠ DIVERGENCE: the hold tendency under noise
-    terminals partly survives; the blow-up does not.
-  HEADLINE: DIVERGED TRAINING RUNS 5/6 → 0/6 with ONLY td_target
-  changed — causal support for entry 31's named mechanism.
+VERDICT for the next experiment (the author's question): NOT
+stability (entry 32 closed it: 5/6 → 0/6 diverged runs with the
+target alone). NOT representation (this entry, both directions
+proven on committed checkpoints). The two live gaps are (i)
+INFORMATION AVAILABILITY for the pre-order choice — a SIM-LAW
+question (broadcast installed-lane state, or accept the law's 2 s
+retry tax), NEVER an observation patch (the honesty scan guards
+the field set at gate level); and (ii) CREDIT ASSIGNMENT inside the
+existing observation — the expensive decision's facts are already
+visible and 1/6 trained thetas uses them. If the RL thread
+continues: a learning experiment on the EXISTING features, same
+class; no new features, no new capacity, no stability work.
 
-MEASURED — EVAL (out/rl_experiment_20261127_sarsa_eval1 AND _eval2;
-5 stages × 24 arms = 120 rows each; ALL FIVE GATES OK on ALL 240;
-ALL 120 DIGESTS IDENTICAL across the two runs; entry 31's 75 arm-
-digests RE-VERIFIED byte-identical inside the new run — the qlearn
-refactor through feats_for_action/q_eval moved NOTHING):
-  completion a/b/c | h1/h2 — rl_sarsa s0 AND s1: 60/270/120 |
-  60/60, DIGEST-IDENTICAL to the hand-set parallel arm on ALL FIVE
-  stages (two independently trained thetas re-learned the human
-  law, b:270 hole included); s2: 80/80/230 | 80/80, DIGEST-
-  IDENTICAL to the Rule-Based Baseline on a/b/h1/h2 (c is its own
-  230 — a regression). rl_sarsa family 15/15 success;
-  ctrl_shuf_sarsa ALSO 15/15 (qlearn-shuf was 1/5 0/5 0/5) — with
-  a stable target, the noise-terminal control still learns working
-  policies: the entry-31→32 gain is the TARGET, not the outcome
-  signal. ctrl_init_sarsa digests == ctrl_init 15/15.
-  Paired vs rule: a [−20,−20,0] b [+190,+190,0] c [−20,−20,+90]
-  h1/h2 [−20,−20,0]; stage sums rule 460 vs sarsa 570/570/550 —
-  RELIABILITY GAINED (success cliff gone: trained rows 6/15 →
-  15/15; hold-rows/mission ~290 → 0), SUPERIORITY NOT (b
-  dominates; random null still wins totals 380–530; rule stays the
-  only no-pathology arm). Energy honesty unchanged (parallel-basin
-  ~99–103 Wh, rule-basin 36–53); select_ms 0.0014–0.0043, same
-  linear-class band.
+GATES/TESTS: RL_BPROBE_CHECK_OK (7) NEW — spy transparency; field
+scan on REAL b decisions; pre-order non-distinguishability
+EXECUTED; greedy reproduction from committed θ; identical fork
+state → opposite actions; the b-optimal HOLD measured on rl:2;
+inline == rule_based on b. tests/test_rl_b_probe.py (10) NEW —
+same laws as pytest failure modes + the a/b mirror + the reject
+round-trip law (2.00 s; rule STILL closes 80). pytest 258 → 268
+collected (263 passed, 5 SAME ffmpeg-under--I skips). RE-MEASURED
+UNCHANGED: POLICY 15, CHECK 19, UAV 54, C2 27, RUN_MISSION 45,
+ROLLOUT 19, WORLD 17, COMMS 11, AGENT 44, CAPABILITY 11, AUTHORITY
+26, OBSERVE 21, RL_EXPERIMENT_CHECK 11, RL_TRAIN_CHECK 16, every
+isaac pxr gate (no isaac file touched). SCENARIOS.md carries NO
+change. NO new simulation infrastructure.
 
-GATES/TESTS THIS ENTRY: RL_TRAIN_CHECK_OK **11 → 16** (target law
-EXECUTED on real transitions with non-vacuous strict suboptimality
-+ terminal non-bootstrap; a′ executed-not-resampled + inside
-next_legal; alarm pure-function EXECUTED both directions + origin-
-stamp wiring + recorded-criteria == constants; sarsa≠qlearn θ with
-field-for-field identical configs + sarsa determinism; ALGO-FREE
-init control byte-identity). RL_EXPERIMENT_CHECK_OK (11) unchanged;
-new arms rl_sarsa/ctrl_shuf_sarsa/ctrl_init_sarsa with honest
-labels ("STILL bootstraps", "BYTE-IDENTICAL" paired-init wording);
-one meta-NOTE WORDING fix (old note garbled train-vs-held-out stage
-names — meta notes are not digested, no measured value moved).
-Full battery re-measured UNCHANGED: POLICY 15, CHECK 19, UAV 54,
-C2 27, RUN_MISSION 45, ROLLOUT 19, WORLD 17, COMMS 11, AGENT 44,
-CAPABILITY 11, AUTHORITY 26, OBSERVE 21; every isaac CPU gate
-unchanged (MANIFEST 15, PIXEL_AUDIT 18, ISAAC_DETECTIONS 25,
-OFFLINE_BATCH 9, BATCH_CHECK_CHECK 11, LAW_CHECK 16 under the venv,
-REPLAY_LAW 30, ENCODE 13, PRESENTATION 10, LIVE_SEAM 29,
-VISUAL_PLAYBACK 48, UI_COMPAT 20, STREAM_COMPAT 16, VIEW_GFX 10).
-pytest 252 → 258 collected, 253 passed, 5 SAME ffmpeg-under--I
-skips — 5 new in test_rl_train.py + 1 in test_rl_experiment.py.
-SCENARIOS.md carries NO change (no scenario touched); NO new sim
-infrastructure; NO isaac file touched.
-
-NEXT (author's decision points): the b-stage is now THE
-discriminator and it says the remaining gap is COMPETENCE, not
-stability: qlearn's one lucky stable seed fixed b (60 s), both
-stable sarsa seeds fell into the parallel trap (270 s) — what ANY
-law in this 8-parameter class can do about an unarmed near hand is
-bounded by the OBSERVATION itself (armedness invisible by the
-lawful-channels law), so more seeds of THIS learner cannot fix b.
-If the RL thread continues, the honest next question is whether the
-LAWFUL channels can carry a signal that distinguishes b's trap at
-all — NOT new learner machinery. The Stage-B GPU debt stays as
-entry 30/31 left it (cam2_blind_u's ONE capture, future author
-window); renderer stays DONE.
-lesson (the guard series gains its EIGHTEENTH rhyme — … 30 the
-WAKE, 31 the SPIRAL, 32 the MAX): the MAX, not the bootstrap, was
-the knife — with the only change being WHICH action's value the
-target reads, 8e20 became 8 and the 60× data-manufacturing spiral
-fell back to baseline, while the stall itself merely got BOUNDED
-(the same counter flags it on 3/3 shuffled runs — a phenomenon
-named at one scale is not the same disease at another: count the
-updates AND the norm; they tell different stories). The measurement
-that PROVED the diagnosis also refused to buy competence: the
-stable learner faithfully re-learned the hand-written laws, holes
-included, and the shuffled control TIED the trained one once the
-target stopped exploding — stability and winning are different
-questions, answer them in that order, and never call SARSA
-bootstrapping-free: it bootstraps, it just bootstraps the truth
-about what it actually did.
+NEXT (author's decision points): (1) if the RL thread continues,
+the experiment is LEARNING-side on the existing observation (the
+fork margin is 0.09 wide — exploration/credit assignment for the
+wait-vs-divert decision is the measurable target); (2) if the
+author wants PRE-ORDER suitability discrimination, that is a LAW
+change (lane/armedness visibility on the air) with its own gate +
+the honesty scan moved LOUDLY and deliberately — measure its price
+against the law's current 2.0 s absorption first; (3) the Stage-B
+GPU debt (cam2_blind_u ONE capture) stays owed to an author window
+(RUN.md's STAGE-B chain); renderer stays DONE.

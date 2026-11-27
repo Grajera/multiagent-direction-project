@@ -1,6 +1,57 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-27 (latest) — ENTRY 32: THE PRE-DECLARED SARSA COMPARISON
+## 2026-11-27 (latest) — ENTRY 33: THE B-STAGE OBSERVABILITY vs
+REPRESENTATION AUDIT ANSWERS WHY b IS HARD — READ-ONLY, NOTHING
+RETRAINED (DESIGN §12.9.11): `tools/rl_b_probe.py` replays the
+committed 24-arm grid on rl_coord_b + rl_coord_a through the shipped
+loader with a TRANSPARENT obs-spy (gate-pinned digest-identical;
+24/24 B digests byte-identical to entry 31 AND 32 committed evals —
+the probe moves nothing) and RECOMPUTES every committed θ's per-
+decision scores (strict-> argmax reproduces every recorded choice).
+MEASURED ANSWERS: (1) PRE-ORDER, at t=12 crash_w, rover_a (unarmed:
+judge why='unarmed', armed None) and rover_b (armed push_debris) are
+IDENTICAL in every observable field EXCEPT dist_m/site_dist_m
+(104.4/156.2 vs 235.37/408.53) — the suitable hand is strictly
+FARTHER on every visible axis: the pre-order distinction is
+UNAVAILABLE by law (armedness off the air: capability.py/comms.py);
+the only channel is the POST-order reject — a 2.00 s round trip
+arriving as the mask (banned + ineligible + [rover_b, wait]). (2)
+STAGE-A MIRROR: same candidate multiset, names swapped, armedness
+truth swapped — no observation-only policy can be right on both, and
+no stage identity exists. (3) completion on b = FIRST accepted crash
+confirm = crash_y the survey site (rover_a@71 → rule 80; rover_b@53
+→ 60; rover_b SPAWNS on crash_y); the rule's WRONG pre-order pick
+costs 2 s — the retry law absorbs it, rule STILL closes 80. The 190 s
+cliff is ONE fork: crash_w after the ban, mask [rover_b, wait],
+rover_b already_tasked — TASK diverts it off the cheap job (270, the
+hand-set trap; rl_sarsa:0 +0.0901 HAIRLINE, rl_sarsa:1 +1.08,
+rl_sarsa:2 +2.18), HOLD wins (rl:2 −0.3965 → 144 holds → goal 60 =
+b-optimal, LEARNED). (4) already_tasked + wait + banned are ALREADY
+features/params: the 8-parameter class EXPRESSS the b-optimal answer
+and rl:2's committed checkpoint EXECUTES it (intercept ≈8 lifts every
+hand over the wait line; w_at −0.66…−1.4 too small on the sarsa
+thetas; ~4.2 reward units of divert-cost land ~40-150 s after the
+fork). VERDICT for the author's next-step question: NOT stability
+(entry 32), NOT representation (this entry) — (i) information
+availability for the pre-order choice is a SIM-LAW question (never
+patch hidden truth into the observation — the honesty scan guards it
+at gate level), and (ii) credit assignment inside the existing
+observation is the live learning gap (1/6 trained thetas acts on
+the visible facts at the fork). Gates: RL_BPROBE_CHECK_OK (7) NEW;
+tests/test_rl_b_probe.py (10) NEW; pytest 258→268 collected (263
+passed, same 5 skips); all CPU + isaac-pxr gates UNCHANGED; policy.py
+sha stays 7e55fe12faad…; NO scenario/digest/threshold/checkpoint
+moved; SCENARIOS.md unchanged; no GPU; evidence
+out/rl_b_probe_20261127_112500/. NEXT: the author's call — if the RL
+thread continues, a LEARNING experiment on the EXISTING features
+(same class): the fork's facts are already observable; if the author
+wants pre-order suitability discrimination, that is a LAW question
+(broadcast installed-lane state?) — measure its price honestly (the
+current law already absorbs wrong picks for 2.0 s); the Stage-B GPU
+debt (cam2_blind_u ONE capture) stays owed to an author window;
+renderer stays DONE.
+
+## 2026-11-27 — ENTRY 32: THE PRE-DECLARED SARSA COMPARISON
 RAN — THE MAX WAS THE KNIFE, AND STABILITY ≠ WINNING (DESIGN
 §12.9.10): `--algo sarsa` = the SAME pipeline, the ONLY variable
 `td_target` — qlearn r+γ·max_a Q(s',·) vs SARSA r+γ·Q(s', the

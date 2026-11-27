@@ -1243,6 +1243,54 @@ its OWN decision-engine stamp — the Rule-Based Baseline label never
 moves onto it, and the Adaptive Authority policy stays a separate
 axis from both.
 
+**entry 33 — WHY B IS HARD, ANSWERED: THE OBSERVATION CANNOT SEE
+ARMEDNESS, AND THE 190 s CLIFF IS A THEFT THE LEARNER COULD SEE
+(2026-11-27)**: `tools/rl_b_probe.py` (DESIGN §12.9.11) — an AUDITOR,
+not a learner: NOTHING retrained, no feature added, no law/scenario/
+digest/threshold/checkpoint moved. It re-runs the committed 24-arm B
+grid + the stage-a mirror through the shipped loader with a
+transparent obs-spy (digest byte-identical — 24/24 B digests
+re-verified against entry 31 AND 32 committed evals) and recomputes
+each committed θ's per-decision scores (strict-> argmax reproduces
+every recorded choice). ANSWERS: (1) at the pre-order crash_w
+decision rover_a (unarmed — judge why='unarmed', armed None) and
+rover_b (armed) are IDENTICAL in every observable field EXCEPT
+dist_m/site_dist_m (104.4/156.2 vs 235.37/408.53) — the suitable
+hand is strictly FARTHER on every visible axis — so the pre-order
+distinction is UNAVAILABLE by law (capability.py: armedness learned
+only by reject); the only channel is the POST-order reject, a 2.00 s
+round trip that arrives as the mask (banned + ineligible + [rover_b,
+wait]). (2) STAGE-A MIRROR: same feature multiset, names swapped,
+armedness truth swapped — no observation-only policy can be right on
+both (no stage identity exists). (3) completion on b = the FIRST
+accepted crash confirm — crash_y the survey site, not the buried
+crash_w (rover_a@71 → rule 80; rover_b@53 → 60; rover_b SPAWNS on
+crash_y); the rule's wrong pre-order pick costs 2 s and the retry
+law absorbs it (rule STILL closes 80). The 190 s cliff is ONE fork:
+crash_w after the ban, mask [rover_b, wait], rover_b already tasked —
+TASK diverts it off the cheap job (270), HOLD wins (60). Margins
+(task−wait): hand-set +935.9, rl_sarsa:0 +0.0901 (HAIRLINE, 270),
+rl_sarsa:1 +1.08, rl_sarsa:2 +2.18 (rule-law), rl:2 −0.3965 — rl:2
+HOLDS every act (144 rows) and WINS at 60: the 8-parameter class
+EXPRESSES the b-optimal answer and a committed trained θ EXECUTES
+it. (4) VERDICT for the next experiment: NOT stability (entry 32),
+NOT representation (this entry) — the remaining gaps are INFORMATION
+AVAILABILITY for the pre-order choice (armedness: a SIM-LAW question,
+never an observation patch — honesty scan now guards it at gate
+level) and CREDIT ASSIGNMENT (the fork's facts — banned +
+already_tasked + wait — are already visible; 1/6 trained thetas acts
+on them; intercept ≈8 sits on every hand's score but not on the wait
+bias, and the ~4.2-reward-unit advantage lands ~40-150 s after the
+fork). Gates: RL_BPROBE_CHECK_OK (7) NEW (spy transparency; field
+scan; non-distinguishability EXECUTED; greedy reproduction from
+committed θ; identical fork state → opposite actions; the b-optimal
+HOLD measured on rl:2; inline==rule on b). NEW tests/test_rl_b_probe
+.py (10). pytest 258→268 collected (263 passed, same 5 skips); every
+CPU + isaac-pxr gate UNCHANGED; policy.py sha stays 7e55fe12faad…;
+SCENARIOS.md unchanged; no GPU; Strata untouched; evidence:
+out/rl_b_probe_20261127_112500/ (48 replays + probe_decisions/probe_
+facts/summary).
+
 **entry 32 — THE PRE-DECLARED SARSA COMPARISON RAN: THE DISEASE
 WAS THE MAX, AND FIXING IT DID NOT BUY WINNING (2026-11-27)**: the
 same pipeline re-trained with the ON-POLICY SARSA target — `r + γ·

@@ -2268,6 +2268,86 @@ python3 -I tools/rl_experiment.py --arms inline,rule_based,weights,random,rl:0,r
                                     # arm; random null still wins totals.
                                     # ctrl_init_sarsa == ctrl_init digests
                                     # 15/15 (byte-identical paired theta).
+SINCE 2026-11-27 (entry 33 — DESIGN §12.9.11) THE B-STAGE
+OBSERVABILITY vs REPRESENTATION AUDIT IS REAL — an AUDITOR, not a
+learner: read-ONLY, NOTHING retrained, NO feature added, no law/
+scenario/digest/threshold/checkpoint moved, CPU-ONLY:
+python3 -I tools/rl_b_probe.py --self-check
+                                    # REAL: gate — RL_BPROBE_CHECK_OK (7 items;
+                                    # NEW entry 33 — the obs-spy is TRANSPARENT
+                                    # (wrapped run digests BYTE-IDENTICAL);
+                                    # observation honesty scanned FIELD-BY-FIELD
+                                    # on REAL b decisions (exact key sets; zero
+                                    # battery/wh/work/lane/armedness/link/
+                                    # energy keys ANYWHERE); the pre-order NON-
+                                    # DISTINGUISHABILITY EXECUTED (candidate
+                                    # rows identical except dist_m/site_dist_m
+                                    # while the SAME run's judge note answers
+                                    # rover_a 'unarmed' armed None and rover_b
+                                    # armed push_debris); greedy reproduction —
+                                    # recommitted-theta argmax == the RECORDED
+                                    # choice on EVERY b decision of rl:2 and
+                                    # rl_sarsa:0; the b fork faces those TWO
+                                    # CHECKPOINTS with the IDENTICAL state
+                                    # ([rover_b,wait], rover_b already_tasked)
+                                    # and the action FLIPS on arithmetic alone
+                                    # (HOLD vs TASK); the b-optimal HOLD
+                                    # MEASURED on rl:2 (rover_b spawns ON
+                                    # crash_y, 144 holds, accepted crash_y,
+                                    # goal 60 s); inline == rule_based digest
+                                    # on b)
+python3 -I tools/rl_b_probe.py      # REAL: the audit — re-runs the committed
+                                    # 24-arm grid on rl_coord_b + rl_coord_a
+                                    # (the mirror) -> out/rl_b_probe_<stamp>/:
+                                    # runs/<stage>/<arm>/ (six ledgers + notes
+                                    # + scenario.json), probe_decisions.json
+                                    # (EXACT obs + candidate table + legal mask
+                                    # + chosen + RECOMPUTED scores + margins,
+                                    # per decision), probe_facts.json (fork
+                                    # table, reject round trip, judge-truth
+                                    # armedness, first crash_w tables both
+                                    # stages), summary.txt (fork table).
+                                    # MEASURED (48 replays; 24/24 B digests
+                                    # BYTE-IDENTICAL to the committed eval1 AND
+                                    # sarsa_eval1 rows — the probe moves
+                                    # nothing): pre-order crash_w hands differ
+                                    # ONLY in dist_m/site_dist_m (104.4/156.2
+                                    # vs 235.37/408.53) — the suitable hand is
+                                    # strictly FARTHER on every visible axis;
+                                    # armedness reaches the UAV ONLY as the
+                                    # post-order reject (2.00 s round trip:
+                                    # task 12.00 -> deliver 12.31 -> ANSWER
+                                    # 'unarmed' 13.00 -> ban row 14.00); the
+                                    # stage-a mirror presents the SAME feature
+                                    # multiset with names AND armedness truth
+                                    # swapped — no observation-only policy is
+                                    # right on both, no stage identity exists;
+                                    # completion on b = FIRST accepted crash
+                                    # confirm (crash_y, the SURVEY site — the
+                                    # buried crash_w chain runs 179/219/259 and
+                                    # is AFTER every 80 s close); the deciding
+                                    # fork = crash_w after the ban, mask
+                                    # [rover_b, wait], rover_b already tasked:
+                                    # margins (task-wait) hand-set +935.9,
+                                    # rl_sarsa:0 +0.0901 (HAIRLINE -> divert ->
+                                    # 270), rl_sarsa:1 +1.0828 (270),
+                                    # rl_sarsa:2 +2.1791 (rule-law, harmless
+                                    # divert, 80), rl:2 -0.3965 (HOLD every act
+                                    # -> rover_b dwells crash_y -> GOAL 60 =
+                                    # b-optimal, LEARNED). Verdict for the NEXT
+                                    # experiment: NOT stability (entry 32), NOT
+                                    # representation (rl:2 EXPRESSS and
+                                    # EXECUTES the b-optimal hold) — remaining
+                                    # gaps: (i) information availability for
+                                    # the pre-order choice (armedness invisible
+                                    # BY LAW — an author LAW question, never an
+                                    # observation patch; the current law's
+                                    # price is 2 s, the retry absorbs it) and
+                                    # (ii) credit assignment (1/6 trained thetas
+                                    # acts on already_tasked+wait at the fork;
+                                    # intercept ~8 lifts every hand over the
+                                    # wait line; the divert's ~4.2 reward units
+                                    # land ~40-150 s after the fork).
 $V/bin/python isaac/visual_playback.py --gfx-check
                                     # REAL: gate — VIEW_GFX_CHECK_OK (10 items;
                                     # 9->10 ENTRY 23: it now CONSTRUCTS

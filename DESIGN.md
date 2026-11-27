@@ -3934,6 +3934,206 @@ note garbled "held-out stages a/b/c" — train stages are a/b/c,
 held-out h1/h2; meta notes are not digested, no measured value
 moved).
 
+12.9.11 THE B-STAGE OBSERVABILITY vs REPRESENTATION AUDIT — what b
+actually asks, ANSWERED WITH THE RUNS IN HAND (entry 33, 2026-11-27;
+tools/rl_b_probe.py + tests/test_rl_b_probe.py; CPU-ONLY and
+READ-ONLY by design: NOTHING retrained, NO feature added, NO law,
+scenario, digest, threshold or checkpoint moved; NO learning
+algorithm implemented — the entry implements an AUDITOR).
+
+THE QUESTION (the author's, after entry 32 said the remaining gap is
+competence, not stability): can the existing UAV observation space
+distinguish a SUITABLE rover from an UNSUITABLE NEARBY rover BEFORE
+delegation, or is the information needed for the correct choice
+unavailable? And if it IS available: is the failure learning,
+scaling, credit assignment, or representation?
+
+METHOD (zero new sim machinery): every committed eval arm (24 —
+inline, rule_based, hand-set weights, random×3, rl×3, ctrl×6,
+rl_sarsa×3, ctrl_sarsa×6) is re-run on rl_coord_b, and on rl_coord_a
+for the mirror, through the SHIPPED loader. A TRANSPARENT spy wraps
+only the policy seam (deep-copies the obs dict handed to choose();
+gate-pinned digest-identical — the entry-30 spy law reused). Every
+decision row carries: the EXACT obs, the candidate feature rows, the
+legal mask, the chosen action, and — for every weights-family arm —
+the scores RECOMPUTED from the COMMITTED checkpoint; strict-> argmax
+reproduces the recorded choice on EVERY decision of rl:2 and
+rl_sarsa:0 (gate + tests), so every margin printed below is the
+arithmetic that ACTUALLY RAN, not a re-fit. MEASURED PRESERVATION:
+24/24 B digests byte-identical to the committed eval1 AND
+sarsa_eval1 rows — the probe observes and moves nothing. Evidence:
+out/rl_b_probe_20261127_112500/ (runs/ dumps + probe_decisions.json
++ probe_facts.json + summary.txt).
+
+FIRST, WHAT COMPLETION ON b ACTUALLY IS (measured from the ledgers —
+the metric makes b "hard" in a way the design-day note under-stated):
+the mission is done at the FIRST crash confirm C2 accepts (c2 rule 3,
+confirm need: one). crash_y (task_cap survey — drive + eyes) is the
+CHEAP site; crash_w under the planted slab needs an ARMED hand: 408 m
+drive + 40 s push + 40 s dwell. The rule arm's b timeline
+(df36a9cedeb5): ORDER delivered 10.62; both tasks out at 12.00
+(crash_w→rover_a AND crash_y→rover_a); rover_a's ANSWER why='unarmed'
+13.00, delivered 13.31; uav row task_rejected + BAN at 14.00 — the
+whole reject round trip costs 2.00 s (0.31 s per comms hop, one rover
+tempo, one uav tempo); retry task:rover_b:crash_w at 14.00, accepted
+16.00; rover_b work_start 179.00, world_edit 219.00, confirmed
+259/260 — ALL of it AFTER the mission closed at 80.00 on crash_y
+(rover_a comply 13.00, saw 31.00, confirmed 71.00). So the wrong
+PRE-ORDER crash_w choice — the rule makes it too — is CHEAP: the
+shipped retry law absorbs it. The 190 s cliff lives in ONE other
+decision.
+
+THE DECISION THAT DECIDES b (the fork): the first crash_w decision
+AFTER rover_a's ban — legal mask [rover_b, wait], and rover_b is
+already tasked (it holds crash_y). TASK = divert rover_b off the
+survey site (a rover keeps ONE task; agent._accept_task REPLACES —
+last accepted wins), crash_y never confirms, completion = the full
+crash_w chain (270). HOLD = rover_b dwells, the goal arrives on the
+cheap site (60). Measured margins at that one decision (task − wait,
+from the committed thetas): hand-set weights +935.90 (wait −1000 —
+the law NEVER waits); rl_sarsa:0 +0.0901 (rover_b 3.3437 vs wait
+3.2535 — HAIRLINE; digest 27d8a296ae32, the 270 chain, byte-identical
+to the hand-set trap); rl_sarsa:1 +1.0828 (also 270); rl_sarsa:2
++2.1791 (rule-law arm — crash_y went to rover_a, so the divert is
+harmless and it closes 80); rl:2 (qlearn seed 2) −0.3965 (rover_b
+4.2333 vs wait 4.6299) — it HOLDS crash_w every act from t=14 to 300
+(144 hold rows), rover_b confirms crash_y at 53.00, C2 accepts at
+60.00 — the B-OPTIMAL completion, learned. random:0 hits 60 the same
+way (crash_y→rover_b, which SPAWNS on crash_y — measured positions
+ledger) and costs ZERO rejects by never tasking the unarmed hand at
+all — the pre-order luck this audit proves is UNOBSERVABLE.
+
+MEASURED OBSERVATION CONTENT (48 replays, field-by-field scan): the
+obs keys are exactly {t, agent, site, task_cap, goal_in_hand,
+beliefs_unconfirmed, dispatched, ineligible, candidates}; candidates
+exactly {rover, grade, fix_age_s, dist_m, site_dist_m, cap_declared,
+banned, already_tasked}; NO battery / Wh / work-state / lane /
+armedness / link-quality / energy key exists anywhere (scan at gate
++ test level). Legally KNOWN to the UAV about a rover: declared caps
+(cap_declared — what the executor DECLARES, the requester's filter),
+two distances, fix age+grade, its own bookkeeping (dispatched /
+ineligible / banned / already_tasked), and the site's task_cap (it
+rides the TASK payloads the UAV itself sends). NOT on the air BY
+LAW (capability.py, comms.py): installed ARMEDNESS (learned only by
+reject), battery, work state, link state.
+
+THE ANSWER, PRE-ORDER (t=12.00 crash_w decision; identical in every
+arm that has one):
+  rover_a: dist 104.4, site_dist 156.2, fix_age 2.0, current,
+           cap_declared True, unbanned, un-tasked
+           — SIM truth: capset {push_debris, survey}, NO lane armed →
+             judge note why='unarmed' (armed None)
+  rover_b: dist 235.37, site_dist 408.53, fix_age 2.0, current,
+           cap_declared True, unbanned, un-tasked
+           — SIM truth: lane armed → judge note armed push_debris
+  The ONLY differing observable keys are dist_m and site_dist_m. The
+  suitable hand for push_debris is STRICTLY FARTHER on every visible
+  axis. So: the pre-order distinction between suitable and
+  unsuitable-nearby is UNAVAILABLE — the only channel that carries
+  the fact is the POST-order reject (2.00 s round trip), which
+  arrives as the mask itself: banned flag + ineligible map + legal
+  [rover_b, wait].
+  THE STAGE-A MIRROR (measured): at the same t, stage a presents the
+  SAME candidate feature multiset {104.4/156.2, 235.37/408.53} with
+  the rover NAMES swapped — and the armedness truth on the opposite
+  name (a: rover_b armed; b: rover_a unarmed). rule_based, hand-set,
+  and all three sarsa thetas pick the 104.4/156.2 FEATURE ROW on BOTH
+  stages — correct on a, wrong on b. No single observation-only
+  function can rank suitability right on both, and NO stage identity
+  exists to condition on (one shared θ across stages, entry 31's
+  design). Task 10's "not representable" is therefore an OBSERVABILITY
+  statement, not a capacity statement — and it is CHEAP: the retry
+  law converts the invisible fact into a visible ban in 2 s, which is
+  exactly why the rule still closes b at 80.
+
+THE ANSWER, REPRESENTATION (tasks 8/9): the b decision that actually
+moves completion — the fork's HOLD — IS expressible in the shipped
+8-parameter class: already_tasked IS one of the six features, wait is
+the eighth parameter, and rl:2's committed checkpoint EXECUTES the
+hold (gate + tests pin the replayed scores: rover_b 4.2333 vs wait
+4.6299 → hold → goal 60). The fork faces rl:2 and rl_sarsa:0 with the
+IDENTICAL legal mask and IDENTICAL candidate row (banned False,
+already_tasked True); the action flips on θ arithmetic ALONE
+(margin −0.3965 vs +0.0901). Representation is therefore NOT the
+bottleneck. What training did not supply: the intercept (≈7.5–8.5
+across the trained thetas) enters EVERY hand's score but not the wait
+bias, so "task someone" is the class's default; the double-task
+penalty w_at (−0.66…−1.40 across the six trained thetas) is the only
+lever that pulls a tasked hand under the wait line, and only the
+qlearn seed-2 theta pushed the combination far enough (−0.40 at the
+fork). Within-class scaling/parameterization, and γ=1 credit landing
+~40-150 sim-seconds AFTER the fork (dwell + relay) — a credit-
+assignment finding, not a missing feature. The reward DOES line up:
+the divert costs ~210 mission seconds ≈ −4.2 time-reward units at
+−0.02/s with the same terminal success.
+
+VERDICT — which gap the NEXT experiment must address:
+NOT stability (entry 32: diverged training runs 5/6 → 0/6 with the
+target alone). NOT representation (this entry: the class expresses
+the b-optimal answer AND a committed trained theta executes it;
+every fork margin is reproducible from the committed checkpoints).
+Two gaps remain, and they are DIFFERENT KINDS of thing:
+  (i) INFORMATION AVAILABILITY for the pre-order choice — armedness
+      is invisible until reject BY LAW (capability.py: "the
+      requester cannot know a lane is uninstalled, it learns by
+      reject"). Making it visible pre-order is a SIMULATION-LAW
+      decision for the author (e.g. broadcasting installed-lane
+      state on HELLO/capability traffic), NOT a learning change —
+      and patching hidden truth INTO the observation to make a
+      learner look smarter would violate §12.9.3's honesty law, now
+      guarded at gate level by the field-by-field scan. Note the
+      measured price of the CURRENT law is small: the retry absorbs
+      the wrong pick for 2 s (rule: 80 s either way on b).
+  (ii) CREDIT ASSIGNMENT inside the existing observation — the
+      information the EXPENSIVE decision needs (banned +
+      already_tasked + wait) is ALREADY in hand at the fork, and 1
+      of 6 trained thetas (rl:2, qlearn, the one entry-31 stable
+      seed) acts on it; all three sarsa thetas sat at +0.09 /
+      +1.08 / +2.18 on the WRONG side of the same identical state.
+      If the RL thread continues, the honest experiment is a
+      LEARNING experiment on the existing features (same class),
+      not more features and not more capacity.
+
+GATES/TESTS THIS ENTRY: RL_BPROBE_CHECK_OK (7 items) NEW — spy
+transparency (digest byte-identical); field-by-field honesty scan on
+REAL b decisions (exact key sets; zero battery/wh/work/lane/armed-
+ness/link/energy keys anywhere); the pre-reject non-distinguish-
+ability EXECUTED (visible fields identical EXCEPT the two distances;
+the same run's judge note says 'unarmed' / armed push_debris);
+greedy reproduction of every recorded choice from the committed
+checkpoints; the b fork = identical state, opposite actions (rl:2
+HOLD, rl_sarsa:0 TASK, both with already_tasked True); the b-optimal
+HOLD measured on rl:2 (rover_b SPAWNS on crash_y, 144 holds, accepted
+crash_y, goal 60 s); inline == rule_based digest on b. NEW
+tests/test_rl_b_probe.py (10): the same laws as pytest failure modes,
+plus the stage-a/b mirror (same feature multiset, swapped names,
+swapped armedness truth) and the reject round-trip law (2.00 s, rule
+STILL closes at 80). pytest 258 → 268 collected (263 passed, same 5
+ffmpeg-under--I skips); RL_EXPERIMENT_CHECK 11 / RL_TRAIN_CHECK 16 /
+POLICY 15 / CHECK 19 / all CPU gates re-measured UNCHANGED; every
+isaac pxr gate UNCHANGED (no isaac file touched); policy.py UNTOUCHED
+(sha stays 7e55fe12faad…); NO scenario/digest/threshold/checkpoint/
+evidence-check moved; SCENARIOS.md carries NO change; NO GPU; entry
+31/32 evidence dirs UNTOUCHED and RE-VERIFIED byte-identical inside
+this entry's 24 B replays.
+
+LESSON (the guard series gains its NINETEENTH rhyme — … 31 the
+SPIRAL, 32 the MAX, 33 the UNARMED): the stage punishes a choice NO
+learner can make right and rewards one EVERY learner could see. The
+near hand's unfitness (no lane installed) never reaches the
+requester — the candidate rows are identical except the two
+distances, and the hand the job needs is strictly FARTHER on both;
+you cannot learn an invisible fact, and the retry law already turns
+it visible for 2 s. Meanwhile the 190 s cliff was never that
+unobservable first guess at all: it is the retry STEALING the right
+hand off the cheap job — one decision where already_tasked + wait
+already carry the whole answer, a margin of 0.09 from wrong to right,
+and only one of six trained thetas took it. Before blaming the
+learner or the representation, print WHAT EACH DECISION COULD
+ACTUALLY SEE: observability gaps are laws, not bugs — and
+representation gaps you can prove either way with nothing but the
+checkpoints you already shipped.
+
 ### 12.8 research roadmap — the six stages, in the author's order (DOC ONLY, entry 20; NOTHING here is implemented)
 
 the author's sequence (2026-11-23): (1) Isaac-in-the-loop
