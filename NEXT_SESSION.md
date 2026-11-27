@@ -1,6 +1,43 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-26 (latest) — THE TEN-DIR RETOOLED RE-RENDER CAME BACK
+## 2026-11-27 (latest) — ENTRY 30: STAGE B CLOSED HONESTLY (9/10
+certified, ONE named UNRESOLVED capture kept IN the artifacts, the
+matrix NOT declared validated; the 220543 wake EXECUTED and the
+post-rebuild bytes stayed IDENTICAL to the pre-death freeze — the
+dead feed is bounded+named, not eliminated; NO further GPU ran), AND
+STAGE C OPENED — the first RL coordination experiment DESIGNED,
+BUILT and MEASURED with baseline arms ONLY (the RL arm is NOT RUN
+with its reason everywhere): `src/policy.py` = the replaceable,
+mask-enforced task-SELECTION seam (rule_based digest-identical to
+the shipped law / seeded random / weights = the checkpoint SHAPE,
+today's checkpoint HAND-SET saying so VERBATIM); observation
+field-exact, hidden truth (battery/armedness/energy/link) absent BY
+CONSTRUCTION; `scenarios/rl_coord_{a,b,c,h1,h2}.yaml` five stages
+(trap / availability / uplink-cut+stale-fix / capability held-out /
+x-mirror held-out; planted wreck slab boxes; rover radios 500 m
+WITH the reason — at 250 m the stage TOPOLOGY stranded the confirm
+REPORT; h2 must mirror C2 too — an uplink needs BOTH radios);
+`tools/rl_experiment.py` = 5×6 arms × the SAME FIVE gates +
+decision-surface audit + engine labels + measured inference cost +
+policy/checkpoint sha256s. MEASURED: rule 80/80/140/80/80 s vs
+hand-set parallel weights 60/270/120/60/60 — beats the rule on
+FOUR stages, LOSES on b, a random seed wins b: honest table;
+inline==rule_based digest on ALL FIVE (the seam cannot move the
+baseline); causal pytest: scenario.json EQUAL in every field but
+the task_policy knob. TRAINING GATE GREEN (every train stage >=2
+lawful hands at >=2 decisions; c at EVERY decision with MIXED
+fix grades) — training LICENSED, NOT started (budget/algorithm =
+the author's call). Gates: POLICY_CHECK_OK 15 + RL_EXPERIMENT_
+CHECK_OK 11 NEW; CHECK 18->19 (auditor _world_from ignored planted
+world.boxes — fix the AUDITOR, entry-21 law); UAV 51->54; pytest
+232->242 (237 passed, same 5 skips); ALL isaac gates re-measured
+UNCHANGED; the ten CPU observation extractions + ten packages
+re-ran (cam2_blind_u keeps its render_unconverged REFUSE row;
+batch_check latest STILL FAILED for that one capture — owed to a
+future author GPU window, changes NO conclusion meanwhile).
+Renderer development STOPS here.
+
+## 2026-11-26 — THE TEN-DIR RETOOLED RE-RENDER CAME BACK
 7/10 GREEN AND ZERO VERDICT FLIPS; the THREE remainders were ONE
 capture on a DEAD RENDER PRODUCT (30 identical all-zero reads,
 byte-identical ACROSS render sessions — a buffer that was never

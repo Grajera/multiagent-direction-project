@@ -66,8 +66,10 @@ c2 27 (confirm_required + the multi-reporter accept, entry 26),
 authority 26, run_mission 45 (the `confirm.need:
 two_agents` translation loads INSTEAD of refusing, entry 26)),
 check.py passes its own
-(CHECK_CHECK_OK, 18 checks: clean s1 + clean s2 + 16 tamper
-catches — the collision-aware COMMS_AUDIT teeth, entry 24, plus
+(CHECK_CHECK_OK, 19 checks: clean s1 + clean s2 + planted-world
+replay + 16 tamper catches (planted-box replay pin, entry 30 — the
+auditor could not rebuild world.boxes) — the collision-aware
+COMMS_AUDIT teeth, entry 24, plus
 the two-source pairing + `relayed_from`-without-the-knob forgery
 catches, entry 26),
 `isaac/` now bridges out dirs to Isaac — `isaac/manifest.py` (claims
@@ -129,7 +131,7 @@ visibility from recorded poses, NOT object detection or
 independent discovery. what the GPU still owes stage A: ONE live
 window for the M-card/recording CHECKLIST (the gates menu's two-
 mode block names it exactly).
-and the 232-test pytest battery is green, all CPU-only (five encode/
+and the 242-test pytest battery is green, all CPU-only (five encode/
 presentation probes skip under python3 -I where no ffmpeg resolves).
 SINCE 2026-11-24 (entry 24) STAGE B IS OPENED — the isaac pixels are
 an agent's LIVE EYES: `isaac/live_seam.py` feeds the stage-A witness
@@ -619,7 +621,28 @@ python3 -I src/agent.py      # AGENT_CHECK_OK (44 items; 36->38 entry 17; 38->44
                              # and being-permitted stay SEPARATE: one trace can hold
                              # accept_task AND refused_work_ok and nothing shoves;
                              # double-run digest
-python3 -I src/uav.py        # UAV_CHECK_OK (51 items; 44->51 ENTRY
+python3 -I src/policy.py     # REAL: gate — POLICY_CHECK_OK (15 items;
+                             # NEW ENTRY 30, DESIGN §12.9.2 — the REPLACEABLE
+                             # task-selection seam: the rule_based arm IS the
+                             # shipped selection law (strict-< nearest, ties
+                             # first, wait ONLY with no lawful hand); the mask
+                             # is the law (a policy reaching for a masked hand
+                             # RAISES at choose, never clamps); random is
+                             # seed-or-refuse; weights load a CHECKPOINT
+                             # (identity: sha256+policy_id+origin; a weight
+                             # naming no feature = ValueError; missing file =
+                             # FileNotFoundError; unknown name = ValueError,
+                             # never a silent fall-through to the baseline);
+                             # choose() MEASURES inference cost per select)
+python3 -I src/uav.py        # UAV_CHECK_OK (54 items; 51->54 ENTRY 30 —
+                             # the seam EXECUTED on a real stage: the rule_based
+                             # arm digests BYTE-IDENTICAL to inline (the deleg
+                             # wreck stage AND the s4 twin), a seeded random arm rows
+                             # hold:crash_w twice then still closes, a policy
+                             # reaching for the CAP-MASKED rover raises, and
+                             # the cap filter masks that hand for EVERY arm —
+                             # capability is the law's, not the policy's to
+                             # waive; 44->51 ENTRY
                              # 26 — the uav's OWN isaac eye (saw loop AND
                              # dwell read the pixel state, empty feed =
                              # stone-blind, no LOS fallback), the
@@ -1111,7 +1134,16 @@ python3 viz/run_charts.py <run> [--into DIR]
 ## the gates (all CPU, deterministic, re-run after ANY change)
 
 ```bash
-python3 -I -m pytest tests/ -q      # REAL (231 tests): world LOS/camera law,
+python3 -I -m pytest tests/ -q      # REAL (242 tests; +10 ENTRY 30 —
+                                    # test_policy.py (seam INSIDE real rollouts:
+                                    # field-exact observation honesty scan, mask
+                                    # law on real fixes, hold-then-still-queued,
+                                    # seam inert without a spec) and
+                                    # test_rl_experiment.py (the CAUSAL law:
+                                    # scenario.json equal in EVERY field but the
+                                    # task_policy knob; five gates per arm; seed
+                                    # law; label honesty; NOT RUN everywhere)):
+                                    # world LOS/camera law,
                                     # comms laws, rollout laws (capped energy,
                                     # death = frozen+silent, relay chain,
                                     # decision audit), the BRAINS battery
@@ -1997,12 +2029,91 @@ python3 -I isaac/live_seam.py       # REAL: gate (no args) — LIVE_SEAM_CHECK_O
                                     #       closed family by world fingerprint):
                                     #     python3 -I tools/experiment_package.py out/x1_adaptive_live_d0 out/x1_adaptive_live_d10
                                     #     python3 -I tools/experiment_package.py out/x1_adaptive_live_cam2_d0 out/x1_adaptive_live_cam2_blind_r out/x1_adaptive_live_cam2_blind_u out/x1_adaptive_live_cam2_blind_both out/x1_adaptive_live_v2_d0 out/x1_adaptive_live_v2_blind_r out/x1_adaptive_live_v2_delay_u out/x1_adaptive_live_v2_cut
+                                    #   STATUS 2026-11-26/27 (ENTRY 30 — batch
+                                    #   220543 + this session's CPU close): the
+                                    #   ten-dir warm-law re-render read 9/10 dirs
+                                    #   audit-GREEN with ZERO cross-arm verdict
+                                    #   flips (blob jitter REPORTED, entry 28's
+                                    #   law); cam2_blind_u carries ONE named
+                                    #   UNRESOLVED capture (rover_b/
+                                    #   crash_w_t00243.00.png — the dead render
+                                    #   feed RECURRED; entry 29's ONE wake
+                                    #   EXECUTED (feed_rebuilt row) but the post-
+                                    #   rebuild bytes stayed IDENTICAL to the
+                                    #   pre-death freeze: the guard is BOUNDED
+                                    #   and LOUD, NOT an elimination — full
+                                    #   numbers in DESIGN §12.6 entry-30
+                                    #   addendum). This session re-ran the CPU
+                                    #   chain ONLY: all TEN isaac_observations
+                                    #   (cam2_blind_u: 10/11 agree + its
+                                    #   render_unconverged REFUSE row KEPT in
+                                    #   observations.jsonl — never silently
+                                    #   excluded; ISAAC_DETECTIONS_FAILED printed
+                                    #   for that dir AS DESIGNED) and all TEN
+                                    #   experiment_packages exit 0; batch_check
+                                    #   latest STILL prints BATCH_CHECK FAILED
+                                    #   for that ONE capture. STAGE-B VALIDATION
+                                    #   CLOSES HONESTLY: nine live dirs fully
+                                    #   certified, the tenth certified EXCEPT one
+                                    #   capture; the GPU evidence matrix is NOT
+                                    #   declared whole; re-verification of that
+                                    #   one capture is owed to a FUTURE author
+                                    #   GPU window, and per the author's order
+                                    #   NO further renderer debugging cycle and
+                                    #   NO further GPU batch ran.
                                     #       (THEN the presentation videos:
                                     #       isaac/encode_video.py --present on
                                     #       a viewer recording of a cell, or
                                     #       the cards alone via presentation —
                                     #       the stamped research makes the
                                     #       title card state the question)
+
+SINCE 2026-11-27 (entry 30 — DESIGN §12.9) STAGE C IS OPEN — the FIRST
+RL COORDINATION EXPERIMENT, ENTIRELY CPU (no isaac, no GPU, no
+renderer, no Strata window; no pinned scenario or digest touched):
+python3 -I tools/rl_experiment.py --self-check
+                                    # REAL: gate — RL_EXPERIMENT_CHECK_OK (11
+                                    # items; NEW entry 30 — the small end-to-end
+                                    # pin on rl_coord_a × 6 arms: FIVE gates OK
+                                    # on EVERY arm; inline == rule_based digest
+                                    # on the REAL yaml (the seam cannot move the
+                                    # baseline); weights digest != (causal lever);
+                                    # parallel-dispatch COMPLETES STRICTLY
+                                    # EARLIER (60 < 80, both succeed, energy
+                                    # REPORTED both ways); same-seed random byte-
+                                    # identical, different seed moves only the
+                                    # policy's draws; decision-surface audit
+                                    # >=2 real hands at >=2 decisions BOTH sites;
+                                    # inference cost MEASURED; policy-code +
+                                    # checkpoint sha256 + hand_set origin; RL arm
+                                    # NOT RUN with its reason)
+python3 -I tools/rl_experiment.py   # REAL: the experiment — 5 stages ×
+                                    # [inline, rule_based, weights, random:0/1/2]
+                                    # -> out/rl_experiment_<stamp>/: runs/<stage>/
+                                    # <arm>/ (six ledgers + scenario.json +
+                                    # notes), experiment_meta.json (engine labels
+                                    # on EVERY row; rl_arm NOT RUN + reason;
+                                    # sim_rng zero-RNG note; isaac NONE; policy
+                                    # identity), results.json, decision_surface
+                                    # .json, summary.txt. Measured
+                                    # 2026-11-27 (run 235220 AND, after the
+                                    # section-numbering docstring rename, 003502
+                                    # — ALL 30 DIGESTS IDENTICAL across both;
+                                    # gates ALL OK): rule 80/
+                                    # 80/140/80/80 s, weights 60/270/120/60/60,
+                                    # random 80-60/60-80/120-140/60-170/60-80
+                                    # (a/b/c/h1/h2) — the heuristic wins FOUR of
+                                    # five and LOSES on b (270 vs 80), a random
+                                    # seed wins b: held-out stages are why NO
+                                    # single-stage conclusion counts.
+                                    # THE RL ARM: NOT RUN. §12.9.8's training
+                                    # gate is MEASURED GREEN (every TRAIN stage
+                                    # offers >=2 lawful hands at >=2 decisions;
+                                    # c at EVERY decision with MIXED grades) —
+                                    # training is LICENSED, not started: the
+                                    # budget/algorithm decision is the author's,
+                                    # and no RL result is claimed or fabricated
+                                    # anywhere (honesty law verbatim).
 $V/bin/python isaac/visual_playback.py --gfx-check
                                     # REAL: gate — VIEW_GFX_CHECK_OK (10 items;
                                     # 9->10 ENTRY 23: it now CONSTRUCTS
@@ -2122,7 +2233,14 @@ python3 -I isaac/visual_playback.py --stream-check
                                     # hide_ui for live streaming. PASS = the NAMES exist;
                                     # it never promises the WIRE works (firewall/NAT are
                                     # the author's) — the SSH stream run is the author's.
-python3 -I src/check.py             # REAL: no args = CHECK_CHECK_OK (18 checks:
+python3 -I src/check.py             # REAL: no args = CHECK_CHECK_OK (19 checks:
+                                    # 18->19 ENTRY 30 — _world_from now REBUILDS
+                                    # planted world.boxes too (the CONFIRM_LAW
+                                    # replay died on the rl_coord family's wreck
+                                    # slab — AUDITOR bug, found by the new stage,
+                                    # fixed per the entry-21 law: fix the auditor,
+                                    # never the world; unit pin added; NO pinned
+                                    # scenario has boxes, no pinned trace moved);
                                     # 12->13 entry 17; 15->18 ENTRY 26 — the
                                     # two-source PAIRING law + the
                                     # relayed_from-without-knob forgery

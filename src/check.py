@@ -430,9 +430,25 @@ def _grid_samples(d: dict, name: str, tempo: float):
 
 
 def _world_from(scen: dict) -> World:
-    return (World.empty() if scen["world"].get("empty") else
-            World(terrain_npy=scen["world"].get("terrain_heights_npy"),
-                  geom_npz=scen["world"].get("geom_npz")))
+    world = (World.empty() if scen["world"].get("empty") else
+             World(terrain_npy=scen["world"].get("terrain_heights_npy"),
+                   geom_npz=scen["world"].get("geom_npz")))
+    # PLANTED AABBs are PART of the run's world (entry 30, found by the
+    # first RL coord stage — a planted wreck slab + a paired push):
+    # Rollout.__init__ appends scen["world"]["boxes"] to the world it
+    # runs on, so a replay world that silently lacks them cannot
+    # re-judge geometry honestly (CONFIRM_LAW's edit replay even died
+    # removing an index it never had). THE AUDITOR WAS WRONG, NOT THE
+    # WORLD (entry-21 law): rebuild exactly what the run built.
+    boxes = scen.get("world", {}).get("boxes", ())
+    if boxes:
+        import numpy as _np
+        lo = [b[0] for b in boxes]
+        hi = [b[1] for b in boxes]
+        world.lo = _np.concatenate([world.lo, _np.asarray(lo, float)])
+        world.hi = _np.concatenate([world.hi, _np.asarray(hi, float)])
+        world.name += [f"planted_{i}" for i in range(len(boxes))]
+    return world
 
 
 def check_confirm_law(d: dict):
@@ -865,13 +881,34 @@ def _check() -> int:
             bad.append("AUTHORITY did not catch relayed_from on a send "
                        "from a relay whose spec sets no relay_provenance")
 
+    # ENTRY 30 (found by the FIRST RL COORDINATION STAGE, not by a
+    # tamper — an RL stage planted its wreck slab in yaml-land and
+    # scored clean, then CONFIRM_LAW died replaying the push against
+    # a world the auditor had never built): _world_from must carry
+    # the scenario's PLANTED boxes exactly as Rollout.__init__ appends
+    # them, and remove_boxes must replay against them. Unit pin.
+    pw = _world_from({"world": {"empty": True,
+                                "boxes": [[[-10.0, -10.0, 0.0],
+                                           [10.0, 10.0, 3.0]]]}})
+    planted_ok = (len(pw.lo) == 1 and len(pw.hi) == 1
+                  and pw.name[-1] == "planted_0")
+    pw.remove_boxes([0])
+    planted_ok = planted_ok and len(pw.lo) == 0
+    if not planted_ok:
+        bad.append("_world_from lost the scenario's PLANTED boxes — "
+                   "the auditor would judge a phantom-clear world "
+                   "the run never ran in (entry 30: fix the auditor, "
+                   "never the world)")
+    else:
+        ok_n += 1
+
     if bad:
         print("CHECK_CHECK_FAILED")
         for m in bad:
             print("  FAIL", m)
         return 1
     print(f"CHECK_CHECK_OK ({ok_n} checks: clean s1 + clean s2 + "
-          f"{ok_n - 2} tamper catches)")
+          f"planted-world replay + {ok_n - 3} tamper catches)")
     return 0
 
 

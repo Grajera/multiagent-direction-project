@@ -3145,6 +3145,66 @@ had stopped breathing: name a failure for the thing that DIED,
 bound the retry, wake ONCE, and refuse loudly when the wake
 fails.
 
+ENTRY 30 ADDENDUM (2026-11-26/27) — THE 220543 RE-RENDER READING: THE
+WARM LAW HOLDS ON NINE DIRS, THE DEAD FEED RECURRED ON ONE CAPTURE,
+THE ONE WAKE DID NOT REVIVE IT, AND THE STAGE-B CPU PIPELINE IS CLOSED
+WITHOUT ANY FURTHER GPU WORK (the author's order: no extended renderer
+debugging cycle, no full GPU batch; document the limitation honestly):
+
+WHAT 220543 MEASURED (author-run GPU window, ten live dirs): the
+warm law's STOPPING TEST now passes on 9/10 dirs with the cross-arm
+probe showing ZERO verdict flips across digest-414f5168… twins
+(pixel jitter reported as evidence, e.g. rover_b@245 147 vs 135,
+uav@246 34 vs 27 — entry 28's law: jitter is REPORTED, flips are
+FATAL). The entry-27/28 uav@246 defect class is RESOLVED on this
+render: every twin pair agrees on the shipped pixel_audit verdict.
+
+THE ONE REMAINING FAILURE, measured and PRESERVED (cam2_blind_u,
+rover_b/crash_w_t00243.00.png — the SAME capture entry 29 named):
+the targeted --probe-capture run reproduced the frozen buffer, and
+in the FULL render the warm law's ONE wake EXECUTED (render log:
+steps 1-2 fresh, steps 3-6 identical 771fa16b…, step 6 feed_rebuilt,
+steps 7-11 STILL 771fa16b). NEW measured fact, and it is the honest
+limit: THE WAKE DID NOT REVIVE THE WRITES — every post-rebuild read
+is byte-IDENTICAL to the pre-death frozen buffer, and the shipped
+PNG is an all-zero never-written buffer (mean 0.0000 min 0 max 0
+uniq 1; sha256 4d8482cc0fb7…b833d5). So the entry-29 fix bounds and
+NAMES the dead feed and gets exactly ONE free rebuild, but it does
+NOT guarantee revival: the dead-feed class is guarded, not
+eliminated. Rare: one capture in ~240 across the whole 220543 batch;
+the same dir solo-rendered CLEAN 26 min earlier (191811) — render-
+product death is cross-run GPU flakiness, not content (entry 29's
+root-cause stands).
+
+THE STAGE-B CPU CLOSE (this session, no GPU, Strata untouched):
+isaac_observations on all TEN live dirs — d0 22/22, d10 23/23,
+cam2_d0 23/23, cam2_blind_r 12/12, cam2_blind_both 0/0 (empty
+control, ZERO captures, honest), v2_d0 23/23, v2_blind_r 12/12,
+v2_delay_u 24/24, v2_cut 23/23 — every one ISAAC_DETECTIONS_OK;
+cam2_blind_u 10/11 agree + 1 render_unconverged REFUSE row IN THE
+observations (ISAAC_DETECTIONS_FAILED printed, exit as designed:
+the failing capture is NAMED in the certified artifacts, NEVER
+silently excluded). experiment_package on all TEN dirs: exit 0 ×10.
+batch_check latest: STILL BATCH_CHECK FAILED (that one UNRESOLVED
+capture) — WHICH IS THE POINT: the Stage-B GPU evidence matrix is
+NOT declared fully validated. Nine of ten live dirs are render-GREEN,
+observed and packaged; the tenth carries its named UNRESOLVED capture
+end-to-end. NO belief/REPORT/accept/goal row rides the unconverged
+capture (it is a manifest-declared negative control that measures
+not_detected in every FRESH rendering of this family — entry 29's
+four converged twins; the cells whose prior isaac_observations pass
+carry a REAL t=243 not_detected row with a REAL frame sha). What is
+owed, and owed ONLY to a future author-run GPU window, is RE-
+VERIFICATION of that one capture — NO Stage-B conclusion moves and
+NO pinned digest moves. Per the author's directive, renderer
+development STOPS here; the limitation stands documented.
+lesson (the guard series gains its SIXTEENTH rhyme — … 27 the STATE,
+28 the AXIS, 29 the PULSE, 30 the WAKE): a wake that restores the
+object must be measured against the BYTES, not the API —
+render_product + annotator rebuilt LOUD and SUCCEEDED, and the
+buffer stayed zero forever; "the guard ran" is not "the feed is
+alive", and a fix is only as honest as the number that follows it.
+
 ### 12.7 authority HANDOFF rules — the three options entry 16 raises (DISCUSSION ONLY — nothing chosen, nothing built)
 
 what the sim ACTUALLY runs today is option (a) — and it is worth
@@ -3284,6 +3344,180 @@ entry 17 carries the numbers):
     still the author's — but it is now a choice between measured
     options, not opinions.
 
+
+### 12.9 the first RL COORDINATION experiment — design, seam, stages, and the measurement that licenses training (entry 30, 2026-11-27; CPU-ONLY: no isaac, no GPU, no renderer, no pinned scenario or digest touched)
+
+the research question, verbatim from the author: "Can an RL-based
+UAV coordination policy outperform the existing rule-based UAV
+task-delegation policy under communication failures, varying agent
+availability, and limited resources?"
+
+12.9.1 WHAT MOVES AND WHAT IS FIXED. The movable half is ONE
+function: which LAWFUL hand the UAV dispatcher points at which
+belief (uav._pick_rover's selection half, inline since step 3). The
+fixed half is every law the sim already ships: the authority map
+(a policy for an unseated tier is dead code via ctx.holds), the
+comms stack, the TASK accept/reject handshake (capability.judge +
+the busy law), the 40 s continuous dwell (UNCHANGED — the author's
+law: not moved to make a stage succeed), the retry/ban memory, and
+check.py's five gates as the ONLY judges. The RL arm will be a new
+DECISION ENGINE with its own label; the "Rule-Based Baseline" label
+NEVER moves onto it (§12.8 entry-26 reservation honored).
+
+12.9.2 THE SEAM (src/policy.py + uav._policy_select). load_policy
+builds the arm from the fleet spec ALONE (name + params +
+checkpoint path), so check.py's DETERMINISM replay rebuilds it
+from scenario.json byte-identically. The ACTION MASK IS THE SHIPPED
+LEGALITY, not a suggestion: never-heard rovers, outdated-refused
+fixes (the outdated_ok hand exists ONLY when the scenario's own
+stale_task_ok_s knob built it), cap-not-declared hands and banned
+names are never offered; `wait` is always legal (a policy that waits
+rows uav `hold:<site>` and the site STAYS IN THE QUEUE). A choice
+outside the mask raises at policy.choose — it never reaches the
+comms ledger. POLICY_CHECK_OK (15 items) executes all of this on
+synthetic surveys; tests/test_policy.py executes it inside real
+rollouts (observation honesty, hold law, seam inert without a spec).
+
+12.9.3 THE OBSERVATION (anti-cheating law). The policy sees ONLY
+what the UAV already holds through lawful channels: HELLO fixes
+(pos + send-stamp → graded fix_age_s, dist_m), its own clock, the
+site's task_cap (it rides the TASK payload the UAV issues), its own
+bookkeeping (dispatched / ineligible / beliefs), distances IT
+computes from fix and site positions, and already_tasked (its own
+delegate bookkeeping). Field-exact: the candidate record is
+{rover, grade, fix_age_s, dist_m, site_dist_m, cap_declared,
+banned, already_tasked}; the obs dict is {t, agent, site, task_cap,
+goal_in_hand, beliefs_unconfirmed, dispatched, ineligible,
+candidates}. ABSENT BY CONSTRUCTION (comms.py HELLO law +
+capability.py armedness law + rollout keeps Wh OUTSIDE agents):
+rover battery, work state, ARMEDNESS (invisible to the requester —
+learned by REJECT), any energy number, any link state. A learned
+arm can never out-know the rule with hidden simulator truth;
+tests/test_policy.py scans the captured observations field-by-field
+on a real run. What the shipped rule is BLIND to although the
+observation offers it — already_tasked, site_dist_m — is exactly the
+tradeoff the experiment measures; the rule reads what it always
+read (NOT to be "fixed" — it IS the baseline).
+
+12.9.4 THE RL ARM'S ARRIVING SHAPE (design; NOT built — nothing
+here is RL). A learned checkpoint replaces tools/
+rl_weights_parallel_v0.json as DATA: per-candidate linear scores
+over the §12.9.3 features + a `wait` bias (Q-learning over episode
+returns trains the weights: return = success bonus − completion
+time − measured energy penalty − comms cost, episode ends at
+goal_met or mission_s; the MASK bounds every action so an
+untrained policy is legal by construction). The checkpoint shipped
+TODAY is a HAND-SET parallel-dispatch heuristic whose own origin
+string says VERBATIM "NOT reinforcement learning"; it is the
+pre-training sanity arm that proves the comparison can MEASURE a
+choice-driven difference at all.
+
+12.9.5 THE STAGES (scenarios/rl_coord_{a,b,c,h1,h2}.yaml;
+SCENARIOS.md carries the family; nothing pinned touched). Zero-RNG
+by law (seed: null; stochastic POLICIES carry their OWN seeds).
+Shared world: empty map + ONE planted wreck slab (world.boxes —
+which is how the auditor bug below surfaced). Two sites (crash_w
+push_debris / crash_y survey), c2 ORDER seeds the crash_w belief,
+the uav's own eye makes crash_y a real belief at t=2. TRAIN a/b/c;
+HELD-OUT h1 (rover_a declares survey ONLY — a capability axis the
+mask enforces) and h2 (the whole geometry mirrored in x — a spatial
+generalization test; the mirror must include C2: an uplink needs
+BOTH radios, a half-mirror strands the ORDER and that was CAUGHT,
+not shipped). The trap the rule walks into HONESTLY on a: rover_a
+spawns ON crash_y (far fix), rover_b is the near fix (far from the
+site) — nearest-fix points BOTH beliefs at rover_b, its commanded
+target becomes the LAST TASK, the wreck is never pushed (zero
+world edits — an honest trace), and the confirm lands 20 s later
+than under parallel dispatch. b SWAPS the rovers (the near hand is
+the UNARMED one: lane_r_m arms — run_mission's loader law — and
+rover_a has no lane → one visible reject, then the shipped retry
+recovers). c adds uplink_cut [c2,uav] 0..75 + rover_a hello_s 40
+(the stale-fix arc: at first tasking the north fix is 35 s old —
+OUTDATED-but-knobbable: hold / task-stale / re-point are three
+lawful futures, and the audit measures BOTH c decisions carry
+MIXED grades). instrument: true on every stage — the decision-
+surface audit reads the notes ledger ONLY (the seventh ledger never
+enters digest(), so the audit cannot move a measured result).
+AUDITOR FIX FOUND BY THIS STAGE (entry-21 law — fix the AUDITOR,
+never the world): check._world_from rebuilt terrain but not
+planted world.boxes, so CONFIRM_LAW replay died on ANY planted-
+box scenario; _world_from now appends the boxes (pin added;
+CHECK_CHECK_OK 18 -> 19). No pinned scenario has boxes, so no
+pinned trace moved.
+
+12.9.6 THE METRICS (every row = scenario × arm, one Rollout, dumped
+like every other run, scored by the SAME FIVE gates): success
+(goal_met latch), completion_s, energy_wh per agent + total (the
+energy ledger's honest accounting — work Wh rides its mode rows),
+comms_sends, reject/hold rows VISIBLE, world_edits, the five gate
+verdicts VERBATIM, and per-arm policy identity + MEASURED inference
+cost. The measured baseline table (out/rl_experiment_20261126_
+235220, 30 rows, ALL FIVE GATES OK on EVERY row): completion_s per
+arm — rule_based inline a 80, b 80, c 140, h1 80, h2 80; weights
+a 60, b 270, c 120, h1 60, h2 60; random(0/1/2) a 80/80/60, b
+60/60/80, c 140/140/120, h1 170/60/60, h2 80/80/60. The hand-set
+heuristic beats the shipped rule on FOUR of five stages and LOSES
+BADLY ON ONE (b: 270 vs 80) — and on b a RANDOM arm beat BOTH (60).
+This is the point of held-out stages and multiple seeds: no
+conclusion from a single stage counts, and the comparison table
+REPORTS the tradeoff instead of hiding it — on a the parallel arm
+closes 20 s EARLIER (60 vs 80) while spending MORE energy (99.6 vs
+19.9 Wh — it actually starts the 80 Wh push the rule never starts;
+world edits 1 vs 0) and 5 more comms sends. (Measured twice —
+out/rl_experiment_20261126_235220 then out/rl_experiment_20261127_
+003502 AFTER the section-numbering docstring rename — and ALL THIRTY
+DIGESTS ARE IDENTICAL ACROSS THE TWO RUNS: a docstring rename moved
+NOTHING, which is its own quiet proof that the ledgers, not the
+comments, carry the result. Citations below name the 003502 run.)
+
+12.9.7 IDENTITY (never a mystery arm): experiment_meta carries the
+sha256 OF src/policy.py (the code every non-inline arm executes;
+measured 7e55fe12faad… at this writing), the task_policy spec, the
+checkpoint sha256 (c5a732c05b3c… at this writing) + policy_id
+(rlcoord.parallel-heuristic.v0) + origin VERBATIM, the zero-RNG sim
+note, "isaac: NONE", and per-arm engine labels: the inline and
+rule_based arms BOTH print "Rule-Based Baseline (…)", the weights
+arm prints "Hand-Set Weighted Heuristic — NOT RL (checkpoint origin
+recorded; no learning has run)", each random arm names its seed,
+and an UNLABELED arm RAISES (no implied RL). Inference cost
+MEASURED per select (rule 0.0012 ms, weights 0.0039 ms, random
+0.0013-0.0030 ms mean at this stage — the numbers a real net will
+replace with larger REAL numbers).
+
+12.9.8 THE TEST LAWS AND THE TRAINING GATE. (a) CAUSAL law —
+"changing the POLICY, not hidden simulator conditions, causes the
+difference": for every arm pair the scenario.json files are EQUAL
+after popping ONLY fleet.uav.task_policy, the observation and mask
+are identical, and the digests/outcomes still differ (measured on
+the REAL yaml: inline == rule_based BYTE-IDENTICAL on all five
+stages — ea585a213b8c a/h1, df36a9cedeb5 b, ec78878a27be c,
+4e7cf1b90bb0 h2 — so the seam provably cannot move the baseline;
+weights differs on all five). (b) SEED law: same stochastic arm +
+same spec -> byte-identical; different seed -> different trajectory
+(the seed moves the POLICY's draws; check.py re-runs every arm
+from scenario.json). (c) TRAINING GATE (measured before any
+training may START): the decision-surface audit must show real
+alternatives — measured: a 2 decisions / 2 with ≥2 hands; b 3
+decisions / 2 with ≥2 hands (the third decision is the post-reject
+retry, mask of 1 — honest); c 2/2 AND 2/2 with MIXED fix grades;
+h1 2 decisions / 1 with ≥2 hands (the capability axis deliberately
+narrows it — held-out, not training); h2 2/2. Training on any
+TRAIN stage is LICENSED by these numbers (the §12.9.5 stages all
+offer ≥2 lawful hands at ≥2 decisions); it has NOT started: the RL
+arm's status is NOT RUN with its reason printed in every artifact,
+and NO RL result is claimed anywhere in this entry.
+GATES THIS ENTRY SHIPS/MEASURES: POLICY_CHECK_OK (15) NEW,
+RL_EXPERIMENT_CHECK_OK (11) NEW (the --self-check end-to-end pin:
+five gates on every arm, byte-identity, causal swap, seed law,
+surface audit, measured inference cost, identity, NOT RUN label);
+CHECK_CHECK_OK 18->19 (auditor fix), UAV_CHECK_OK 51->54 (the
+§12.9.2/3 laws EXECUTED); everything else re-measured UNCHANGED
+(C2 27, AGENT 44, COMMS 11, ROLLOUT 19, WORLD 17, CAPABILITY 11,
+AUTHORITY 26, OBSERVE 21, RUN_MISSION 45, MANIFEST 15, PIXEL_AUDIT
+18, ISAAC_DETECTIONS 25, BATCH_CHECK_CHECK 11, OFFLINE_BATCH 9,
+LAW_CHECK 16, LIVE_SEAM 29, REPLAY_LAW 30, PRESENTATION 10,
+VISUAL_PLAYBACK 48, UI_COMPAT 20); pytest 232 -> 242 collected,
+237 passed, 5 skipped (the SAME ffmpeg-under--I probes).
 
 ### 12.8 research roadmap — the six stages, in the author's order (DOC ONLY, entry 20; NOTHING here is implemented)
 

@@ -1243,6 +1243,62 @@ its OWN decision-engine stamp — the Rule-Based Baseline label never
 moves onto it, and the Adaptive Authority policy stays a separate
 axis from both.
 
+**entry 30 — STAGE B CLOSES HONESTLY; STAGE C OPENS (2026-11-26/27)**:
+the author's retooled re-render (`out/isaac_batch_20261126_220543`)
+read **9/10 live dirs GREEN with ZERO cross-arm verdict flips** — the
+uav@246 defect class is resolved — and ONE capture unresolved: the
+dead render feed RECURRED at `cam2_blind_u rover_b/crash_w_
+t00243.00.png`, and this time entry 29's ONE wake EXECUTED (the
+`feed_rebuilt` row is in the ledger): the post-rebuild bytes stayed
+byte-IDENTICAL to the pre-death frozen buffer and the shipped PNG is
+the all-zero never-written buffer (`sha256 4d8482cc…`). Measured
+fact, honestly limited: the wake restores the OBJECT, not the
+WRITES — the dead-feed class is guarded and bounded, not eliminated
+(1 capture in ~240; the dir solo-rendered clean 26 min earlier).
+Per the author's order NO further GPU cycle ran; the CPU chain
+closed instead: all TEN `isaac_observations` re-run (cam2_blind_u
+prints ISAAC_DETECTIONS_FAILED for exactly its 1 unconverged capture
+and KEEPS the `render_unconverged` REFUSE row inside
+observations.jsonl — failing observations are NEVER silently
+excluded), all TEN `experiment_package` exits 0, `batch_check
+latest` STILL prints BATCH_CHECK FAILED. **Stage-B validation
+status: 9/10 live dirs fully certified; the tenth certified EXCEPT
+one named capture; the GPU evidence matrix is NOT declared whole;
+RE-VERIFICATION of that capture is owed to a future author window.**
+The rule-based research BASELINE summary stands on the validated
+subset exactly as measured (goal 290×6 / 300 / 310 / never×2 rows
+ride previously-certified frames — entry 29's numbers unchanged).
+STAGE C OPENED — the FIRST RL coordination experiment (DESIGN
+§12.9), CPU-only: `src/policy.py` lifts the UAV's task-SELECTION
+half into a named, swappable, MASK-ENFORCED arm (rule_based = the
+shipped law digest-identical, random = seeded null arm, weights =
+the checkpoint SHAPE an RL arm arrives in — today's checkpoint is
+HAND-SET and says so VERBATIM); observation honesty is field-exact
+and hides battery/armedness/energy/link state BY CONSTRUCTION; five
+stages `scenarios/rl_coord_{a,b,c,h1,h2}.yaml` (train/held-out,
+comms-cut + stale-fix + capability + x-mirror axes; the planted-
+wreck box exposed an AUDITOR bug — `check._world_from` rebuilt
+terrain but not `world.boxes` — fixed per the entry-21 law, so
+**CHECK 18 → 19**, no pinned trace moved); `tools/rl_experiment.py`
+runs 5×6 arms × 5 gates + the decision-surface audit + engine
+labels + measured inference cost. Measured (30 rows, all gates OK):
+rule_based completes 80/80/140/80/80 s, the hand-set parallel
+heuristic 60/270/120/60/60 — it beats the rule on FOUR stages,
+LOSES BADLY on b, and a random seed beats both there: the honest
+table, not a cherry-picked one. Causality pinned by tests: the arms'
+scenario.json files are EQUAL in every field but `task_policy`.
+Gates: **POLICY_CHECK_OK 15 + RL_EXPERIMENT_CHECK_OK 11 NEW**,
+UAV 51 → 54, CHECK 18 → 19; MANIFEST 15 / PIXEL_AUDIT 18 /
+ISAAC_DETECTIONS 25 / BATCH_CHECK 11 / OFFLINE_BATCH 9 / LAW_CHECK
+16 / LIVE_SEAM 29 / REPLAY_LAW 30 / PRESENTATION 10 / VISUAL_
+PLAYBACK 48 RE-MEASURED UNCHANGED; pytest 232 → 242 collected
+(237 passed, same 5 ffmpeg skips). **THE RL ARM IS NOT RUN** — the
+§12.9.8 training gate is measured GREEN (every train stage offers
+≥2 lawful hands at ≥2 decisions; c at every decision with mixed
+fix grades) so training is LICENSED, but the budget/algorithm call
+is the author's, and no RL result is claimed anywhere; renderer
+development STOPS at entry 30.
+
 what is STILL planned, said plainly: the delegation LOOSE ENDS
 (the ANSWER timeout LANDED 2026-11-22 — behind the tasker's
 `answer_timeout_s`: ONE retry, then timed_out + ban + same-step

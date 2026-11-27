@@ -1,0 +1,153 @@
+"""entry 30 — the POLICY seam INSIDE a real rollout (DESIGN §12.9).
+
+src/policy.py's own gate (POLICY_CHECK_OK) pins the pure-python laws:
+masked-action refusal, seeded streams, checkpoint identity. THIS file
+executes the seam against the REAL rl_coord stage in the REAL sim and
+pins the laws only a live rollout can show:
+
+  * OBSERVATION HONESTY (the §12.9 anti-forgery law): every observation
+    the seam hands a policy contains ONLY lawful-channel fields —
+    an exact key-set scan; battery, lane geometry (armedness), energy
+    and link state are absent BY CONSTRUCTION, so a learned arm can
+    never out-know the rule with hidden simulator truth.
+  * THE MASK IS THE SHIPPED LEGALITY: every legal list offered on a
+    real run contains `wait` and only real rovers, and every chosen
+    action sits inside its own row's mask.
+  * THE HOLD LAW: when a policy waits, the uav rows `hold:<site>`
+    and the site STAYS IN THE QUEUE — the policy cannot make a
+    belief evaporate; the shipped dispatcher re-asks later.
+  * THE SEAM IS INERT by default: a run with no task_policy spec
+    writes ZERO policy notes (every pinned scenario keeps its exact
+    inline path).
+
+A transparent spy policy (it delegates every decision) proves the
+capture itself moves NOTHING: the spied run digests byte-identical
+to the plain weights arm.
+"""
+import hashlib
+import json
+import pathlib
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent
+                       / "tools"))
+
+import policy as pmod                     # src/ (conftest)
+import run_mission                        # the loader + brains
+
+CKPT = (pathlib.Path(__file__).resolve().parent.parent
+        / "tools" / "rl_weights_parallel_v0.json")
+
+CAND_KEYS = {"rover", "grade", "fix_age_s", "dist_m", "site_dist_m",
+             "cap_declared", "banned", "already_tasked"}
+OBS_KEYS = {"t", "agent", "site", "task_cap",
+            "goal_in_hand", "beliefs_unconfirmed", "dispatched",
+            "ineligible", "candidates"}
+# what a LEARNED arm must never see (entry 30 law; comms.py HELLO
+# and capability.py armedness law make these absent, not hidden):
+FORBIDDEN = ("battery", "lane", "armed", "wh_move", "wh_tx", "energy",
+             "link", "dropped", "bitrate", "latency")
+
+
+class _Spy:
+    """delegates EVERY decision to a real policy; records each
+    (obs, legal) pair. Deliberately not a Policy subclass: assigned
+    AFTER Rollout built the agents, replacing task_policy."""
+
+    def __init__(self, inner):
+        self.inner = inner
+        self.seen = []
+
+    def choose(self, obs, legal):
+        self.seen.append((json.loads(json.dumps(obs)), list(legal)))
+        return self.inner.choose(obs, legal)
+
+    def stats(self):
+        return self.inner.stats()
+
+
+def _run(scenario, spec=None, spy_inner=None):
+    scen = run_mission.load_scenario(run_mission.scenario_path(scenario))
+    if spec is not None:
+        scen["fleet"]["uav"]["task_policy"] = spec
+    ro = run_mission.Rollout(scen)
+    spy = _Spy(spy_inner) if spy_inner is not None else None
+    if spy is not None:
+        ro.agents["uav"].task_policy = spy
+    ro.run()
+    return ro, spy
+
+
+def test_observation_honesty_exact_fields():
+    """the observation a learned arm would train on, FIELD BY FIELD:
+    no battery, no armedness, no energy, no link state — the exact
+    key sets are pinned, so adding a hidden-truth field to the seam
+    breaks this test loudly instead of teaching the learner to cheat."""
+    spy_inner = pmod.load_policy({"name": "weights",
+                                  "checkpoint": str(CKPT)})
+    ro, spy = _run("rl_coord_a", spy_inner=spy_inner)
+    assert spy.seen, "weights arm consulted and captured nothing"
+    for obs, legal in spy.seen:
+        assert set(obs) == OBS_KEYS, sorted(obs)
+        for c in obs["candidates"]:
+            assert set(c) == CAND_KEYS, sorted(c)
+        blob = json.dumps(obs)
+        for word in FORBIDDEN:
+            assert word not in blob, (word, blob)
+        assert legal == sorted([c["rover"] for c in obs["candidates"]]
+                               + ["wait"])
+    # transparency: the spy never moves the world — the spied run
+    # digests EXACTLY like the plain weights arm.
+    plain, _ = _run("rl_coord_a",
+                    spec={"name": "weights", "checkpoint": str(CKPT)})
+    assert ro.digest() == plain.digest()
+
+
+def test_mask_is_shipped_legality_on_real_fixes():
+    ro, _ = _run("rl_coord_a", spec={"name": "weights",
+                                     "checkpoint": str(CKPT)})
+    rows = [n for n in ro.notes
+            if n.get("rule") == "uav.task_policy.select"]
+    assert rows
+    all_names = set(ro.agents) - {"c2", "uav"}
+    for n in rows:
+        assert n["chosen"] in n["legal"]
+        assert "wait" in n["legal"]
+        assert set(n["legal"]) <= (all_names | {"wait"})
+        assert len(n["obs_sha256"]) == 16     # observation hashed,
+        # the FULL obs never rides the ledger — the 16-hex digest
+        # identity pins WHICH observation the choice answered.
+
+
+def test_policy_wait_rows_hold_and_site_stays_in_queue():
+    """random seed 1 waits on rl_coord_a (measured entry 30): the
+    wait must row uav `hold:<site>` (basis order) and that site must
+    STILL be tasked before the mission closes — a policy defers, it
+    never deletes a belief."""
+    ro, _ = _run("rl_coord_a", spec={"name": "random", "seed": 1})
+    held = [d for d in ro.decisions
+            if d["agent"] == "uav" and d["chosen"].startswith("hold:")]
+    waits = [n for n in ro.notes
+             if n.get("rule") == "uav.task_policy.select"
+             and n["chosen"] == "wait"]
+    assert len(held) == 1 and len(waits) == 1
+    site = held[0]["chosen"].split(":", 1)[1]
+    assert held[0]["klass"] == "assignment"
+    tasked = {d["chosen"].split(":", 2)[2] for d in ro.decisions
+              if d["agent"] == "uav" and d["chosen"].startswith("task:")}
+    assert site in tasked, f"{site} held once then vanished from queue"
+    # and the rovers' own roe-0 hold rows must NOT masquerade as
+    # policy holds (the entry-30 metric law): every non-uav hold row
+    # is the orders_only ledger row.
+    other = [d for d in ro.decisions
+             if d["agent"] != "uav" and d["chosen"].startswith("hold:")]
+    assert all(d["chosen"] == "hold:orders_only" for d in other)
+
+
+def test_seam_inert_without_a_spec():
+    """no task_policy in the fleet spec = the shipped inline path:
+    ZERO policy notes, the digest path every pinned run rides."""
+    ro, _ = _run("rl_coord_a")
+    assert not [n for n in ro.notes
+                if n.get("rule") == "uav.task_policy.select"]
+    assert getattr(ro.agents["uav"], "task_policy", None) is None

@@ -580,6 +580,70 @@ no isaac result is quoted for x1 yet.
 
 ---
 
+## rl_coord — the FIRST RL COORDINATION stages (entry 30,
+DESIGN §12.9; CPU-ONLY — no isaac, no maps, no GPU)
+
+`scenarios/rl_coord_{a,b,c,h1,h2}.yaml` — five stages, ONE
+question: does the UAV's task-SELECTION CHOICE (a replaceable
+policy, src/policy.py) change mission outcomes under the shipped
+laws? The laws themselves are UNTOUCHED — the 40 s continuous dwell
+(need: one, law: continuous), authority (the shipped control map:
+mission_goal/confirm_accept c2, assignment/work_action uav,
+route/discrimination agent), TASK accept/reject, retry/ban memory.
+
+Shared shape (all five): mission_s 300 @ dt 0.1; `world.empty` +
+ONE planted wreck slab under crash_w
+(`world.boxes: [[[-10,-10,0],[10,10,3]]]` — ONE entry = ONE box =
+(lo,hi) corners; the CONFIRM_LAW auditor now rebuilds planted boxes
+too — the entry-21 law EXECUTED); C2 at ±400 ORDERs
+locate_and_confirm_crash with target_site crash_w (the ORDER seeds
+the crash_w belief; the uav's own eye makes crash_y a real belief at
+t=2); uav (z 80, r 450, max_fix_age 30, stale_task_ok_s 60) + TWO
+rovers (r 500 — widened from 250 on purpose: the uav's OWN law
+parks it at the far site, and at 250 m the stage TOPOLOGY, not the
+policy, would strand the confirm REPORT in the link queue forever;
+comms stress lives in c's fault, never here silently) + sites
+crash_w (task_cap push_debris, planted box) / crash_y (task_cap
+survey); `instrument: true` — the decision-surface audit (§12.9.8)
+reads the policy seam's notes ONLY (never hashed).
+
+- **a (TRAIN)** — the nearest-fix trap: rover_a spawns ON crash_y
+  (far fix), rover_b is the near fix (265 m from the site). The
+  rule tasks rover_b for BOTH beliefs; the rover obeys the LAST
+  TASK; crash_y confirms after the drive; the wreck is never pushed
+  (0 world edits). The heuristic parallel-dispatch arm confirms 20 s
+  earlier and PUSHES (1 world edit).
+- **b (TRAIN)** — availability: the two rovers' SPAWNS SWAP (the
+  near hand is the UNARMED one — only a `lane_r_m` work entry arms a
+  rover, run_mission's loader law). The rule pays ONE visible
+  reject_task row, the shipped retry recovers, and it CLOSES 190 s
+  EARLIER than the heuristic here — the stage punishes a naive
+  site-distance preference; honest tradeoff, measured both ways.
+- **c (TRAIN)** — comms: uplink_cut [c2,uav] 0→75 + rover_a
+  hello_s 40 → at first tasking the north fix is ~35 s old:
+  OUTDATED (past the 30 s tier, inside the 60 s knob band). Hold /
+  task-stale (row gains `:stale`) / re-point at the fresh hand are
+  THREE lawful futures; the audit measures both c decisions carry
+  MIXED fix grades.
+- **h1 (HELD-OUT)** — capability: rover_a declares SURVEY ONLY —
+  the cap filter masks it out of the crash_w action set for EVERY
+  arm (capability is the law's, not the policy's to waive).
+- **h2 (HELD-OUT)** — spatial generalization: the whole topology
+  mirrors in x — INCLUDING C2 (an uplink needs BOTH radios: a
+  half-mirror left the uav 600 m from C2 and the ORDER never
+  landed — CAUGHT at first run, fixed, documented in the yaml).
+
+The fleet knob `task_policy: {name: rule_based|random(+seed)|
+weights(+checkpoint)}` (src/policy.py load_policy) selects the
+arm; ABSENT = the shipped inline law, byte-identical to every
+pinned trace. Stochastic arms carry their OWN seed (the sim stays
+`seed: null`); the checkpoint shipped today is HAND-SET and its
+origin string says so VERBATIM — no RL has run (§12.9.4). Measured
+stage table + the decision-surface audit: DESIGN §12.9.6/12.9.8;
+the run procedure is RUN.md's STAGE-C block.
+
+---
+
 ## cross-scenario honesty
 
 - every scenario runs twice (double rollout) and must be

@@ -105,6 +105,27 @@ PROVENANCE:
     payload gains ONE key ONLY while the knob is set, so every
     shipped comms row (bytes law = len(json.dumps)) is untouched.
 
+entry 30 (2026-11-27) — THE TASK-SELECTION POLICY BECOMES A NAMED,
+REPLACEABLE OBJECT (src/policy.py; DESIGN §12.9, the first RL
+experiment): fleet spec `task_policy` (default ABSENT = every pinned
+scenario runs the inline `_pick_rover` law VERBATIM, digests
+untouched; present = the selection half of the dispatcher runs
+through the policy seam). What does NOT move: the survey (fix
+grading, cap filter, ban memory — one shared scan, `_survey`), the
+legality mask (never-heard / outdated_refused / cap-absent / banned
+hands are never offered; outdated_ok only inside the scenario's own
+stale_task_ok_s band), the authority seam (the dispatcher leg still
+requires holds() to seat the UAV on assignment), the rows
+(task:<rover>:<site>[:stale], s4's stall reasons), the retry/
+timeout law, and the rover's accept/reject answer. What MAY move:
+WHICH lawful hand is asked, and whether the UAV HOLDS a site this
+act (`hold:<site>` row) — a choice among already-lawful actions.
+The policy's OBSERVATION is only what the UAV already knows through
+lawful channels; rover battery, work state and armedness are not on
+the air, so no policy — learned or not — can out-know the rule with
+hidden simulator truth. The rule_based arm of the seam is pinned
+digest-identical to the inline law on the step-3/s4 gate stages.
+
 registers AGENT_KINDS["uav"] at import.
 gate: python3 -I src/uav.py -> UAV_CHECK_OK / _FAILED
 """
@@ -115,12 +136,16 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import hashlib
+import json
+
 from rollout import AGENT_KINDS, Rollout
 from agent import Clocked, Dwell, site_visible, keeps_eye_on   # noqa: E402
 import c2 as _c2mod        # gate scenarios need the tier above too
 import agent as _agentmod  # and the gate partner "director"
 import authority as _auth  # the CENTRALIZED map, for the gate twin
 import capability
+import policy              # entry 30: the replaceable task-selection seam
 
 
 class UAV(Clocked):
@@ -167,6 +192,16 @@ class UAV(Clocked):
         # a relay otherwise wears the relay's name. Default OFF: the
         # shipped payload/bytes law is untouched.
         self.relay_provenance = bool(spec.get("relay_provenance", False))
+        # entry 30 (DESIGN §12.9): the REPLACEABLE task-selection policy.
+        # ABSENT (every pinned scenario) = the inline _pick_rover law
+        # VERBATIM — the seam is inert by construction. Set = the
+        # dispatcher's selection half runs through src/policy.py: one
+        # shared survey, the shipped legality as the action MASK, the
+        # shipped rows; only the CHOICE among lawful hands moves.
+        # Authority is untouched: this whole leg still requires
+        # ctx.holds(assignment), and the rover still answers the TASK
+        # under its own judge/busy law.
+        self.task_policy = policy.load_policy(spec.get("task_policy"))
         self.lock_secs = float(spec.get("lock_secs", 40.0))
         self.lock_law = spec.get("lock_law", "continuous")
         # v1 tier discovery by name (the fleet is tiny); a scenario can
@@ -235,30 +270,21 @@ class UAV(Clocked):
         return [n for n in ctx.net.names
                 if n != self.name and n != self.up_to]
 
-    def _pick_rover(self, ctx, t, cap=None, banned=()):
-        """nearest rover with a FIX: never heard = untaskable (that is
-        the HELLO-discovery law). CAPABILITY-AWARE (step 3): with a
-        task_cap on the site the candidate list goes through
-        capability.pick — nearest rover that DECLARES the cap, minus
-        the ones that already REJECTED this site (the retry memory is
-        a PARAMETER here; the law is the dispatcher's). cap None
-        reproduces the shipped strict-< nearest law VERBATIM, so
-        s1/s2 select byte-identically.
+    def _survey(self, ctx, t, cap=None, banned=()):
+        """THE SHARED SCAN (entry 30): both selection paths — the
+        shipped inline rule and the policy seam — grade every hand
+        through this ONE scan, so an arm can never disagree with the
+        law about WHAT IS POSSIBLE, only about what to CHOOSE.
+        Grades: never_heard (INSUFFICIENT — the HELLO law),
+        outdated_refused (past my tier, past my knob or I keep no
+        knob), current, outdated_ok (the knob's band). Also rebuilds
+        _pick_facts (DESIGN §12.5 entry 14 instrumentation): every
+        candidate LOOKED at, with the exact facts the rule read.
+        Returns {"fresh": [(rover, dist_m)], "outdated": [...]} in
+        self._rovers order — the SAME lists the shipped pick consumed.
 
-        s4 GRADES the fix before it points a robot at it:
-        returns (rover, age) on a pick — age None = a CURRENT fix
-        (<= max_fix_age_s, the shipped tier), float = an OUTDATED one,
-        offered ONLY when the scenario set stale_task_ok_s AND no
-        current hand exists AND the age is inside the knob. Never
-        heard, or older than the knob, is INSUFFICIENT: always out.
-        On no pick, (None, why) with why in none_heard / none_fix /
-        none_eligible — the dispatcher rows the honest reason once and
-        the task WAITS; never a doomed order."""
-        # INSTRUMENTATION (DESIGN §12.5 entry 14): every candidate this
-        # rule LOOKED at, with the exact facts the rule read (fix age,
-        # distance, declared cap, banned set) and the grade the fix got.
-        # Pure data appended beside the pick — nothing here reads it
-        # back, so shipped runs (knob off) are untouched by construction.
+        s4 graded the fix before pointing at it (max_fix_age_s tier /
+        stale_task_ok_s band); that law lives here and NOWHERE else."""
         self._pick_facts = []
         fresh, outdated = [], []
         for r in self._rovers(ctx):
@@ -287,28 +313,19 @@ class UAV(Clocked):
                           else "outdated_ok",
                  "cap_declared": declared, "banned": r in banned})
             (fresh if age <= self.max_fix_age_s else outdated).append((r, d))
+        return {"fresh": fresh, "outdated": outdated}
 
-        def _pick(cands):
-            if not cands:
-                return None
-            return capability.pick(cands, cap,
-                                   {n: ctx.capset(n) for n, _ in cands},
-                                   banned)
-
-        r = _pick(fresh)
-        if r is not None:
-            return r, None                     # CURRENT fix
-        r = _pick(outdated)
-        if r is not None:
-            return r, round(ctx.net.fix_age(self.name, r, t), 4)
-        # no hand at all — name WHY, honestly (requirement 7's input).
-        # CAP-AWARE like the pick itself: a hand that cannot do THIS
-        # job does not make "no fix I'd act on" true — it makes the
-        # step-3 stall true. So none_fix only when a hand that COULD
-        # do the job is heard with a fix I refuse to act on (older
-        # than the tier, and past my knob or I keep no knob).
+    def _stall_why(self, ctx, t, cap, banned):
+        """no hand at all — name WHY, honestly (requirement 7's input).
+        CAP-AWARE like the pick itself: a hand that cannot do THIS
+        job does not make "no fix I'd act on" true — it makes the
+        step-3 stall true. So none_fix only when a hand that COULD
+        do the job is heard with a fix I refuse to act on (older
+        than the tier, and past my knob or I keep no knob).
+        MOVED VERBATIM from _pick_rover's tail (entry 30) so the
+        policy seam rows the SAME honest reason as the inline law."""
         if not self.fix:
-            return None, "none_heard"          # no fix on anyone, ever
+            return "none_heard"                # no fix on anyone, ever
         if any(
                 (cap is None or cap in ctx.capset(r))
                 and r not in banned
@@ -317,10 +334,130 @@ class UAV(Clocked):
                 and (self.stale_task_ok_s is None
                      or a > self.stale_task_ok_s)
                 for r in self._rovers(ctx)):
-            return None, "none_fix"            # heard, but every fix on
+            return "none_fix"                  # heard, but every fix on
                                                # a CAN-do hand is older
                                                # than I will act on
-        return None, "none_eligible"           # step 3's cap/ban stall
+        return "none_eligible"                 # step 3's cap/ban stall
+
+    def _pick_rover(self, ctx, t, cap=None, banned=()):
+        """nearest rover with a FIX: never heard = untaskable (that is
+        the HELLO-discovery law). CAPABILITY-AWARE (step 3): with a
+        task_cap on the site the candidate list goes through
+        capability.pick — nearest rover that DECLARES the cap, minus
+        the ones that already REJECTED this site (the retry memory is
+        a PARAMETER here; the law is the dispatcher's). cap None
+        reproduces the shipped strict-< nearest law VERBATIM, so
+        s1/s2 select byte-identically.
+
+        s4 GRADES the fix before it points a robot at it:
+        returns (rover, age) on a pick — age None = a CURRENT fix
+        (<= max_fix_age_s, the shipped tier), float = an OUTDATED one,
+        offered ONLY when the scenario set stale_task_ok_s AND no
+        current hand exists AND the age is inside the knob. Never
+        heard, or older than the knob, is INSUFFICIENT: always out.
+        On no pick, (None, why) with why in none_heard / none_fix /
+        none_eligible — the dispatcher rows the honest reason once and
+        the task WAITS; never a doomed order.
+
+        (entry 30: the SCAN moved to _survey and the honest reason to
+        _stall_why; the pick below is the shipped law UNCHANGED — the
+        rule_based arm of the policy seam tests against exactly
+        this.)"""
+        sv = self._survey(ctx, t, cap, banned)
+
+        def _pick(cands):
+            if not cands:
+                return None
+            return capability.pick(cands, cap,
+                                   {n: ctx.capset(n) for n, _ in cands},
+                                   banned)
+
+        r = _pick(sv["fresh"])
+        if r is not None:
+            return r, None                     # CURRENT fix
+        r = _pick(sv["outdated"])
+        if r is not None:
+            return r, round(ctx.net.fix_age(self.name, r, t), 4)
+        return None, self._stall_why(ctx, t, cap, banned)
+
+    def _policy_select(self, ctx, t, cap, banned, site_name):
+        """entry 30 (DESIGN §12.9): the task-selection POLICY seam.
+
+        The survey and the legality are the shipped law: the action
+        mask holds ONLY cap-declared, not-banned hands that pass the
+        fix grading (outdated_ok only when the scenario's own knob
+        built it), plus `wait` (the rule already waits when no hand
+        is lawful; the policy may also WAIT on its own judgment —
+        then the act rows `hold:<site>` and this site stays in the
+        queue). A choice outside the mask dies at policy.choose
+        (policy.py), never in the comms ledger.
+
+        The OBSERVATION is what the UAV already knows through lawful
+        channels ONLY: HELLO fixes (stamp + pos via the graded
+        facts), its own clock, the site caps it itself rides in
+        TASK payloads, its own bookkeeping (dispatched / ineligible /
+        beliefs), and distances IT can compute from fix positions and
+        site positions (the site pos rides its own TASK payload).
+        NOTE what is absent BY CONSTRUCTION — rover battery, work
+        state, and armedness are not broadcast (comms.py HELLO;
+        capability.py: armedness invisible to the requester): the
+        learned arm cannot out-know the rule with hidden simulator
+        truth. NO energy number appears anywhere in the observation
+        (rollout keeps Wh OUTSIDE the agents; it enters this
+        experiment only as an outcome metric).
+
+        Returns (rover, age) / ("HOLD", None) / (None, why) — the
+        last when no hand is lawful, in which case the policy is
+        NEVER consulted and the shipped stall rows run."""
+        sv = self._survey(ctx, t, cap, banned)
+        facts = {f["rover"]: f for f in self._pick_facts}
+        site = self._site_of(ctx, site_name)
+        tasked_elsewhere = {d["rover"] for d in self.delegate.values()
+                            if d["site"] != site_name} | {
+            rv for s2, rv in self.dispatched.items() if s2 != site_name}
+        cands = []
+        for grade_key, lst in (("current", sv["fresh"]),
+                               ("outdated_ok", sv["outdated"])):
+            for r, d in lst:
+                f = facts[r]
+                if not (cap is None or f["cap_declared"]) or f["banned"]:
+                    continue        # the mask IS the shipped legality
+                fp = self.fix[r]["pos"]
+                cands.append({
+                    "rover": r, "grade": grade_key,
+                    "fix_age_s": f["fix_age_s"],
+                    "dist_m": f["dist_m"],
+                    "site_dist_m": round(
+                        ((fp[0] - site["pos"][0]) ** 2
+                         + (fp[1] - site["pos"][1]) ** 2) ** 0.5, 2),
+                    "cap_declared": f["cap_declared"],
+                    "banned": f["banned"],
+                    "already_tasked": r in tasked_elsewhere})
+        if not cands:
+            return None, self._stall_why(ctx, t, cap, banned)
+        obs = {"t": round(t, 4), "agent": self.name, "site": site_name,
+               "task_cap": cap,
+               "goal_in_hand": self.goal_mid is not None,
+               "beliefs_unconfirmed": sorted(
+                   n for n in self.beliefs if n not in self.confirmed),
+               "dispatched": {s2: self.dispatched[s2]
+                              for s2 in sorted(self.dispatched)},
+               "ineligible": {s2: sorted(self.ineligible[s2])
+                              for s2 in sorted(self.ineligible)},
+               "candidates": cands}
+        legal = [c["rover"] for c in cands] + ["wait"]
+        action = self.task_policy.choose(obs, legal)
+        ctx.note("assignment", "uav.task_policy.select", chosen=action,
+                 site=site_name,
+                 obs_sha256=hashlib.sha256(json.dumps(
+                     obs, sort_keys=True,
+                     separators=(",", ":")).encode()).hexdigest()[:16],
+                 legal=sorted(legal), candidates=cands)
+        if action == "wait":
+            return "HOLD", None
+        age = (round(ctx.net.fix_age(self.name, action, t), 4)
+               if facts[action]["grade"] == "outdated_ok" else None)
+        return action, age
 
     # -------------------------------------------------------------- act
 
@@ -533,8 +670,30 @@ class UAV(Clocked):
                 if s is None:
                     continue
                 cap = s.get("task_cap")     # None on every shipped site
-                r, age = self._pick_rover(ctx, t, cap,
-                                          self.ineligible.get(name, ()))
+                # entry 30 (DESIGN §12.9): the selection seam. Knob off =
+                # the inline law VERBATIM (every pinned scenario). Knob
+                # on = the SAME survey and legality, but the CHOICE
+                # goes through policy.py. A "HOLD" is the policy
+                # deferring THIS site on its own judgment: the honest
+                # `hold:<site>` row, and the loop CONTINUES to the next
+                # belief (unlike the shipped no-hand `break` — waiting
+                # by policy is not the same fact as having no lawful
+                # hand; when no hand IS lawful, _policy_select rows the
+                # shipped none_* reason WITHOUT consulting the policy
+                # and this break stands — which is what keeps the
+                # rule_based arm digest-identical).
+                if self.task_policy is not None:
+                    r, age = self._policy_select(ctx, t, cap,
+                                                 self.ineligible.get(name, ()),
+                                                 name)
+                    if r == "HOLD":
+                        ctx.decide(klass="assignment",
+                                   chosen=f"hold:{name}", basis="order",
+                                   enabled_by=[self.goal_mid])
+                        continue
+                else:
+                    r, age = self._pick_rover(ctx, t, cap,
+                                              self.ineligible.get(name, ()))
                 if r is None:
                     why = age              # (None, why) — the picker's honest reason
                     key = f"{why}:{name}"
@@ -1577,6 +1736,62 @@ def _check() -> bool:
         "mission NEVER ends. Two-source verification REQUIRES relay "
         "provenance; the collision is a MEASURED stall, not a hidden "
         "one (this pairing is exactly what check.py scores)")
+
+    # 14) entry 30 (DESIGN §12.9): THE REPLACEABLE TASK-SELECTION SEAM.
+    # Three EXECUTED facts: the rule_based arm re-expresses the inline
+    # law without moving a byte; another arm changes ONLY the choice
+    # among already-lawful hands (here: holding a site while its
+    # single lawful hand is the same rover the rule would pick — the
+    # mask on this stage caps rover_a OUT, so even a random arm may
+    # never reach for it); and a hand outside the mask DIES at the
+    # seam, never in the comms ledger.
+    dl_i = Rollout(_deleg_wreck()).run()
+    dl_p = _deleg_wreck()
+    dl_p["fleet"]["uav"]["task_policy"] = {"name": "rule_based"}
+    dl_r = Rollout(dl_p).run()
+    s4_i = Rollout(_s4_twin()).run()
+    s4_p = _s4_twin()
+    s4_p["fleet"]["uav"]["task_policy"] = {"name": "rule_based"}
+    s4_r = Rollout(s4_p).run()
+    say(dl_r.digest() == dl_i.digest() and dl_r.audit_decisions() == []
+        and s4_r.digest() == s4_i.digest() and s4_r.audit_decisions() == [],
+        "the rule_based arm of the policy seam re-digests BYTE-"
+        "IDENTICAL to the inline _pick_rover law on BOTH the step-3 "
+        "AND the s4 gate stages: the seam re-expresses the shipped "
+        "law, it cannot move the baseline — every pinned digest "
+        "stands with the seam present")
+    dl_x = _deleg_wreck()
+    dl_x["fleet"]["uav"]["task_policy"] = {"name": "random", "seed": 5}
+    dl_xr = Rollout(dl_x).run()
+    holds = [d for d in dl_xr.decisions if d["chosen"].startswith("hold:")]
+    say(len(holds) == 2 and dl_xr.digest() != dl_i.digest()
+        and dl_xr.audit_decisions() == [] and dl_xr.agents["c2"].goal_met
+        and dl_xr.agents["uav"].task_policy.n_select == 3
+        and not [e for e in dl_xr.net.ledger if e["ev"] == "send"
+                 and e["kind"] == "TASK" and e["to"] == "rover_a"],
+        "a different ARM on the SAME stage: the OBSERVATION and the "
+        "legal mask are identical to the rule's, the CHOICE differs — "
+        "seed 5 holds crash_w twice (`hold:crash_w` rows) before "
+        "tasking the ONE cap-declared hand, digest moves, audit clean, "
+        "mission still closes. And rover_a is NEVER tasked: the cap "
+        "filter MASKS it out of the action set for EVERY arm — "
+        "capability is the law's, not the policy's to waive")
+    class _Rogue(policy.Policy):
+        kind = "rogue"
+
+        def select(self, obs, legal):
+            return "rover_a"          # cap-undeclared: masked out
+    dg = Rollout(_deleg_wreck())
+    dg.agents["uav"].task_policy = _Rogue({})
+    try:
+        dg.run()
+        say("a masked hand -> the run dies at the seam", False)
+    except ValueError:
+        say(True, "a policy reaching for a MASKED hand (rover_a: never "
+            "declares push_debris on this stage) raises at "
+            "policy.choose — the mask is the shipped legality "
+            "(fix grading, cap filter, ban memory), never a "
+            "suggestion; the comms ledger never sees the doomed TASK")
 
     print("UAV_CHECK_OK" if ok else "UAV_CHECK_FAILED")
     return ok

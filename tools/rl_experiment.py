@@ -1,0 +1,409 @@
+#!/usr/bin/env python3
+"""tools/rl_experiment.py — the FIRST RL COORDINATION EXPERIMENT's
+runner (DESIGN §12.9, entry 30, 2026-11-27). CPU-ONLY: this drives the
+deterministic python sim (src/rollout.py); it touches NO isaac, NO
+GPU, NO renderer, NO pinned scenario and NO pinned digest.
+
+what one row of the experiment is:
+    row = scenario x arm x eval-seed, ONE Rollout, dumped like every
+    other run (six ledgers + scenario.json + the instrumented notes
+    ledger), then scored by the SAME five named gates check.py ships
+    (DETERMINISM / COMMS_AUDIT_OK / AUTHORITY_OK / CONFIRM_LAW_OK /
+    ENERGY_HONEST) — an RL arm answers the SAME judges the shipped
+    arms answered (§12.8's law), and check.py's DETERMINISM replay
+    re-runs the arm from scenario.json alone, because the policy is
+    built from the fleet spec (name + params + checkpoint file), not
+    from anything in-process.
+
+arms (decision-engine labels ride EVERY artifact, honesty law):
+    inline       — NO knob: the shipped inline _pick_rover law (the
+                   Rule-Based Baseline exactly as every pinned
+                   digest measured it).
+    rule_based   — the same law through the policy seam
+                   (src/policy.py). The runner compares inline vs
+                   rule_based digests: equality is the proof the
+                   seam cannot move the baseline on a REAL yaml.
+    weights      — the checkpoint arm. TODAY's checkpoint is a
+                   HAND-SET parallel-dispatch heuristic labeled as
+                   such (origin in the checkpoint itself); the shape
+                   an RL-trained policy arrives in. Label:
+                   "Hand-Set Weighted Heuristic — NOT RL".
+    random:<k>   — uniform over the legal mask, the arm's OWN seeded
+                   stream (the sim's seed stays null by law). The
+                   null hypothesis: what does the stage say about a
+                   policy with NO knowledge at all?
+    (the RL arm itself: NOT RUN. No learned checkpoint exists;
+     §12.9.8's training gate must pass first. Metadata records the
+     UNKNOWN with its reason — the honesty law, verbatim.)
+
+metrics per row (DESIGN §12.9.6 — success, completion time, energy,
+communications, authority compliance):
+    success           goal_met latch present?
+    completion_s      t of that latch (None = never)
+    energy_wh         per-agent Wh actually spent (energy ledger —
+                      the same honest accounting ENERGY_HONEST scores)
+    comms_sends       send rows in the comms ledger
+    rejects / holds   decision rows naming them (retry pressure and
+                      policy deferrals stay VISIBLE)
+    gates             the five check.py verdicts, VERBATIM strings
+    policy identity   kind + spec + checkpoint sha256 + measured
+                      select-ms (inference cost MEASURED, never
+                      claimed)
+
+decision-surface audit (the TRAINING GATE of §12.9.8): from the notes
+ledger, every policy decision names its LEGAL mask. The audit
+reports, per scenario: decisions counted, the distribution of lawful
+hand-counts (mask size minus `wait`), and how many decisions offered
+>= 2 real hands (and >= 2 with MIXED fix grades — the stale-vs-
+current tradeoff). Training may not START until every train scenario
+shows real alternatives — a stage where every decision has one legal
+action has nothing to learn.
+
+run `python3 -I tools/rl_experiment.py --self-check` for
+RL_EXPERIMENT_CHECK_OK (the small end-to-end pin); without it, pass
+--scenarios/--arms/--seeds to produce a real experiment dir under
+out/ and print RL_EXPERIMENT_OK.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, os.path.join(ROOT, "src"))
+
+import run_mission                       # the loader; registers brains
+import check                             # the five gates, the law
+import policy as policy_mod              # identity: the arm's code sha
+
+DEFAULT_ARMS = ["inline", "rule_based", "weights",
+                "random:0", "random:1", "random:2"]
+TRAIN = ["rl_coord_a", "rl_coord_b", "rl_coord_c"]
+HELDOUT = ["rl_coord_h1", "rl_coord_h2"]
+CKPT = os.path.join(ROOT, "tools", "rl_weights_parallel_v0.json")
+
+ENGINE_LABELS = {
+    "inline": "Rule-Based Baseline (shipped inline law)",
+    "rule_based": "Rule-Based Baseline (rule_based arm of the "
+                  "policy seam)",
+    "weights": "Hand-Set Weighted Heuristic — NOT RL (checkpoint "
+               "origin recorded; no learning has run)",
+}
+def engine_label(arm):
+    if arm in ENGINE_LABELS:
+        return ENGINE_LABELS[arm]
+    if arm.startswith("random:"):
+        return (f"Random legal-action arm (null hypothesis, seed "
+                f"{arm.split(':', 1)[1]})")
+    raise ValueError(f"arm {arm!r} has no decision-engine label — "
+                     "every arm must say HONESTLY what it is (entry "
+                     "26 honesty law: no unlabeled arm, no implied RL)")
+
+
+def arm_spec(arm: str) -> dict | None:
+    """fleet-spec task_policy per arm; inline = no knob at all."""
+    if arm == "inline":
+        return None
+    if arm == "rule_based":
+        return {"name": "rule_based"}
+    if arm == "weights":
+        return {"name": "weights", "checkpoint": CKPT}
+    if arm.startswith("random:"):
+        return {"name": "random", "seed": int(arm.split(":", 1)[1])}
+    raise ValueError(f"arm {arm!r} unknown (inline|rule_based|weights|"
+                     "random:<seed>)")
+
+
+def run_row(scenario_name, arm, out_root):
+    """one scenario x arm, one rollout, one dump, five gates."""
+    src = run_mission.scenario_path(scenario_name)
+    scen = run_mission.load_scenario(src)
+    spec = arm_spec(arm)
+    if spec is not None:
+        scen["fleet"]["uav"]["task_policy"] = spec
+    else:
+        scen["fleet"]["uav"].pop("task_policy", None)
+    ro = run_mission.Rollout(scen).run()
+    d = os.path.join(out_root, "runs", scenario_name, arm.replace(":", "_"))
+    ro.dump(d)
+    with open(os.path.join(d, "scenario.json"), "w") as f:
+        json.dump({"source_path": src, "scen": scen}, f,
+                  sort_keys=True, indent=1)
+
+    gates = {}
+    dd = check.load_run(d)
+    for name, fn in (("DETERMINISM", check.check_determinism),
+                     ("COMMS_AUDIT_OK", check.check_comms_audit),
+                     ("AUTHORITY_OK", check.check_authority),
+                     ("CONFIRM_LAW_OK", check.check_confirm_law),
+                     ("ENERGY_HONEST", check.check_energy)):
+        ok, msg = fn(dd)
+        gates[name] = {"ok": bool(ok), "msg": msg}
+
+    ag, t = run_mission.goal_met(ro)
+    energy = {}
+    for r in ro.energy:
+        energy[r["name"]] = round(energy.get(r["name"], 0.0)
+                                  + r["wh_move"] + r["wh_tx"], 6)
+    pol = getattr(ro.agents["uav"], "task_policy", None)
+    pstats = pol.stats() if pol is not None else None
+    if pstats is not None and isinstance(pol, policy_mod.WeightsPolicy):
+        pstats["checkpoint_sha256"] = pol.checkpoint_sha256
+        pstats["policy_id"] = pol.policy_id
+        pstats["origin"] = pol.origin
+    ch = {d["chosen"] for d in ro.decisions}
+    row = {
+        "scenario": scenario_name, "arm": arm,
+        "decision_engine": engine_label(arm),
+        "digest": ro.digest(),
+        "success": t is not None, "goal_met_agent": ag,
+        "completion_s": t,
+        "energy_wh": energy,
+        "energy_wh_total": round(sum(energy.values()), 6),
+        "comms_sends": sum(1 for e in ro.net.ledger
+                           if e.get("ev") == "send"),
+        "reject_rows": sum(1 for d0 in ro.decisions
+                           if d0["chosen"].startswith("reject_task:")),
+        "hold_rows": sum(1 for d0 in ro.decisions
+                         if d0["chosen"].startswith("hold:")
+                         and d0["agent"] == "uav"),
+        # (agent.py's roe-0 rovers row `hold:orders_only` themselves —
+        # that is the LEEWAY ledger, not a policy deferral; the policy
+        # seam's `hold:<site>` belongs to the uav and is counted there)
+        "world_edits": len(ro.world_edits),
+        "gates_all_ok": all(g["ok"] for g in gates.values()),
+        "gates": gates,
+        "policy": pstats,
+    }
+    return row, ro
+
+
+def surface_audit(ro):
+    """the §12.9.8 decision-surface audit, read OUT OF THE NOTES LEDGER
+    ONLY (the seventh ledger is the observation of the seam; it never
+    enters digest(), so the audit cannot move a measured result)."""
+    rows = [n for n in ro.notes if n.get("rule") == "uav.task_policy.select"]
+    hist, mixed = {}, 0
+    for n in rows:
+        hands = [c for c in n["legal"] if c != "wait"]
+        hist[len(hands)] = hist.get(len(hands), 0) + 1
+        if len(hands) >= 2 and any(
+                c["grade"] == "outdated_ok" for c in n["candidates"]):
+            mixed += 1
+    return {"decisions": len(rows),
+            "hand_count_histogram": hist,
+            "decisions_with_2plus_hands": sum(v for k, v in hist.items()
+                                              if k >= 2),
+            "decisions_with_2plus_hands_mixed_grades": mixed,
+            "sites": sorted({n["site"] for n in rows})}
+
+
+def expand_arms(arms, seeds):
+    """`random` expands over --seeds; every other arm is explicit
+    (an eval seed moves the POLICY's draws, never the simulator)."""
+    out = []
+    for arm in arms:
+        if arm == "random":
+            out += [f"random:{k}" for k in seeds]
+        else:
+            out.append(arm)
+    return out
+
+
+def experiment(scenarios, arms, seeds, out_root):
+    os.makedirs(out_root, exist_ok=True)
+    rows, surfaces = [], {}
+    for s in scenarios:
+        for arm in expand_arms(arms, seeds):
+            row, ro = run_row(s, arm, out_root)
+            rows.append(row)
+            if arm != "inline" and s not in surfaces:
+                surfaces[s] = surface_audit(ro)
+    meta = {
+        "kind": "first RL coordination experiment (DESIGN §12.9)",
+        "stamp": os.path.basename(out_root),
+        "research_question": "Can an RL-based UAV coordination policy "
+                             "outperform the rule-based UAV task-"
+                             "delegation policy under communication "
+                             "failures, varying agent availability, "
+                             "and limited resources?",
+        "engine_labels": {a: engine_label(a) for a in arms},
+        "rl_arm": {"status": "NOT RUN",
+                   "reason": "no learned checkpoint exists; DESIGN "
+                             "§12.9.8's training gate (decision-surface "
+                             "audit + held-out protocol) must pass "
+                             "first; no LLM, no RL anywhere in these "
+                             "runs"},
+        "policy_code_sha256": policy_mod.code_sha256(),
+        "checkpoint": None,
+        "sim_rng": "zero-RNG by law (run_mission refuses a scenario "
+                   "seed); stochastic POLICIES own their seeded "
+                   "streams (fleet spec), and check.py's DETERMINISM "
+                   "gate replays every arm byte-identically from "
+                   "scenario.json",
+        "isaac": "NONE — CPU-side deterministic sim only; no isaac "
+                 "frames, no GPU, no renderer touched; pinned "
+                 "scenarios/digests untouched",
+        "train_scenarios": TRAIN, "heldout_scenarios": HELDOUT,
+        "decision_surface_audit": surfaces,
+    }
+    if os.path.exists(CKPT):
+        raw = open(CKPT, "rb").read()
+        ck = json.loads(raw)
+        meta["checkpoint"] = {"path": CKPT,
+                              "sha256": hashlib.sha256(raw).hexdigest(),
+                              "policy_id": ck.get("policy_id"),
+                              "origin": ck.get("origin")}
+    with open(os.path.join(out_root, "experiment_meta.json"), "w") as f:
+        json.dump(meta, f, sort_keys=True, indent=1)
+    with open(os.path.join(out_root, "results.json"), "w") as f:
+        json.dump(rows, f, sort_keys=True, indent=1)
+    with open(os.path.join(out_root, "decision_surface.json"), "w") as f:
+        json.dump(surfaces, f, sort_keys=True, indent=1)
+
+    lines = []
+    lines.append(f"{'scenario':<14} {'arm':<12} {'success':<8} "
+                 f"{'done_s':>7} {'energyWh':>9} {'sends':>6} "
+                 f"{'rej':>4} {'hold':>5} {'gates':>6}  digest")
+    for r in rows:
+        done = (f"{r['completion_s']:.1f}" if r["success"] else "NEVER")
+        lines.append(f"{r['scenario']:<14} {r['arm']:<12} "
+                     f"{('YES' if r['success'] else 'NO'):<8} "
+                     f"{done:>7} "
+                     f"{r['energy_wh_total']:>9.2f} {r['comms_sends']:>6} "
+                     f"{r['reject_rows']:>4} {r['hold_rows']:>5} "
+                     f"{('OK' if r['gates_all_ok'] else 'FAIL'):>6}  "
+                     f"{r['digest'][:12]}")
+    lines.append("")
+    for s, su in surfaces.items():
+        lines.append(f"surface {s:<14} decisions={su['decisions']:>3}  "
+                     f"2+-hand decisions={su['decisions_with_2plus_hands']:>3}"
+                     f"  mixed-grade={su['decisions_with_2plus_hands_mixed_grades']:>3}"
+                     f"  hist={su['hand_count_histogram']}")
+    txt = "\n".join(lines) + "\n"
+    with open(os.path.join(out_root, "summary.txt"), "w") as f:
+        f.write(txt)
+    print(txt, end="")
+    return rows, meta
+
+
+# ------------------------------------------------------------------ check
+
+def _self_check() -> int:
+    """the small end-to-end pin (no GPU, no isaac): one training
+    scenario x five arms, executed, every law verified from the rows."""
+    import tempfile
+    ok, bad = [], []
+
+    def cond(msg, b):
+        (ok if b else bad).append(msg)
+
+    with tempfile.TemporaryDirectory() as td:
+        rows, meta = experiment(["rl_coord_a"], DEFAULT_ARMS, [0, 1], td)
+        by = {r["arm"]: r for r in rows}
+        cond("every arm re-runs byte-identical under check.py's "
+             "DETERMINISM gate and passes ALL FIVE gates (an RL-shape "
+             "arm answers the same judges the shipped arms answered)",
+             all(r["gates_all_ok"] for r in rows))
+        cond("inline == rule_based BYTE-IDENTICAL on the REAL yaml "
+             "(the seam cannot move the Rule-Based Baseline — the "
+             "gate proved it on gate dicts; here on the shipped "
+             "loader + a real file)",
+             by["inline"]["digest"] == by["rule_based"]["digest"])
+        cond("weights arm != baseline digest — the SAME stage, the "
+             "SAME mask, a different choice; the policy is the ONLY "
+             "difference (causal lever, §12.9.8 test law)",
+             by["weights"]["digest"] != by["rule_based"]["digest"])
+        cond("on the training stage the parallel-dispatch choice "
+             "COMPLETES STRICTLY EARLIER than the shipped rule "
+             "(both succeed; the difference is measured, not "
+             "asserted)",
+             by["weights"]["success"] and by["rule_based"]["success"]
+             and by["weights"]["completion_s"] < by["rule_based"]["completion_s"])
+        cond("energy is REPORTED both ways (the earlier arm spends "
+             "more on the push it actually starts — the comparison "
+             "table shows the tradeoff, it does not hide it)",
+             by["weights"]["energy_wh_total"] !=
+             by["rule_based"]["energy_wh_total"])
+        r0 = run_row("rl_coord_a", "random:0", td + "/x0")
+        r1 = run_row("rl_coord_a", "random:0", td + "/x1")
+        cond("same stochastic arm, same spec -> byte-identical "
+             "(the seeded stream makes a random arm reproducible; "
+             "the SIM itself stays zero-RNG)",
+             r0[0]["digest"] == r1[0]["digest"])
+        r2 = run_row("rl_coord_a", "random:1", td + "/x2")
+        cond("different eval seed, different trajectory (the seed "
+             "moves the POLICY's draws, never the simulator)",
+             r2[0]["digest"] != r0[0]["digest"])
+        su = meta["decision_surface_audit"]["rl_coord_a"]
+        cond("decision-surface audit (read from the notes ledger): "
+             "the stage offers REAL choices — >=2 lawful hands at "
+             "multiple decisions across BOTH sites (a one-legal-"
+             "action stage has nothing to learn; §12.9.8 gates "
+             "training on exactly this measurement)",
+             su["decisions"] > 0
+             and su["decisions_with_2plus_hands"] >= 2
+             and len(su["sites"]) == 2)
+        cond("weights-arm inference cost MEASURED per select and "
+             "recorded (mean ms is a number from the run, not a "
+             "claim)",
+             by["weights"]["policy"]["n_select"] > 0
+             and by["weights"]["policy"]["select_ms_mean"] is not None)
+        cond("identity law: experiment_meta carries the policy-code "
+             "sha256 AND the checkpoint sha256 + policy_id + origin; "
+             "the checkpoint says VERBATIM it is hand_set, not RL",
+             len(meta["policy_code_sha256"]) == 64
+             and len(meta["checkpoint"]["sha256"]) == 64
+             and meta["checkpoint"]["origin"].startswith("hand_set"))
+        cond("the RL arm is labeled NOT RUN with its reason — no "
+             "reinforcement learning happened in ANY of these rows "
+             "(honesty law: never fabricate an RL result)",
+             meta["rl_arm"]["status"] == "NOT RUN"
+             and meta["rl_arm"]["reason"])
+    if bad:
+        print("RL_EXPERIMENT_CHECK_FAILED")
+        for m in bad:
+            print("  FAIL", m)
+        return 1
+    print(f"RL_EXPERIMENT_CHECK_OK ({len(ok)} items)")
+    for m in ok:
+        print("  ok", m)
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(
+        description="run the first RL coordination experiment "
+                    "(CPU sim; DESIGN §12.9)")
+    ap.add_argument("--self-check", action="store_true",
+                    help="the small end-to-end pin (RL_EXPERIMENT_CHECK_OK)")
+    ap.add_argument("--scenarios", default=",".join(TRAIN + HELDOUT))
+    ap.add_argument("--arms", default=",".join(DEFAULT_ARMS))
+    ap.add_argument("--seeds", default="0,1,2")
+    ap.add_argument("--out", default=None,
+                    help="output dir (default out/rl_experiment_<stamp>/)")
+    a = ap.parse_args()
+    if a.self_check:
+        return _self_check()
+    stamp = time.strftime("%Y%m%d_%H%M%S")
+    out_root = a.out or os.path.join(ROOT, "out", f"rl_experiment_{stamp}")
+    rows, _ = experiment([s for s in a.scenarios.split(",") if s],
+                         [s for s in a.arms.split(",") if s],
+                         [int(s) for s in a.seeds.split(",") if s != ""],
+                         out_root)
+    if not all(r["gates_all_ok"] for r in rows):
+        print("FAIL: a gate failed on a row — see that run's package "
+              "under the out dir; the experiment REFUSES a row whose "
+              "law gates disagree")
+        return 1
+    print(f"RL_EXPERIMENT_OK ({len(rows)} rows -> {out_root})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
