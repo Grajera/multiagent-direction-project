@@ -200,7 +200,7 @@ def test_render_playback_compiles_without_pxr():
 def test_capture_warm_law_executes():
     """TWO stacked defects, both EXECUTED on the SHIPPED function —
     no venv, no GPU, no Kit (--law-check runs the same probes under
-    the venv guard, LAW_CHECK_OK 13).
+    the venv guard, LAW_CHECK_OK 16).
 
     (entry 27, batch 20261126_135853) ONE orchestrator step per
     capture shipped RTX STATE, not the view: three cells share digest
@@ -284,6 +284,74 @@ def test_capture_warm_law_executes():
     assert rpmod.WARM_MAX_STEPS == 32 and rpmod.WARM_AGREE_PAIRS == 2
 
 
+def test_dead_render_feed_is_named_woken_once_then_refused():
+    """entry 29 — batch isaac_batch_20261126_192426, EXECUTED failure
+    shape (no venv, no GPU): rover_b/crash_w_t00243.00.png came back
+    UNRESOLVED in three dirs; the ledger NAMED it verdict_never_agreed
+    at the cap while its OWN numbers said the FEED had died — sha8
+    771fa16b for 30 CONSECUTIVE steps (fresh False), blob 0 agreeing
+    the whole time, and the shipped PNGs byte-IDENTICAL across three
+    separate render sessions (mean 0.000, uniq 1: an all-zero never-
+    written annotator buffer, not a dark world — the twins render the
+    same pose lit, mean 12.2 uniq 33-35). Three laws pinned:
+
+    (1) a frozen TAIL of identical reads is NAMED for what died — the
+        old classifier required "every read but the first identical"
+        and mislabeled a dead feed as a verdict problem;
+    (2) a dead feed stops EARLY at WARM_DEAD_FEED_READS — 26 further
+        reads of a dead buffer bought nothing and burned GPU steps;
+    (3) the renderer gets exactly ONE rebuild (main() recreates
+        render_product + rgb annotator on the SAME camera prim) — the
+        wake attempt rides the ledger as feed_rebuilt; if the feed
+        dies again the loop refuses LOUD, never a wake loop."""
+    MINPX = 2.0
+
+    def fr(v, side=0):
+        im = np.full((6, 6, 3), v, dtype=np.uint8)
+        if side:
+            im[2:2 + side, 2:2 + side] = (240, 40, 30)   # pixel_audit
+        return im                                        # chroma law
+
+    # (1)+(2) the 192426 shape with no recovery wired: real frame,
+    # fresh all-zero frame, then the SAME dead buffer forever —
+    # NAMED consecutive_identical_reads, stopped at the threshold,
+    # not the cap; the last frame still ships for the audit:
+    it = iter([fr(20)] + [fr(0)] * rpmod.WARM_MAX_STEPS)
+    a1, s1, c1, d1, w1 = rpmod.warm_to_convergence(
+        lambda: None, lambda: next(it), MINPX)
+    assert not c1 and w1 == "consecutive_identical_reads"
+    assert s1 == 2 + rpmod.WARM_DEAD_FEED_READS < rpmod.WARM_MAX_STEPS
+    assert sum(1 for d in d1 if d["fresh"] is False) \
+        == rpmod.WARM_DEAD_FEED_READS
+    assert all(d["blob_px"] == 0 for d in d1)   # the verdict AGREED —
+    assert a1 is not None                       # the FEED died
+    assert rpmod.WARM_DEAD_FEED_READS == 4
+
+    # (3) rebuild wired and successful: the capture LIVES, the wake
+    #     rides the per-step rows, and the shipped frame is the fresh
+    #     settled one — never the corpse from the dead buffer:
+    seq2 = [fr(20)] + [fr(0)] * 5 + [fr(101, 2), fr(102, 2), fr(103, 2)]
+    it2 = iter(seq2)
+    calls = []
+    a2, s2, c2, d2, w2 = rpmod.warm_to_convergence(
+        lambda: None, lambda: next(it2), MINPX,
+        on_dead_feed=lambda: (calls.append(1), True)[1])
+    assert c2 and w2 == "settled" and s2 == 9 and len(calls) == 1
+    assert any(d.get("feed_rebuilt") for d in d2)
+    assert int(a2[0, 0, 0]) == 103
+
+    # (3b) the rebuild budget is ONE: a product that dies AGAIN ends
+    #      in the named refusal, never an infinite wake loop:
+    seq3 = [fr(20)] + [fr(0)] * (2 * rpmod.WARM_DEAD_FEED_READS + 8)
+    it3 = iter(seq3)
+    calls3 = []
+    a3, s3, c3, d3, w3 = rpmod.warm_to_convergence(
+        lambda: None, lambda: next(it3), MINPX,
+        on_dead_feed=lambda: (calls3.append(1), True)[1])
+    assert not c3 and w3 == "consecutive_identical_reads"
+    assert len(calls3) == 1
+
+
 def test_zero_capture_control_is_an_honest_noop(tmp_path):
     """entry 28's packager crash traced back to the RENDERER too: a
     manifest demanding ZERO captures (the blind_both control) exited
@@ -305,6 +373,8 @@ def test_zero_capture_control_is_an_honest_noop(tmp_path):
     hdr = json.loads(lc.splitlines()[0])
     assert hdr["kind"] == "header" and hdr["digest"] == "zero-digest"
     assert "FRESH" in hdr["criterion"] and hdr["max_steps"] == 32
+    assert hdr["dead_feed_reads"] == 4     # entry 29: the dead-feed
+    # law is part of the criterion the header states, not a hidden knob
     assert "kind\": \"capture" not in lc          # zero capture rows
     assert not (d / "isaac" / "frames").exists()  # nothing was painted
 
@@ -735,7 +805,9 @@ def test_render_law_check_builds_the_law_world_with_installed_pxr():
     r = subprocess.run([str(vp), "isaac/render_playback.py", "--law-check"],
                        cwd=str(ROOT), capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert "LAW_CHECK" + "_OK 13" in r.stdout
+    assert "LAW_CHECK" + "_OK 16" in r.stdout   # entry 29: 13 -> 16,
+    # the PARTS spelling kept (lesson 20 the LABEL): the dead-feed
+    # wake law is GUARDED under the batch's own venv python too
     # and the ORDER pin, always-on even without the venv: in the
     # occluder block, translate must be LISTED before scale
     # (listed-first = applied LAST: scale in place, then move):

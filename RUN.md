@@ -129,7 +129,7 @@ visibility from recorded poses, NOT object detection or
 independent discovery. what the GPU still owes stage A: ONE live
 window for the M-card/recording CHECKLIST (the gates menu's two-
 mode block names it exactly).
-and the 231-test pytest battery is green, all CPU-only (five encode/
+and the 232-test pytest battery is green, all CPU-only (five encode/
 presentation probes skip under python3 -I where no ffmpeg resolves).
 SINCE 2026-11-24 (entry 24) STAGE B IS OPENED — the isaac pixels are
 an agent's LIVE EYES: `isaac/live_seam.py` feeds the stage-A witness
@@ -1464,7 +1464,7 @@ python3 -I isaac/batch_check.py --self-check
                                     # captures carry aim_at because the audit now REFUSES a
                                     # capture that declares no aim at all.
 $V/bin/python isaac/render_playback.py --law-check
-                                    # REAL: gate — LAW_CHECK_OK (13 items; 8
+                                    # REAL: gate — LAW_CHECK_OK (16 items; 8
                                     # since entry 19 + warm-law items since
                                     # entry 27, RETOOLED by entry 28's MEASURED
                                     # failure modes: raw-pixel noise never
@@ -1474,9 +1474,20 @@ $V/bin/python isaac/render_playback.py --law-check
                                     # entry-27 false-blind first frame is
                                     # outlived; an oscillating verdict says
                                     # NOT-CONVERGED LOUD at the cap; every
-                                    # step's numbers recorded — EXECUTED on
-                                    # synthetic frame sequences, pure python,
-                                    # no Kit) NEW
+                                    # step's numbers recorded; ENTRY 29's
+                                    # DEAD-FEED items: a feed frozen on
+                                    # identical reads is NAMED by the
+                                    # TRAILING run (192426's rows said
+                                    # verdict_never_agreed while the verdict
+                                    # agreed 30x and the FEED had died — a
+                                    # never-written all-zero buffer,
+                                    # byte-identical across render sessions),
+                                    # stops EARLY at WARM_DEAD_FEED_READS 4
+                                    # after the renderer's ONE render-product
+                                    # rebuild (rides the ledger as
+                                    # feed_rebuilt), and a feed that dies
+                                    # AGAIN ends in the named refusal — never
+                                    # a wake loop, never the silent cap) NEW
                                     # 2026-11-23 (entry 19; $V = the batch's own
                                     # venv — venv_python in isaac/offline_batch.
                                     # json — pxr ONLY: in-memory stage, no
@@ -2506,46 +2517,100 @@ python3 -I isaac/batch_check.py latest # 4. CPU analysis (safe with strata up):
                              # CORRUPTION named by file+line — the
                              # blind_both JSONDecodeError, retired at
                              # BOTH ends: writer + reader).
+                             # ENTRY 29, SAME DAY: the RETOOLED re-
+                             # render RAN (out/isaac_batch_20261126_
+                             # 192426 — after --probe ran clean on its
+                             # picks, and a solo cam2_d0 batch
+                             # (191811) audited CLEAN): 10/10 painted,
+                             # 7/10 audits GREEN, cross-arm probes
+                             # ZERO verdict flips — and THREE cells
+                             # (cam2_d0 / cam2_blind_u / v2_cut)
+                             # UNRESOLVED on ONE capture: rover_b/
+                             # crash_w_t00243.00.png. Its OWN ledger
+                             # answered the author's five questions:
+                             # no alternation (blob 0 at EVERY step;
+                             # twins converge at 3 steps blob 0; the
+                             # view detects 146/147 at t=245), no
+                             # world change (same digest; the capture
+                             # is a DECLARED control "sim never
+                             # resolved crash_w for rover_b before
+                             # t=245.0"), frames NOT fresh (steps
+                             # 3..32 all sha8 771fa16b, fresh=False),
+                             # criterion defect YES (reason said
+                             # verdict_never_agreed while the verdict
+                             # AGREED 30x — the classifier missed a
+                             # frozen TAIL; 26 further reads of a
+                             # dead buffer), and camera/exposure NO:
+                             # the PNG is mean 0.000 uniq 1 and BYTE-
+                             # IDENTICAL across three render sessions
+                             # — a never-written all-zero buffer: the
+                             # render product DIED (the twins render
+                             # the same pose lit; the same dir 26 min
+                             # earlier was CLEAN — cross-run
+                             # flakiness). Entry 29: trailing-run
+                             # classifier (the reason never blames a
+                             # verdict for a dead FEED),
+                             # WARM_DEAD_FEED_READS 4 (stops early),
+                             # ONE render-product rebuild on the same
+                             # camera prim (WARM_FEED_REBUILT/-FAILED;
+                             # feed_rebuilt rides the ledger), and
+                             # --probe-capture AGENT/FRAME for
+                             # targeted single-capture GPU
+                             # measurement. Impact: NONE — a declared
+                             # negative control measuring blob 0
+                             # everywhere it has ever been painted;
+                             # no belief/REPORT/goal row rides it;
+                             # goal times stand (290x6, 300, 310,
+                             # never x2). LAW_CHECK 13->16, pytest
+                             # 226->227; failed frames + 32-step
+                             # ledgers PRESERVED exactly as rendered.
                              # THE TARGETED WINDOW THIS FILE NOW OWES
-                             # (author, strata-down) — SMALL FIRST: the
-                             # ten-dir batch is BARRED until the probe
-                             # and ONE dir pass end to end:
+                             # (author, strata-down) — SMALL FIRST:
+                             # does the wake revive a dead product on
+                             # REAL bytes? ONE capture, one dir:
 #   tmux kill-session -t strata
-#   $V -I isaac/render_playback.py out/x1_adaptive_live_cam2_d0 --probe
-#     ($V = the batch venv, venv_python in isaac/offline_batch.json:
-#     GPU but NOT evidence — THREE representative captures (a blind
-#     control, a rover positive, uav@246) through the SHIPPED warm law,
-#     per-step table printed: sha8 (two identical = the stale/async
-#     buffer, question 3 ANSWERED), mad (the real per-step noise floor),
-#     blob_px per step (steps-to-VERDICT-settle = the data behind the
-#     32-step cap). Frames+rows land in out/render_probe_cam2_d0/ —
-#     NOTHING is written into the pinned dir, the audit never sees a
-#     probe frame.)
-#   ./isaac/offline_batch.sh --only x1_adaptive_live_cam2_d0
-#   tmux new -s strata -d ~/Strata/run-iq3_s.sh
-python3 -I isaac/batch_check.py latest  # expect: convergence rows CLOSE
-                             # (steps well under 32, verdict agreement),
-                             # ZERO UNRESOLVED, ZERO verdict flips,
-                             # all_ok; blob jitter stays REPORTED
-                             # (per-run RTX RNG + exposure adaptation —
-                             # convergence buys the VERDICT, never byte-
-                             # equality; if the probe's per-step data
-                             # disagrees with the 32 cap / 2-pair close,
-                             # the cap rides THAT measurement)
+#   $V isaac/render_playback.py out/x1_adaptive_live_cam2_d0 --probe --probe-capture rover_b/crash_w_t00243.00.png
+#     ($V = the batch venv: GPU but NOT evidence — the capture that
+#     froze, through the SHIPPED warm law INCLUDING the dead-feed
+#     wake; per-step sha8/mad/blob/fresh + step frames -> out/
+#     render_probe_cam2_d0/, never the pinned dir. Expect: if a
+#     product death recurs, WARM_FEED_REBUILT then CONVERGED; if the
+#     feed never dies in this run, a clean 3-step settle is ALSO an
+#     answer — the freeze is rare and the wake is the backstop.)
+#   ./isaac/offline_batch.sh --only x1_adaptive_live   # TEN live
+#     dirs, one render generation (the four pinned arms KEEP their
+#     193341 frames); then <strata back>:
+python3 -I isaac/batch_check.py latest  # expect: ZERO UNRESOLVED,
+                             # ZERO verdict flips, all_ok, blob
+                             # jitter REPORTED (convergence buys the
+                             # VERDICT, never byte-equality)
 python3 -I isaac/isaac_observations.py out/x1_adaptive_live_cam2_d0
-                             # expect ISAAC_DETECTIONS_OK (23/23) —
-                             # zero render_unconverged verdicts:
-python3 -I tools/experiment_package.py out/x1_adaptive_live_cam2_d0 out/x1_adaptive_live_cam2_blind_both
-                             # BOTH exit 0: the cam2 dir packages with
-                             # its derived rows, and the ZERO-capture
-                             # control packages as 0 rows + the honest
-                             # empty-control line (the reported crash):
-                             # only NOW the full family:
-#   ./isaac/offline_batch.sh --only x1_adaptive_live     # ten dirs
-#   <strata back>, then per dir: isaac_observations +
-#   experiment_package; stage-B validation CLOSES only when those
-#   pass — not before (the author's order: no RL on evidence whose
-#   verdict depends on the guard's mood).
+python3 -I isaac/isaac_observations.py out/x1_adaptive_live_d0
+python3 -I isaac/isaac_observations.py out/x1_adaptive_live_d10
+python3 -I isaac/isaac_observations.py out/x1_adaptive_live_cam2_blind_r
+python3 -I isaac/isaac_observations.py out/x1_adaptive_live_cam2_blind_u
+python3 -I isaac/isaac_observations.py out/x1_adaptive_live_cam2_blind_both
+python3 -I isaac/isaac_observations.py out/x1_adaptive_live_v2_d0
+python3 -I isaac/isaac_observations.py out/x1_adaptive_live_v2_blind_r
+python3 -I isaac/isaac_observations.py out/x1_adaptive_live_v2_delay_u
+python3 -I isaac/isaac_observations.py out/x1_adaptive_live_v2_cut
+                             # every live dir: zero render_
+                             # unconverged verdicts; blind_both stays
+                             # the ZERO-row honest control. THEN the
+                             # TEN packages:
+python3 -I tools/experiment_package.py out/x1_adaptive_live_d0 out/x1_adaptive_live_d10 out/x1_adaptive_live_cam2_d0 out/x1_adaptive_live_cam2_blind_r out/x1_adaptive_live_cam2_blind_u out/x1_adaptive_live_cam2_blind_both out/x1_adaptive_live_v2_d0 out/x1_adaptive_live_v2_blind_r out/x1_adaptive_live_v2_delay_u out/x1_adaptive_live_v2_cut
+                             # all exit 0 with package/ ledgers +
+                             # evidence_index + experiment_meta
+                             # (DECISION ENGINE: Rule-Based
+                             # Baseline on every row). WHEN THOSE
+                             # PASS, STAGE-B VALIDATION CLOSES — and
+                             # only then the FIRST RL coordination
+                             # experiment begins (author's order:
+                             # never on an open evidence debt; the
+                             # Rule-Based Baseline label NEVER moves
+                             # onto a learned arm — an RL arm rides
+                             # its own engine stamp + the SAME
+                             # check.py gates).
                              # the FOUR pinned arms KEEP their 193341
                              # frames (they passed); one comparison
                              # family rides ONE render generation —

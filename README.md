@@ -360,7 +360,7 @@ cite N distinct reporters, each owning a confirmed: row, and
 goal_met may only follow an accept the policy can support — and a
 `relayed_from` without the knob is CAUGHT as forgery) plus its own 18-check
 self-check (on a fresh
-dir too) and the 226-test pytest battery green — RUN.md's menu reproduces every
+dir too) and the 227-test pytest battery green — RUN.md's menu reproduces every
 claim, CPU-only, in seconds. **entry 14 LANDED 2026-11-23 — the
 KNOWLEDGE layer + the x1 PARAMETER SWEEP** (the directive: "we need
 visibility into the decision process, not just the final result"):
@@ -1198,11 +1198,50 @@ LOUD at the cap) plus the zero-capture subprocess test (no venv:
 the zero branch returns before the isaacsim import): **LAW_CHECK_OK
 11 -> 13**, pytest 224 -> 226 (231 collected; same 5 ffmpeg skips);
 MANIFEST 15 / PIXEL_AUDIT 18 / BATCH_CHECK 11 / OFFLINE_BATCH 9 /
-LIVE_SEAM 29 / REPLAY_LAW 30 / PRESENTATION 10 UNCHANGED. Stage-B
-evidence validation STAYS OPEN: it closes only when the targeted
-GPU pass (`--probe` → one dir → batch_check → observations →
-packages) and then the ten-dir re-render go green (RUN.md's
-STAGE-B block) — not before, and no RL before that.
+LIVE_SEAM 29 / REPLAY_LAW 30 / PRESENTATION 10 UNCHANGED.
+
+**entry 29 — THE DEAD FEED (2026-11-26)**: the re-render through the
+entry-28 law (`out/isaac_batch_20261126_192426`) came back 7/10
+GREEN with ZERO cross-arm verdict flips, and THREE cells unresolved
+on ONE capture — `rover_b/crash_w_t00243.00.png`. Its own per-step
+ledger answered the author's five questions: no detected/not-detected
+alternation (blob 0 at EVERY step; the twins converge at 3 steps at
+blob 0; the same view measures 146/147 DETECTED at t=245, after the
+edit); no unexpected marker/occluder change (same manifest digest;
+the capture is a DECLARED control — "sim never resolved crash_w for
+rover_b before t=245.0"); frames NOT genuinely fresh (steps 3–32 all
+`sha8 771fa16b`, `fresh=False`); the convergence criterion had a
+boundary-case defect (the rows said `verdict_never_agreed` while the
+verdict AGREED 30 times — the classifier missed a frozen *tail*, and
+the loop read a dead buffer 26 more times); and it was no camera/
+exposure/world problem — the shipped PNG is `mean 0.000, uniq 1`,
+byte-identical across three separate render sessions: an all-zero,
+never-written buffer. A render product had *died* mid-capture (the
+same dir solo-rendered 26 minutes earlier was clean; four twins of
+the same capture rendered lit terrain in this very batch). The
+observation itself is legitimately NOT-DETECTED — blob 0 everywhere
+it has ever been painted — so no belief, report, goal time
+(290×6 / 300 / 310 / never×2) or conclusion moved. The fix is
+renderer-side only: identical reads counted as a *trailing* run
+(`consecutive_identical_reads` never again blames a verdict that
+agreed), `WARM_DEAD_FEED_READS 4` stops a dead feed early, and the
+renderer gets exactly ONE wake — `render_product` + rgb annotator
+recreated on the same camera prim (`WARM_FEED_REBUILT`, the attempt
+rides the ledger as `feed_rebuilt`) — then the honest refusal if it
+dies again. `--probe` gained `--probe-capture AGENT/FRAME` so the
+author GPU-measures that single capture without a batch. **LAW_CHECK
+13 → 16**, pytest 226 → 227 (232 collected; same 5 ffmpeg skips);
+MANIFEST 15 / PIXEL_AUDIT 18 / ISAAC_DETECTIONS 25 / BATCH_CHECK 11 /
+OFFLINE_BATCH 9 / LIVE_SEAM 29 / REPLAY_LAW 30 / PRESENTATION 10 /
+VISUAL_PLAYBACK 48 UNCHANGED; failed frames + ledgers PRESERVED as
+rendered. Stage-B evidence validation STAYS OPEN — one targeted
+probe + one `--only x1_adaptive_live` window + batch_check +
+observations + the ten packages close it (RUN.md's STAGE-B block) —
+and only then begins the FIRST RL coordination experiment: a learned
+arm for the coordination laws, scored by the SAME five gates, with
+its OWN decision-engine stamp — the Rule-Based Baseline label never
+moves onto it, and the Adaptive Authority policy stays a separate
+axis from both.
 
 what is STILL planned, said plainly: the delegation LOOSE ENDS
 (the ANSWER timeout LANDED 2026-11-22 — behind the tasker's

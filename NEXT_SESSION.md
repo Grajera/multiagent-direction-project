@@ -1,6 +1,158 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-26 (latest) — THE WARM-LAW RE-RENDER RAN: THE STEPS WORK
+## 2026-11-26 (latest) — THE TEN-DIR RETOOLED RE-RENDER CAME BACK
+7/10 GREEN AND ZERO VERDICT FLIPS; the THREE remainders were ONE
+capture on a DEAD RENDER PRODUCT (30 identical all-zero reads,
+byte-identical ACROSS render sessions — a buffer that was never
+written, NOT a dark world), the capture is a declared negative
+control measuring blob 0 everywhere it has ever been painted so NO
+conclusion moved, and the GUARD itself had a boundary defect (it
+blamed `verdict_never_agreed` while the verdict agreed 30x — a
+frozen TAIL misclassified, then 26 reads of a corpse): dead feeds
+are now NAMED (trailing-run classifier), BOUNDED
+(WARM_DEAD_FEED_READS 4) and WOKEN ONCE (render_product + rgb
+annotator recreated on the same camera prim, `feed_rebuilt` rides
+the ledger); `--probe-capture AGENT/FRAME` gives the author the
+TARGETED single-capture GPU test (entry 29; isaac/render_playback.py
+only; LAW_CHECK 13->16, pytest 226->227 (232 collected); MANIFEST
+15 / PIXEL_AUDIT 18 / ISAAC_DETECTIONS 25 / BATCH_CHECK 11 /
+OFFLINE_BATCH 9 / LIVE_SEAM 29 / REPLAY_LAW 30 / PRESENTATION 10 /
+VISUAL_PLAYBACK 48 UNCHANGED; NO detector/threshold/pin/scenario/
+refusal law moved; the black frames + 32-step ledgers PRESERVED; NO
+GPU run from this session; Stage-B validation STAYS OPEN — one
+targeted probe + one `--only x1_adaptive_live` window +
+batch_check + observations + the ten packages close it; the FIRST
+RL coordination experiment comes AFTER that close, its learned arm
+stamped separately from the Rule-Based Baseline)
+
+what the user asked: the completed ten-dir batch
+(out/isaac_batch_20261126_192426) rendered all 10 dirs with ZERO
+cross-arm verdict flips, but x1_adaptive_live_cam2_d0 / cam2_blind_u
+/ v2_cut each carry ONE unresolved capture — rover_b/crash_w_
+t00243.00.png, immediately before the world edit at t=245. Inspect
+the per-step render_convergence rows for all three against SUCCESS-
+FUL renders of the same capture; answer: do frames alternate
+detected/not-detected? do marker/occluders change unexpectedly? are
+frames genuinely fresh? does the convergence criterion have a
+boundary-case defect? is there a camera/exposure/temporal-state/
+sync problem? Preserve failed evidence; change no detector/sim law/
+pin/threshold to force green; smallest justified correction +
+regression test + CPU validation; if GPU is needed TARGET this one
+capture, not another ten-dir batch; check whether conclusions are
+materially affected; then close Stage-B validation, generate all
+ten packages, prepare a concise research baseline summary; then
+STOP renderer development and move to the first RL coordination
+experiment; keep the decision engine labeled Rule-Based Baseline,
+separate from the Adaptive Authority policy; six-doc lifecycle;
+commit; report precise next commands.
+
+(a) THE LEDGERS ANSWERED ALL FIVE, because entry 28 put NUMBERS in
+them. (1) NO alternation: the failing capture measures blob 0 at
+EVERY step in all three dirs; the four dirs that share the capture
+(d0 / d10 / v2_d0 / v2_delay_u) CONVERGED at 3 steps with fresh
+frames at blob 0; the same rover view measures 146/147 DETECTED at
+t=245 — the shove mattered, exactly as the control claims. (2) NO
+world change: every twin rides digest 414f5168…; law_visible pins
+boxes standing at t<245 and clear AT 245 (--law-check EXECUTES
+that law); the capture's own why field says "control: sim never
+resolved crash_w for rover_b before t=245.0". (3) NOT fresh — that
+IS the failure: steps 3..32 all sha8 771fa16b, fresh=False, in all
+three dirs (and the run still shipped its LAST frame, which is
+what the audit re-measures). (4) Criterion defect YES, two: the
+reason classifier required "every read but the FIRST identical"
+and MISSED a frozen TAIL — rows named verdict_never_agreed while
+the verdict AGREED 30 times; and the loop re-read the dead buffer
+to the 32-step cap. (5) NO camera/exposure/sync problem in the
+world: the shipped PNGs are mean 0.000, min 0, max 0, uniq 1, and
+BYTE-IDENTICAL across THREE separate render sessions — entry 28
+MEASURED that real RTX renders never match across runs, so the
+only matching bytes are NEVER-WRITTEN bytes: the render product
+DIED at this capture. Cross-run proof: the SAME dir solo-rendered
+26 minutes earlier (batch 191811) audited CLEAN; four twins in
+THIS batch render the same pose LIT (mean 12.2, uniq 33-35). The
+freeze touched NOTHING else in the batch — a scan of all ten
+ledgers found trailing-identical runs ONLY on these three rows.
+(b) IMPACT ON CONCLUSIONS: NONE, measured. The capture is a
+DECLARED negative control (its job is proving the pre-245 pixels
+show nothing) and it has measured NOT-DETECTED everywhere: four
+fresh-converged twins, the frozen frame itself (blob 0), and the
+five cells whose earlier isaac_observations pass ran carry a real
+t=243 not_detected row. No belief/REPORT/accept/goal row rides it:
+goal_met stands at 290 x6 / 300 (delay_u) / 310 (cut) / never
+(blind_both + v2_blind_r — the verification variant's one-blind-
+sensor mission failure, entry 26, STANDING). The evidence debt is
+re-VERIFICATION of three cells, not a moved result.
+(c) THE FIX, renderer-side only (no detector/threshold/min_px/
+pin/scenario/refusal-law change): TRAILING-run classifier — a
+frozen tail is named consecutive_identical_reads, so a reason can
+never again blame a verdict for a feed's death; WARM_DEAD_FEED_-
+READS = 4 — a feed frozen that long is DEAD, not slow: the loop
+stops AT the threshold instead of 26 more reads of a corpse, but
+FIRST the renderer gets ONE wake — main() recreates render_product
++ rgb annotator on the SAME camera prim (pose/law_visible/stage
+untouched; WARM_FEED_REBUILT / _FAILED LOUD; the attempt rides the
+per-step rows as feed_rebuilt) — and a feed that dies AGAIN ends
+in the named refusal, never a wake loop. --probe-capture
+AGENT/FRAME: the author's targeted single-capture GPU probe
+(names not in the plan = LOUD error, never a silent skip).
+(d) TESTS EXECUTE the 192426 shape (no venv, no GPU):
+test_dead_render_feed_is_named_woken_once_then_refused — named +
+EARLY stop (steps = 2 + threshold < cap) with the verdict
+agreeing blob 0 throughout; ONE successful wake revives the
+capture (settled at step 9, feed_rebuilt row, the FRESH settled
+frame ships); a second death ends in the named refusal after
+exactly ONE rebuild. --law-check 13 -> 16 under the batch's own
+venv python. The zero-capture header test pins dead_feed_reads.
+(e) GATES/TESTS AS MEASURED: pytest 226 -> 227 passed, 5 SAME
+ffmpeg-under--I skips (232 collected); LAW_CHECK_OK 13 -> 16
+(venv pxr, strata UP safe); MANIFEST 15 / PIXEL_AUDIT 18 /
+ISAAC_DETECTIONS 25 / BATCH_CHECK 11 / OFFLINE_BATCH 9 / LIVE_SEAM
+29 / REPLAY_LAW 30 / PRESENTATION 10 / VISUAL_PLAYBACK 48
+re-measured UNCHANGED; NO scenario (SCENARIOS.md carries NO
+change), NO digest, NO threshold moved; the three black frames +
+32-step ledgers PRESERVED exactly as rendered (gitignored out/,
+referenced by name) — batch_check STILL reports them UNRESOLVED;
+no GPU launched from this session; Strata stayed UP.
+(f) THE GPU OWES, TARGETED (author, strata-down) — exact chain
+also in RUN.md's STAGE-B block:
+  tmux kill-session -t strata
+  $V isaac/render_playback.py out/x1_adaptive_live_cam2_d0 --probe --probe-capture rover_b/crash_w_t00243.00.png
+      # does the wake revive a dead product on real bytes? (a clean
+      # 3-step settle in this run is ALSO an answer — the death is
+      # rare; the wake is the backstop)
+  ./isaac/offline_batch.sh --only x1_adaptive_live
+      # TEN live dirs, one render generation; pinned arms KEEP 193341
+  tmux new -s strata -d ~/Strata/run-iq3_s.sh
+  python3 -I isaac/batch_check.py latest   # ZERO UNRESOLVED, ZERO
+      # flips, all_ok
+  python3 -I isaac/isaac_observations.py out/<each of the ten live dirs>
+  python3 -I tools/experiment_package.py <the ten live dirs>  # then
+      # the concise research BASELINE summary from the packages
+      # (Rule-Based Baseline arms x the Adaptive Authority policy
+      # axis, decision-engine labels SEPARATE)
+(g) THE AUTHOR'S ORDER AFTER THAT CLOSE: STOP renderer
+development; move to the FIRST RL COORDINATION experiment. The
+shipped arms stay "Rule-Based Baseline" (deterministic python) —
+an RL arm rides its OWN model stamp (experiment_meta / evidence
+index / cards), is scored by the SAME check.py five gates, and
+never rebaselines a pinned digest. The Adaptive Authority policy
+is a SEPARATE axis (authority rules), independent of both the
+decision-engine label and any learned controller. Stage-B
+closure comes FIRST: no RL on evidence whose verdict depends on
+the guard's mood.
+lesson (the guard series' FIFTEENTH rhyme — … 27 the STATE, 28
+the AXIS, 29 the PULSE): a witness that stops BREATHING must be
+woken or named — entry 28's freshness hashes answered "was this
+frame new?"; the dead feed asked "is this feed alive?", and the
+answer was already in the ledger: the same bytes forever,
+identical even ACROSS render sessions, is not a view, it is a
+never-written buffer. A guard's REASON is evidence too —
+"verdict_never_agreed" on a capture whose verdict agreed 30 times
+sent the investigation hunting the world while the render product
+had died. Name failures for what DIED; bound the retry; wake
+ONCE; refuse loudly.
+
+## 2026-11-26 — THE WARM-LAW RE-RENDER RAN: THE STEPS WORK
 (zero verdict flips; uav@246 now 37/30/37) AND THE GUARD WAS THE BUG:
 its 0.05 raw-pixel stopping test sat 5x-3000x below the MEASURED
 noise floor and refused 170/173 captures, while its ONLY accepts

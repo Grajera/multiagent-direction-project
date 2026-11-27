@@ -158,6 +158,48 @@ proven through the camera era, trap-for-trap:
     law buys, and the cross-arm probe (identical capture lists =>
     REFUSE verdict flips, blob jitter REPORTED) is the standing
     class guard.
+  * A DEAD FEED IS NAMED, WOKEN ONCE, THEN REFUSED HONESTLY (entry
+    29, 2026-11-26, CPU forensics on live batch
+    isaac_batch_20261126_192426 — the ten live dirs through the
+    entry-28 law): the cross-arm probes held ZERO verdict flips, but
+    rover_b/crash_w_t00243.00.png came back UNRESOLVED in exactly
+    THREE dirs (cam2_d0 / cam2_blind_u / v2_cut). The ledger NAMED
+    it verdict_never_agreed at the 32-step cap; its OWN numbers
+    named something else: sha8 771fa16b repeated for 30 CONSECUTIVE
+    steps (fresh False every one), and the shipped PNGs are
+    byte-IDENTICAL across the three SEPARATE render sessions —
+    mean 0.000, min 0, max 0, uniq 1: an ALL-ZERO, never-WRITTEN
+    annotator buffer, NOT a dark world (the twins' same capture,
+    same pose, same digest, renders lit terrain mean 12.2 std 5.6
+    uniq 33-35). A render product had DIED at this capture, and
+    stepping a dead product does not revive it — 30 reads said so.
+    Cross-run proof it is NOT world content: the SAME dir solo-
+    re-rendered 26 minutes earlier (batch 191811) audited CLEAN,
+    and the capture is a manifest-DECLARED negative control
+    ("sim never resolved crash_w for rover_b before t=245.0") that
+    measures blob 0 EVERYWHERE it has ever been painted (four twin
+    dirs CONVERGED fresh at 3 steps with blob 0; the frozen frame
+    measures 0; rover@245 measures 146/147 DETECTED exactly after
+    the edit) — so the observation is legitimately NOT-DETECTED and
+    NO decision row, goal time (290/290/290/290/290/290/300/310) or
+    research claim rides it. The GUARD, not the world, had TWO
+    boundary defects: its reason classifier recognized only "all
+    reads but the first identical" and MISSED a frozen TAIL, so a
+    capture whose verdict AGREED 30 times was blamed as
+    verdict-never-agreeing while the FEED had died; and it re-read
+    the dead buffer 26 more times. Entry 29 fixes exactly that:
+    identical reads counted as a TRAILING RUN; WARM_DEAD_FEED_READS
+    4 — at 4 the loop asks main() ONCE to recreate render_product +
+    rgb annotator on the SAME camera prim (WARM_FEED_REBUILT /
+    WARM_FEED_REBUILD_FAILED printed LOUD; the wake attempt rides
+    the per-step rows as feed_rebuilt); a dead feed with the budget
+    spent ends EARLY, named consecutive_identical_reads — never the
+    cap, never the wrong name. The REFUSAL law is UNTOUCHED: dead
+    feed or not, an unconverged capture is still UNRESOLVED to
+    every consumer and still ships its last frame. And --probe
+    gained --probe-capture AGENT/FRAME: the AUTHOR's GPU
+    measurement of ONE named capture (the 192426 shape) in one
+    short window — a targeted test, not another ten-dir batch.
 """
 from __future__ import annotations
 
@@ -344,12 +386,24 @@ def law_visible(t, oc_prims, removed_at, UsdGeom):
 # WARM_MAX_STEPS 12 -> 32: 12 was never measured; the measured
 # precedent at a fresh seat is the 30-step black-frame probe, and
 # the probe now prints the REAL steps-to-close per capture.
+# ENTRY 29 (batch 192426) added the DEAD-FEED law: identical reads
+# are counted as a TRAILING run — a feed that stops changing is not
+# "slow verdict", it is a render product that STOPPED WRITING (the
+# 192426 ledgers measured 30 identical all-zero reads in a row: a
+# never-written buffer). At WARM_DEAD_FEED_READS the loop asks the
+# renderer to recreate the product ONCE (on_dead_feed -> True = the
+# chain restarts on a fresh product); with the budget spent it stops
+# EARLY, named consecutive_identical_reads. No dead buffer ever
+# gets 32 reads, and the reason never blames the verdict for what
+# the feed did.
 WARM_AGREE_PAIRS = 2
 WARM_MAX_STEPS = 32
+WARM_DEAD_FEED_READS = 4
 
 
 def warm_to_convergence(step, fetch, min_px, max_steps=WARM_MAX_STEPS,
-                        agree_pairs=WARM_AGREE_PAIRS, on_step=None):
+                        agree_pairs=WARM_AGREE_PAIRS, on_step=None,
+                        on_dead_feed=None, max_rebuilds=1):
     """THE capture law: step until agree_pairs CONSECUTIVE FRESH
     frames agree on the marker verdict at min_px, and hand back the
     LAST one — NEVER the first step at a fresh pose (entry 27's
@@ -367,7 +421,20 @@ def warm_to_convergence(step, fetch, min_px, max_steps=WARM_MAX_STEPS,
     {step, sha8, mad, blob_px, fresh} — the verdict's per-step
     evidence rides the ledger, so the next investigation is data,
     not assumption. on_step(n, arr) (optional) dumps each step's
-    frame for --probe. Returns (arr, steps_taken, converged, diag,
+    frame for --probe. THE DEAD-FEED LAW (entry 29, batch 192426):
+    WARM_DEAD_FEED_READS CONSECUTIVE identical reads mean the feed
+    itself DIED (measured: 30 identical all-zero reads — a render
+    product that stopped writing, byte-identical even ACROSS render
+    sessions); stepping a dead product further buys nothing. At the
+    threshold the loop calls on_dead_feed() ONCE (max_rebuilds):
+    True = the renderer recreated the product/annotator on the same
+    camera prim — the chain restarts and a feed_rebuilt row rides
+    the evidence; False or absent = the loop returns EARLY, named
+    consecutive_identical_reads. The reason classifier counts the
+    TRAILING identical run, not the whole-run count: a frozen tail
+    is named for what it is (the 192426 rows blamed
+    "verdict_never_agreed" while the verdict AGREED 30 times and
+    the FEED had died). Returns (arr, steps_taken, converged, diag,
     reason): settled / verdict_never_agreed /
     consecutive_identical_reads / no_frame."""
     if min_px is None:
@@ -386,7 +453,8 @@ def warm_to_convergence(step, fetch, min_px, max_steps=WARM_MAX_STEPS,
     arr = None
     steps = 0
     pairs = 0
-    dup = 0
+    dead = 0                                # TRAILING identical reads
+    rebuilds = 0
     diag = []
     for _ in range(max_steps):
         step()
@@ -398,6 +466,7 @@ def warm_to_convergence(step, fetch, min_px, max_steps=WARM_MAX_STEPS,
                          "no_frame": True})  # frame breaks the chain:
             prev = prev_sha = prev_blob = None   # no agreement may
             arr = None                       # ride across a gap
+            dead = 0
             continue
         arr = np.asarray(raw)
         mad = None
@@ -406,8 +475,7 @@ def warm_to_convergence(step, fetch, min_px, max_steps=WARM_MAX_STEPS,
                                - prev[..., :3].astype(np.int16)).mean())
         sha = hashlib.sha256(np.ascontiguousarray(arr).tobytes()).hexdigest()
         fresh = prev_sha is None or sha != prev_sha
-        if prev_sha is not None and sha == prev_sha:
-            dup += 1
+        dead = 0 if fresh else dead + 1
         blob = marker_px(arr)
         diag.append({"step": steps, "sha8": sha[:8],
                      "mad": None if mad is None else round(mad, 4),
@@ -425,10 +493,31 @@ def warm_to_convergence(step, fetch, min_px, max_steps=WARM_MAX_STEPS,
                 return arr, steps, True, diag, "settled"
         else:
             pairs = 0
+        # THE DEAD FEED (entry 29): the buffer is not moving — either
+        # the renderer wakes the product once, or the loop stops LOUD
+        # now instead of re-reading one dead buffer to the cap:
+        if dead >= WARM_DEAD_FEED_READS:
+            rebuilt = False
+            if on_dead_feed is not None and rebuilds < max_rebuilds:
+                rebuilds += 1
+                try:
+                    rebuilt = bool(on_dead_feed())
+                except Exception as e:       # a broken recovery is a
+                    print(f"  WARM_FEED_REBUILD_FAILED: {e}")   # loud
+                    rebuilt = False          # fact, never silence
+            if rebuilt:
+                diag.append({"step": steps, "sha8": None, "mad": None,
+                             "blob_px": None, "fresh": None,
+                             "feed_rebuilt": True})
+                prev = prev_sha = prev_blob = None
+                pairs = 0
+                dead = 0
+                continue
+            return arr, steps, False, diag, "consecutive_identical_reads"
         prev, prev_sha, prev_blob = arr, sha, blob
     if arr is None:
         reason = "no_frame"
-    elif dup and dup == steps - 1:
+    elif dead >= 2:
         reason = "consecutive_identical_reads"
     else:
         reason = "verdict_never_agreed"
@@ -444,8 +533,11 @@ def _ledger_header(man):
             "criterion": ("marker verdict (pixel_audit centered blob "
                           ">= min_px) agrees across consecutive FRESH "
                           "frames; identical consecutive reads never "
-                          "count"),
+                          "count — a feed frozen that long is DEAD "
+                          "(stopped writing), the renderer gets ONE "
+                          "product rebuild, then the loop stops LOUD"),
             "agree_pairs": WARM_AGREE_PAIRS,
+            "dead_feed_reads": WARM_DEAD_FEED_READS,
             "max_steps": WARM_MAX_STEPS, "digest": man["digest"]}
 
 
@@ -614,10 +706,54 @@ def _law_check() -> int:
         "warm law: a view whose VERDICT never agrees says NOT-CONVERGED "
         "at the cap (never silent) with per-step rows recorded, and ships "
         "its LAST frame for the audit to re-measure")
+    # (6) entry 29's EXACT 192426 failure shape — the render product
+    #     DIED (real frame, then the all-zero never-written buffer
+    #     forever). The old law spun to the cap and blamed the VERDICT
+    #     (which agreed 30 times: blob 0 throughout); the shipped law
+    #     stops at the dead-feed threshold and NAMED the feed:
+    it6 = iter([fr(20, 0)] + [fr(0, 0)] * WARM_MAX_STEPS)
+    arr6, st6, cv6, dg6, why6 = warm_to_convergence(
+        lambda: None, lambda: next(it6), MINPX)
+    say(not cv6 and why6 == "consecutive_identical_reads"
+        and st6 == 2 + WARM_DEAD_FEED_READS and st6 < WARM_MAX_STEPS
+        and sum(1 for d in dg6 if d["fresh"] is False)
+        == WARM_DEAD_FEED_READS
+        and all(d["blob_px"] == 0 for d in dg6) and arr6 is not None,
+        "warm law (entry 29): a feed frozen on identical reads is NAMED "
+        "for what died (the feed, not the verdict — 192426's rows read "
+        "verdict_never_agreed while blob 0 agreed 30x) and stops EARLY "
+        "at WARM_DEAD_FEED_READS, never 26 more reads of a dead buffer")
+    # (7) the renderer WAKES the product once (main() recreates
+    #     render_product + rgb annotator on the same camera prim): the
+    #     capture LIVES, the wake rides the per-step evidence, and a
+    #     rebuild that ALSO dies gets the LOUD refusal, never a loop:
+    it7 = iter([fr(20, 0)] + [fr(0, 0)] * 5
+               + [fr(101, 2), fr(102, 2), fr(103, 2)])
+    calls7 = []
+    arr7, st7, cv7, dg7, why7 = warm_to_convergence(
+        lambda: None, lambda: next(it7), MINPX,
+        on_dead_feed=lambda: (calls7.append(1), True)[1])
+    say(cv7 and why7 == "settled" and st7 == 9 and len(calls7) == 1
+        and any(d.get("feed_rebuilt") for d in dg7)
+        and int(arr7[0, 0, 0]) == 103,
+        "warm law: at a dead feed the renderer's ONE rebuild (new "
+        "render product on the SAME camera prim) revives the capture — "
+        "the wake attempt rides the ledger as feed_rebuilt and the "
+        "shipped frame is the settled fresh one")
+    it8 = iter([fr(20, 0)] + [fr(0, 0)] * (2 * WARM_DEAD_FEED_READS + 8))
+    calls8 = []
+    arr8, st8, cv8, dg8, why8 = warm_to_convergence(
+        lambda: None, lambda: next(it8), MINPX,
+        on_dead_feed=lambda: (calls8.append(1), True)[1])
+    say(not cv8 and why8 == "consecutive_identical_reads"
+        and len(calls8) == 1,
+        "warm law: the rebuild budget is ONE — a product that dies "
+        "AGAIN ends in the named refusal, never an infinite wake loop, "
+        "never the silent cap")
     if fails:
-        print(f"LAW_CHECK FAILED ({len(fails)}/13)")
+        print(f"LAW_CHECK FAILED ({len(fails)}/16)")
         return 1
-    print("LAW_CHECK_OK 13")
+    print("LAW_CHECK_OK 16")
     return 0
 
 
@@ -633,6 +769,13 @@ def main() -> int:
                          "captures through the shipped warm law, EVERY "
                          "step dumped; writes ONLY out/render_probe_"
                          "<dir>/, never the pinned dir")
+    ap.add_argument("--probe-capture", action="append", default=[],
+                    metavar="AGENT/FRAME",
+                    help="with --probe (entry 29): measure ONLY the "
+                         "named capture(s) — the targeted single-"
+                         "capture test, so one flaky capture never "
+                         "owes a whole ten-dir batch again. A name "
+                         "not in the manifest is a LOUD error")
     args = ap.parse_args()
     man_path = Path(args.out_dir) / "isaac_manifest.json"
     if not man_path.exists():
@@ -679,7 +822,7 @@ def main() -> int:
     oc_prims, removed_at = law_world(stage, man, UsdGeom, UsdLux,
                                      UsdShade, Sdf, Gf)
 
-    cams, anns, ops = {}, {}, {}
+    cams, anns, ops, rps, sizes = {}, {}, {}, {}, {}
     for a, av in man["agents"].items():
         rig = av["rig"]
         cam = UsdGeom.Camera.Define(stage, f"/EvidenceCams/{a}")
@@ -694,6 +837,8 @@ def main() -> int:
         ann = rep.AnnotatorRegistry.get_annotator("rgb")
         ann.attach([rp])
         cams[a], anns[a] = cam, ann
+        rps[a], sizes[a] = rp, (res, res)   # entry 29: the warm law's
+        # dead-feed recovery needs the handles to recreate a product.
     print(f"stage after build: {sum(1 for _ in stage.Traverse())} "
           "traversed prims")                                # vs "loaded"
 
@@ -702,6 +847,42 @@ def main() -> int:
         tr.Set(Gf.Vec3f(*pose))                   # translate BEFORE orient
         ornt.Set(look_at_orient(aim[0] - pose[0], aim[1] - pose[1],
                                 aim[2] - pose[2], Gf))
+
+    def rebuild_product(agent):
+        """entry 29's ONE wake attempt for a DEAD feed (see warm law):
+        the 192426 ledger measured a render product that STOPPED
+        WRITING (30 identical all-zero reads, byte-identical across
+        three render sessions). Stepping it more cannot help; the
+        product itself gets recreated — SAME camera prim, SAME pose
+        (the USD ops live on the prim, untouched), SAME law_visible
+        state — new render_product + fresh rgb annotator. Returns
+        True only when the new handles are actually attached; a
+        failure is printed LOUD and the warm law takes its honest
+        refusal path."""
+        try:
+            old = rps.get(agent)
+            if old is not None:
+                try:
+                    anns[agent].detach([old])
+                except Exception:                 # the old handles may
+                    pass                          # already be dead —
+                try:                              # detaching a corpse
+                    old.close()                   # must not mask the
+                except Exception:                 # rebuild attempt
+                    pass
+            rp = rep.create.render_product(str(cams[agent].GetPath()),
+                                           sizes[agent])
+            ann = rep.AnnotatorRegistry.get_annotator("rgb")
+            ann.attach([rp])
+            anns[agent], rps[agent] = ann, rp
+            print(f"  WARM_FEED_REBUILT {agent}: render product + rgb "
+                  "annotator recreated on the same camera prim — the "
+                  "warm law resumes on fresh handles")
+            return True
+        except Exception as e:
+            print(f"  WARM_FEED_REBUILD_FAILED {agent}: {e} — the warm "
+                  "law stops LOUD; the refusal chain owns the capture")
+            return False
 
     # seed EVERY camera's first capture pose BEFORE probing (baseline
     # trap #4: unseeded prims sit at (0,0,0) -> false black RENDER_FAIL).
@@ -746,28 +927,50 @@ def main() -> int:
         # far blob_px wanders at a FIXED pose under RTX noise.
         # NOTHING is written into the pinned dir: probe frames and
         # rows land in out/render_probe_<dir>/ and the audit never
-        # sees them.
+        # sees them. --probe-capture AGENT/FRAME (entry 29, the
+        # author's order): measure ONE named capture — the 192426
+        # dead-feed shape (rover_b/crash_w_t00243.00.png) gets a
+        # targeted GPU test WITHOUT demanding a whole new batch.
         pdir = (Path(args.out_dir).parent
                 / f"render_probe_{Path(args.out_dir).name}")
         pdir.mkdir(parents=True, exist_ok=True)
         picks = []
-        for want in (
-                next((c for c in man["captures"]
-                      if c["expect"] != "resolvable"), None),
-                next((c for c in man["captures"]
-                      if c["expect"] == "resolvable"
-                      and "rover" in c["agent"]), None),
-                next((c for c in man["captures"]
-                      if c["expect"] == "resolvable"
-                      and "uav" in c["agent"]
-                      and abs(float(c["t"]) - 246.0) < 1e-9), None),
-                next((c for c in reversed(man["captures"])
-                      if c["expect"] == "resolvable"
-                      and "uav" in c["agent"]), None)):
-            if want is not None and not any(want is q for q in picks):
-                picks.append(want)
-        print(f"WARM_PROBE: {len(picks)} captures through the shipped "
-              "warm law, every step dumped (no pinned-dir writes)")
+        if args.probe_capture:               # entry 29: TARGETED — the
+            miss = []                        # author measures ONE named
+            for spec in args.probe_capture:  # capture (agent/frame,
+                ag, _, frm = spec.partition("/")
+                want = next((c for c in man["captures"]
+                             if c["agent"] == ag and c["frame"] == frm),
+                            None)
+                if want is None:
+                    miss.append(spec)
+                elif not any(want is q for q in picks):
+                    picks.append(want)
+            if miss:                         # a typoed name must not
+                print(f"PROBE_ERROR not in the capture plan: "
+                      f"{' '.join(miss)} — spell agent/frame exactly; "
+                      "silent skipping would probe the wrong question")
+                app.close()
+                return 1
+        else:
+            for want in (
+                    next((c for c in man["captures"]
+                          if c["expect"] != "resolvable"), None),
+                    next((c for c in man["captures"]
+                          if c["expect"] == "resolvable"
+                          and "rover" in c["agent"]), None),
+                    next((c for c in man["captures"]
+                          if c["expect"] == "resolvable"
+                          and "uav" in c["agent"]
+                          and abs(float(c["t"]) - 246.0) < 1e-9), None),
+                    next((c for c in reversed(man["captures"])
+                          if c["expect"] == "resolvable"
+                          and "uav" in c["agent"]), None)):
+                if want is not None and not any(want is q for q in picks):
+                    picks.append(want)
+        print(f"WARM_PROBE ({'TARGETED ' if args.probe_capture else ''}"
+              f"{len(picks)} captures through the shipped "
+              "warm law, every step dumped; no pinned-dir writes)")
         pf = open(pdir / "warm_probe.jsonl", "w")
         pf.write(json.dumps(_ledger_header(man)) + "\n")
         for c in picks:
@@ -784,7 +987,8 @@ def main() -> int:
             arrP, wp, cvp, dgp, whyp = warm_to_convergence(
                 rep.orchestrator.step,
                 lambda a=c["agent"]: anns[a].get_data(do_array_copy=True),
-                float(c["min_px"]), on_step=dump)
+                float(c["min_px"]), on_step=dump,
+                on_dead_feed=lambda a=c["agent"]: rebuild_product(a))
             print(f"PROBE {c['agent']}/{c['frame']} expect={c['expect']} "
                   f"min_px={c['min_px']} steps={wp} "
                   f"{'CONV' if cvp else 'NOT-CONVERGED'} ({whyp})")
@@ -827,7 +1031,11 @@ def main() -> int:
             rep.orchestrator.step,                 # ONE CAPTURE = ONE
             lambda a=c["agent"]:                   # VIEW WHOSE VERDICT
                 anns[a].get_data(do_array_copy=True),   # HAS SETTLED:
-            float(c["min_px"]))                    # consecutive FRESH
+            float(c["min_px"]),                    # consecutive FRESH
+            on_dead_feed=lambda a=c["agent"]:      # frames agree on a
+                rebuild_product(a))                # DEAD feed gets ONE
+                                                   # product rebuild —
+                                                   # then the refusal
         if not conv:                               # frames agree on the
             print(f"  WARM_NOT_CONVERGED {c['agent']}/{c['frame']} after "
                   f"{wsteps} steps ({why}) — the LAST frame ships "
