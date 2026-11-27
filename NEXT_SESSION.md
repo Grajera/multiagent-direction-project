@@ -1,6 +1,156 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-26 (latest) — THE STAGE-B GPU WINDOW RAN: 10/10 live plans
+## 2026-11-26 (latest) — THE WARM-LAW RE-RENDER RAN: THE STEPS WORK
+(zero verdict flips; uav@246 now 37/30/37) AND THE GUARD WAS THE BUG:
+its 0.05 raw-pixel stopping test sat 5x-3000x below the MEASURED
+noise floor and refused 170/173 captures, while its ONLY accepts
+(3-5 steps) were byte-identical fetches — an INVERTED signal; the
+stopping test is RETIRED onto the consumer's axis (consecutive FRESH
+frames, content sha256 differing, agreeing on the shipped pixel_audit
+verdict blob>=min_px; 3 frames close; cap 12->32; every step's
+{sha8,mad,blob,fresh} recorded in the ledger), --probe ships the
+targeted per-step GPU measurement, the zero-capture control now
+EXITS 0 + opens a header-only ledger, and the reported packager
+JSONDecodeError is fixed at BOTH ends (writer: zero rows -> EMPTY
+file; reader: _read_jsonl_strict — empty control packages as 0 rows,
+CORRUPTION named by file+line and fatal) (entry 28; isaac/
+render_playback.py + isaac_observations.py + batch_check.py +
+live_seam.py writer + tools/experiment_package.py; LAW_CHECK 11->13,
+ISAAC_DETECTIONS 24->25, pytest 224->226 (231 collected); MANIFEST
+15 / PIXEL_AUDIT 18 / BATCH_CHECK 11 / OFFLINE_BATCH 9 / LIVE_SEAM
+29 / REPLAY_LAW 30 / PRESENTATION 10 UNCHANGED; NO threshold,
+detector, geometry, scenario, digest or refusal law moved; the
+175638 frames PRESERVED as the mis-guard's evidence; NO ten-dir GPU
+batch run; Stage-B validation STAYS OPEN until --probe + one dir +
+the ten-dir re-render + rebuilt packages all pass; no RL)
+
+what the user asked: the corrected entry-27 GPU run
+(out/isaac_batch_20261126_175638) painted all 10 dirs but
+batch_check FAILED — nearly every frame WARM_NOT_CONVERGED
+(d0 21/22, d10 23/23), cross-arm probes ZERO verdict flips — and
+experiment_package.py CRASHED (JSONDecodeError line 2 column 1)
+reading out/x1_adaptive_live_cam2_blind_both isaac/observations.
+jsonl. Investigate the convergence implementation scientifically:
+inspect ledger + per-step differences, judge whether 0.05/12 mean
+anything for RTX images, verify fresh-completed vs stale/async
+frames, measure per-step convergence for blind/rover-positive/
+uav@246, separate harmless noise from verdict-changing change,
+compare with original evidence + same-pose twins, propose an
+EVIDENCE-BASED criterion (no arbitrary loosening), KEEP explicit
+WARM_NOT_CONVERGED refusals, add executable regression tests for
+the REAL failure mode, and NO ten-dir GPU batch before a small
+targeted test; fix the zero-observation packager crash without
+hiding malformed data, test valid-empty vs corrupted separately;
+keep scenarios/digests/observation laws/pinned results, six-doc
+lifecycle, CPU tests, commit, smallest targeted GPU commands; do
+NOT declare stage-B validation complete until corrected GPU
+evidence + packages pass.
+
+(a) WHAT THE LEDGERS SAID (out/isaac_batch_20261126_175638): every
+refused row is steps=12 (the cap) + converged=false — 170 of 173
+captures; the ONLY three accepts are the SAME capture (rover_b/
+crash_w_t00243.00.png) accepted in d0/blind_u/v2_cut at 5/3/5 steps
+while d10/cam2_d0/v2_d0 refused the SAME frame at 12 — noise-RNG-
+shaped, not scene-shaped. The batch recorded NO per-step numbers at
+all: freshness (question 3) was UNANSWERABLE from the ledger —
+fixed first: the law now records {step, sha8, mad, blob_px, fresh}
+per step inside the capture row.
+(b) THE NOISE FLOOR, MEASURED on the batch's own PNGs: for the
+three cells sharing digest 414f5168…, the 23 pose-matched twin
+pairs differ pixel-wise by mean-abs 0.267 AT BEST / 1.29 mean
+(cam2_d0 vs v2_cut); v2_d0 — SAME digest, third process — sits
+66.8 mean units off both: cross-render EXPOSURE alone doubles frame
+brightness (mean_px ~71 vs ~128 on identical poses; blob sizes
+follow: rover 147 vs 130, uav 37 vs 30 — while EVERY >= min_px
+verdict HOLDS). So WARM_TOL 0.05 was satisfiable ONLY by mean-abs
+EXACTLY 0, i.e. two fetches of the SAME BYTES — which is precisely
+how the law accepted at 3-5 steps: the entry-27 stopping test
+refused every fresh RTX frame and accepted duplicate/stale reads.
+INVERTED; not retunable: the quantity itself was wrong (author's
+item 7: no loosening — the threshold is RETIRED).
+(c) THE RETOOL (renderer-only; consumers UNTOUCHED):
+warm_to_convergence(step, fetch, min_px) — consecutive FRESH frames
+(sha256 differs; identical consecutive reads NEVER count as
+agreement, and an all-identical feed is NOT-CONVERGED with reason
+consecutive_identical_reads) must agree on the shipped marker law
+(pixel_audit.centered_marker blob >= min_px at the principal point
+— the SAME quantity pixel_audit/isaac_observations score, so
+convergence can never disagree with the audit for reasons the loop
+could not see); WARM_AGREE_PAIRS 2 (three frames — entry 27's lag
+is a stale FIRST frame; one pair proves nothing); WARM_MAX_STEPS
+12 -> 32 (12 unmeasured vs the 30-step black-probe precedent —
+--probe turns precedent into distribution); reasons NAMED at the
+cap; per-step evidence in the ledger; WARM_NOT_CONVERGED ships its
+last frame and all four consumers still REFUSE it exactly as
+entry 27 shipped (item 8 satisfied by UNCHANGED code + tests).
+--probe: author GPU, THREE representative captures (blind control,
+rover positive, uav@246), per-step table + step frames -> out/
+render_probe_*; NOTHING written into a pinned dir; answers
+freshness + steps-to-settle + blob wander on real bytes (item 4).
+(d) THE PACKAGER CRASH, root-caused to bytes: out/x1_adaptive_
+live_cam2_blind_both isaac/observations.jsonl is ONE byte, "\n" —
+isaac_observations wrote join([])+"\n" for zero rows — and the
+packager's `json.loads(l) for l in open(f)` parsed the BLANK line
+(JSONDecodeError "line 2 column 1 (char 1)"). Fix BOTH ends:
+writer -> EMPTY file for zero rows (non-empty output byte-
+identical; gate +1 tooth, ISAAC_DETECTIONS 24->25); packager ->
+_read_jsonl_strict (blank lines skipped; zero-obs control packages
+as 0 rows + an honest "empty control — ZERO captures" line; a
+malformed line = CORRUPT JSONL named by file AND line, FATAL) +
+the candidate count (was sum(1 for _ in open) — it claimed ONE
+candidate for the blank-line file) now counts strict rows;
+test_experiment_package pins legacy-blank vs empty vs CORRUPT
+separately on a copy of the pinned adaptive arm rewritten as the
+zero-capture control. live_seam's feed writer + render_playback's
+zero-capture branch (rc 1 -> 0 + header-only ledger; batch_check
+reads ledger EXISTS-vs-ABSENT) follow the same empty-vs-corrupt law.
+(e) TESTS ARE THE FAILURE MODES (item 9): test_capture_warm_law_
+executes rewritten + extended — noise-but-verdict-stable CONVERGES
+at 3 frames (the exact 175638 over-rejection, burned), duplicate
+pair never closes + later fresh pairs still count, identical feed
+named consecutive_identical_reads (ships its frame), entry-27
+false-blind first frame outlived -> settled frame ships, verdict
+oscillation LOUD at cap with 32 recorded rows, min_px REQUIRED
+(ValueError — the verdict law cannot run without it); zero-capture
+manifest -> rc 0 + header-only ledger + no frames (subprocess, no
+venv: the zero branch returns BEFORE the isaacsim import); LAW_CHECK
+probe count pins 13 (EXECUTED under the batch's own venv python in
+the suite).
+(f) GATES/TESTS AS MEASURED: pytest 224 -> 226 passed, 5 SAME
+ffmpeg-under--I skips (231 collected); LAW_CHECK_OK 11 -> 13
+(venv pxr, in-memory, strata UP safe); ISAAC_DETECTIONS_CHECK_OK
+24 -> 25; MANIFEST 15 / PIXEL_AUDIT 18 / BATCH_CHECK 11 /
+OFFLINE_BATCH 9 / LIVE_SEAM 29 / REPLAY_LAW 30 / PRESENTATION 10
+re-measured UNCHANGED; NO scenario (SCENARIOS.md carries NO
+change), NO pinned digest, NO threshold/min_px/detector/geometry/
+authority law moved; the 175638 dirs + their ledgers PRESERVED
+(gitignored out/, referenced by name) as the mis-guard's evidence.
+(g) THE GPU owes, SMALLEST FIRST (item 10 — the ten-dir batch is
+BARRED until these pass):
+  tmux kill-session -t strata
+  $V -I isaac/render_playback.py out/x1_adaptive_live_cam2_d0 --probe
+  ./isaac/offline_batch.sh --only x1_adaptive_live_cam2_d0
+  tmux new -s strata -d ~/Strata/run-iq3_s.sh
+  python3 -I isaac/batch_check.py latest        # zero UNRESOLVED,
+  zero verdict flips, steps well under 32; if the probe's per-step
+  data disagrees with the 32-cap/2-pair close, the numbers win and
+  the cap rides them;  python3 -I isaac/isaac_observations.py
+  out/x1_adaptive_live_cam2_d0   (23/23 clean)  +  experiment_
+  package on that dir AND blind_both (both exit 0);  THEN the full
+  ./isaac/offline_batch.sh --only x1_adaptive_live + per-dir
+  observations/packages. Stage-B validation CLOSES only there; RL
+  stays unstarted behind exactly this trust question.
+lesson (guard series, FOURTEENTH rhyme — … 25 the CLOCK, 26 the
+VOICE, 27 the STATE, 28 the AXIS): a witness asked the WRONG
+QUESTION testifies either way — entry 27 made the frame converge
+but judged raw pixels the GPU never promised to hold still, and
+the guard built to PROTECT evidence became its largest refuser
+(170/173); the stopping test must sit on the axis the CONSUMER
+judges (one marker law, now applied to render STATE), and every
+verdict must CARRY its per-step numbers or the next investigation
+starts blind again.
+
+## 2026-11-26 — THE STAGE-B GPU WINDOW RAN: 10/10 live plans
 painted, ONE pixel-audit FAIL, and the FAIL was the RENDERER lying —
 identical manifests rendered different pixels; fixed with the CONVERGED-
 FRAME law (entry 27; isaac/render_playback.py; LAW_CHECK 8->11; pytest

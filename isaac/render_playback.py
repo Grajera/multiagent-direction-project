@@ -79,12 +79,12 @@ proven through the camera era, trap-for-trap:
     cannot drift into two worlds pretending to match. The offline
     batch path through main() is behavior-identical to before the
     split: same calls, same order, evidence digests untouched.
-  * ONE CAPTURE = ONE CONVERGED VIEW (2026-11-26, live batch
-    isaac_batch_20261126_135853 — the defect that forced this law):
-    the shipped loop stepped the orchestrator ONCE per capture, and
-    Replicator/RTX carry state ACROSS steps (accumulation buffer,
-    denoiser reprojection history, exposure adaptation), so the
-    FIRST step at a fresh pose ships a stale-state frame. THE
+  * ONE CAPTURE = ONE VIEW WHOSE VERDICT HAS SETTLED (entry 27
+    shipped the warm loop after the defect in live batch
+    isaac_batch_20261126_135853: ONE orchestrator step per capture
+    let Replicator/RTX carry state ACROSS steps — accumulation
+    buffer, denoiser reprojection history, exposure adaptation — so
+    the FIRST step at a fresh pose ships a stale-state frame. THE
     EVIDENCE, MEASURED: the three cam2 cells (cam2_d0 / v2_d0 /
     v2_cut) share ONE manifest digest 414f5168… — byte-identical
     inputs — yet rendered different pixels: uav@246 measured blob
@@ -95,35 +95,74 @@ proven through the camera era, trap-for-trap:
     in the 48 px center window against 100-269 in its converged
     neighbors (t=245 blob 19, t=256 blob 26, SAME pose). The
     audit called the frame blind (PIXEL_AUDIT_FAILED 1 of 23) and
-    the batch cross-arm probe caught the flip. The fix is
+    the batch cross-arm probe caught the flip. The fix was
     RENDERER-side, per pixel_audit's own law ("if pixels and ledger
     disagree, fix the RENDERER, never the thresholds"): (a) EVERY
     camera seeds its OWN first capture pose before the probe (no
     camera warms up on a view of the origin it never demanded);
-    (b) every capture steps to CONVERGENCE via
-    warm_to_convergence — consecutive denoised frames within
-    WARM_TOL, capped at WARM_MAX_STEPS, a view that never settles
-    prints WARM_NOT_CONVERGED LOUD and still ships its LAST frame
-    (never a stale one). The warm law is pure python (step/fetch
-    injected), so --law-check EXECUTES it on the CPU (LAW_CHECK
-    8 -> 11). Pixels are STILL not byte-identical across runs
-    (per-run RTX sampling RNG) — convergence makes the VERDICT
-    stable, which is what the audit demands; the cross-arm probe
-    measures the residual blob spread and REFUSES verdict flips
-    on identical capture lists. Every capture's convergence state
-    ALSO lands in the renderer's OWN evidence-quality ledger,
-    isaac/render_convergence.jsonl (header law + per-capture rows,
-    flushed as frames land): WARM_NOT_CONVERGED is not a log line,
-    it is an evidence-quality FACT — pixel_audit, isaac_observations,
-    live_seam and batch_check REFUSE such a capture explicitly; a
-    stale-state frame can NEVER masquerade as a trustworthy positive
-    or negative Isaac observation. Dirs rendered before this ledger
-    existed (no sidecar) are DOCUMENTED as pre-warm-law renders,
-    never silently trusted nor silently condemned.
+    (b) every capture steps via warm_to_convergence until it stops,
+    LOUD at the cap (WARM_NOT_CONVERGED), never shipping a stale
+    first frame. Entry 27's refusal chain stays EXACTLY as shipped:
+    every capture's convergence state lands in the renderer's OWN
+    evidence-quality ledger isaac/render_convergence.jsonl (header
+    law + per-capture rows, flushed as frames land); pixel_audit,
+    isaac_observations, live_seam and batch_check REFUSE an
+    unconverged capture explicitly — WARM_NOT_CONVERGED is not a
+    log line, it is an evidence-quality FACT; and dirs rendered
+    before the ledger existed (no sidecar) are DOCUMENTED as
+    pre-warm-law renders, never silently trusted nor condemned.
+  * THE STOPPING TEST WAS WRONG, AND THE BATCH PROVED IT (entry 28,
+    2026-11-26, CPU forensics on live batch
+    isaac_batch_20261126_175638 — the run THROUGH the warm law):
+    entry 27's gate was "two consecutive denoised frames within
+    WARM_TOL 0.05 mean-abs on the 0..255 scale". Measured on that
+    batch's OWN PNGs, that threshold sits 5x-3000x BELOW the
+    renderer's noise floor: the SMALLEST mean-abs pixel diff
+    between ANY two separate renders of ONE byte-identical capture
+    plan (23 pose-matched twin pairs across cam2_d0/v2_cut, both
+    digest 414f5168…) was 0.267 — the mean 1.29 — and v2_d0, the
+    SAME digest, sat 66.8 mean units off (cross-render exposure
+    alone doubles brightness: mean_px 71 vs 128 on identical
+    frames). Raw pixels NEVER settle, so 170 of 173 captures hit
+    the 12-step cap UNCONVERGED and every consumer refused its own
+    evidence. The law's ONLY three accepts closed at 3-5 steps —
+    the signature of two byte-IDENTICAL fetches (mean-abs exactly
+    0): the entry-27 law refused every fresh frame and accepted
+    only possible duplicate/stale-buffer reads. Its signal was
+    INVERTED, not mis-tuned — and retuning a threshold cannot fix
+    a test that measures the wrong quantity. Meanwhile the STEPS
+    did their job: that same cross-arm probe now measures uav@246
+    as 37 / 30 / 37 (was 0 / 27 / 16) with ZERO verdict flips —
+    blob sizes jitter, verdicts hold, exactly the entry-19/23
+    tolerance. Entry 28 therefore replaced the STOPPING TEST, not
+    the loop: convergence now means what pixel_audit and
+    isaac_observations will later judge — the MARKER VERDICT (the
+    shipped pixel_audit law: centered chroma blob >= min_px at the
+    principal point) agreeing across CONSECUTIVE FRESH frames
+    (content sha256 differs: two byte-identical consecutive reads
+    are ONE observation, not two, and "fresh or stale/async
+    buffer?" is exactly the question this file exists to catch —
+    now ANSWERED by the recorded hashes, never assumed). Every
+    step's evidence (mean-abs diff, sha8, blob px, fresh?) rides
+    the ledger row, so the next investigation starts from
+    measurements, not from a flag. WARM_MAX_STEPS 12 -> 32 (12 was
+    never measured; the black-frame probe precedent at a fresh
+    seat is 30 steps, measured), and --probe prints the REAL
+    steps-to-close for THREE representative captures (a blind
+    control, a rover positive, uav@246), dumping every step frame
+    to out/render_probe_<dir>/ — NEVER into a pinned dir. A view
+    that never settles STILL prints WARM_NOT_CONVERGED LOUD and
+    STILL ships its LAST frame; the refusal chain is untouched.
+    Pixels remain NOT byte-identical across runs (per-run RTX
+    sampling RNG + exposure adaptation) — the VERDICT is what this
+    law buys, and the cross-arm probe (identical capture lists =>
+    REFUSE verdict flips, blob jitter REPORTED) is the standing
+    class guard.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import sys
@@ -131,6 +170,14 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pixel_audit as pa        # noqa: E402 — THE marker law, CPU-safe
+# (numpy+PIL+stdlib only — same reuse isaac/isaac_observations.py does):
+# the warm law's stopping test measures EXACTLY what pixel_audit and
+# isaac_observations will later judge, so a capture that converges
+# here can never flip there over a fact this loop could not see.
+# (entry 28: "one marker law" applied to render STATE.)
 
 
 def look_at_orient(dx, dy, dz, Gf):
@@ -279,42 +326,127 @@ def law_visible(t, oc_prims, removed_at, UsdGeom):
             img.MakeVisible()
 
 
-# the capture warm law (see the header's ONE CAPTURE = ONE CONVERGED
-# VIEW): WARM_TOL is the mean abs channel difference between two
-# CONSECUTIVE denoised frames that reads as "this view has settled";
-# WARM_MAX_STEPS caps the search so a pathological view is honest
-# (printed NOT-CONVERGED) instead of silent. 0.05 on a 0..255 scale
-# is ~12.8k differing units over a 1920x1920x3 frame — settled
-# denoised RTX frames sit at ~0; a pose jump sits at tens.
-WARM_TOL = 0.05
-WARM_MAX_STEPS = 12
+# the capture warm law (see the header's ONE CAPTURE = ONE VIEW WHOSE
+# VERDICT HAS SETTLED + THE STOPPING TEST WAS WRONG). ENTRY 28 retired
+# WARM_TOL 0.05 entirely — not loosened, RETIRED: the 175638 batch
+# measured the renderer's real noise floor (min twin MAD 0.267, mean
+# 1.29, cross-render exposure drift doubling frame brightness), and
+# 0.05 sat 5x-3000x BELOW it. Raw-pixel agreement is not a property
+# RTX was ever promised; only the VERDICT axis the consumers judge is
+# stable. The stopping test is therefore the SHIPPED pixel_audit
+# marker law itself: consecutive FRESH frames (content sha256
+# differs — identical consecutive reads are ONE observation, not two,
+# and the batch's only three "converged" rows at 3-5 steps are that
+# exact signature) that AGREE on (centered marker blob >= min_px).
+# WARM_AGREE_PAIRS+1 frames must close the loop (entry-27's lag was
+# a stale FIRST frame; one agreeing pair cannot prove the view is
+# past it — --probe measures the real depth of that lag).
+# WARM_MAX_STEPS 12 -> 32: 12 was never measured; the measured
+# precedent at a fresh seat is the 30-step black-frame probe, and
+# the probe now prints the REAL steps-to-close per capture.
+WARM_AGREE_PAIRS = 2
+WARM_MAX_STEPS = 32
 
 
-def warm_to_convergence(step, fetch, max_steps=WARM_MAX_STEPS,
-                        tol=WARM_TOL):
-    """THE capture law: step until two consecutive frames agree within
-    tol, and hand back the LAST one — NEVER the first step at a fresh
-    pose (that frame carries the previous view's accumulation/
-    denoise/exposure state; the 2026-11-26 batch measured it flipping
-    a verdict on a byte-identical manifest). Pure python: step() and
-    fetch() are injected — main() wires them to rep.orchestrator.step
-    and the rgb annotator, --law-check and pytest wire them to
-    synthetic sequences, so this law EXECUTES on the CPU (lesson 19,
-    the TRANSFORM, now applied to render STATE). Returns
-    (arr, steps_taken, converged)."""
+def warm_to_convergence(step, fetch, min_px, max_steps=WARM_MAX_STEPS,
+                        agree_pairs=WARM_AGREE_PAIRS, on_step=None):
+    """THE capture law: step until agree_pairs CONSECUTIVE FRESH
+    frames agree on the marker verdict at min_px, and hand back the
+    LAST one — NEVER the first step at a fresh pose (entry 27's
+    stale-state frame measured blob 0 where its settled neighbors
+    measure 37/30/37). Pure python: step() and fetch() are injected
+    — main() wires them to rep.orchestrator.step and the rgb
+    annotator; --law-check, pytest and --probe wire synthetic
+    sequences and frame dumps, so this law EXECUTES on the CPU
+    (lesson 19, the TRANSFORM, now applied to render STATE; entry
+    28's rhyme: the WITNESS measured the wrong axis — pixels never
+    settle, only verdicts do). The marker measure is the SHIPPED
+    pixel_audit law (centered chroma blob at the principal point),
+    so convergence is decided on exactly the quantity pixel_audit
+    and isaac_observations will later score. EVERY step is RECORDED
+    {step, sha8, mad, blob_px, fresh} — the verdict's per-step
+    evidence rides the ledger, so the next investigation is data,
+    not assumption. on_step(n, arr) (optional) dumps each step's
+    frame for --probe. Returns (arr, steps_taken, converged, diag,
+    reason): settled / verdict_never_agreed /
+    consecutive_identical_reads / no_frame."""
+    if min_px is None:
+        raise ValueError("warm law needs the capture's min_px — the "
+                         "verdict law is (marker blob >= min_px)")
+
+    def marker_px(a):
+        a = np.asarray(a)
+        h, w = a.shape[0], a.shape[1]
+        return int(pa.centered_marker(
+            a, center=((w - 1) / 2.0, (h - 1) / 2.0))[0])
+
     prev = None
+    prev_sha = None
+    prev_blob = None
     arr = None
     steps = 0
+    pairs = 0
+    dup = 0
+    diag = []
     for _ in range(max_steps):
         step()
-        arr = fetch()
         steps += 1
-        if prev is not None and np.abs(
-                np.asarray(arr)[..., :3].astype(np.int16)
-                - np.asarray(prev)[..., :3].astype(np.int16)).mean() <= tol:
-            return arr, steps, True
-        prev = arr
-    return arr, steps, False
+        raw = fetch()
+        if raw is None:                      # a step with NO completed
+            diag.append({"step": steps, "sha8": None, "mad": None,
+                         "blob_px": None, "fresh": None,
+                         "no_frame": True})  # frame breaks the chain:
+            prev = prev_sha = prev_blob = None   # no agreement may
+            arr = None                       # ride across a gap
+            continue
+        arr = np.asarray(raw)
+        mad = None
+        if prev is not None and prev.shape == arr.shape:
+            mad = float(np.abs(arr[..., :3].astype(np.int16)
+                               - prev[..., :3].astype(np.int16)).mean())
+        sha = hashlib.sha256(np.ascontiguousarray(arr).tobytes()).hexdigest()
+        fresh = prev_sha is None or sha != prev_sha
+        if prev_sha is not None and sha == prev_sha:
+            dup += 1
+        blob = marker_px(arr)
+        diag.append({"step": steps, "sha8": sha[:8],
+                     "mad": None if mad is None else round(mad, 4),
+                     "blob_px": blob,
+                     "fresh": None if prev_sha is None else bool(fresh)})
+        if on_step is not None:
+            on_step(steps, arr)
+        # a PAIR counts only when it is FRESH (two hashes, two
+        # observations) AND the verdict agrees — the pairs must be
+        # CONSECUTIVE, so any break resets the run:
+        if prev_sha is not None and fresh \
+                and (blob >= min_px) == (prev_blob >= min_px):
+            pairs += 1
+            if pairs >= agree_pairs:
+                return arr, steps, True, diag, "settled"
+        else:
+            pairs = 0
+        prev, prev_sha, prev_blob = arr, sha, blob
+    if arr is None:
+        reason = "no_frame"
+    elif dup and dup == steps - 1:
+        reason = "consecutive_identical_reads"
+    else:
+        reason = "verdict_never_agreed"
+    return arr, steps, False, diag, reason
+
+
+def _ledger_header(man):
+    """the render_convergence.jsonl header row: the law, its ACTUAL
+    criterion (entry 28 replaced the retired raw-pixel tol with the
+    shipped marker-verdict law + freshness), the numbers it runs with,
+    and the manifest digest the plan rode."""
+    return {"kind": "header", "law": "warm_to_convergence",
+            "criterion": ("marker verdict (pixel_audit centered blob "
+                          ">= min_px) agrees across consecutive FRESH "
+                          "frames; identical consecutive reads never "
+                          "count"),
+            "agree_pairs": WARM_AGREE_PAIRS,
+            "max_steps": WARM_MAX_STEPS, "digest": man["digest"]}
 
 
 def _law_check() -> int:
@@ -412,33 +544,80 @@ def _law_check() -> int:
         and vis("/Markers/crash_w") != "invisible",
         "clear persists past the shove; law_visible never touches markers")
 
-    # the capture warm law EXECUTED (the 2026-11-26 defect, CPU-side):
-    def fr(v):
-        return np.full((4, 4, 3), v, dtype=np.uint8)
-    seq = [fr(10), fr(60), fr(62), fr(62)]        # pose jump, then settle
-    it = iter(seq)
-    arr, steps, conv = warm_to_convergence(lambda: None, lambda: next(it))
-    say(conv and steps == 4 and int(arr[0, 0, 0]) == 62,
-        "warm law: the shipped frame is the CONVERGED last one (4 steps: "
-        "the 10->60 pose jump and 60->62 settle each keep the loop alive; "
-        "the 62->62 agreement closes it) — never the fresh-pose frame")
-    seq2 = [fr(v) for v in (0, 200) * WARM_MAX_STEPS]   # never settles
-    it2 = iter(seq2)
-    arr2, steps2, conv2 = warm_to_convergence(lambda: None, lambda: next(it2))
-    say(not conv2 and steps2 == WARM_MAX_STEPS
-        and int(arr2[0, 0, 0]) == int(seq2[WARM_MAX_STEPS - 1][0, 0, 0]),
-        "warm law: a view that never converges says NOT-CONVERGED at the "
-        "cap (never silent) and still ships its LAST frame, not a stale one")
-    seq3 = [fr(77), fr(77)]                       # already stable
-    it3 = iter(seq3)
-    arr3, steps3, conv3 = warm_to_convergence(lambda: None, lambda: next(it3))
-    say(conv3 and steps3 == 2,
-        "warm law: a settled view closes after 2 steps (convergence is "
-        "measured per capture, not assumed)")
+    # the capture warm law EXECUTED (CPU-side). ENTRY 28's probes are
+    # the REAL 175638 failure modes, not the old raw-pixel story: the
+    # frames carry the SHIPPED marker law itself (6x6 gray field; a
+    # centered 2-px red square reads blob 2 == detected at min_px 2;
+    # no square reads blob 0), so the guard runs the same function on
+    # the same quantity the audit measures.
+    MINPX = 2.0
+
+    def fr(v, side=0):
+        im = np.full((6, 6, 3), v, dtype=np.uint8)
+        if side:
+            im[2:2 + side, 2:2 + side] = (240, 40, 30)   # pixel_audit
+        return im                                        # chroma law
+
+    # (1) THE REGRESSION — the actual 175638 over-rejection: raw
+    #     pixels NEVER agree (background alternates 100/110: mad
+    #     8.89, 177x the retired 0.05 gate that refused 170/173 real
+    #     captures) while the marker VERDICT is rock steady. The
+    #     shipped law must CLOSE, on the axis the consumer judges.
+    it = iter([fr(100, 2), fr(110, 2), fr(100, 2)])
+    arrW, stW, cvW, dgW, whyW = warm_to_convergence(
+        lambda: None, lambda: next(it), MINPX)
+    say(cvW and stW == 3 and whyW == "settled"
+        and all(d["blob_px"] == 2 for d in dgW)
+        and all(d["mad"] is not None and d["mad"] > 0.05
+                for d in dgW[1:]),
+        "warm law (entry 28): raw pixels never settle (mad 8.89 >> the "
+        "retired 0.05 gate) but the marker verdict does -> CONVERGED at "
+        "3 frames — the 175638 over-rejection can never return")
+    # (2) FRESHNESS: two byte-IDENTICAL consecutive fetches are ONE
+    #     observation, not two (the signature of the only three
+    #     "converged" rows the 175638 batch ever produced):
+    it2 = iter([fr(70, 2)] * 2 + [fr(71, 2)])
+    arrX, stX, cvX, dgX, whyX = warm_to_convergence(
+        lambda: None, lambda: next(it2), MINPX, max_steps=3)
+    say(not cvX and stX == 3 and whyX == "verdict_never_agreed"
+        and dgX[1]["fresh"] is False and dgX[1]["sha8"] == dgX[0]["sha8"]
+        and dgX[2]["fresh"] is True,
+        "warm law: identical consecutive fetches never count as "
+        "agreement (fresh=False, sha8 recorded) — a stale/async buffer "
+        "can never certify itself, and the later fresh frames keep their "
+        "own pair-count going")
+    # (3) every read identical: named LOUD, never a false CONVERGED:
+    it3 = iter([fr(70, 2)] * 3)
+    arrY, stY, cvY, dgY, whyY = warm_to_convergence(
+        lambda: None, lambda: next(it3), MINPX, max_steps=3)
+    say(not cvY and whyY == "consecutive_identical_reads"
+        and arrY is not None and int(arrY[2, 2, 0]) == 240,
+        "warm law: a feed that repeats the SAME bytes at every step is "
+        "NOT-CONVERGED with the reason NAMED (consecutive_identical_"
+        "reads) and still ships its last frame")
+    # (4) entry 27's defect SHAPE: a stale first read claims BLIND
+    #     where the settled view says PRESENT:
+    it4 = iter([fr(100, 0), fr(101, 2), fr(102, 2), fr(103, 2)])
+    arrZ, stZ, cvZ, dgZ, whyZ = warm_to_convergence(
+        lambda: None, lambda: next(it4), MINPX)
+    say(cvZ and stZ == 4 and [d["blob_px"] for d in dgZ] == [0, 2, 2, 2]
+        and int(arrZ[0, 0, 0]) == 103,
+        "warm law: a stale FALSE-BLIND first frame never ships — the "
+        "verdict disagreement keeps the loop alive until the shipped "
+        "frame is the settled one (uav@246: blob 0 -> 37/30/37)")
+    # (5) verdict oscillates forever: LOUD at the cap, last frame out:
+    it5 = iter([fr(100, 0), fr(101, 2)] * WARM_MAX_STEPS)
+    arrC, st5, cv5, dg5, why5 = warm_to_convergence(
+        lambda: None, lambda: next(it5), MINPX)
+    say(not cv5 and st5 == WARM_MAX_STEPS and why5 == "verdict_never_agreed"
+        and len(dg5) == WARM_MAX_STEPS,
+        "warm law: a view whose VERDICT never agrees says NOT-CONVERGED "
+        "at the cap (never silent) with per-step rows recorded, and ships "
+        "its LAST frame for the audit to re-measure")
     if fails:
-        print(f"LAW_CHECK FAILED ({len(fails)}/11)")
+        print(f"LAW_CHECK FAILED ({len(fails)}/13)")
         return 1
-    print("LAW_CHECK_OK 11")
+    print("LAW_CHECK_OK 13")
     return 0
 
 
@@ -448,6 +627,12 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("out_dir")
     ap.add_argument("--gui", action="store_true")
+    ap.add_argument("--probe", action="store_true",
+                    help="targeted GPU measurement (AUTHOR-RUN, like "
+                         "everything here) of THREE representative "
+                         "captures through the shipped warm law, EVERY "
+                         "step dumped; writes ONLY out/render_probe_"
+                         "<dir>/, never the pinned dir")
     args = ap.parse_args()
     man_path = Path(args.out_dir) / "isaac_manifest.json"
     if not man_path.exists():
@@ -456,8 +641,20 @@ def main() -> int:
         return 1
     man = json.loads(man_path.read_text())
     if not man["captures"]:
-        print("manifest has zero captures; nothing to render")
-        return 1
+        # zero captures demanded — an honest NO-OP that EXITS 0. Entry
+        # 28 fixed the old rc 1: the zero-capture control
+        # out/x1_adaptive_live_cam2_blind_both renders EXACTLY what its
+        # manifest demands (nothing) and was being reported as a failed
+        # render in every batch summary because of this line. The
+        # evidence-quality ledger still OPENS — header with ZERO rows:
+        # "nothing had to converge" is a FACT a consumer can read, not
+        # an absent sidecar misread as a pre-warm-law render.
+        conv_fp = man_path.parent / "isaac" / "render_convergence.jsonl"
+        conv_fp.parent.mkdir(parents=True, exist_ok=True)
+        conv_fp.write_text(json.dumps(_ledger_header(man)) + "\n")
+        print("manifest has zero captures; nothing to render — honest "
+              "no-op (ledger header written, zero capture rows)")
+        return 0
 
     from isaacsim import SimulationApp            # EULA gate: venv only
     app = SimulationApp({"headless": not args.gui})
@@ -533,48 +730,133 @@ def main() -> int:
         app.close()
         return 1
 
+    if args.probe:
+        # --probe: THE targeted GPU measurement of entry 28 — NOT
+        # evidence. THREE representative captures (a blind control,
+        # a rover positive, uav@246) stepped through the SHIPPED warm
+        # law with EVERY step dumped: the step's frame PNG + the
+        # per-step {sha8, mad, blob_px, fresh} row it measured. This
+        # answers, on real bytes, the three open questions the
+        # 175638 forensics could not: how many steps a fresh pose
+        # needs before the VERDICT settles (is WARM_MAX_STEPS 32 the
+        # right cap? the 30-step black-frame probe is the only prior
+        # measurement), whether consecutive fetches are FRESH (two
+        # equal sha8 = stale/async buffer — question 3 of the
+        # investigation, now measured instead of assumed), and how
+        # far blob_px wanders at a FIXED pose under RTX noise.
+        # NOTHING is written into the pinned dir: probe frames and
+        # rows land in out/render_probe_<dir>/ and the audit never
+        # sees them.
+        pdir = (Path(args.out_dir).parent
+                / f"render_probe_{Path(args.out_dir).name}")
+        pdir.mkdir(parents=True, exist_ok=True)
+        picks = []
+        for want in (
+                next((c for c in man["captures"]
+                      if c["expect"] != "resolvable"), None),
+                next((c for c in man["captures"]
+                      if c["expect"] == "resolvable"
+                      and "rover" in c["agent"]), None),
+                next((c for c in man["captures"]
+                      if c["expect"] == "resolvable"
+                      and "uav" in c["agent"]
+                      and abs(float(c["t"]) - 246.0) < 1e-9), None),
+                next((c for c in reversed(man["captures"])
+                      if c["expect"] == "resolvable"
+                      and "uav" in c["agent"]), None)):
+            if want is not None and not any(want is q for q in picks):
+                picks.append(want)
+        print(f"WARM_PROBE: {len(picks)} captures through the shipped "
+              "warm law, every step dumped (no pinned-dir writes)")
+        pf = open(pdir / "warm_probe.jsonl", "w")
+        pf.write(json.dumps(_ledger_header(man)) + "\n")
+        for c in picks:
+            put(c["agent"], c["t"], c["pose"], c["aim_at"])
+            law_visible(c["t"], oc_prims, removed_at, UsdGeom)
+
+            def dump(i, a, c=c):
+                fd = pdir / "frames" / c["agent"]
+                fd.mkdir(parents=True, exist_ok=True)
+                Image.fromarray(np.ascontiguousarray(
+                    np.asarray(a)[..., :3])).save(
+                    fd / f"step{i:02d}_{c['frame']}")
+
+            arrP, wp, cvp, dgp, whyp = warm_to_convergence(
+                rep.orchestrator.step,
+                lambda a=c["agent"]: anns[a].get_data(do_array_copy=True),
+                float(c["min_px"]), on_step=dump)
+            print(f"PROBE {c['agent']}/{c['frame']} expect={c['expect']} "
+                  f"min_px={c['min_px']} steps={wp} "
+                  f"{'CONV' if cvp else 'NOT-CONVERGED'} ({whyp})")
+            for d in dgp:
+                print(f"   step {d['step']:2d}  sha8={d['sha8']}  "
+                      f"mad={d['mad']}  blob={d['blob_px']}  "
+                      f"fresh={d['fresh']}")
+            pf.write(json.dumps(
+                {"kind": "probe", "agent": c["agent"],
+                 "frame": c["frame"], "t": c["t"], "site": c["site"],
+                 "min_px": c["min_px"], "steps": wp,
+                 "converged": bool(cvp), "reason": whyp,
+                 "measures": dgp}) + "\n")
+            pf.flush()
+        pf.close()
+        print(f"WARM_PROBE_DONE ({len(picks)} captures; per-step frames "
+              f"+ rows -> {pdir}; NOTHING written to {args.out_dir})")
+        app.close()
+        return 0
+
     fdir = man_path.parent / "isaac" / "frames"
-    # the renderer's OWN evidence-quality ledger (entry 27): every
-    # capture's convergence state, written AS the frames land, so a
-    # WARM_NOT_CONVERGED frame can never downstream masquerade as a
-    # trustworthy positive or negative observation — pixel_audit,
-    # isaac_observations and batch_check all REFUSE it explicitly.
+    # the renderer's OWN evidence-quality ledger (entry 27, re-tooled
+    # by entry 28): every capture's convergence state AND every step's
+    # measurement, written AS the frames land, so a WARM_NOT_CONVERGED
+    # frame can never downstream masquerade as a trustworthy positive
+    # or negative observation — pixel_audit, isaac_observations,
+    # live_seam and batch_check all REFUSE it explicitly, and the
+    # next investigation reads measurements, not a bare flag.
     conv_fp = man_path.parent / "isaac" / "render_convergence.jsonl"
     conv_fp.parent.mkdir(parents=True, exist_ok=True)
     conv_f = open(conv_fp, "w")
-    conv_f.write(json.dumps(
-        {"kind": "header", "law": "warm_to_convergence",
-         "tol": WARM_TOL, "max_steps": WARM_MAX_STEPS,
-         "digest": man["digest"]}) + "\n")
+    conv_f.write(json.dumps(_ledger_header(man)) + "\n")
     n = 0
     for c in man["captures"]:
         put(c["agent"], c["t"], c["pose"], c["aim_at"])
         law_visible(c["t"], oc_prims, removed_at,  # per capture: the frame
                     UsdGeom)                       # must hold its OWN t's
                                                    # world (edits included)
-        arr, wsteps, conv = warm_to_convergence(   # ONE CAPTURE = ONE
-            rep.orchestrator.step,                 # CONVERGED VIEW: the
-            lambda a=c["agent"]: np.asarray(       # first step at a fresh
-                anns[a].get_data(do_array_copy=True)))  # pose ships stale
-        if not conv:                               # RTX state (2026-11-26
+        arr, wsteps, conv, diag, why = warm_to_convergence(
+            rep.orchestrator.step,                 # ONE CAPTURE = ONE
+            lambda a=c["agent"]:                   # VIEW WHOSE VERDICT
+                anns[a].get_data(do_array_copy=True),   # HAS SETTLED:
+            float(c["min_px"]))                    # consecutive FRESH
+        if not conv:                               # frames agree on the
             print(f"  WARM_NOT_CONVERGED {c['agent']}/{c['frame']} after "
-                  f"{wsteps} steps — the LAST frame ships anyway; the "
-                  "audit re-measures it, never trusts it")
-        arr = np.asarray(arr)
-        if arr.dtype != np.uint8:
-            arr = np.clip(arr, 0, 255).astype(np.uint8)
-        out = fdir / c["agent"] / c["frame"]
-        out.parent.mkdir(parents=True, exist_ok=True)
-        Image.fromarray(np.ascontiguousarray(arr[..., :3])).save(out)
+                  f"{wsteps} steps ({why}) — the LAST frame ships "
+                  "anyway; the audit re-measures it, never trusts it")
+        if any(d["fresh"] is False for d in diag):
+            print(f"  WARN {c['agent']}/{c['frame']}: identical "
+                  "consecutive fetches — buffer freshness questioned; "
+                  "the per-step sha8 is in the ledger row")
+        final_blob = diag[-1]["blob_px"] if diag else None
+        if arr is not None:
+            arr = np.asarray(arr)
+            if arr.dtype != np.uint8:
+                arr = np.clip(arr, 0, 255).astype(np.uint8)
+            out = fdir / c["agent"] / c["frame"]
+            out.parent.mkdir(parents=True, exist_ok=True)
+            Image.fromarray(np.ascontiguousarray(arr[..., :3])).save(out)
         conv_f.write(json.dumps(
             {"kind": "capture", "agent": c["agent"], "frame": c["frame"],
              "t": c["t"], "site": c["site"], "steps": wsteps,
-             "converged": bool(conv)}) + "\n")
+             "converged": bool(conv), "reason": why,
+             "min_px": float(c["min_px"]), "blob_px": final_blob,
+             "measures": diag}) + "\n")
         conv_f.flush()
         n += 1
         print(f"frame {c['agent']}/{c['frame']}  t={c['t']:7.2f}  "
               f"{c['site']:<8} {c['expect']}  warm={wsteps}"
-              f"{' CONV' if conv else ' NOT-CONVERGED'}")
+              f"{' CONV' if conv else ' NOT-CONVERGED'}"
+              + (f" blob={final_blob}px" if final_blob is not None
+                 else " (no frame fetched)"))
     conv_f.close()
     print(f"ISAAC_RENDER_DONE ({n} frames -> {fdir}) "
           f"manifest digest {man['digest'][:16]}…")

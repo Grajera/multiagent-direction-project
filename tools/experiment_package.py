@@ -137,6 +137,31 @@ def _world_fp(scen):
     return presentation.world_fp(scen)
 
 
+def _read_jsonl_strict(path):
+    """JSONL rows with BLANK lines skipped, and a strict line rule:
+    a zero-observation control (e.g. the zero-capture cell
+    out/x1_adaptive_live_cam2_blind_both) legitimately has NO rows —
+    an EMPTY file, or the legacy single blank line isaac_
+    observations.py wrote there before entry 28 ("\n".join([])+"\n")
+    — and THAT is EMPTY evidence, packages as 0 rows, never a crash.
+    A NON-blank line that refuses to parse is CORRUPTION: name the
+    file AND the line, loudly. Empty-vs-malformed must never be
+    conflated in either direction: the packager accepts legitimate
+    nothing, never malformed something (lesson 10, the RETURNS —
+    an empty answer is a valid answer; a broken one is not)."""
+    rows = []
+    with open(path) as f:
+        for i, ln in enumerate(f, 1):
+            if not ln.strip():
+                continue
+            try:
+                rows.append(json.loads(ln))
+            except json.JSONDecodeError as e:
+                raise ValueError(
+                    f"CORRUPT JSONL {path}: line {i}: {e}") from None
+    return rows
+
+
 def build_package(run_dir, pkg_dir):
     """one run -> package dir; returns (ok, summary dict) for compare."""
     name = os.path.basename(run_dir.rstrip("/"))
@@ -237,15 +262,28 @@ def build_package(run_dir, pkg_dir):
         cand_p = os.path.join(
             run_dir, "isaac", "observation_candidates.jsonl")
         if os.path.exists(obs_p):
-            obs = [json.loads(l) for l in open(obs_p)]
+            # entry 28: strict reader — a zero-observation control is
+            # EMPTY evidence (0 rows), a malformed line is CORRUPTION
+            # named with file + line; the packager never crashes on
+            # nothing and never swallows something broken:
+            obs = _read_jsonl_strict(obs_p)
             vc = collections.Counter(o["verdict"] for o in obs)
             L.append("    derived   : isaac/observations.jsonl — "
                      f"{len(obs)} pixel-derived observations: "
                      + " / ".join(f"{k} {vc[k]}" for k in sorted(vc))
+                     + (" (empty control — this run's manifest demands "
+                        "ZERO captures, so zero rows is the honest "
+                        "answer, not a lost measurement)"
+                        if not obs and nc == 0 else
+                        " (EMPTY vs the manifest's "
+                        f"{nc} demanded captures — re-run isaac/"
+                        "isaac_observations.py; this package reports "
+                        "what was measured, never re-measures)"
+                        if not obs else "")
                      + " (verdict from pixels ONLY, one marker law with "
                      "isaac/pixel_audit.py — DESIGN §12.6 stage A)")
             if os.path.exists(cmp_p):
-                cm = [json.loads(l) for l in open(cmp_p)]
+                cm = _read_jsonl_strict(cmp_p)
                 cps = [r for r in cm if r["kind"] == "capture"]
                 pairs = [r for r in cm if r["kind"] == "pair"]
                 ag = sum(1 for r in cps if r["agreement"] == "AGREE")
@@ -264,8 +302,12 @@ def build_package(run_dir, pkg_dir):
                         f"{p['isaac_first_positive_t']}] vs sim flip "
                         f"{p['sim_edit_ts']}")
             if os.path.exists(cand_p):
+                # entry 28: the old line-count said ONE candidate for a
+                # file holding ONE BLANK LINE and ZERO rows — a quiet
+                # lie the strict reader kills:
+                n_cand = len(_read_jsonl_strict(cand_p))
                 L.append("    seam      : isaac/observation_candidates"
-                         f".jsonl — {sum(1 for _ in open(cand_p))} "
+                         f".jsonl — {n_cand} "
                          "REPORT-shaped candidate observations, unrouted "
                          "and NEVER fed (stage A replays from ledgers; "
                          "stage B would consume through the comms net)")

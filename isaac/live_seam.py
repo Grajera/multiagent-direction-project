@@ -513,7 +513,10 @@ def run_live(parent: str | Path, latency_s: float = 0.0,
     for c in chain:
         side.append(c)
     (live_dir / "isaac" / "live_feeds.jsonl").write_text(
-        "\n".join(json.dumps(r, sort_keys=True) for r in side) + "\n")
+        "".join(json.dumps(r, sort_keys=True) + "\n" for r in side))
+    # (entry 28: same law as isaac/isaac_observations.py — an empty
+    # row list writes NOTHING, never a bare blank line; empty vs
+    # corrupted evidence must stay distinguishable for every reader.)
 
     digest = ro.digest()
     parent_digest = checkpy.digest_from_rows(checkpy.load_run(parent))

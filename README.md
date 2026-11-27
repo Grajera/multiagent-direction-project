@@ -1130,6 +1130,80 @@ RUN.md's STAGE-B block, exact; the four pinned arms keep their
 193341 frames (one family, one render generation). RL stays gated
 behind exactly this trust question, unstarted.
 
+**entry 28 LANDED 2026-11-26 — the warm-law re-render PROVED the
+STEPS work and MEASURED the guard as the largest refuser of its
+own evidence; the stopping test was RETIRED, not retuned, and the
+zero-observation packager crash is fixed at BOTH ends** (the author's
+order: investigate scientifically, keep explicit `WARM_NOT_CONVERGED`
+handling, no ten-dir batch until a small targeted test passes, NO
+threshold loosened to force green). The re-render RAN
+(`out/isaac_batch_20261126_175638`): all 10 dirs painted, cross-arm
+probes ZERO verdict flips — uav@246 now measures **37 / 30 / 37 px**
+(entry 27's 0 / 27 / 16 flip family is GONE: the warm steps did their
+job) — yet `batch_check` FAILED: the convergence ledger marked 170 of
+173 captures UNRESOLVED, every refused row at the 12-step cap.
+CPU forensics on that batch's OWN PNGs: across the three cells
+sharing digest 414f5168…, the 23 pose-matched twin pairs differ by
+mean-abs pixel **0.267 at best, 1.29 mean** (and v2_d0's render of
+the SAME manifest sits 66.8 off — cross-render exposure alone
+doubles frame brightness, mean_px 71 vs 128): `WARM_TOL 0.05` sat
+**5x–3000x below the noise floor**, so its "two consecutive denoised
+frames agree" test could ONLY be satisfied by byte-identical fetches
+(mean-abs exactly 0) — and the batch's ONLY three "converged" rows
+(3–5 steps, one capture, accepted in some dirs and refused in
+others) are exactly that stale/duplicate-buffer signature. The
+entry-27 law refused every fresh frame and accepted only possible
+stale reads: INVERTED, and un-retunable — a threshold cannot fix a
+test measuring the wrong quantity. THE RETOOL: `warm_to_convergence`
+now stops on the axis the CONSUMERS judge — the SHIPPED
+`pixel_audit` marker verdict (centered chroma blob >= min_px)
+agreeing across CONSECUTIVE **FRESH** frames (consecutive content
+sha256 must DIFFER: identical consecutive reads are ONE observation,
+not two, and freshness is now MEASURED per step, never assumed);
+`WARM_AGREE_PAIRS = 2` (three frames close — one agreeing pair
+cannot prove the view is past entry 27's stale-first-frame lag);
+`WARM_MAX_STEPS 12 -> 32` (12 was never measured; the measured
+precedent at a fresh seat is the 30-step black probe — `--probe`
+replaces precedent with distribution); every step records
+`{step, sha8, mad, blob_px, fresh}` in the ledger row — the next
+investigation reads numbers, not a flag; NOT-CONVERGED at the cap
+keeps EVERY entry-27 refusal, now with the reason NAMED
+(`verdict_never_agreed` / `consecutive_identical_reads` /
+`no_frame`). `--probe` (author GPU, writes ONLY `out/render_probe_*`,
+never a pinned dir): the three representative captures (blind
+control, rover positive, uav@246) with a per-step table — the answer
+to freshness (question 3) and to what the cap should be, on real
+bytes. TWO honest shapes for the zero-capture control
+(`out/x1_adaptive_live_cam2_blind_both`): `render_playback` now
+EXITS 0 there (the cell that renders exactly what its manifest
+demands — nothing — was reported as rc 1) and opens a header-only
+ledger ("nothing had to converge" as a FACT; `batch_check` reads
+EXISTS-vs-ABSENT, never conflating a zero-row ledger with a
+pre-warm-law render); and the reported `JSONDecodeError` (line 2
+column 1) traced to `isaac_observations` writing `"\n".join([])
++ "\n"` — a file whose only line is BLANK — which the packager's
+line reader parsed: the writer now writes an EMPTY file for zero
+rows (byte-identical otherwise; **ISAAC_DETECTIONS 24 -> 25**), and
+`tools/experiment_package.py` gained `_read_jsonl_strict` — blank
+lines skipped, empty controls package as 0 rows and SAY so, a
+malformed line is CORRUPT JSONL named by file AND line and FATAL —
+plus its candidate line-count, which quietly reported ONE candidate
+for a blank-line file, now counts strict rows; tests pin legacy-
+blank vs empty vs corrupted SEPARATELY. test_isaac EXECUTES the real
+failure modes as regressions (noise-but-verdict-stable CONVERGES —
+burning the 175638 over-rejection; duplicate pairs never close;
+an identical feed is named; entry 27's false-blind first frame is
+outlived and the settled frame ships; an oscillating verdict refuses
+LOUD at the cap) plus the zero-capture subprocess test (no venv:
+the zero branch returns before the isaacsim import): **LAW_CHECK_OK
+11 -> 13**, pytest 224 -> 226 (231 collected; same 5 ffmpeg skips);
+MANIFEST 15 / PIXEL_AUDIT 18 / BATCH_CHECK 11 / OFFLINE_BATCH 9 /
+LIVE_SEAM 29 / REPLAY_LAW 30 / PRESENTATION 10 UNCHANGED. Stage-B
+evidence validation STAYS OPEN: it closes only when the targeted
+GPU pass (`--probe` → one dir → batch_check → observations →
+packages) and then the ten-dir re-render go green (RUN.md's
+STAGE-B block) — not before, and no RL before that.
+
 what is STILL planned, said plainly: the delegation LOOSE ENDS
 (the ANSWER timeout LANDED 2026-11-22 — behind the tasker's
 `answer_timeout_s`: ONE retry, then timed_out + ban + same-step

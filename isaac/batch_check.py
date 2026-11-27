@@ -214,16 +214,25 @@ def check(batch_dir: str | Path, root: Path = None) -> int:
             print("  " + ln)
         conv = pmod.convergence_rows(d / "isaac_manifest.json")
         unc = sorted(f"{a}/{fr}" for (a, fr), c in conv.items() if not c)
+        has_ledger = (d / "isaac" / "render_convergence.jsonl").exists()
         audits[rec["dir"]] = {"fails": fails, "unconverged": unc,
-                              "convergence_ledger": bool(conv)}
+                              "convergence_ledger": bool(conv)
+                              or has_ledger}
+        # entry 28: EXISTS-vs-ABSENT is the honest read — a zero-capture
+        # cell (blind_both) now gets a header-only ledger ("nothing had
+        # to converge" is a FACT), while a dir with NO file at all is a
+        # pre-warm-law render. Rows-vs-no-rows never conflates the two.
         if unc:
             print("  UNRESOLVED CAPTURES (renderer's ledger says "
                   "WARM_NOT_CONVERGED — scored NEITHER resolvable nor "
                   "blind; re-render through the warm law): "
                   + "  ".join(unc))
-        elif not conv and rec["captures_expected"]:
+        elif not conv and not has_ledger and rec["captures_expected"]:
             print("  (no render_convergence.jsonl — pre-warm-law "
                   "render; documented, not guessed)")
+        elif not conv and has_ledger:
+            print("  (ledger present, zero capture rows — this cell "
+                  "demanded zero captures; nothing had to converge)")
         all_ok &= (fails == 0 and not unc)
 
     print("\n## 3. ENV AGREEMENT (x1 equivalence proof)")

@@ -427,12 +427,21 @@ def derive(out_dir: str | Path) -> int:
 
     isaac_dir = out_dir / "isaac"
     isaac_dir.mkdir(exist_ok=True)
-    (isaac_dir / "observations.jsonl").write_text(
-        "\n".join(json.dumps(o, sort_keys=True) for o in obs) + "\n")
-    (isaac_dir / "observation_compare.jsonl").write_text(
-        "\n".join(json.dumps(r, sort_keys=True) for r in cmp_rows) + "\n")
-    (isaac_dir / "observation_candidates.jsonl").write_text(
-        "\n".join(json.dumps(r, sort_keys=True) for r in cands) + "\n")
+
+    def _wj(p: Path, rows):
+        # JSONL, one row per line. ZERO rows -> an EMPTY file, never a
+        # bare "\n": join([])+"\n" wrote a single BLANK LINE for the
+        # zero-capture control (entry 28 — out/x1_adaptive_live_cam2_
+        # blind_both), and experiment_package's line reader choked on
+        # it (JSONDecodeError "line 2 column 1"). Legitimately-empty
+        # and CORRUPTED must stay distinguishable, so when there is
+        # nothing to say the writer writes NOTHING (the byte-output for
+        # any non-empty row list is identical to the old form).
+        p.write_text("".join(json.dumps(r, sort_keys=True) + "\n"
+                             for r in rows))
+    _wj(isaac_dir / "observations.jsonl", obs)
+    _wj(isaac_dir / "observation_compare.jsonl", cmp_rows)
+    _wj(isaac_dir / "observation_candidates.jsonl", cands)
 
     print(f"# stage A — {out_dir}  manifest {man['digest'][:16]}…")
     for r in cmp_rows:
@@ -681,6 +690,22 @@ def _self_check() -> int:
         (d / "isaac" / "render_convergence.jsonl").unlink()
         say(derive(d) == 0, "no ledger -> convergence is never INVENTED: "
                             "the same plan scores clean from pixels")
+        # entry 28 (the writer half; tools/experiment_package.py's
+        # reader half is pinned in tests/test_experiment_package.py):
+        # a manifest demanding ZERO captures derives ZERO rows and
+        # writes THREE EMPTY files. The old join([])+"\n" wrote a
+        # single BLANK LINE there, and the packager's line reader
+        # choked on it (JSONDecodeError on the blind_both control) —
+        # legitimately-empty and corrupted must stay distinguishable:
+        # empty is a valid answer, corruption is not.
+        (d / "isaac_manifest.json").write_text(json.dumps(
+            {**man, "captures": []}))
+        say(derive(d) == 0 and all(
+            (d / "isaac" / nm).read_bytes() == b"" for nm in (
+                "observations.jsonl", "observation_compare.jsonl",
+                "observation_candidates.jsonl")),
+            "zero-capture derive: exit 0 + three EMPTY files — never a "
+            "bare blank line (the blind_both crash's writer half)")
     print(f"ISAAC_DETECTIONS_CHECK_OK ({len(ok)} items)")
     return 0
 

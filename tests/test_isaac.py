@@ -198,38 +198,115 @@ def test_render_playback_compiles_without_pxr():
 
 
 def test_capture_warm_law_executes():
-    """the 2026-11-26 live-batch defect (out/isaac_batch_20261126_135853):
-    ONE orchestrator step per capture shipped RTX STATE, not the view —
-    three cells share manifest digest 414f5168… (byte-identical inputs)
-    yet rendered uav@246 as blob 0 / 27 / 16; the failing frame was the
-    uav camera's FIRST step at its pose, its center window holding 35
-    chroma px against 100-269 in converged neighbors of the SAME pose.
-    warm_to_convergence is the fix (and pure python), so this test
-    EXECUTES the shipped function with no venv, no GPU, no Kit — the
-    --law-check twin runs the same function under the venv guard
-    (LAW_CHECK_OK 11)."""
-    def fr(v):
-        return np.full((6, 6, 3), v, dtype=np.uint8)
-    # a pose jump, then a settle: the SHIPPED frame must be the
-    # converged last one, never the fresh-pose first step
-    it = iter([fr(10), fr(60), fr(62), fr(62)])
-    arr, steps, conv = rpmod.warm_to_convergence(lambda: None,
-                                                 lambda: next(it))
-    assert conv and steps == 4 and int(arr[0, 0, 0]) == 62
-    # a view that never settles: LOUD at the cap, and it still ships
-    # its LAST frame (honest-but-imperfect beats stale-and-silent)
-    seq = [fr(v) for v in (0, 200) * rpmod.WARM_MAX_STEPS]
-    it2 = iter(seq)
-    arr2, steps2, conv2 = rpmod.warm_to_convergence(lambda: None,
-                                                    lambda: next(it2))
-    assert not conv2 and steps2 == rpmod.WARM_MAX_STEPS
-    assert int(arr2[0, 0, 0]) == int(seq[rpmod.WARM_MAX_STEPS - 1][0, 0, 0])
-    # a settled view closes in 2 steps — convergence is MEASURED per
-    # capture, never assumed, so runtime costs only what the view needs
-    it3 = iter([fr(77), fr(77)])
-    arr3, steps3, conv3 = rpmod.warm_to_convergence(lambda: None,
-                                                    lambda: next(it3))
-    assert conv3 and steps3 == 2
+    """TWO stacked defects, both EXECUTED on the SHIPPED function —
+    no venv, no GPU, no Kit (--law-check runs the same probes under
+    the venv guard, LAW_CHECK_OK 13).
+
+    (entry 27, batch 20261126_135853) ONE orchestrator step per
+    capture shipped RTX STATE, not the view: three cells share digest
+    414f5168… (byte-identical inputs) yet rendered uav@246 as blob
+    0 / 27 / 16 — the failing frame was that camera's FIRST step at
+    its pose.
+
+    (entry 28, batch 20261126_175638) entry 27's STOPPING TEST — two
+    consecutive denoised frames within 0.05 mean-abs on 0..255 — sat
+    5x-3000x BELOW the measured RTX noise floor (min cross-render
+    twin MAD 0.267, mean 1.29; cross-render exposure alone doubles
+    frame brightness): 170/173 captures hit the cap UNCONVERGED, and
+    the ONLY three accepts closed at 3-5 steps — byte-IDENTICAL
+    fetches, i.e. the law accepted possible stale/duplicate buffer
+    reads and refused every fresh one. The law now stops on the axis
+    the CONSUMER judges: consecutive FRESH frames (content sha256
+    differs) agreeing on the shipped pixel_audit marker verdict
+    (centered blob >= min_px). Synthetic frames below carry the real
+    marker law: 6x6 gray field; a centered 2-px red square reads
+    blob 2 == detected at min_px 2."""
+    MINPX = 2.0
+
+    def fr(v, side=0):
+        im = np.full((6, 6, 3), v, dtype=np.uint8)
+        if side:
+            im[2:2 + side, 2:2 + side] = (240, 40, 30)   # pixel_audit
+        return im                                        # chroma law
+
+    # REGRESSION against the 175638 over-rejection: raw pixels NEVER
+    # agree (mad 8.89 — 177x the retired gate) while the VERDICT is
+    # steady. The shipped law CLOSES. If someone re-adds a raw-pixel
+    # threshold, this test burns.
+    it = iter([fr(100, 2), fr(110, 2), fr(100, 2)])
+    arr, st, cv, dg, why = rpmod.warm_to_convergence(
+        lambda: None, lambda: next(it), MINPX)
+    assert cv and st == 3 and why == "settled"
+    assert all(d["blob_px"] == 2 for d in dg)
+    assert all(d["mad"] is not None and d["mad"] > 0.05 for d in dg[1:])
+
+    # FRESHNESS: identical consecutive bytes are ONE observation, not
+    # two — the exact signature of the batch's only three "converged"
+    # rows. A duplicate pair never closes the loop; later fresh
+    # frames keep their own run going.
+    it2 = iter([fr(70, 2), fr(70, 2), fr(71, 2)])
+    arr2, st2, cv2, dg2, why2 = rpmod.warm_to_convergence(
+        lambda: None, lambda: next(it2), MINPX, max_steps=3)
+    assert not cv2 and st2 == 3 and why2 == "verdict_never_agreed"
+    assert dg2[1]["fresh"] is False and dg2[1]["sha8"] == dg2[0]["sha8"]
+    assert dg2[2]["fresh"] is True
+
+    # a feed repeating the SAME bytes forever is NOT-CONVERGED with
+    # the reason NAMED — never a false settled:
+    it3 = iter([fr(70, 2)] * 3)
+    arr3, st3, cv3, dg3, why3 = rpmod.warm_to_convergence(
+        lambda: None, lambda: next(it3), MINPX, max_steps=3)
+    assert not cv3 and why3 == "consecutive_identical_reads"
+    assert int(arr3[2, 2, 0]) == 240               # still ships its frame
+
+    # entry 27's defect SHAPE: a stale FALSE-BLIND first read where
+    # the settled view says PRESENT — the loop outlives it and ships
+    # the settled frame:
+    it4 = iter([fr(100, 0), fr(101, 2), fr(102, 2), fr(103, 2)])
+    arr4, st4, cv4, dg4, why4 = rpmod.warm_to_convergence(
+        lambda: None, lambda: next(it4), MINPX)
+    assert cv4 and st4 == 4 and why4 == "settled"
+    assert [d["blob_px"] for d in dg4] == [0, 2, 2, 2]
+    assert int(arr4[0, 0, 0]) == 103               # the settled one
+
+    # a verdict that oscillates: LOUD at the cap, per-step rows for
+    # every step, LAST frame shipped for the audit to re-measure:
+    it5 = iter([fr(100, 0), fr(101, 2)] * rpmod.WARM_MAX_STEPS)
+    arr5, st5, cv5, dg5, why5 = rpmod.warm_to_convergence(
+        lambda: None, lambda: next(it5), MINPX)
+    assert not cv5 and st5 == rpmod.WARM_MAX_STEPS
+    assert why5 == "verdict_never_agreed" and len(dg5) == rpmod.WARM_MAX_STEPS
+
+    # every step is RECORDED (mad, sha8, blob, fresh): the verdict's
+    # per-step evidence rides the ledger — the 175638 investigation
+    # started with a flag and no numbers; it never will again:
+    assert set(dg[0]) >= {"step", "sha8", "mad", "blob_px", "fresh"}
+    assert rpmod.WARM_MAX_STEPS == 32 and rpmod.WARM_AGREE_PAIRS == 2
+
+
+def test_zero_capture_control_is_an_honest_noop(tmp_path):
+    """entry 28's packager crash traced back to the RENDERER too: a
+    manifest demanding ZERO captures (the blind_both control) exited
+    rc 1 ("nothing to render" read as failure in every batch
+    summary). It is a SUCCESS that renders exactly what was asked —
+    nothing — and its evidence-quality ledger OPENS: header with the
+    law, ZERO capture rows. This EXECUTES the shipped script under
+    plain python3: the zero-capture branch returns BEFORE the
+    isaacsim import, so no Kit kernel and no EULA is touched."""
+    d = tmp_path / "out" / "x1_zero_control"
+    d.mkdir(parents=True)
+    (d / "isaac_manifest.json").write_text(json.dumps(
+        {"digest": "zero-digest", "captures": []}))
+    r = subprocess.run([sys.executable, str(ROOT / "isaac"
+                                            / "render_playback.py"),
+                        str(d)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    lc = (d / "isaac" / "render_convergence.jsonl").read_text()
+    hdr = json.loads(lc.splitlines()[0])
+    assert hdr["kind"] == "header" and hdr["digest"] == "zero-digest"
+    assert "FRESH" in hdr["criterion"] and hdr["max_steps"] == 32
+    assert "kind\": \"capture" not in lc          # zero capture rows
+    assert not (d / "isaac" / "frames").exists()  # nothing was painted
 
 
 BAD_TOP = (r"^import pxr\b", r"^from pxr\b", r"^import isaacsim\b",
@@ -648,8 +725,8 @@ def test_render_law_check_builds_the_law_world_with_installed_pxr():
     # there — no Kit kernel, no GPU, no Isaac launch, so strata can
     # stay UP) and measures REAL local-transform corners, visibility
     # tokens and shove times. red-verified live: re-injecting the bug
-    # order fails exactly the two occluder-corner checks (2/11 since
-    # the warm law joined the guard on 2026-11-26).
+    # order fails exactly the two occluder-corner checks (2/13 since
+    # entry 28's five warm-verdict probes joined the guard).
     cfg = json.loads((ROOT / "isaac" / "offline_batch.json").read_text())
     vp = Path(cfg["venv_python"])                # the SAME python the
     if not vp.exists():                           # batch renders with
@@ -658,7 +735,7 @@ def test_render_law_check_builds_the_law_world_with_installed_pxr():
     r = subprocess.run([str(vp), "isaac/render_playback.py", "--law-check"],
                        cwd=str(ROOT), capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert "LAW_CHECK" + "_OK 11" in r.stdout
+    assert "LAW_CHECK" + "_OK 13" in r.stdout
     # and the ORDER pin, always-on even without the venv: in the
     # occluder block, translate must be LISTED before scale
     # (listed-first = applied LAST: scale in place, then move):

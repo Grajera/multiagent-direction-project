@@ -268,3 +268,47 @@ def test_three_arms_compare_as_one_world(tmp_path):
     fps = [l for l in c.splitlines() if "world " in l]
     vals = {l.split("world ")[1][:16] for l in fps}
     assert vals == {fps[0].split("world ")[1][:16]} and len(fps) == 3
+
+
+def test_zero_observation_control_packages_not_crashes(tmp_path):
+    """entry 28 bug report, end to end: the zero-capture control
+    out/x1_adaptive_live_cam2_blind_both produced 0/0 observations
+    but the packager CRASHED — isaac/isaac_observations.py wrote
+    "\n".join([])+"\n" for zero rows (a file whose only "line" is
+    BLANK), and the package reader json.loads'd that blank line
+    (JSONDecodeError: Expecting value: line 2 column 1 (char 1)).
+    A copy of the pinned adaptive arm rewritten AS the zero-capture
+    control pins both halves of the fix and the honesty line between
+    them: empty evidence (the legacy blank-line file AND the new
+    empty-file form) packages as ZERO rows and SAYS so; a malformed
+    row is CORRUPTION — named by file AND line, fatal, never
+    swallowed. (The candidate count's old sum(1 for _ in open())
+    also reported ONE candidate for a file holding ONE blank line —
+    the quiet half of the same bug.)"""
+    control = tmp_path / "zero_control"
+    shutil.copytree(ADAPTIVE, control)
+    (control / "isaac_manifest.json").write_text(json.dumps(
+        {"digest": "zero-capture-control", "captures": [],
+         "markers": [], "edits": []}))
+
+    for legacy, tag in (("\n", "p_blank"), ("", "p_empty")):
+        for nm in ("observations.jsonl", "observation_compare.jsonl",
+                   "observation_candidates.jsonl"):
+            (control / "isaac" / nm).write_text(legacy)
+        r = _run(control, "--into", tmp_path / tag)
+        assert r.returncode == 0, r.stdout + r.stderr
+        s = (tmp_path / tag / "zero_control" / "summary.txt").read_text()
+        assert "0 pixel-derived observations" in s
+        assert "ZERO captures" in s               # empty = the honest answer
+        assert "observation_candidates.jsonl — 0 REPORT-shaped" in s, \
+            "a blank-line file must count as ZERO candidates, never 1"
+
+    # corruption is NOT emptiness: it must stay loud and fatal:
+    (control / "isaac" / "observations.jsonl").write_text(
+        json.dumps({"t": 1.0, "verdict": "detected"}, sort_keys=True)
+        + "\n{nope\n")
+    r = _run(control, "--into", tmp_path / "p_corrupt")
+    assert r.returncode != 0
+    err = r.stdout + r.stderr
+    assert "CORRUPT JSONL" in err and "observations.jsonl" in err \
+        and "line 2" in err
