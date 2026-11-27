@@ -1,0 +1,50 @@
+{
+ "features_source": "src/policy.py WeightsPolicy.FEATURES \u2014 observation facts ONLY (no hidden simulator truth; no energy figure exists in any observation)",
+ "origin": "RL_TRAIN: masked Q-learning (off-policy TD, gamma 1) over the shipped linear candidate-Q class (tools/rl_train.py, seed 0); train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 250 episodes/stage; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05}; held-out rl_coord_h1/h2 NEVER trained on. NOT hand-set; a real learning process produced this file.",
+ "policy_id": "rlcoord.qlearn_v1_s0",
+ "training": {
+  "alpha": 0.05,
+  "comms_counting": "NON-HELLO sends in the reward (HELLO beacons are a fixed scenario-knob duty cycle: measured constant per stage across arms); the REPORTED metric still counts every send",
+  "control": "none",
+  "episodes_per_stage": 250,
+  "episodes_total": 750,
+  "eps0": 0.3,
+  "eps_decay_frac": 0.7,
+  "eps_min": 0.02,
+  "eval_every": 25,
+  "gamma": 1.0,
+  "heldout_stages": [
+   "rl_coord_h1",
+   "rl_coord_h2"
+  ],
+  "init_theta_range": 0.5,
+  "kind": "masked Q-learning (off-policy TD, gamma=1) over the shipped linear candidate-Q class",
+  "reward_terms": {
+   "comms_per_send": -0.05,
+   "energy_per_wh": -0.02,
+   "fail": -10.0,
+   "success": 10.0,
+   "time_per_s": -0.02
+  },
+  "seed": 0,
+  "selection_rule": "NONE \u2014 final theta ships; held-out stages appear in curves for REPORTING only, never for model choice",
+  "simulated_s": 118540.0,
+  "train_stages": [
+   "rl_coord_a",
+   "rl_coord_b",
+   "rl_coord_c"
+  ],
+  "updates": 44854,
+  "wall_s": 730.499
+ },
+ "weights": {
+  "already_tasked": -1985289.9716873134,
+  "banned": 0.118204,
+  "dist_m": -12181.016960271052,
+  "fix_age_s": 379124.9049696857,
+  "intercept": 1776746.493375531,
+  "outdated": 385129.68114202446,
+  "site_dist_m": 1164523.303956486,
+  "wait": 5461487.126104724
+ }
+}

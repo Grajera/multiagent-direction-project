@@ -3519,6 +3519,211 @@ LAW_CHECK 16, LIVE_SEAM 29, REPLAY_LAW 30, PRESENTATION 10,
 VISUAL_PLAYBACK 48, UI_COMPAT 20); pytest 232 -> 242 collected,
 237 passed, 5 skipped (the SAME ffmpeg-under--I probes).
 
+12.9.9 THE FIRST REAL TRAINING RUN (entry 31, 2026-11-27;
+tools/rl_train.py + tools/checkpoints/ + tests/test_rl_train.py;
+CPU-ONLY: no isaac, no GPU, no pinned scenario/digest/threshold/
+evidence-check moved; policy.py UNTOUCHED — its code sha stays
+7e55fe12faad…, measured again this entry). MEASURED results and
+INTERPRETATIONS are kept in separate paragraphs throughout; the
+answer to the research question with THIS data is NO — the trained
+RL arm is NOT superior, and the dominant finding is an ALGORITHMIC
+INSTABILITY, not a policy-quality result.
+
+ALGORITHM CHOICE + THE FORMAT CHECK (the author's order: check the
+checkpoint format FIRST). Question: can the shipped checkpoint
+(WeightsPolicy {weights} + wait bias) represent a learned
+observation->action mapping? ANSWER: YES, no extension — proven by
+arithmetic and by PIN, not assertion: WeightsPolicy.select IS
+argmax over the legal mask of a linear candidate score Q(c)=θ·φ(c)
+plus a wait bias, i.e. it already IS a masked linear candidate-Q
+policy; the greedy of the training policy (QTrainPolicy at eps=0)
+selects CONSULT-BY-CONSULT identically to a shipped weights arm
+built from the SAME θ (RL_TRAIN_CHECK item), and at DIGEST level
+the injected training policy and the checkpoint arm produce
+BYTE-IDENTICAL six-ledger digests on ALL FIVE stages
+(test_format_check_at_digest_level_every_stage). Chosen learner:
+masked Q-LEARNING (off-policy TD, gamma 1.0) over that 8-parameter
+class — the smallest defensible learner. Tabular Q over a
+"finite state abstraction" was REJECTED: dist_m/site_dist_m/
+fix_age_s are CONTINUOUS, any bucketing is a discretization law the
+sim never states, and a Q-TABLE is not representable in the shipped
+checkpoint without format surgery. Double DQN REJECTED as heavier
+than the problem: 8 parameters, no network, and a network would
+hide the mapping from the checkpoint audit. This realizes §12.9.4's
+planned shape exactly.
+
+THE ENVIRONMENT (the five tuples, EXECUTED): state = the §12.9.3
+field-exact policy OBSERVATION at a dispatch consult (key sets
+re-pinned inside the training env — no hidden truth enters);
+action = a member of the SHIPPED legality MASK, exploration draws
+uniform OVER the mask, an out-of-mask choice RAISES at Policy.choose
+(the reward has NO violation term BECAUSE violations are impossible
+by the seam — requirement "without rewarding violations" honored
+by construction); reward_i = time/energy/comms costs of the interval
+the action OPENED (coefficients: success +10, fail −10, −0.02/s,
+−0.02/Wh, −0.05 per NON-HELLO send — HELLO beacons measured
+CONSTANT 450/mission across every arm, a scenario-knob duty cycle
+that would teach nothing; the REPORTED comms metric still counts
+EVERY send); next obs = the observation at the NEXT consult;
+terminal = goal_met latch or the mission clock, EXACTLY ONE terminal
+transition per episode (pin test_episodes_terminate_exactly_once_
+both_outcomes: a NEVER mission ends at end_t == mission_s — NEVER
+is a real terminal outcome, never an invented completion time — a
+succeeded one at the latch; decisions per episode bounded by the
+tempo law). gamma=1 is DEFENSIBLE FOR THIS FORMULATION precisely
+because of that: episodic, absorbing terminal, horizon fixed at
+mission_s, and the undiscounted return EQUALS the research metric
+(success/time/energy/comms) — pin test_gamma_one_bounded_by_the_-
+terminal_flag shows the reward sum equals the outcome+coefficients
+over (t_first, end] for a HEALTHY and a NEVER episode alike: no
+value leaks past the end. The transition decomposition itself is
+independently re-derived from the RAW LEDGERS in the gate (not by
+the env's own interval code).
+
+TRAINING CONFIG (identical in every artifact): stages a/b/c round-
+robin ONLY (h1/h2 NEVER in a training episode — pinned from the
+checkpoint's own training block); 250 episodes/stage (750/seed),
+α 0.05, γ 1.0, ε 0.30→0.02 linear over 70%, θ init U(−0.5,0.5) per
+seed, eval-every 25, NO checkpoint selection (final θ ships; the
+held-out curves are REPORTING only). 3 plain seeds + 3 shuffled-
+terminal controls (block-permutation of the outcome term, multiset
+preserved — pinned) + 3 untrained-init controls.
+
+MEASURED (out/rl_experiment_20261127_eval1 AND _eval2; 75 rows each,
+ALL FIVE GATES OK on ALL 150 rows; ALL 75 DIGESTS IDENTICAL across
+the two runs; ZERO AUTHORITY_OK failures across every row — no arm,
+trained or not, touched a violation; checkpoints committed under
+tools/checkpoints/ with sha256:
+qlearn_v1_s0 b15a368902db…, s1 b9ab0ef5447f…, s2 ffe820bfe269…;
+shuf s0 dc6b58bec660…, s1 c59fbe6f9ee0…, s2 60fc00a8033a…;
+init s0 fc02e7942654…, s1 a1b40cf03a24…, s2 8a4762475e22…):
+
+  completion_s (a/b/c | h1/h2), success counts over 3 TRAINING seeds:
+    rule_based   80/80/140 | 80/80        5/5
+    weights (hand-set, 1 run) 60/270/120 | 60/60
+    random(0/1/2) all succeed; b won by random:0/1 (60)
+    rl s0        NEVER/260/NEVER | NEVER/NEVER    1/5
+    rl s1        NEVER×5                          0/5
+    rl s2        60/60/120 | 60/60                5/5
+    ctrl_shuf s0 NEVER/280/NEVER | NEVER/NEVER    1/5
+    ctrl_shuf s1 NEVER×5    s2 NEVER×5            0/5 each
+    ctrl_init s0 60/60/120 | 60/60 (5/5)  s1 60/280/120 | 60/60 (5/5)
+    ctrl_init s2 NEVER×5 (0/5)
+  uncertainty (n=3 seeds/15 eval trajectories per family): rl
+    success 5/15 rows; per-stage paired delta vs rule (s0,s1,s2):
+    a [NEVER,NEVER,−20]  b [+180,NEVER,−20]  c [NEVER,NEVER,−20]
+    h1 [NEVER,NEVER,−20] h2 [NEVER,NEVER,−20]; std over successes
+    only (b: mean 160 std 100 — driven by s0's 260).
+  THE DOMINANT MEASUREMENT — DIVERGENCE, 5 of 6 learning runs:
+    final |θ| ~1e1..1e6 (s0,s1) to ~1e14..1e21 (shuffled s0..s2);
+    TRAINING UPDATES per run: 44854/40075 (diverged plain) and
+    ~41k-47k (shuffled) vs 3630 for the STABLE seed-2 run; the
+    diverged arms' eval rows carry ~290 hold rows per mission (≈2
+    beliefs × 145 uav acts: the greedy policy HOLDS nearly every
+    site nearly every act). Episode-return windows (150-eps):
+    diverged runs DEGRADE +7.3→+1.6 (success 1.00→0.80); the seed-2
+    run IMPROVES +8.2→+8.3 at success 1.00, and its held-out evals
+    match its train-stage evals from ep125 onward (a:60 b:60 c:120
+    h1:60 h2:60 at EVERY checkpoint) — a training run that IMPROVED
+    the policy over time is OBSERVED (seed 2), not assumed.
+  energy/comms/latency: successful trained/init/weights rows ~96-
+    100 Wh (they START the 80 Wh push — world_edits 1); NEVER rows
+    ~13-17 Wh (everything idles — failure is NOT free but energy
+    alone would REWARD failure: success must dominate the ranking,
+    which is why energy is a tiebreaker not a goal); sends 295-470
+    (HELLO floor ~291/450 by stage); MEASURED select_ms mean:
+    rule 0.0008-0.0011, weights 0.0018-0.0026, trained arms
+    0.0012-0.0024, random 0.0012-0.0031 — the linear class means
+    the learned arm costs NO more inference than the rule (an
+    honest benefit of the format check, with its honest limit:
+    the same class cannot represent history-dependent laws).
+
+INTERPRETATIONS (clearly separated): (1) The instability is NOT
+reward-shaped: the SHUFFLED control (whose terminal signal is noise)
+diverged 3/3 — so the mechanism is off-policy max-bootstrap on a
+SHARED linear θ with γ=1 (no discount contraction) AMPLIFIED by the
+hold loop: a stalling policy manufactures ~60× more decisions per
+episode (updates 44k vs 3.6k), each a TD target that is another
+near-identical state's own inflated max — the classic deadly triad,
+and the update-count gap is its signature in the LEDGERS. (2) The
+ONE stable seed generalizes honestly: identical behavior on held-
+out h1 (capability mask collapse) and h2; NO overfitting signal —
+but h2 mirrors distances, so for a feature-vector policy it tests
+digest-level, not feature-level, transfer; h1 (mask collapse) and b
+(reject/retry regime) are the real held-out axes, and rl s2 handled
+both. (3) PAIRED trained-vs-init per seed: s0 INIT(5/5) -> RL(1/5)
+REGRESSED; s1 INIT(5/5) -> RL(0/5) REGRESSED; s2 INIT(0/5) ->
+RL(5/5) IMPROVED — learning HELPED exactly where the init was
+broken and HURT where the init worked, i.e. on this pipeline the
+training process is currently a VARIANCE source, not a reliable
+improvement. (4) trained-vs-shuffled same seed: s2 RL(5/5) vs
+shuf(0/5) — where learning was stable it clearly beat the decoupled
+control; where both diverged the comparison is uninformative. (5)
+The research question "does learned coordination improve mission
+performance" is answered NO BY THIS EVIDENCE: held-out comparisons
+do NOT support superiority — rule_based remains the only arm that
+succeeded 5/5, and the strongest known arm remains the hand-set
+parallel heuristic (5/5, 4/5 stages faster than rule) with its own
+known b-collapse (270). (6) h1 row rl:2 == weights row digest
+(46f73f83c395): the stable learned θ recovers the parallel law on
+the capability held-out stage WITHOUT being told it — but one seed
+is an existence proof, not a result. (7) Equal digests across
+DIFFERENT checkpoints (collapse basin: several NEVER arms share
+601efd5b5a01/f703fdc3b015) are TRAJECTORY identity, not checkpoint
+identity — the row's checkpoint sha256 keeps the arms distinct;
+digests hash ledgers, not policies.
+
+BOOKKEEPING INCIDENTS, RECORDED HONESTLY: (a) the first six training
+runs all CRASHED at main()'s final print (KeyError after save_run
+popped "curves") — AFTER the checkpoint+curves wrote COMPLETE;
+fixed print order, files kept (the bug cost the TRAIN_RL_OK line,
+not the data). (b) A gate-battery loop omitted --self-check and so
+ran a FULL seed-0 retrain, OVERWRITING qlearn_v1_s0.json (new sha
+b15a368902db… replaces 0d9192f4e581…): audited — θ, update count
+(44854) and simulated-seconds are BYTE-IDENTICAL to the audited
+original (determinism PROVEN under real machine contention); only
+training wall_s differs (843.6 s under 6-way CPU load → 730.5 s
+uncontended, both recorded honestly; the 843.6 figure is what the
+ORIGINAL run's record carried before the overwrite); every eval
+digest stands unchanged. The same battery accident also re-ran the
+entry-30 DEFAULT 30-row experiment (out/rl_experiment_20261127_
+020011) — a FREE re-verification: its 30 digests match entry 30's
+measured table exactly, a day and ten code edits later.
+
+GATES/TESTS THIS ENTRY: RL_TRAIN_CHECK_OK (11) NEW — it EXECUTES the
+format identity, the ledger-independent reward decomposition, the
+mask law at training time (an out-of-mask draw RAISES), varied
+choices under eps, training determinism, the shuffle multiset pin,
+the checkpoint-through-loader load, the init control's zero updates,
+and held-out exclusion; RL_EXPERIMENT_CHECK_OK (11) re-measured;
+POLICY_CHECK 15 / CHECK 19 / UAV 54 / C2 27 / RUN_MISSION 45 and
+every isaac gate UNCHANGED (no isaac/pinned file touched); pytest
+242 -> 252 collected (test_rl_train.py 7 + test_rl_experiment.py 3:
+digest-level format check on ALL FIVE stages, termination law for
+BOTH outcome kinds, field-exact env scan, committed-checkpoint
+honesty, uncertainty arithmetic, trained-arm gates + causal law +
+missing-checkpoint refusal + RUN-status honesty + label honesty).
+
+LESSON (the guard series gains its SEVENTEENTH rhyme — … 29 the
+PULSE, 30 the WAKE, 31 the SPIRAL): a stalling policy MANUFACTURES
+its own training data — the arms that diverged ran ~60x more TD
+updates because they held nearly every site nearly every act, and
+each hold fed the same inflated max back through an undiscounted
+target; γ=1 made the OBJECTIVE honest (the return IS the mission
+metric) and the FEEDBACK unbounded at the same time. Count the
+updates per episode, not just the return: the update count was the
+first number that named the disease, and the shuffled control named
+the cause (noise-terminal runs diverged too — the reward was not
+the culprit, the bootstrap was).
+
+THE SINGLE MOST USEFUL FOLLOW-UP: re-run this EXACT pipeline (same
+stages, same reward terms, same mask, same 3+3 seeds, same eval
+grid) with the ON-POLICY TD target — SARSA bootstrapping the action
+actually taken instead of the max — the ONE change that removes the
+overestimate-through-the-hold-loop feedback this entry localized;
+divergence alarms pre-declared: |θ| growth and updates-per-episode
+(the two numbers that named the failure here).
+
 ### 12.8 research roadmap — the six stages, in the author's order (DOC ONLY, entry 20; NOTHING here is implemented)
 
 the author's sequence (2026-11-23): (1) Isaac-in-the-loop

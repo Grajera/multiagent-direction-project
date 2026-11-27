@@ -1,0 +1,39 @@
+{
+ "curves": {
+  "episodes": [],
+  "evals": [
+   {
+    "ep": 0,
+    "eval": {
+     "rl_coord_a": {
+      "completion_s": 60.0,
+      "return": 8.646692,
+      "success": true
+     },
+     "rl_coord_b": {
+      "completion_s": 60.0,
+      "return": 8.7744,
+      "success": true
+     },
+     "rl_coord_c": {
+      "completion_s": 120.0,
+      "return": 8.841169,
+      "success": true
+     },
+     "rl_coord_h1": {
+      "completion_s": 60.0,
+      "return": 8.746925,
+      "success": true
+     },
+     "rl_coord_h2": {
+      "completion_s": 60.0,
+      "return": 8.646692,
+      "success": true
+     }
+    },
+    "final": true
+   }
+  ]
+ },
+ "policy_id": "rlcoord.qlearn_init_v1_s0"
+}

@@ -95,6 +95,80 @@ def test_decision_engine_labels_honest():
                              "default to a label (no implied RL)")
     except ValueError:
         pass
+    # entry 31: the Trained RL label NEVER borrows the Rule-Based
+    # Baseline words, the controls name themselves as controls, and a
+    # malformed trained-arm name RAISES (no silent mystery arm).
+    rl = rx.engine_label("rl:1")
+    assert "Trained RL" in rl and "Rule-Based Baseline" not in rl
+    assert "CONTROL" in rx.engine_label("ctrl_shuf:0")
+    assert "CONTROL" in rx.engine_label("ctrl_init:0")
+    for bad in ("rl:", "rl:sx", "ctrl_bogus:0"):
+        try:
+            rx.engine_label(bad)
+            raise AssertionError(f"malformed trained arm {bad!r} must "
+                                 "RAISE")
+        except ValueError:
+            pass
+
+
+def test_trained_rl_arm_answers_the_same_gates(tmp_path):
+    """entry 31: the trained arm runs through the SAME shipped seam
+    (it is a weights checkpoint — the format check), answers the
+    SAME five gates, and obeys the causal law exactly like every
+    other arm: popping ONLY the task_policy knob leaves byte-equal
+    scenario.json files."""
+    ri, _ro = rx.run_row("rl_coord_c", "inline", str(tmp_path / "i"))
+    rr, _ro = rx.run_row("rl_coord_c", "rl:0", str(tmp_path / "r"))
+    assert rr["gates_all_ok"] and ri["gates_all_ok"]
+    assert "Trained RL" in rr["decision_engine"]
+    assert rr["policy"]["origin"].startswith("RL_TRAIN")
+    assert len(rr["policy"]["checkpoint_sha256"]) == 64
+    assert rr["policy"]["n_select"] > 0
+    assert rr["policy"]["select_ms_mean"] is not None
+
+    def scen_of(d):
+        with open(pathlib.Path(d) / "runs" / "rl_coord_c" / "rl_0"
+                  / "scenario.json") as f:
+            return json.load(f)["scen"]
+    sr = scen_of(str(tmp_path / "r"))
+    assert sr["fleet"]["uav"]["task_policy"]["name"] == "weights"
+    sr["fleet"]["uav"].pop("task_policy", None)
+    si = json.load(open(pathlib.Path(str(tmp_path / "i")) / "runs"
+                        / "rl_coord_c" / "inline" / "scenario.json"))["scen"]
+    si["fleet"]["uav"].pop("task_policy", None)
+    assert si == sr, "the trained arm moved something OTHER than the " \
+                     "knob — the comparison would be forged"
+
+
+def test_missing_trained_checkpoint_refuses(tmp_path):
+    """a trained arm WITHOUT its checkpoint REFUSES loudly, naming
+    the path — it is never silently run as another policy."""
+    try:
+        rx.arm_spec("rl:99")
+        raise AssertionError("rl:99 has no committed checkpoint")
+    except FileNotFoundError as e:
+        assert "qlearn_v1_s99.json" in str(e)
+
+
+def test_rl_arm_status_run_when_trained_arms_present(tmp_path):
+    """honesty law, both directions: RUN exactly when trained
+    checkpoints ride the run (with their sha + the trainer code sha),
+    NOT RUN otherwise — the meta matches the rows."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        rows, meta = rx.experiment(["rl_coord_a"], ["rule_based", "rl:0",
+                                                    "ctrl_init:0"], [0], td)
+        assert meta["rl_arm"]["status"] == "RUN"
+        assert len(meta["rl_arm"]["checkpoints"]["rl:0"]["sha256"]) == 64
+        assert meta["rl_arm"]["checkpoints"]["rl:0"]["origin"] \
+            .startswith("RL_TRAIN")
+        assert len(meta["rl_arm"]["trainer"]["sha256"]) == 64
+        assert (pathlib.Path(td) / "uncertainty.json").exists()
+        for r in rows:
+            if r["arm"] == "rl:0":
+                assert "Trained RL" in r["decision_engine"]
+            if r["arm"] == "ctrl_init:0":
+                assert "NO-LEARNING CONTROL" in r["decision_engine"]
 
 
 def test_rl_arm_declared_not_run_everywhere():

@@ -1243,6 +1243,47 @@ its OWN decision-engine stamp — the Rule-Based Baseline label never
 moves onto it, and the Adaptive Authority policy stays a separate
 axis from both.
 
+**entry 31 — THE FIRST RL TRAINING RUN RAN; THE ANSWER IS NO, AND
+THE DISEASE HAS A NAME (2026-11-27)**: `tools/rl_train.py` trains a
+masked Q-learning (off-policy TD, γ=1) arm over the SHIPPED
+checkpoint class — the author's format check came back YES with NO
+extension (WeightsPolicy.select already IS argmax of a linear
+candidate-Q; pinned at digest level on all five stages: injected
+greedy training policy == checkpoint arm, byte-identical). Six
+training runs (3 seeds + 3 shuffled-terminal controls) + 3 untrained
+init controls; eval = 14 arms × 5 stages × 2 runs, 75 rows each,
+ALL FIVE GATES OK on ALL 150, ALL 75 DIGESTS IDENTICAL across the
+two runs, ZERO authority failures. MEASURED, in plain terms:
+**rule_based remains the only arm succeeding 5/5; the trained RL arm
+succeeded 5/15 rows across seeds** — seed 2 stable (60/60/120 |
+60/60 — matches or beats the rule on all five, generalizes to both
+held-out stages, its curves IMPROVED over training: +8.2→+8.3 at
+success 1.00), seeds 0/1 DIVERGED (θ to 1e1..1e21, eval NEVER, ~290
+hold rows/mission); the SHUFFLED control diverged 3/3 too — the
+reward is NOT the culprit: off-policy max-bootstrap through the
+HOLD LOOP is (updates/episode 41k–47k diverged vs 3.6k stable: the
+stalling policy manufactures ~60× its own training data). Paired
+per-seed vs its own init: s0 REGRESSED 5/5→1/5, s1 REGRESSED
+5/5→0/5, s2 IMPROVED 0/5→5/5 — on this pipeline training is a
+VARIANCE source, not a reliable gain. NEVER is kept as a real
+terminal (mission-clock end), never an invented completion time;
+γ=1 is justified BY the termination pin (return == the research
+metric; no value leaks past the end). Bookkeeping kept honest: the
+first six runs crashed at a PRINT after their files wrote complete
+(data kept); an accidental seed-0 retrain overwrote that checkpoint
+with θ/updates/sim-seconds BYTE-IDENTICAL (new sha b15a368902db…,
+determinism proven under load; only recorded wall_s 843.6→730.5 s).
+Gates: **RL_TRAIN_CHECK_OK 11 NEW** (format identity, ledger-
+independent reward decomposition, mask law at training time,
+determinism, shuffle-multiset pin, held-out exclusion); RL_
+EXPERIMENT_CHECK 11 re-measured; policy.py UNTOUCHED (sha stays
+7e55fe12faad…); pytest 242 → 252 collected. **The held-out
+comparisons do NOT support "RL is superior" and the docs say so
+plainly.** Single most useful follow-up (pre-declared): the SAME
+pipeline with the on-policy SARSA target (removes exactly the
+overestimate-through-the-stall feedback this entry localized), with
+|θ| and updates-per-episode as pre-declared divergence alarms.
+
 **entry 30 — STAGE B CLOSES HONESTLY; STAGE C OPENS (2026-11-26/27)**:
 the author's retooled re-render (`out/isaac_batch_20261126_220543`)
 read **9/10 live dirs GREEN with ZERO cross-arm verdict flips** — the

@@ -1,6 +1,43 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-27 (latest) — ENTRY 30: STAGE B CLOSED HONESTLY (9/10
+## 2026-11-27 (latest) — ENTRY 31: THE FIRST RL TRAINING RUN RAN AND
+THE ANSWER IS NO (held-out does NOT support "RL superior"); the
+disease is NAMED (DESIGN §12.9.9): `tools/rl_train.py` = masked
+Q-learning (off-policy TD, γ=1) trained INTO the SHIPPED checkpoint
+class — the format check answered YES with NO extension, pinned at
+digest level on all five stages (injected greedy training policy ==
+weights-checkpoint arm, BYTE-IDENTICAL); env = explicit five tuples
+(state/action-masked/reward from LEDGER intervals/next consult/
+terminal = latch-or-mission-clock, EXACTLY one terminal per episode,
+NEVER kept as a real terminal never an invented time; γ=1 pinned
+sound by the no-leak return decomposition); reward +10/−10/−0.02
+s⁻¹/−0.02 Wh⁻¹/−0.05 per NON-HELLO send; train a/b/c ONLY (pinned),
+250 eps/stage ×3 seeds + shuffled + init controls; 9 checkpoints +
+curves COMMITTED under tools/checkpoints/. MEASURED (eval1+eval2,
+75 rows each, 150/150 gates OK, 75/75 digests identical, ZERO
+authority failures): rule_based the ONLY 5/5 arm; RL seeds
+1/5, 0/5, 5/5 — 5 of 6 runs DIVERGED (|θ|→1e21, ~290 hold rows/
+mission, updates 41k–47k vs 3.6k — the stalling policy manufactures
+~60× its own data); the SHUFFLED control diverged 3/3 → the BOOT-
+STRAP is the culprit, not the reward; seed 2 IMPROVED over training
+and generalized to h1/h2 at every checkpoint (no overfitting on the
+one stable seed); PAIRED vs own init: s0 5/5→1/5 REGRESSED, s1 5/5→
+0/5 REGRESSED, s2 0/5→5/5 IMPROVED. Bookkeeping honest: six runs
+crashed at a PRINT after files wrote complete (data kept); one
+accidental seed-0 retrain overwrote that checkpoint — θ/updates/
+sim-seconds BYTE-IDENTICAL (determinism proven under load; wall_s
+843.6→730.5; new sha b15a368902db…). Gates: RL_TRAIN_CHECK_OK 11
+NEW; RL_EXPERIMENT_CHECK 11, POLICY 15, CHECK 19, UAV 54, C2 27,
+RUN_MISSION 45 + all isaac gates UNCHANGED; policy.py sha STAYS
+7e55fe12faad…; pytest 242→252 (247 passed, same 5 skips). NEXT (the
+pre-declared single follow-up): SAME pipeline, ON-POLICY SARSA
+target (kills the overestimate-through-the-stall feedback this
+entry localized), with |θ| and updates-per-episode as PRE-DECLARED
+divergence alarms; the Stage-B GPU debt (cam2_blind_u ONE capture)
+stays owed to an author window; renderer stays DONE; no new sim
+infrastructure.
+
+## 2026-11-27 — ENTRY 30: STAGE B CLOSED HONESTLY (9/10
 certified, ONE named UNRESOLVED capture kept IN the artifacts, the
 matrix NOT declared validated; the 220543 wake EXECUTED and the
 post-rebuild bytes stayed IDENTICAL to the pre-death freeze — the

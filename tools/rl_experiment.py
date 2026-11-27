@@ -23,18 +23,33 @@ arms (decision-engine labels ride EVERY artifact, honesty law):
                    (src/policy.py). The runner compares inline vs
                    rule_based digests: equality is the proof the
                    seam cannot move the baseline on a REAL yaml.
-    weights      — the checkpoint arm. TODAY's checkpoint is a
-                   HAND-SET parallel-dispatch heuristic labeled as
-                   such (origin in the checkpoint itself); the shape
-                   an RL-trained policy arrives in. Label:
-                   "Hand-Set Weighted Heuristic — NOT RL".
+    weights      — the checkpoint arm with the HAND-SET
+                   parallel-dispatch heuristic (origin in the
+                   checkpoint itself says NOT RL). The hand-set arm
+                   and the trained arm live in the SAME 8-parameter
+                   linear class, so the comparison isolates LEARNING,
+                   not representation. Label: "Hand-Set Weighted
+                   Heuristic — NOT RL".
     random:<k>   — uniform over the legal mask, the arm's OWN seeded
                    stream (the sim's seed stays null by law). The
                    null hypothesis: what does the stage say about a
                    policy with NO knowledge at all?
-    (the RL arm itself: NOT RUN. No learned checkpoint exists;
-     §12.9.8's training gate must pass first. Metadata records the
-     UNKNOWN with its reason — the honesty law, verbatim.)
+    rl:<k>       — entry 31: the TRAINED arm. masked Q-learning
+                   (tools/rl_train.py) produced the checkpoint
+                   tools/checkpoints/qlearn_v1_s<k>.json; it runs
+                   through the SAME WeightsPolicy seam (the format
+                   check: the learned mapping is representable in
+                   the shipped checkpoint — proven by the digest
+                   identity pin). k = the TRAINING seed; eval is
+                   deterministic (greedy), so the paired uncertainty
+                   comes across training seeds, never eval seeds.
+                   Label: "Trained RL — masked Q-learning (…)" — the
+                   Rule-Based Baseline label NEVER moves onto it.
+    ctrl_shuf:<k>  /  ctrl_init:<k> — the learning controls
+                   (requirement 12): shuffled terminal outcome term
+                   (learning decoupled from mission success) and the
+                   untrained random-init checkpoint of the same
+                   class. Labels name them as CONTROLS.
 
 metrics per row (DESIGN §12.9.6 — success, completion time, energy,
 communications, authority compliance):
@@ -70,6 +85,7 @@ import argparse
 import hashlib
 import json
 import os
+import statistics
 import sys
 import time
 
@@ -86,6 +102,14 @@ DEFAULT_ARMS = ["inline", "rule_based", "weights",
 TRAIN = ["rl_coord_a", "rl_coord_b", "rl_coord_c"]
 HELDOUT = ["rl_coord_h1", "rl_coord_h2"]
 CKPT = os.path.join(ROOT, "tools", "rl_weights_parallel_v0.json")
+CK_DIR = os.path.join(ROOT, "tools", "checkpoints")
+TRAINER = os.path.join(ROOT, "tools", "rl_train.py")
+
+# trained/ctrl arm name -> checkpoint file stem (entry 31; the seeds
+# are TRAINING seeds — the eval trajectory of a learned arm is
+# deterministic, its uncertainty lives ACROSS training runs)
+TRAINED_FAMILIES = {"rl": "qlearn", "ctrl_shuf": "qlearn_shuf",
+                    "ctrl_init": "qlearn_init"}
 
 ENGINE_LABELS = {
     "inline": "Rule-Based Baseline (shipped inline law)",
@@ -100,13 +124,54 @@ def engine_label(arm):
     if arm.startswith("random:"):
         return (f"Random legal-action arm (null hypothesis, seed "
                 f"{arm.split(':', 1)[1]})")
+    fam, sep, k = arm.partition(":")
+    if sep and fam in TRAINED_FAMILIES:
+        if not k.isdigit():
+            raise ValueError(f"arm {arm!r}: trained arms carry a "
+                             "training-seed integer after the colon")
+        if fam == "rl":
+            return ("Trained RL — masked Q-learning over the shipped "
+                    "linear candidate-Q class (train stages a/b/c "
+                    "ONLY; training seed "
+                    f"{k}; checkpoint origin VERBATIM in the row)")
+        if fam == "ctrl_shuf":
+            return ("Learning CONTROL — masked Q-learning ran but the "
+                    "terminal success/fail term was PERMUTED across "
+                    "episode blocks (learning decoupled from mission "
+                    f"outcomes); training seed {k}")
+        return ("NO-LEARNING CONTROL — untrained random-init "
+                "checkpoint of the RL class (NO learning process "
+                f"touched it); seed {k}")
     raise ValueError(f"arm {arm!r} has no decision-engine label — "
                      "every arm must say HONESTLY what it is (entry "
                      "26 honesty law: no unlabeled arm, no implied RL)")
 
 
+def trained_ckpt_path(arm: str) -> str | None:
+    """rl:<k>/ctrl_*:<k> -> the committed checkpoint path, or None.
+    A missing trained checkpoint is REFUSED HERE, loudly, naming the
+    path — never silently downgraded to another arm."""
+    fam, sep, k = arm.partition(":")
+    if not sep or fam not in TRAINED_FAMILIES:
+        return None
+    if not k.isdigit():
+        raise ValueError(f"arm {arm!r}: trained arms carry a training-"
+                         "seed integer after the colon")
+    path = os.path.join(CK_DIR, f"{TRAINED_FAMILIES[fam]}_v1_s{k}.json")
+    if not os.path.exists(path):
+        raise FileNotFoundError(
+            f"arm {arm!r}: no learned checkpoint at {path} — run "
+            "tools/rl_train.py --seed "
+            f"{k} --control {{none|shuffled|init}} first; a trained "
+            "arm without its checkpoint is REFUSED, never run as a "
+            "mystery policy")
+    return path
+
+
 def arm_spec(arm: str) -> dict | None:
-    """fleet-spec task_policy per arm; inline = no knob at all."""
+    """fleet-spec task_policy per arm; inline = no knob at all.
+    Trained arms ARE the weights class (the format check, entry 31):
+    a learned checkpoint is DATA the shipped seam already loads."""
     if arm == "inline":
         return None
     if arm == "rule_based":
@@ -115,8 +180,12 @@ def arm_spec(arm: str) -> dict | None:
         return {"name": "weights", "checkpoint": CKPT}
     if arm.startswith("random:"):
         return {"name": "random", "seed": int(arm.split(":", 1)[1])}
+    path = trained_ckpt_path(arm)
+    if path is not None:
+        return {"name": "weights", "checkpoint": path}
     raise ValueError(f"arm {arm!r} unknown (inline|rule_based|weights|"
-                     "random:<seed>)")
+                     "random:<seed>|rl:<seed>|ctrl_shuf:<seed>|"
+                     "ctrl_init:<seed>)")
 
 
 def run_row(scenario_name, arm, out_root):
@@ -203,6 +272,49 @@ def surface_audit(ro):
             "sites": sorted({n["site"] for n in rows})}
 
 
+def uncertainty(rows, arms):
+    """requirement 11: TRAINED families carry INDEPENDENT training
+    seeds; report spread + PAIRED per-stage deltas vs the
+    Rule-Based Baseline row, never just the best draw. (A learned
+    arm's eval trajectory is deterministic — its uncertainty is
+    across TRAINING seeds; the random arm's uncertainty stays in its
+    own seed list, already visible per row.)"""
+    out = {}
+    for fam in TRAINED_FAMILIES:
+        fam_arms = [a for a in arms if a.startswith(fam + ":")]
+        if not fam_arms:
+            continue
+        per_scen = {}
+        for s in sorted({r["scenario"] for r in rows}):
+            rs = sorted((r for r in rows if r["scenario"] == s
+                         and r["arm"] in fam_arms), key=lambda r: r["arm"])
+            if not rs:
+                continue
+            done = [r["completion_s"] for r in rs if r["success"]]
+            rb = next((r for r in rows if r["scenario"] == s
+                       and r["arm"] == "rule_based"), None)
+            per_scen[s] = {
+                "n_train_seeds": len(rs),
+                "successes": sum(1 for r in rs if r["success"]),
+                "completion_s_mean": (round(statistics.fmean(done), 4)
+                                      if done else None),
+                "completion_s_std": (round(statistics.pstdev(done), 4)
+                                     if len(done) > 1 else None),
+                "completion_s_min": min(done) if done else None,
+                "completion_s_max": max(done) if done else None,
+                "energy_wh_total_mean": round(statistics.fmean(
+                    [r["energy_wh_total"] for r in rs]), 4),
+                "comms_sends_mean": round(statistics.fmean(
+                    [r["comms_sends"] for r in rs]), 4),
+                "paired_delta_vs_rule_based": [
+                    (round(r["completion_s"] - rb["completion_s"], 4)
+                     if (r["success"] and rb and rb["success"])
+                     else None) for r in rs],
+            }
+        out[fam] = per_scen
+    return out
+
+
 def expand_arms(arms, seeds):
     """`random` expands over --seeds; every other arm is explicit
     (an eval seed moves the POLICY's draws, never the simulator)."""
@@ -224,6 +336,44 @@ def experiment(scenarios, arms, seeds, out_root):
             rows.append(row)
             if arm != "inline" and s not in surfaces:
                 surfaces[s] = surface_audit(ro)
+    # the RL arm's status is a FACT OF THE RUN, never a claim: RUN
+    # exactly when the run evaluates trained checkpoints, with their
+    # sha256/origin and the trainer code's sha256; NOT RUN with the
+    # reason otherwise (honesty law: the label matches the rows).
+    rl_arms = [a for a in arms if trained_ckpt_path(a)]
+    if rl_arms:
+        ck_ids = {}
+        for a in rl_arms:
+            p = trained_ckpt_path(a)
+            raw = open(p, "rb").read()
+            ck_ids[a] = {"path": p,
+                         "sha256": hashlib.sha256(raw).hexdigest(),
+                         **{k: json.loads(raw).get(k)
+                            for k in ("policy_id", "origin")}}
+        tr_raw = open(TRAINER, "rb").read()
+        rl_block = {
+            "status": "RUN",
+            "arms": rl_arms,
+            "checkpoints": ck_ids,
+            "trainer": {"path": TRAINER,
+                        "sha256": hashlib.sha256(tr_raw).hexdigest()},
+            "note": "k in rl:<k>/ctrl_*:<k> is a TRAINING seed (each a "
+                    "fully independent learning run); the greedy eval "
+                    "trajectory is deterministic, so spread comes "
+                    "across training seeds (uncertainty.json), and "
+                    "held-out stages a/b/c never saw a training "
+                    "episode",
+        }
+    else:
+        rl_block = {
+            "status": "NOT RUN",
+            "reason": "this run's arm list contains no trained RL "
+                      "arm — learned checkpoints (entry 31, "
+                      "tools/rl_train.py) are evaluated ONLY by the "
+                      "rl:<seed> arms, and NO RL result is claimed by "
+                      "any row here (the honesty law of entry 30 "
+                      "still stands: no unlabeled arm, no implied RL)",
+        }
     meta = {
         "kind": "first RL coordination experiment (DESIGN §12.9)",
         "stamp": os.path.basename(out_root),
@@ -232,13 +382,11 @@ def experiment(scenarios, arms, seeds, out_root):
                              "delegation policy under communication "
                              "failures, varying agent availability, "
                              "and limited resources?",
-        "engine_labels": {a: engine_label(a) for a in arms},
-        "rl_arm": {"status": "NOT RUN",
-                   "reason": "no learned checkpoint exists; DESIGN "
-                             "§12.9.8's training gate (decision-surface "
-                             "audit + held-out protocol) must pass "
-                             "first; no LLM, no RL anywhere in these "
-                             "runs"},
+        # labels ride the EXPANDED list (random is shorthand for its
+        # seed arms — an unexpanded shorthand would label a ghost arm)
+        "engine_labels": {a: engine_label(a)
+                          for a in expand_arms(arms, seeds)},
+        "rl_arm": rl_block,
         "policy_code_sha256": policy_mod.code_sha256(),
         "checkpoint": None,
         "sim_rng": "zero-RNG by law (run_mission refuses a scenario "
@@ -265,6 +413,10 @@ def experiment(scenarios, arms, seeds, out_root):
         json.dump(rows, f, sort_keys=True, indent=1)
     with open(os.path.join(out_root, "decision_surface.json"), "w") as f:
         json.dump(surfaces, f, sort_keys=True, indent=1)
+    unc = uncertainty(rows, arms)
+    if unc:
+        with open(os.path.join(out_root, "uncertainty.json"), "w") as f:
+            json.dump(unc, f, sort_keys=True, indent=1)
 
     lines = []
     lines.append(f"{'scenario':<14} {'arm':<12} {'success':<8} "
@@ -285,6 +437,16 @@ def experiment(scenarios, arms, seeds, out_root):
                      f"2+-hand decisions={su['decisions_with_2plus_hands']:>3}"
                      f"  mixed-grade={su['decisions_with_2plus_hands_mixed_grades']:>3}"
                      f"  hist={su['hand_count_histogram']}")
+    for fam, per in unc.items():
+        for s, u in per.items():
+            lines.append(
+                f"unc {fam:<10} {s:<14} seeds={u['n_train_seeds']}  "
+                f"succ={u['successes']}/{u['n_train_seeds']}  "
+                f"done mean={u['completion_s_mean']} std={u['completion_s_std']}"
+                f"  min={u['completion_s_min']}  max={u['completion_s_max']}  "
+                f"energyMean={u['energy_wh_total_mean']}  "
+                f"sendsMean={u['comms_sends_mean']}  "
+                f"pairedDeltaVsRule={u['paired_delta_vs_rule_based']}")
     txt = "\n".join(lines) + "\n"
     with open(os.path.join(out_root, "summary.txt"), "w") as f:
         f.write(txt)

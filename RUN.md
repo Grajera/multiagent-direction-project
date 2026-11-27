@@ -1134,15 +1134,23 @@ python3 viz/run_charts.py <run> [--into DIR]
 ## the gates (all CPU, deterministic, re-run after ANY change)
 
 ```bash
-python3 -I -m pytest tests/ -q      # REAL (242 tests; +10 ENTRY 30 —
-                                    # test_policy.py (seam INSIDE real rollouts:
-                                    # field-exact observation honesty scan, mask
-                                    # law on real fixes, hold-then-still-queued,
-                                    # seam inert without a spec) and
-                                    # test_rl_experiment.py (the CAUSAL law:
-                                    # scenario.json equal in EVERY field but the
-                                    # task_policy knob; five gates per arm; seed
-                                    # law; label honesty; NOT RUN everywhere)):
+python3 -I -m pytest tests/ -q      # REAL (252 tests; +10 ENTRY 31 —
+                                    # test_rl_train.py (the TRAINING laws:
+                                    # checkpoint-format identity at DIGEST level
+                                    # on ALL FIVE stages; termination law BOTH
+                                    # outcome kinds — NEVER ends at the mission
+                                    # clock, exactly one terminal transition;
+                                    # gamma-1 NO-LEAK return decomposition; env
+                                    # field-exact no-hidden-truth scan; committed
+                                    # checkpoints honest + held-out EXCLUDED;
+                                    # uncertainty arithmetic) + test_rl_
+                                    # experiment.py (trained-arm gates + causal
+                                    # law, missing-checkpoint REFUSAL, rl_arm
+                                    # RUN-status honesty, label honesty; ENTRY
+                                    # 30's laws stand: scenario.json equal in
+                                    # EVERY field but the task_policy knob, five
+                                    # gates per arm, seed law, NOT-RUN honesty
+                                    # for runs without trained arms)):
                                     # world LOS/camera law,
                                     # comms laws, rollout laws (capped energy,
                                     # death = frozen+silent, relay chain,
@@ -2106,14 +2114,82 @@ python3 -I tools/rl_experiment.py   # REAL: the experiment — 5 stages ×
                                     # five and LOSES on b (270 vs 80), a random
                                     # seed wins b: held-out stages are why NO
                                     # single-stage conclusion counts.
-                                    # THE RL ARM: NOT RUN. §12.9.8's training
-                                    # gate is MEASURED GREEN (every TRAIN stage
-                                    # offers >=2 lawful hands at >=2 decisions;
-                                    # c at EVERY decision with MIXED grades) —
-                                    # training is LICENSED, not started: the
-                                    # budget/algorithm decision is the author's,
-                                    # and no RL result is claimed or fabricated
-                                    # anywhere (honesty law verbatim).
+                                    # THE RL ARM at ENTRY 30: NOT RUN (that was
+                                    # the state then; ENTRY 31 ran it — see the
+                                    # TRAINING block below; §12.9.8's training
+                                    # gate had been MEASURED GREEN: every TRAIN
+                                    # stage >=2 lawful hands at >=2 decisions,
+                                    # c EVERY decision MIXED grades — training
+                                    # was LICENSED before it STARTED, and no RL
+                                    # result was claimed before it existed).
+SINCE 2026-11-27 (entry 31 — DESIGN §12.9.9) THE FIRST TRAINING RUNS
+ARE REAL — CPU-ONLY, no new sim infrastructure:
+python3 -I tools/rl_train.py --self-check
+                                    # REAL: gate — RL_TRAIN_CHECK_OK (11 items;
+                                    # NEW ENTRY 31 — the format check EXECUTED
+                                    # (greedy training theta == shipped weights
+                                    # arm consult-by-consult on a REAL episode);
+                                    # reward decomposition RE-DERIVED INDEPENDENTLY
+                                    # from the raw LEDGERS; env observation field-
+                                    # exact (§12.9.3 key sets, no hidden truth);
+                                    # mask law at training (out-of-mask RAISES);
+                                    # eps exploration changes the trajectory;
+                                    # training determinism (same seed -> identical
+                                    # theta); shuffled-terminal control preserves
+                                    # the multiset and MOVES theta; trained
+                                    # checkpoint loads through policy.load_policy;
+                                    # init control has ZERO updates; held-out
+                                    # stages pinned OUT of every training run)
+python3 -I tools/rl_train.py --seed K [--control shuffled|init]
+                                    # REAL: one INDEPENDENT training run ->
+                                    # tools/checkpoints/qlearn[_shuf|_init]_
+                                    # v1_sK.json (+.curves.json) — origin string
+                                    # VERBATIM (RL_TRAIN:/CONTROL), training
+                                    # block = full config (stages/reward/gamma/
+                                    # alpha/eps/episodes/seed), curves = learning
+                                    # EVIDENCE, committed; train stages
+                                    # rl_coord_a/b/c ONLY; final theta ships (NO
+                                    # model selection); wall/sim seconds MEASURED
+python3 -I tools/rl_experiment.py --arms inline,rule_based,weights,random,rl:0,rl:1,rl:2,ctrl_init:0,ctrl_init:1,ctrl_init:2,ctrl_shuf:0,ctrl_shuf:1,ctrl_shuf:2 --seeds 0,1,2
+                                    # REAL: the TRAINED evaluation — 5 stages x
+                                    # 15 arms = 75 rows, SAME FIVE GATES per row,
+                                    # uncertainty.json (per-stage mean/std/min/
+                                    # max ACROSS TRAINING SEEDS + paired deltas
+                                    # vs rule_based; NEVER counted as failure,
+                                    # never averaged), engine labels per arm
+                                    # ("Trained RL — masked Q-learning…",
+                                    # "…CONTROL…" — Rule-Based Baseline NEVER
+                                    # moves), meta rl_arm RUN with checkpoint
+                                    # sha256s + trainer code sha. MEASURED
+                                    # (eval1 + eval2: 75 DIGESTS IDENTICAL across
+                                    # runs; 150/150 rows ALL GATES OK; ZERO
+                                    # authority violations): rule_based 5/5 is
+                                    # the ONLY fully reliable arm; RL per seed
+                                    # 1/5, 0/5, 5/5 — FIVE OF SIX TRAINING RUNS
+                                    # DIVERGED (theta to 1e1..1e21, eval NEVER,
+                                    # ~290 hold rows/mission, TD updates 41k-47k
+                                    # vs 3.6k for the stable seed — the stalling
+                                    # policy makes ~60x its own training data);
+                                    # the SHUFFLED control diverged 3/3 (the
+                                    # BOOTSTRAP is the culprit, not the reward);
+                                    # seed 2 improved over training AND matched
+                                    # its train-stage evals on held-out h1/h2 at
+                                    # EVERY checkpoint (no overfitting detected);
+                                    # paired vs own init: s0 5/5->1/5 REGRESSED,
+                                    # s1 5/5->0/5 REGRESSED, s2 0/5->5/5 IMPROVED
+                                    # — the answer to the research question with
+                                    # THIS evidence is NO (held-out does not
+                                    # support "RL superior"); energy honesty:
+                                    # NEVER arms spend LESS (13-17 Wh) than
+                                    # push-starting successes (~96-100) — energy
+                                    # stays a tiebreaker, never a goal; trained
+                                    # select 0.0012-0.0024 ms ~= the rule (the
+                                    # linear class costs nothing extra — and
+                                    # cannot represent history-dependent laws).
+                                    # FOLLOW-UP (pre-declared, §12.9.9): SAME
+                                    # pipeline + ON-POLICY SARSA target;
+                                    # divergence alarms: |theta| growth and
+                                    # updates-per-episode.
 $V/bin/python isaac/visual_playback.py --gfx-check
                                     # REAL: gate — VIEW_GFX_CHECK_OK (10 items;
                                     # 9->10 ENTRY 23: it now CONSTRUCTS
