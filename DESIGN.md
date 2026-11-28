@@ -4134,6 +4134,191 @@ ACTUALLY SEE: observability gaps are laws, not bugs — and
 representation gaps you can prove either way with nothing but the
 checkpoints you already shipped.
 
+12.9.12 THE PPO EXPERIMENT — first MLP learner: THE ENV IS THE
+SIM PAUSED, THE MASK IS THE LAW AT TWO PLACES, AND WHAT LEARNS IS
+LEARNER **AND** REPRESENTATION TOGETHER (2026-11-27, entry 34)
+
+THE QUESTION (empirical, never assumed): can PPO, over the SAME
+legally-available observation and the SAME authority/mask as every
+other arm, learn coordination decisions more RELIABLY (and
+sometimes FASTER) than rule-based / hand-set / random / Q-learning
+/ SARSA — especially across the DELAYED hold-vs-divert consequence
+entry 33 localized? And the class brief's separation is carried:
+class deliverables and research-paper foundation are DIFFERENT
+documents (deliverables/README indexes both).
+
+THE ENV — tools/rl_ppo.py CoordEnv(gymnasium): one EPISODE = one
+FULL ROLLOUT. The sim runs on a worker thread, PAUSED at every
+policy consult by queue rendezvous; reset starts it, step hands
+the chosen index across and un-pauses ONE decision. FIVE-TUPLES
+ARE REAL, NOT NARRATED: the anti-wrapper pin (PPO_TRAIN_CHECK +
+tests/test_rl_ppo.py) replays a scripted sequence and gets
+BYTE-IDENTICAL six-ledger digests vs the synchronous run, consult
+TIMES one-for-one (including the two consults sharing t=12.0 on
+stage b — the same-tick pair that makes a naive first-interval
+reward double-charge), and Σ step rewards == the entry-31/32
+decomposition RE-DERIVED FROM THE RAW LEDGERS to 1e-6.
+terminated = goal latch (+10) or mission clock (−10), exactly ONE
+terminal per episode, NEVER-missions included as REAL terminals;
+truncated NEVER (intrinsic horizon only). The reward partition is
+DOCUMENTED once: env intervals own [t_i, t_{i+1}) under a TIME
+predicate (rows at/below the FIRST consult excluded from every
+interval; the terminal interval owns the end tick) — a documented
+one-decision attribution SHIFT vs the entry-31 whole-episode sum,
+with the TOTAL provably identical.
+OBSERVATIONS field-exact §12.9.3 — armedness, battery internals,
+future comms ABSENT BY CONSTRUCTION; no information law moved to
+help PPO (the spec's law, obeyed at the vectorizer: a hidden key
+added to the obs changes ZERO numbers — pinned).
+ACTIONS: 1+2 candidate slots, index law 0=wait / 1+i=survey order;
+the mask is enforced at SAMPLING (MaskablePPO action_masks — the
+justification vs plain PPO: the legal set is DYNAMIC, the b stage
+shrinks it after the ban) AND at EXECUTION (Policy.choose RAISES;
+the env step RAISES on a dead-slot index too — the loop cannot
+farm reward: all-wait FAILS at 300.0 scoring −16.1 vs +8.1, pinned
+NON-VACUOUSLY on the real post-ban shrunken mask).
+NORMALIZATION: VecNormalize obs ON, norm_reward OFF (undiscounted
+return IS the mission metric — the entry-31 law); stats export as
+a plain-JSON sidecar applied as ARITHMETIC at eval, which is what
+lets a TRAINED net pass the DETERMINISM gate: replay through the
+SHIPPED loader is BYTE-IDENTICAL (pin x2).
+
+THE LEARNER: SB3 2.9.2 MaskablePPO, MLP[64,64] tanh, n_steps 256,
+batch 64, epochs 4, clip 0.2, ent_coef 0, lr 3e-4, GAMMA 1.0 (the
+metric is undiscounted — same honesty law as 31/32), lambda 0.95,
+seed=k, torch 1 thread, CPU-ONLY (CUDA_VISIBLE_DEVICES="" BEFORE
+torch: torch probes the accelerator even for CPU tensors — the
+entry NEVER contends for Strata's GPU). venv .venv-rl
+(--system-site-packages; repo precedent isaac; run BARE, -I kills
+the site-packages). BUDGET: 6144 decisions, reduced from the
+pre-declared 12288 by MEASURED wall-clock arithmetic ONLY
+(~5.6 dec/s uncontended -> 12288 would blow the class's 5–20-min
+window), fixed BEFORE any primary run; NO tuning after results.
+ABLATIONS PRE-DECLARED: ppo_g99 (gamma 0.99) and ppo_l100
+(gae_lambda 1.00) — the TWO knobs that decide whether a 150 s-late
+consequence reaches the fork's credit; ppo_init = learn() NEVER
+(identity stats) — what the MLP REPRESENTATION alone achieves;
+seeds 0/1. Selection rule: NONE (final model ships).
+Checkpoint = .zip + .stats.json sidecar (norm stats + FULL
+identity/training record: hyper, reward_terms == rl_train.REWARD
+verbatim, train_stages a/b/c with heldout h1/h2 NAMED, action/hold
+laws, boundary shift, terminal law, episodes/successes, wall/sim,
+versions).
+
+MEASURED TRAINING (runs COMMITTED with .zip + .stats.json +
+diagnostics.csv + episodes.csv; wall CONTENDED x3 for the primaries):
+  ppo s0: wall 1677 s  1957 eps  6144 dec  rew 7.11->8.74  KL 4.2e-4
+          ->2.2e-3 (max 6.7e-3)  clip 0->.011  ent_loss -1.01->-.30
+          vloss 45.3->1.87  EV -33.6  b: 652 eps late-hold .65/ep 1.00
+  ppo s1: wall 1613 s  1895 eps          rew 7.22->8.73  KL 3.3e-4
+          ->4.2e-4 (max 7.8e-3)  clip 0->.002  ent -.98->-.30
+          vloss 45.9->0.30  EV -8.1  b: 632 eps late-hold .76/ep 1.00
+  ppo s2: wall 1639 s  1932 eps          rew 6.91->8.69  KL 4.1e-4
+          ->1.1e-3 (max 5.0e-3)  clip 0->.003  ent -.99->-.33
+          vloss 42.5->2.56  EV -2.4  b: 644 eps late-hold .70/ep 1.00
+  ppo_g99 s0: 1970 eps rew 7.11->8.75  KL max 6.0e-3  ent -1.01->-.25
+          (gamma .99)
+  ppo_g99 s1: 1904 eps wall 1568 rew 7.22->8.73  EV -3.4
+  ppo_l100 s0: 1686 eps wall 1343 rew ->8.63  EV -21.1 (lambda 1.00)
+  ppo_l100 s1: 1726 eps wall 1365 rew ->8.72  KL max 4.8e-3  EV -13.8
+  ppo_init s0: ZERO episodes, learn() NEVER, identity stats
+          (mean=0 var=1), origin says NO-LEARNING CONTROL VERBATIM,
+          and it LOADS through the seam as a behavior arm (pinned).
+  TRAINING SUCCESS SATURATED 1.00 from the FIRST 50 episodes on
+  EVERY seed/family — even the ppo_init-class random MLP closes
+  a/b/c — so TRAIN-stage success measures NOTHING; the discriminative
+  axes are TIME (rew rises), HELD-OUT stages, and the eval grid.
+  EV negative on all seeds: train-stage returns nearly deterministic
+  (Var(return)->0) -> the RATIO is numerically unstable; the value-
+  loss residual (late ~0.1-1.5) is the honest value-quality read.
+
+MEASURED EVAL (out/rl_experiment_20261127_ppo_eval1 + _eval2:
+5 stages x 20 arms = 100 rows EACH; 200/200 rows ALL FIVE GATES OK;
+ALL 100 DIGESTS IDENTICAL across the two runs; ZERO authority
+failures): completion a/b/c|h1/h2 —
+  rule/inline 80/80/140|80/80 (5/5, sum 460); weights
+  60/270/120|60/60 (5/5, 570); random 80/60/140/170/80,
+  80/60/140/60/80, 60/80/120/60/60 (5/5 x3; 530/420/380);
+  qlearn rl:0 NEVER/260/NEVER/NEVER/NEVER (1/5, 260; holds 1238),
+  rl:1 NEVERx5 (0/5, holds 1386), rl:2 60/60/120|60/60 (5/5, 360);
+  rl_sarsa 60/270/120|60/60 x2 + 80/80/230|80/80 (15/15;
+  570/570/550); ppo_init (ZERO learning) 190/80/140|80/190 (5/5
+  but sum 680, 269 hold rows);
+  ppo:0/1/2 + ppo_g99:0/1 + ppo_l100:0/1 = SEVEN runs, ALL
+  60/60/120|60/60, ALL 5/5, ALL sum 360, AND DIGEST-IDENTICAL to
+  EACH OTHER at every stage (a/h1/h2 digests EQUAL the HAND-SET
+  parallel arm's 46f73f83c395/a797ec383472 — the MLP re-learned
+  the parallel law; b digest fe470b6a1873 its own, shared only
+  with random:0's ONE lucky draw; c acf34ca0ba22 its own).
+THE HEADLINE: PAIRED DELTAS vs rule_based [−20,−20,−20,−20,−20] —
+FASTER AT EVERY STAGE INCLUDING BOTH HELD-OUTS (sums 360 vs 460) —
+and vs the HAND-SET arm identical everywhere EXCEPT stage b, where
+the human-written law falls into the 270 s trap and every trained
+PPO closes at 60: the ppo row tasks rover_b (the FARTHER, ARMED
+hand — visible via dist_m/site_dist_m, entry 33's audit law) at
+t=12.0, ACCEPTED at 14.0 with NO reject round trip; the linear
+class had this decision inside its observation too (entry 33) but
+its 8-param θ's margin at the fork was 0.09 units. Reliability AND
+time superiority now coexist — the entry-32 split (reliability
+yes, superiority no) was a property of the LINEAR CLASS, not of
+learning in this env.
+vs ppo_init (SAME representation, learn() NEVER): learning bought
+−320 s stage-sum and 269->0 holds; the untrained MLP is still 5/5 —
+success was never the MLP's gift, TIME was; and the random null's
+lucky draw already closes b at 60 — what PPO adds is EVERY time,
+digest-stable across 7 runs.
+THE PRE-DECLARED ABLATION IS AN HONEST NULL: ppo_g99 (γ .99) and
+ppo_l100 (λ 1.00) are digest-IDENTICAL to γ1/λ.95 at EVERY stage —
+the knobs moved NOTHING. WHY (committed ep_len_mean 2.5-3.7):
+episodes are 2.5-3.7 DECISIONS long — the "150 s late" consequence
+lands INSIDE one short episode, so even γ=0.99 reaches it; the
+linear failure was NEVER a horizon problem, it was VALUE
+RESOLUTION at hairline margins. The ablation answered the question
+it was designed to answer, in the negative.
+HONEST COSTS (never traded silently): energy MEAN 82.4 Wh (PPO
+family) vs 36.4 (rule) — the faster missions PUSH the buried
+crash_w chain (world_edits 1 at c: 96.5 Wh) the rule skips; at b
+the ppo row is CHEAPER (16.8 Wh, 0 edits, survey-close) than the
+rule's 105.7 (push); select_ms 0.40-0.56 (MLP) vs 0.002-0.014
+(linear) — ~100x inference cost, MEASURED; comms sends ~434 every
+arm (HELLO knob constant). Superiority is TIME-ONLY and stated so.
+
+THE SEAM MOVED, LOUDLY: src/policy.py sha
+7e55fe12faad… -> 48d8730271b5… THIS ENTRY (the ppo arm + the pure
+vectorizer/mask/index-law functions). Every OLDER entry's "sha
+stays 7e55fe…" sentence is a HISTORICAL record at its writing date,
+left untouched (evidence preserved); the ppo arm's identity (code
+sha + checkpoint sha + stats sha + policy_id + origin) rides every
+eval row, and POLICY_CHECK (15->21) + RL_EXPERIMENT_CHECK (11->14)
+were re-measured ON the moved file — the pinned inline/rule_based
+paths ride the ZERO-impact route (load_policy(None)=None; refusals
+execute BEFORE any torch import so the pure-python half of the repo
+never pays a torch dependency).
+
+LESSON (the guard series gains its TWENTIETH rhyme — … 32 the
+MAX, 33 the UNARMED, 34 the PAUSE): make the tuples REAL before
+reading them — an env that merely "wraps episodes" would have
+passed every PPO curve and lied; the pin that PAUSES THE SIM
+itself (byte-identical digests, consult times one-for-one, Σr ==
+raw-ledger re-derivation) is what earns the curves. Then question
+the metric BEFORE the learner: training success was SATURATED from
+episode 1 (even a random MLP closes a/b/c) — an entry that had
+scored success would have called the random init a success too.
+Entry 33 pointed at CREDIT and this entry's pre-declared ablation
+REFUTED that pointing honestly: episodes here are 2.5-3.7
+decisions long, the "late" consequence is never more than a couple
+of steps away, and γ/λ moved NOTHING — what the linear class lacked
+was not a longer reach but RESOLUTION at a 0.09-unit margin, and
+the MLP, same features same mask, resolves it and closes the 270 s
+human-written trap at every seed. A hypothesis this project made
+about its own difficulty, tested against itself and reported
+FAILED, is worth more than a win that skipped the test. And take
+the win with its invoice: −20 s at EVERY stage including both
+held-outs, seven runs one digest — bought with 82 vs 36 Wh and
+100x inference, and the random null STILL shows the 60 s b-close is
+reachable by luck; PPO's claim is ONLY "every time, provably" —
+which is exactly what a benchmark with digests is for.
+
 ### 12.8 research roadmap — the six stages, in the author's order (DOC ONLY, entry 20; NOTHING here is implemented)
 
 the author's sequence (2026-11-23): (1) Isaac-in-the-loop

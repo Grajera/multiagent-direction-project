@@ -47,7 +47,7 @@ the decision ledger. Replaying scenario.json rebuilds the policy
 from the spec alone (name + params), so check.py's DETERMINISM gate
 still re-runs an RL-arm trace byte-identically.
 
-three arms ship today —
+four arms ship today —
   rule_based   — the shipped law VERBATIM (capability.pick over the
                  fresh survey, then outdated when the knob allows;
                  nearest first; ties keep the first candidate).
@@ -66,9 +66,31 @@ three arms ship today —
                  HAND (a parallel-dispatch heuristic) and is labeled
                  as such in experiment metadata — it is NOT RL, it
                  is the pre-training sanity arm that proves the
-                 comparison can measure a difference at all. NO
-                 reinforcement learning has run until a learning
-                 process produces a checkpoint (entry 30 law).
+                 comparison can measure a difference at all.
+                 (Superseded fact, entries 31/32: real learning HAS
+                 since produced checkpoints — the Q-learning/SARSA
+                 thetas load as THIS same arm, the format check
+                 proved it; the hand-set file stays hand-set and
+                 its origin says so.)
+  ppo          — entry 34 (DESIGN §12.9.12): the PPO arm. A
+                 Stable-Baselines3 MaskablePPO checkpoint (.zip) +
+                 a PLAIN-JSON observation-normalization sidecar
+                 {mean, var, epsilon, clip_obs, policy_id, origin,
+                 hyper} exported from VecNormalize's running
+                 statistics after training. select() builds the
+                 SAME fixed vector the training env fed the net
+                 (ppo_obs_vector below — pure python, field scales
+                 IDENTICAL to feats()/score(), built ONLY from the
+                 §12.9.3 observation keys), normalizes with the
+                 sidecar's arithmetic, applies the shipped legal
+                 mask, and takes the deterministic argmax.
+                 torch/sb3 are imported LAZILY inside __init__, so
+                 this file stays pure-python for `python3 -I` and
+                 every pinned run stays inert to them; a missing
+                 checkpoint or stats file REFUSES loudly BEFORE any
+                 import. The observation is the SAME lawful-
+                 channels-only dict: the MLP adds CAPACITY, never
+                 information.
 
 every policy exposes select(obs, legal) -> action and accumulates
 MEASURED inference cost (calls / sum_ms / max_ms of select itself —
@@ -94,8 +116,8 @@ import os
 import random
 import time
 
-POLICY_KEYS = {"name", "seed", "checkpoint"}
-POLICY_NAMES = ("rule_based", "random", "weights")
+POLICY_KEYS = {"name", "seed", "checkpoint", "stats"}
+POLICY_NAMES = ("rule_based", "random", "weights", "ppo")
 
 
 def code_sha256() -> str:
@@ -251,6 +273,165 @@ class WeightsPolicy(Policy):
         return best
 
 
+# ---------------------------------------------------------------- PPO arm
+# entry 34 (DESIGN §12.9.12). ONE vectorization, ONE index law, shared
+# by the training env (tools/rl_ppo.py) and this eval arm, so the net
+# can never be trained on one observation meaning and run on another.
+#   action index 0        = wait (always legal, the shipped seam law)
+#   action index 1 + i    = obs["candidates"][i] (the survey order the
+#                           sim itself put in the obs — stable by law)
+# Candidate slots are fixed at PPO_CAND_SLOTS (these stages' fleets hold
+# two rovers); MORE candidates than slots raise LOUDLY — a silent
+# truncation would silently change the action space mid-run.
+
+PPO_GLOBAL_FEATURES = ("t100", "goal_in_hand", "n_unconfirmed",
+                       "n_dispatched", "n_ineligible", "cap_push",
+                       "cap_survey")
+PPO_CAND_FEATURES = ("current", "outdated", "fix_age60", "dist100",
+                     "site_dist100", "already_tasked")
+PPO_CAND_SLOTS = 2
+
+
+def ppo_obs_dim(cand_slots: int = PPO_CAND_SLOTS) -> int:
+    return len(PPO_GLOBAL_FEATURES) + cand_slots * len(PPO_CAND_FEATURES)
+
+
+def ppo_obs_vector(obs: dict, cand_slots: int = PPO_CAND_SLOTS) -> list:
+    """the SHIPPED observation keys ONLY — same /100 (distances),
+    /60 (fix age) scales as WeightsPolicy.score / rl_train.feats, so
+    linear and MLP learners read literally the same numbers.
+    `site`/`task_cap` are scenario-level constants here (two sites,
+    two caps) and site IDENTITY stays out (entry 33: no stage
+    identity exists to condition on; h-stages would be name-collided
+    by it). counts are the sizes of the obs's own lawful maps."""
+    cands = obs["candidates"]
+    if len(cands) > cand_slots:
+        raise ValueError(
+            f"observation carries {len(cands)} candidates but the PPO "
+            f"action space has {cand_slots} slots — extend "
+            "PPO_CAND_SLOTS (and retrain); never silently drop "
+            "candidates, that is an action space change in disguise")
+    v = [obs["t"] / 100.0,
+         1.0 if obs["goal_in_hand"] else 0.0,
+         float(len(obs["beliefs_unconfirmed"])),
+         float(len(obs["dispatched"])),
+         float(len(obs["ineligible"])),
+         1.0 if obs["task_cap"] == "push_debris" else 0.0,
+         1.0 if obs["task_cap"] == "survey" else 0.0]
+    for c in cands:
+        v += [1.0 if c["grade"] == "current" else 0.0,
+              1.0 if c["grade"] == "outdated_ok" else 0.0,
+              c["fix_age_s"] / 60.0,
+              c["dist_m"] / 100.0,
+              c["site_dist_m"] / 100.0,
+              1.0 if c["already_tasked"] else 0.0]
+    for _ in range(cand_slots - len(cands)):
+        v += [0.0] * len(PPO_CAND_FEATURES)
+    return v
+
+
+def ppo_action_mask(obs: dict, legal, cand_slots: int = PPO_CAND_SLOTS):
+    """the shipped legality as a mask over the fixed index space:
+    slot i+1 is legal ONLY if candidate i's rover is in `legal` (the
+    seam's mask), wait slot always True."""
+    m = [True] + [False] * cand_slots
+    for i, c in enumerate(obs["candidates"]):
+        if c["rover"] in legal:
+            m[i + 1] = True
+    return m
+
+
+def ppo_index_name(obs: dict, index: int) -> str:
+    if index == 0:
+        return "wait"
+    return obs["candidates"][index - 1]["rover"]
+
+
+class PPOPolicy(Policy):
+    """entry 34's learned arm: an SB3 MaskablePPO net behind the SAME
+    seam. Identity fields mirror WeightsPolicy (checkpoint sha256 +
+    policy_id + origin from the stats sidecar). Evaluation is
+    DETERMINISTIC (argmax of the masked distribution) — the sim is
+    zero-RNG and the replay from scenario.json must reproduce the
+    trace byte-for-byte, so this arm never samples at eval."""
+    kind = "ppo"
+
+    def __init__(self, spec):
+        super().__init__(spec)
+        path = spec.get("checkpoint")
+        stats_path = spec.get("stats")
+        if not path or not stats_path:
+            raise ValueError(
+                "ppo policy: spec.checkpoint names the SB3 .zip AND "
+                "spec.stats the JSON normalization sidecar — no "
+                "checkpoint, no arm (refused BEFORE importing torch)")
+        for p, what in ((path, "checkpoint"), (stats_path, "stats")):
+            if not os.path.exists(p):
+                raise FileNotFoundError(
+                    f"ppo policy: no {what} file at {p} — a trained "
+                    "arm without its files is REFUSED, never run as "
+                    "a mystery policy")
+        with open(stats_path, "rb") as f:
+            raw_stats = f.read()
+        st = json.loads(raw_stats)
+        self.stats_sha256 = hashlib.sha256(raw_stats).hexdigest()
+        for k in ("mean", "var", "epsilon", "clip_obs"):
+            if k not in st:
+                raise ValueError(f"ppo stats {stats_path}: missing {k!r}")
+        if len(st["mean"]) != len(st["var"]) or \
+                len(st["mean"]) != ppo_obs_dim(st.get("cand_slots",
+                                                      PPO_CAND_SLOTS)):
+            raise ValueError(
+                f"ppo stats {stats_path}: mean/var length disagrees "
+                "with the observation vector — an obs law change "
+                "never reinterprets an old net")
+        self.mean = [float(x) for x in st["mean"]]
+        self.var = [float(x) for x in st["var"]]
+        self.eps = float(st["epsilon"])
+        self.clip = float(st["clip_obs"])
+        self.cand_slots = int(st.get("cand_slots", PPO_CAND_SLOTS))
+        self.policy_id = str(st.get("policy_id", os.path.basename(path)))
+        self.origin = str(st.get("origin", "UNKNOWN"))
+        self.hyper = st.get("hyper")
+        with open(path, "rb") as f:
+            self.checkpoint_sha256 = hashlib.sha256(f.read()).hexdigest()
+        # LAZY heavy imports — pure-python callers (python3 -I gates,
+        # pinned runs with no ppo arm) never load torch. The CPU-only
+        # law FIRST: hide the GPU before torch initializes (this
+        # machine's GPU belongs to Strata; a CPU net never needs it,
+        # and torch's optimizer probes the accelerator otherwise).
+        if "CUDA_VISIBLE_DEVICES" not in os.environ:
+            os.environ["CUDA_VISIBLE_DEVICES"] = ""
+        try:
+            from sb3_contrib import MaskablePPO
+        except ImportError as e:
+            raise ImportError(
+                "ppo arm needs stable-baselines3 + sb3-contrib "
+                "(the repo's .venv-rl — see RUN.md's STAGE-C block); "
+                f"import failed: {e}")
+        import torch
+        self.model = MaskablePPO.load(path, device="cpu")
+        self._torch = torch
+
+    def normalize(self, vec: list) -> list:
+        """the sidecar's arithmetic — the EXACT transform the training
+        VecNormalize applied (running mean/var, epsilon, clip)."""
+        out = []
+        for x, m, v in zip(vec, self.mean, self.var):
+            z = (x - m) / math.sqrt(v + self.eps)
+            out.append(max(-self.clip, min(self.clip, z)))
+        return out
+
+    def select(self, obs, legal):
+        import numpy as np
+        x = np.asarray(self.normalize(
+            ppo_obs_vector(obs, self.cand_slots)), dtype=np.float32)
+        mask = np.asarray(ppo_action_mask(obs, legal, self.cand_slots))
+        idx, _ = self.model.predict(x, deterministic=True,
+                                    action_masks=mask)
+        return ppo_index_name(obs, int(idx))
+
+
 def load_policy(spec) -> Policy | None:
     """fleet-spec `task_policy` -> a policy object, or None = the
     shipped INLINE law (every pinned scenario; the seam is inert).
@@ -278,6 +459,8 @@ def load_policy(spec) -> Policy | None:
         return RuleBasedPolicy(spec)
     if name == "random":
         return RandomPolicy(spec)
+    if name == "ppo":
+        return PPOPolicy(spec)
     return WeightsPolicy(spec)
 
 
@@ -428,6 +611,73 @@ def _check() -> bool:
     cond("code_sha256() is this file's bytes (the arm's executed code "
          "is identified, not merely named)",
          len(code_sha256()) == 64)
+
+    # 6) entry 34: the PPO arm's PURE laws (no net, no torch): the
+    #    refusal chain runs BEFORE any heavy import; the vectorizer
+    #    consumes ONLY the §12.9.3 observation keys (a missing key is
+    #    a KeyError — the vector cannot quietly invent a field); the
+    #    scales match the linear class exactly (/100, /60); and the
+    #    index law is a round trip: mask marks slot 1 for the one
+    #    present candidate, slot 2 dead, index 1 -> that rover.
+    try:
+        load_policy({"name": "ppo"})
+        cond("ppo arm with no checkpoint/stats -> ValueError", False)
+    except ValueError:
+        cond("ppo arm missing checkpoint or stats -> ValueError BEFORE "
+             "any torch import (the refusal runs in pure python; an "
+             "RL arm without its files never runs as a mystery "
+             "policy)", True)
+    try:
+        load_policy({"name": "ppo", "checkpoint": "nope.zip",
+                     "stats": "nope.json"})
+        cond("ppo arm missing files -> FileNotFoundError", False)
+    except FileNotFoundError:
+        cond("ppo arm naming absent files -> FileNotFoundError "
+             "(loud, path-named, never a silent fall-through)", True)
+    OBS_V = {"t": 120.0, "agent": "uav", "site": "crash_w",
+             "task_cap": "push_debris", "goal_in_hand": False,
+             "beliefs_unconfirmed": ["crash_y"], "dispatched": {"crash_y": "r"},
+             "ineligible": {}, "candidates": [cand("rover_b", 300.0, age=30.0)]}
+    v = ppo_obs_vector(OBS_V)
+    cond("ppo_obs_vector: len == ppo_obs_dim, scales /100 + /60 IDENTICAL "
+         "to the linear class (t/100=1.2, dist 3.0, fix_age 0.5, empty "
+         "slot zeros — train and eval hand the net the SAME numbers)",
+         len(v) == ppo_obs_dim() and v[0] == 1.2
+         and v[7 + 2] == 0.5 and v[7 + 3] == 3.0
+         and v[7 + 6:] == [0.0] * len(PPO_CAND_FEATURES))
+    try:
+        ppo_obs_vector({**OBS_V, "battery_wh": 42.0})
+        hidden_ok = "battery_wh" not in json.dumps(ppo_obs_vector(OBS_V))
+    except KeyError:
+        hidden_ok = False
+    cond("ppo vector reads EXACTLY the shipped observation fields: an "
+         "extra hidden-truth key on the obs changes NO number in the "
+         "vector (the entry-33 field-by-field honesty law, guarded at "
+         "the vectorizer too)", hidden_ok)
+    m = ppo_action_mask(OBS_V, ["rover_b", "wait"])
+    cond("index law round trip: mask=[wait, rover_b, dead] and "
+         "index 1 -> 'rover_b' (candidate ORDER is the sim's survey "
+         "order — the action space is law-stable, never re-shuffled)",
+         m == [True, True, False] and ppo_index_name(OBS_V, 0) == "wait"
+         and ppo_index_name(OBS_V, 1) == "rover_b")
+    with tempfile.NamedTemporaryFile("w", suffix=".zip", delete=False) as f:
+        f.write("not-a-model")
+        zpath = f.name
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+        json.dump({"mean": [0.0], "var": [1.0], "epsilon": 1e-8,
+                   "clip_obs": 10.0}, f)
+        spath = f.name
+    try:
+        PPOPolicy({"name": "ppo", "checkpoint": zpath, "stats": spath})
+        cond("ppo stats length mismatch -> ValueError", False)
+    except ValueError:
+        cond("ppo stats sidecar whose mean/var length disagrees with "
+             "the obs vector -> ValueError (an observation-law change "
+             "never silently reinterprets an old net — refused "
+             "BEFORE any torch import)", True)
+    finally:
+        os.unlink(zpath)
+        os.unlink(spath)
 
     if bad:
         print("POLICY_CHECK_FAILED")

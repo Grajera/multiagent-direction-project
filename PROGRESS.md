@@ -1,120 +1,80 @@
 # PROGRESS.md — where we left off (write this file fresh each close)
 
-written 2026-11-27, closing entry 33: THE B-STAGE OBSERVABILITY vs
-REPRESENTATION AUDIT ANSWERED THE AUTHOR'S QUESTION — the UAV
-observation CANNOT distinguish the suitable rover from the
-unsuitable nearby one BEFORE delegation (the fact that matters,
-installed armedness, is off the air BY LAW; the two candidate rows
-are identical except the two distances, and the suitable hand is the
-FARTHER one), AND the 190 s b-cliff is NOT that unobservable first
-guess — it is the retry DIVERTING the hand that already holds the
-cheap survey site, one decision whose facts (banned + already_tasked
-+ wait) the observation ALREADY carries and only ONE of six trained
-thetas acts on. No GPU ran; Strata untouched; no pinned scenario,
-digest, threshold or evidence check moved; NOTHING retrained; NO
-feature added; NO new learning algorithm; src/policy.py UNTOUCHED
-(sha stays 7e55fe12faad…); entry 31/32 checkpoints, curves and eval
-dirs UNTOUCHED — this entry ADDS an auditor and RE-VERIFIES
-byte-identical evidence.
+written 2026-11-28, closing entry 34: THE FIRST PPO RUN IS REAL AND
+IT IS THE FIRST LEARNER IN THIS REPO THAT WINS — but the win is
+TIME-ONLY, it arrived with an invoice, and the entry's own
+pre-declared hypothesis about WHY b is hard (credit horizon) was
+REFUTED by the entry's own pre-declared ablation. The env is the
+SIMULATOR PAUSED at every consult (byte-identical replay pins prove
+it is not a wrapper); the mask is law at SAMPLING and EXECUTION;
+seven PPO-family runs (3 seeds + γ0.99×2 + λ1.00×2) are DIGEST-
+IDENTICAL per stage, 15/15 incl. both held-outs, stage sums 360 vs
+rule_based 460 — PAIRED −20 s at EVERY stage — and the hand-set
+arm's 270 s stage-b trap CLOSES to 60 on every trained seed. GPU
+NEVER touched (CUDA hidden before torch; venv CPU-only); no pinned
+scenario, digest, threshold or evidence-check moved; entry 31/32/33
+checkpoints, curves, probe outputs and eval dirs UNTOUCHED and
+RE-VERIFIED unchanged (the 20-arm grid reproduces their digests
+byte-identically inside the new runs — rl/rl_sarsa/rule/weights
+rows in ppo_eval1 EQUAL entries 31/32 committed digests — 60/60
+shared arms between sarsa_eval1 and ppo_eval1 BYTE-IDENTICAL, zero
+mismatches: the moved policy.py did not shift a single committed
+digest).
 
-THE AUDIT (tools/rl_b_probe.py; DESIGN §12.9.11): re-runs the
-committed 24-arm B grid (inline, rule, hand-set, random×3, rl×3,
-ctrl×6, sarsa×3, ctrl_sarsa×6) on rl_coord_b + rl_coord_a through
-the SHIPPED loader, wraps the seam with a TRANSPARENT obs-spy (deep-
-copies every obs handed to choose(); gate-pinned digest-identical),
-and recomputes each committed θ's scores per decision — strict->
-argmax reproduces the RECORDED choice on every decision of rl:2 and
-rl_sarsa:0 (gate + tests). PRESERVATION MEASURED: 24/24 B digests
-byte-identical to the committed eval1 AND sarsa_eval1 rows.
+WHAT LANDED (all CPU-only, six ledgers + five gates on every row):
+* src/policy.py sha MOVED 7e55fe12faad… -> 48d8730271b5…: the ppo
+  arm (MaskablePPO load; norm stats as plain-JSON arithmetic —
+  which is what lets a TRAINED net pass the DETERMINISM gate) +
+  pure ppo_obs_vector/ppo_action_mask/ppo_index_name (refusals run
+  BEFORE any torch import; hidden-key invariance pinned).
+* tools/rl_ppo.py (NEW): CoordEnv (paused-sim five-tuples),
+  MaskablePPO + ppo_g99/ppo_l100/ppo_init families, DiagnosticsCSV
+  + episodes CSV, stats sidecar (FULL training record).
+  PPO_TRAIN_CHECK_OK (11) NEW — incl. SEQUENCE-REPLAY EQUIVALENCE
+  (Σr == raw-ledger re-derivation to 1e-6; the b t=12.0 same-tick
+  pair) and the hold-loop CANNOT-farm-return pin (−16.1 vs +8.1).
+* tools/rl_experiment.py: ppo families + labels + trainer-identity
+  meta; smoke eval CAUGHT a real bug (json.loads on a .zip — the
+  sidecar now supplies policy_id/origin, the zip carries the sha);
+  the weights label's "(no learning has run)" SCOPED to this
+  weight vector (learning HAS run since 31 — label text only).
+* 9 checkpoints + curves COMMITTED under tools/checkpoints/
+  (ppo_v1_s0/1/2, ppo_g99_v1_s0/1, ppo_l100_v1_s0/1,
+  ppo_init_v1_s0; .zip/.stats.json/.diagnostics.csv/.episodes.csv).
+* tools/ppo_demo.py + viz/ppo_charts.py: the replay video
+  (deliverables/ppo_b_hold_divert.mp4, honesty line on every frame)
+  and six committed-data figures (deliverables/figures/).
+* deliverables/: class_rl_report.md + research_paper_draft.md +
+  figures + video — SEPARATE per the brief; ROADMAP.md at root
+  (the PhD arc, DOC ONLY).
+* tests/test_rl_ppo.py (10, run under .venv-rl), test_policy +3,
+  test_rl_experiment +1. pytest FINAL: see RUN.md block; system
+  python skips test_rl_ppo with a printed reason; .venv-rl runs it.
 
-MEASURED FACTS (out/rl_b_probe_20261127_112500/):
-* OBSERVATION CONTENT: obs keys exactly {t,agent,site,task_cap,
-  goal_in_hand,beliefs_unconfirmed,dispatched,ineligible,candidates};
-  candidates exactly the declared eight; NO battery/Wh/work/lane/
-  armedness/link/energy key anywhere (field-by-field scan).
-* PRE-ORDER (t=12.00 crash_w, every arm): rover_a fix 104.4 m,
-  site 156.2 m; rover_b fix 235.37 m, site 408.53 m; fix_age 2.0,
-  current, cap_declared True, unbanned, un-tasked — BOTH. Differing
-  observable keys: dist_m, site_dist_m ONLY. SIM truth (judge notes,
-  auditor-side): rover_a capset {push_debris,survey} armed NONE →
-  reject why='unarmed'; rover_b armed push_debris → accept. The
-  suitable hand is strictly FARTHER on every visible axis → the
-  pre-order distinction is UNAVAILABLE; armedness arrives ONLY as
-  the post-order reject, a 2.00 s round trip (task 12.00 → deliver
-  12.31 → ANSWER 13.00 → ban row 14.00) that lands as the mask:
-  banned + ineligible + legal [rover_b, wait].
-* STAGE-A MIRROR: the SAME feature multiset at the same t, rover
-  NAMES swapped and the armedness truth swapped — rule/hand-set/
-  sarsa all pick the 104.4/156.2 FEATURE ROW on both stages (right
-  on a, wrong on b). No observation-only ranking can be right on
-  both; no stage identity exists to condition on.
-* COMPLETION SEMANTICS: mission done at the FIRST crash confirm C2
-  accepts — crash_y (survey: drive+eyes) is the cheap site; the
-  buried crash_w needs an armed hand (408 m + 40 s push + 40 s
-  dwell: work_start 179.00, edit 219.00, confirm 259/260 — AFTER
-  every 80 s close). The rule's WRONG pre-order pick costs 2 s and
-  changes nothing: rover_a, banned at crash_w, still takes crash_y
-  (comply 13.00, saw 31.00, confirmed 71.00 → accept+goal 80.00).
-* THE FORK that decides b: first crash_w decision after the ban —
-  mask [rover_b, wait], rover_b already_tasked (holds crash_y).
-  TASK = divert (a rover keeps ONE task; last accept wins) →
-  crash_y never confirms → goal 270 (hand-set trap digest
-  27d8a296ae32 = rl_sarsa:0 = rl_sarsa:1 chains). HOLD = rover_b
-  dwells, confirms crash_y at 53.00 → goal 60.00 (b-optimal;
-  random:0 + ctrl_init:0 reach it too, the latter by untrained
-  luck). Recomputed margins (task − wait) at the fork:
-  hand-set +935.90 (wait −1000: the law never waits); rl_sarsa:0
-  +0.0901 (rover_b 3.3437 vs wait 3.2535 — HAIRLINE); rl_sarsa:1
-  +1.0828; rl_sarsa:2 +2.1791 (rule-law, divert harmless); rl:2
-  −0.3965 (4.2333 vs 4.6299) → HOLDS crash_w every act from t=14
-  to 300 (144 hold rows) → GOAL 60, LEARNED. rl:2 and rl_sarsa:0
-  face the IDENTICAL state; the checkpoints' arithmetic alone
-  flips the action.
-* REPRESENTATION: the 8-parameter class EXPRESSS the b-optimal
-  answer (already_tasked is a feature, wait a parameter) and a
-  committed trained θ EXECUTES it — representation is NOT the b
-  bottleneck. Why 5/6 thetas sit wrong: the intercept (≈7.5–8.5)
-  enters every hand's score but not the wait bias, so "task
-  someone" is the default; the double-task penalty w_at
-  (−0.66…−1.40) is the only lever, and only the qlearn seed-2
-  combination cleared the line; the divert's ≈−4.2 reward units
-  (≈210 mission s at −0.02/s) land ~40–150 sim-seconds after the
-  fork — γ=1 credit assignment, not capacity.
+MEASURED TRAINING HONESTIES: success SATURATED 1.00 from the FIRST
+50 episodes (a random MLP closes a/b/c — success measures NOTHING
+here); explained variance ends NEGATIVE on all seeds (near-
+deterministic returns -> ratio unstable; value-loss residual is the
+real read); wall 1343–1677 s (3-way contention vs solo ~18 min at
+the chosen 6144-decision budget — the budget cut from 12288 was
+justified by MEASURED wall-clock arithmetic ONLY, BEFORE any run).
 
-VERDICT for the next experiment (the author's question): NOT
-stability (entry 32 closed it: 5/6 → 0/6 diverged runs with the
-target alone). NOT representation (this entry, both directions
-proven on committed checkpoints). The two live gaps are (i)
-INFORMATION AVAILABILITY for the pre-order choice — a SIM-LAW
-question (broadcast installed-lane state, or accept the law's 2 s
-retry tax), NEVER an observation patch (the honesty scan guards
-the field set at gate level); and (ii) CREDIT ASSIGNMENT inside the
-existing observation — the expensive decision's facts are already
-visible and 1/6 trained thetas uses them. If the RL thread
-continues: a learning experiment on the EXISTING features, same
-class; no new features, no new capacity, no stability work.
+MEASURED EVAL HONESTIES: superiority is TIME-ONLY — 82.4 vs 36.4
+Wh mean (the fast missions PUSH the buried crash chain the rule
+skips; at b the ppo row is CHEAPER), select_ms 0.40–0.56 vs 0.014
+(~100× inference); the random null's lucky draw ALSO closes b at
+60 — PPO's claim is "every time, digest-stable", not "finds what
+no one else can"; qlearn's diverged seeds (1/5, 0/5) STAY in the
+grid as committed evidence.
 
-GATES/TESTS: RL_BPROBE_CHECK_OK (7) NEW — spy transparency; field
-scan on REAL b decisions; pre-order non-distinguishability
-EXECUTED; greedy reproduction from committed θ; identical fork
-state → opposite actions; the b-optimal HOLD measured on rl:2;
-inline == rule_based on b. tests/test_rl_b_probe.py (10) NEW —
-same laws as pytest failure modes + the a/b mirror + the reject
-round-trip law (2.00 s; rule STILL closes 80). pytest 258 → 268
-collected (263 passed, 5 SAME ffmpeg-under--I skips). RE-MEASURED
-UNCHANGED: POLICY 15, CHECK 19, UAV 54, C2 27, RUN_MISSION 45,
-ROLLOUT 19, WORLD 17, COMMS 11, AGENT 44, CAPABILITY 11, AUTHORITY
-26, OBSERVE 21, RL_EXPERIMENT_CHECK 11, RL_TRAIN_CHECK 16, every
-isaac pxr gate (no isaac file touched). SCENARIOS.md carries NO
-change. NO new simulation infrastructure.
-
-NEXT (author's decision points): (1) if the RL thread continues,
-the experiment is LEARNING-side on the existing observation (the
-fork margin is 0.09 wide — exploration/credit assignment for the
-wait-vs-divert decision is the measurable target); (2) if the
-author wants PRE-ORDER suitability discrimination, that is a LAW
-change (lane/armedness visibility on the air) with its own gate +
-the honesty scan moved LOUDLY and deliberately — measure its price
-against the law's current 2.0 s absorption first; (3) the Stage-B
-GPU debt (cam2_blind_u ONE capture) stays owed to an author window
-(RUN.md's STAGE-B chain); renderer stays DONE.
+NEXT (the author's decision points — NOT pre-committed): the RL
+thread's honest next question is no longer "can a learner beat the
+rule" (it can, at time, in this class, on these five stages) but
+HOW FAR THE RESULT TRAVELS: more stage families (the five rl_coord
+stages are a small world), budget sweeps at 6144 (the budget is
+small and honestly flagged), and the ROADMAP §2–§6 ladder —
+authority-as-treatment, capability matrices, verification-as-
+resource, comms mesh — each scored by the same five gates. The
+video + figures + report are ready for the class submission as
+committed. The Stage-B GPU debt (cam2_blind_u ONE capture) stays
+owed to an author window; renderer stays DONE.

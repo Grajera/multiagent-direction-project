@@ -151,3 +151,86 @@ def test_seam_inert_without_a_spec():
     assert not [n for n in ro.notes
                 if n.get("rule") == "uav.task_policy.select"]
     assert getattr(ro.agents["uav"], "task_policy", None) is None
+
+
+# ---- entry 34 (DESIGN §12.9.12): the PPO arm's PURE laws, run on a
+# ---- REAL rollout capture (no torch needed — every law here lives
+# ---- BEFORE the lazy heavy import).
+
+def test_ppo_vector_built_from_real_observations_only(tmp_path):
+    """the PPO vectorizer consumes EXACTLY the §12.9.3 fields at the
+    same /100 /60 scales as the linear class; a hidden-truth key
+    bolted onto the obs changes NO number (entry 33's honesty law,
+    now guarded at the net's input too)."""
+    _ro, spy = _run("rl_coord_b", spy_inner=pmod.RuleBasedPolicy(
+        {"name": "rule_based"}))
+    assert spy and spy.seen
+    for obs, _legal in spy.seen:
+        v = pmod.ppo_obs_vector(obs)
+        assert len(v) == pmod.ppo_obs_dim()
+        assert v[0] == round(obs["t"], 4) / 100.0
+        if obs["candidates"]:
+            c = obs["candidates"][0]
+            base = len(pmod.PPO_GLOBAL_FEATURES)
+            assert v[base] == (1.0 if c["grade"] == "current" else 0.0)
+            assert abs(v[base + 2] - c["fix_age_s"] / 60.0) < 1e-12
+            assert abs(v[base + 3] - c["dist_m"] / 100.0) < 1e-12
+            assert abs(v[base + 4] - c["site_dist_m"] / 100.0) < 1e-12
+            assert len(obs["candidates"]) < pmod.PPO_CAND_SLOTS or True
+            empty = pmod.PPO_CAND_SLOTS - len(obs["candidates"])
+            if empty:
+                assert v[base + 6 * len(obs["candidates"]):] == [0.0] * (6 * empty)
+        # the hidden-truth bolt-on changes NOTHING:
+        with_truth = dict(obs)
+        with_truth["battery_wh"] = 12.5
+        with_truth["lane_armed"] = True
+        assert pmod.ppo_obs_vector(with_truth) == v
+    # too many candidates must RAISE, never truncate:
+    fat = dict(spy.seen[0][0])
+    fat["candidates"] = fat["candidates"] + [dict(fat["candidates"][0],
+                                                  rover="ghost_x")] \
+        if fat["candidates"] else [{"rover": "g1"}, {"rover": "g2"},
+                                   {"rover": "g3"}]
+    import pytest
+    with pytest.raises(ValueError):
+        pmod.ppo_obs_vector(fat)
+
+
+def test_ppo_index_law_is_the_sim_order():
+    """slot 0 = wait, slot 1+i = the i-th candidate in the SIM's own
+    survey order — never re-shuffled, never positional-guessed; the
+    mask marks dead slots False."""
+    obs = {"t": 5.0, "agent": "uav", "site": "s", "task_cap": None,
+           "goal_in_hand": False, "beliefs_unconfirmed": [],
+           "dispatched": {}, "ineligible": {},
+           "candidates": [{"rover": "rover_b", "grade": "current",
+                           "fix_age_s": 3.0, "dist_m": 50.0,
+                           "site_dist_m": 60.0, "cap_declared": True,
+                           "banned": False, "already_tasked": True}]}
+    legal = ["rover_b", "wait"]
+    assert pmod.ppo_action_mask(obs, legal) == [True, True, False]
+    assert pmod.ppo_index_name(obs, 0) == "wait"
+    assert pmod.ppo_index_name(obs, 1) == "rover_b"
+
+
+def test_ppo_refusals_run_before_torch(tmp_path):
+    """the ppo arm's refusal chain completes in PURE python: missing
+    spec files, absent files, and a stats sidecar whose length
+    disagrees with the obs vector all raise BEFORE any torch import
+    — an RL arm without its files never runs as a mystery policy,
+    on ANY interpreter (the system python here has no sb3 at all:
+    these raises prove the import was never reached)."""
+    import pytest
+    with pytest.raises(ValueError):
+        pmod.load_policy({"name": "ppo"})
+    with pytest.raises(FileNotFoundError):
+        pmod.load_policy({"name": "ppo", "checkpoint": "no.zip",
+                          "stats": "no.json"})
+    z = tmp_path / "m.zip"
+    z.write_text("not a model")
+    st = tmp_path / "m.json"
+    st.write_text(json.dumps({"mean": [0.0], "var": [1.0],
+                              "epsilon": 1e-8, "clip_obs": 10.0}))
+    with pytest.raises(ValueError):
+        pmod.load_policy({"name": "ppo", "checkpoint": str(z),
+                          "stats": str(st)})

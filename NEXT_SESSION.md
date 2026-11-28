@@ -1,6 +1,57 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-27 (latest) — ENTRY 33: THE B-STAGE OBSERVABILITY vs
+## 2026-11-28 (latest) — ENTRY 34: THE PPO EXPERIMENT WINS AT
+TIME — EVERY PPO RUN DIGEST-IDENTICAL, PAIRED −20 s AT EVERY
+STAGE, THE 270 s b-TRAP CLOSED AT EVERY SEED — AND THE ENTRY'S OWN
+PRE-DECLARED HORIZON HYPOTHESIS IS REFUTED BY ITS OWN ABLATION
+(DESIGN §12.9.12): `tools/rl_ppo.py` (CPU-only venv `.venv-rl`,
+CUDA hidden BEFORE torch — this entry NEVER touched the GPU) builds
+CoordEnv as THE SIM PAUSED at every consult (queue rendezvous on a
+worker thread): scripted replay = BYTE-IDENTICAL six-ledger digests
+vs sync, consult times one-for-one incl. the b t=12.0 same-tick
+pair, Σ step-rewards == raw-ledger re-derivation to 1e-6
+(PPO_TRAIN_CHECK_OK (11) NEW + tests/test_rl_ppo.py (10) green
+under the venv, honest module-skip under system python).
+MaskablePPO MLP[64,64] (mask law at SAMPLING + choose() RAISES at
+EXECUTION; all-wait FAILS −16.1 vs +8.1), γ=1.0, 6144 decisions
+(budget cut from pre-declared 12288 by MEASURED wall arithmetic
+ONLY, before any run), selection NONE. TRAINING: ep_rew 7.1→8.7,
+KL≤7.8e-3, entropy_loss −ln3→−0.3, value 45→1, explained variance
+ENDS NEGATIVE (near-deterministic returns — reported, not hidden);
+SUCCESS SATURATED 1.00 from episode 1 — a random MLP closes a/b/c.
+EVAL (ppo_eval1+_eval2: 100 rows each, 200/200 gates, 100/100
+digests identical; 60/60 shared OLD rows byte-identical — the moved
+policy.py sha 7e55fe…→48d87… shifted NOTHING): ppo×3 + ppo_g99×2 +
+ppo_l100×2 = SEVEN runs ALL 60/60/120|60/60, 15/15 incl. BOTH
+held-outs, ALL digest-identical per stage; PAIRED vs rule
+[−20,−20,−20,−20,−20] (sums 360 vs 460); the hand-set arm's b
+270-trap CLOSED to 60 (task the FARTHER armed rover by visible
+site_dist — entry 33's already-observable decision; linear margin
+was 0.09); a/h1/h2 digests EQUAL the hand-set parallel arm's.
+ppo_init (learn() NEVER) 5/5 but 680 + 269 holds: learning bought
+TIME, not feasibility. ABLATION HONEST NULL: γ0.99 / λ1.00 moved
+NOTHING — episodes are 2.5–3.7 DECISIONS; the "150 s late" hit is
+inside one short episode; the linear gap was VALUE RESOLUTION, not
+horizon. Invoice carried: 82.4 vs 36.4 Wh mean, select_ms 0.40–0.56
+vs 0.014 (~100×); random:0's ONE lucky draw also closes b at 60 —
+PPO's claim is "every time, digest-stable", nothing more. Gates:
+POLICY_CHECK 15→21 (ppo refusals BEFORE torch import; hidden-key
+invariance), RL_EXPERIMENT_CHECK 11→14 (smoke eval CAUGHT the
+json.loads-on-zip bug — identity now from the .stats.json sidecar),
+PPO_TRAIN_CHECK (11) NEW; all other gates + isaac CPU battery
+UNCHANGED; weights label scoped ("no learning produced THIS weight
+vector" — learning HAS run since 31). deliverables/ = class report
++ research draft + 6 figures (viz/ppo_charts.py, committed-data
+only) + ppo_b_hold_divert.mp4 (tools/ppo_demo.py replay, honesty
+line per frame); ROADMAP.md = the PhD arc (DOC ONLY). NEXT (the
+author's): the question is no longer CAN a learner beat the rule
+(HERE, at time, it does) — it is HOW FAR IT TRAVELS: more stage
+families than five, budget sweeps at 6144, then ROADMAP §2–6
+(authority-as-treatment, capability matrix, verification-as-
+resource, comms mesh) on the SAME five gates. Stage-B GPU debt
+(cam2_blind_u ONE capture) still owed to an author window.
+
+## 2026-11-27 — ENTRY 33: THE B-STAGE OBSERVABILITY vs
 REPRESENTATION AUDIT ANSWERS WHY b IS HARD — READ-ONLY, NOTHING
 RETRAINED (DESIGN §12.9.11): `tools/rl_b_probe.py` replays the
 committed 24-arm grid on rl_coord_b + rl_coord_a through the shipped

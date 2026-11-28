@@ -622,6 +622,16 @@ python3 -I src/agent.py      # AGENT_CHECK_OK (44 items; 36->38 entry 17; 38->44
                              # accept_task AND refused_work_ok and nothing shoves;
                              # double-run digest
 python3 -I src/policy.py     # REAL: gate — POLICY_CHECK_OK (15 items;
+                             # 15->21 ENTRY 34 — the ppo ARM: vector scales
+                             # == the shipped feats() scales; hidden-key
+                             # invariance (a hidden truth key changes ZERO
+                             # numbers); index law round trip; stats-length
+                             # + missing-file + no-spec refusals ALL execute
+                             # BEFORE any torch import (system python, no
+                             # sb3 installed, proves the import is never
+                             # reached); sha moved 7e55fe12faad->48d8730271b5;
+                             # the pinned inline path stays ZERO-impact:
+                             # 60/60 shared eval digests byte-identical);
                              # NEW ENTRY 30, DESIGN §12.9.2 — the REPLACEABLE
                              # task-selection seam: the rule_based arm IS the
                              # shipped selection law (strict-< nearest, ties
@@ -2081,7 +2091,13 @@ RL COORDINATION EXPERIMENT, ENTIRELY CPU (no isaac, no GPU, no
 renderer, no Strata window; no pinned scenario or digest touched):
 python3 -I tools/rl_experiment.py --self-check
                                     # REAL: gate — RL_EXPERIMENT_CHECK_OK (11
-                                    # items; NEW entry 30 — the small end-to-end
+                                    # items; 11->14 ENTRY 34 — ppo family
+                                    # labels honest (LEARNER AND
+                                    # REPRESENTATION together; ablations name
+                                    # their ONE knob; ppo_init says ZERO
+                                    # episodes), spec shape .zip+.stats, and
+                                    # the missing-checkpoint refusal NAMES
+                                    # the rl_ppo.py trainer cmd; NEW entry 30 — the small end-to-end
                                     # pin on rl_coord_a × 6 arms: FIVE gates OK
                                     # on EVERY arm; inline == rule_based digest
                                     # on the REAL yaml (the seam cannot move the
@@ -2348,6 +2364,135 @@ python3 -I tools/rl_b_probe.py      # REAL: the audit — re-runs the committed
                                     # intercept ~8 lifts every hand over the
                                     # wait line; the divert's ~4.2 reward units
                                     # land ~40-150 s after the fork).
+SINCE 2026-11-27 (entry 34 — DESIGN §12.9.12) THE PPO COORDINATION
+EXPERIMENT IS REAL — the FIRST MLP learner in this repo (LEARNER AND
+REPRESENTATION move TOGETHER; the entry says so wherever it can):
+python3 -m venv --system-site-packages .venv-rl && .venv-rl/bin/pip install stable-baselines3 sb3-contrib gymnasium matplotlib imageio-ffmpeg
+                                    # the CPU venv (repo precedent: isaac
+                                    # keeps its OWN venv). EVERY .venv-rl
+                                    # command runs BARE (NO -I: -I kills
+                                    # --system-site-packages and torch
+                                    # disappears). torch touches the CUDA
+                                    # accelerator even for CPU tensors ->
+                                    # CUDA_VISIBLE_DEVICES="" is set at the
+                                    # TOP of tools/rl_ppo.py and inside
+                                    # PPOPolicy BEFORE any import: this
+                                    # entry NEVER contends for Strata's GPU.
+.venv-rl/bin/python3 tools/rl_ppo.py --self-check
+                                    # REAL: gate — PPO_TRAIN_CHECK_OK (11 items)
+                                    # NEW: SEQUENCE-REPLAY EQUIVALENCE (a
+                                    # scripted sequence through the paused-sim
+                                    # env gives BYTE-IDENTICAL six-ledger
+                                    # digests vs the sync run, consult times
+                                    # one-for-one incl. the b t=12.0 same-tick
+                                    # pair, Σ step-rewards == the raw-ledger
+                                    # re-derivation to 1e-6 — the env is the
+                                    # SIM PAUSED, never a wrapper around
+                                    # finished episodes); obs field-exactness
+                                    # at every consult; hold-loop CANNOT farm
+                                    # return (all-wait FAILS at 300.0, −16.1
+                                    # vs +8.1; truncated NEVER); dead-slot
+                                    # step RAISES on the REAL post-ban
+                                    # shrunken mask; mask parity every consult;
+                                    # tiny-budget determinism; checkpoint
+                                    # loads through the SHIPPED loader and
+                                    # replays byte-identically x2 (the
+                                    # DETERMINISM-gate path — norm stats are
+                                    # plain-JSON arithmetic, the net is a
+                                    # deterministic masked argmax); sidecar
+                                    # identity + reward constants == rl_train
+                                    # (ONE objective, three algorithms);
+                                    # masked predict never reaches a dead
+                                    # slot; ablations move ONE knob each.
+.venv-rl/bin/python3 tools/rl_ppo.py --seed K [--algo ppo|ppo_g99|ppo_l100|ppo_init]
+                                    # REAL: one training run -> tools/
+                                    # checkpoints/{algo}_v1_sK.zip + .stats.
+                                    # json (norm stats + FULL identity/
+                                    # training record) + .diagnostics.csv
+                                    # (SB3 logger: ep_rew/len, approx_kl,
+                                    # clip_fraction, entropy, value/policy
+                                    # loss, explained_variance) + .episodes.
+                                    # csv (every collected episode from the
+                                    # ledgers). MaskablePPO MLP[64,64] tanh,
+                                    # n_steps 256 batch 64 epochs 4 clip .2
+                                    # ent 0 lr 3e-4 gamma 1.0 lambda .95,
+                                    # 6144 decisions (budget cut from the
+                                    # pre-declared 12288 by MEASURED wall-
+                                    # clock arithmetic ONLY, before any run);
+                                    # ppo_init calls learn() NEVER (identity
+                                    # stats — the representation-only control).
+                                    # MEASURED (3 seeds, contended x3: wall
+                                    # 1613-1677 s; solo 25-min-scale runs):
+                                    # ep_rew_mean 7.1 -> ~8.7; KL max
+                                    # 5.0-7.8e-3, clip 0->.002-.011,
+                                    # entropy_loss -ln3 -> ~-0.3 (policy
+                                    # SHARPENS), value loss 45 -> ~1;
+                                    # explained variance ends
+                                    # NEGATIVE on ALL seeds (train-stage
+                                    # returns nearly deterministic — the
+                                    # ratio is numerically unstable; value-
+                                    # loss residual is the honest signal).
+                                    # TRAINING SUCCESS SATURATED at 1.00
+                                    # from the FIRST 50 episodes (even the
+                                    # random MLP closes a/b/c) — success is
+                                    # NOT the discriminative axis; TIME is.
+.venv-rl/bin/python3 tools/rl_experiment.py --arms inline,rule_based,weights,random,rl:0,rl:1,rl:2,rl_sarsa:0,rl_sarsa:1,rl_sarsa:2,ppo_init:0,ppo:0,ppo:1,ppo:2,ppo_g99:0,ppo_g99:1,ppo_l100:0,ppo_l100:1 --seeds 0,1,2
+                                    # REAL: the eval grid — 20 arms x 5
+                                    # stages (a/b/c train; h1/h2 HELD-OUT)
+                                    # = 100 rows, every row scored by the
+                                    # SAME five check.py gates; run TWICE
+                                    # (eval1/eval2) for digest identity.
+                                    # MEASURED (out/rl_experiment_20261127_
+                                    # ppo_eval1/_eval2: 200/200 GATES OK,
+                                    # 100/100 DIGESTS IDENTICAL across
+                                    # runs): the SEVEN PPO-family runs
+                                    # (3 seeds + g99x2 + l100x2) are ALL
+                                    # 60/60/120|60/60 at a/b/c|h1/h2,
+                                    # 5/5 everywhere, digest-IDENTICAL to
+                                    # each other per stage; PAIRED -20 s
+                                    # vs rule at EVERY stage (360 vs 460
+                                    # sums), the hand-set arm's b-trap
+                                    # CLOSED 270->60 (tasks the FARTHER
+                                    # armed rover by visible site_dist —
+                                    # entry 33's covered decision, the
+                                    # linear 0.09 margin RESOLVED);
+                                    # a/h1/h2 digests EQUAL the hand-set
+                                    # parallel arm's. ppo_init 5/5 but
+                                    # 680 + 269 holds. ABLATION HONEST
+                                    # NULL: gamma/lambda moved NOTHING
+                                    # (episodes 2.5-3.7 decisions).
+                                    # Costs: 82.4 vs 36.4 Wh mean,
+                                    # select_ms 0.40-0.56 vs 0.014.
+.venv-rl/bin/python3 viz/ppo_charts.py --eval out/<dir>
+                                    # REAL: PPO_CHARTS_OK — training reward+
+                                    # success vs timesteps, six-panel
+                                    # diagnostics, eval completion grid
+                                    # (NEVER hatched, never hidden), stage-b
+                                    # hold-vs-completion, one-knob ablation
+                                    # panels, energy+comms resource panels;
+                                    # committed CSVs/JSON only, a figure
+                                    # without supporting rows SKIPS loudly.
+.venv-rl/bin/python3 tools/ppo_demo.py --eval out/<dir>
+                                    # REAL: PPO_DEMO_OK — side-by-side rule-
+                                    # vs-PPO replay of the SAME stage from
+                                    # the two rows' positions/decisions/
+                                    # world_edits ledgers, task/hold events
+                                    # marked, goal latch printed; every frame
+                                    # carries the honesty line "REPLAY of
+                                    # SIMULATOR LEDGERS — abstract sensors,
+                                    # not physical robots"; NO GPU, NO Isaac.
+                                    # THE ppo ARM rides POLICY_CHECK (15->21:
+                                    # vector scales == the shipped feats()
+                                    # scales; hidden-key invariance; index
+                                    # law; stats-length + missing-file
+                                    # refusals run BEFORE any torch import);
+                                    # RL_EXPERIMENT_CHECK 11->14 (ppo family
+                                    # labels, spec shape, refusal names the
+                                    # trainer cmd); one WORDING fix: the
+                                    # weights label's unscoped "(no learning
+                                    # has run)" -> scoped to THIS weight
+                                    # vector (learning HAS run since 31 —
+                                    # label text only, no measured value).
 $V/bin/python isaac/visual_playback.py --gfx-check
                                     # REAL: gate — VIEW_GFX_CHECK_OK (10 items;
                                     # 9->10 ENTRY 23: it now CONSTRUCTS

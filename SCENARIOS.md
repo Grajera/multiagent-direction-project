@@ -634,11 +634,17 @@ reads the policy seam's notes ONLY (never hashed).
   landed — CAUGHT at first run, fixed, documented in the yaml).
 
 The fleet knob `task_policy: {name: rule_based|random(+seed)|
-weights(+checkpoint)}` (src/policy.py load_policy) selects the
-arm; ABSENT = the shipped inline law, byte-identical to every
-pinned trace. Stochastic arms carry their OWN seed (the sim stays
-`seed: null`); the checkpoint shipped today is HAND-SET and its
-origin string says so VERBATIM — no RL has run (§12.9.4). Measured
+weights(+checkpoint)|ppo(+checkpoint+.stats sidecar)}`
+(src/policy.py load_policy) selects the arm; ABSENT = the shipped
+inline law, byte-identical to every pinned trace. Stochastic arms
+carry their OWN seed (the sim stays `seed: null`). IDENTITY LAW
+(entry-34 update; entry-30's sentence "no RL has run" was TRUE at
+writing and is now SUPERSEDED — learning HAS run, entries 31-34):
+the weights checkpoint is HAND-SET and its origin string says so
+VERBATIM; TRAINED checkpoints (qlearn/SARSA line 31-32, PPO family
+34) carry origin + trainer identity in the file, and the row prints
+policy-code sha + checkpoint sha (+ stats sha for the ppo arm) —
+the label NEVER lies about what produced a weight vector. Measured
 stage table + the decision-surface audit: DESIGN §12.9.6/12.9.8;
 the run procedure is RUN.md's STAGE-C block.
 

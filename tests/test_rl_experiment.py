@@ -246,3 +246,26 @@ def test_sarsa_family_labels_and_paths_honest():
         assert q == s, (f"seed {k}: the paired no-learning control "
                         "diverged between families — the paired "
                         "comparison would be broken")
+
+
+def test_ppo_family_labels_specs_and_refusals():
+    """entry 34: the ppo families carry honest engine labels (the ppo
+    label STATES learner+representation changed together; ablations
+    name the one knob; ppo_init names itself NO-LEARNING), the arm
+    spec is the two-file identity (zip + stats sidecar), and a
+    missing checkpoint refuses loudly naming the trainer command."""
+    import pytest
+    import rl_experiment as R
+    lbl = R.engine_label("ppo:0")
+    assert "LEARNER AND REPRESENTATION together" in lbl
+    assert "MaskablePPO" in lbl and "capacity, never" in lbl
+    assert "ONLY change gamma 1.0 -> 0.99" in R.engine_label("ppo_g99:0")
+    assert "ONLY change gae_lambda 0.95 -> 1.00" \
+        in R.engine_label("ppo_l100:0")
+    assert "ZERO episodes" in R.engine_label("ppo_init:0")
+    missing = False
+    try:
+        R.arm_spec("ppo:99")           # seed 99: never trained
+    except FileNotFoundError as e:
+        missing = "rl_ppo.py" in str(e) and ".stats.json" in str(e)
+    assert missing, "ppo arm without files must refuse, naming paths+cmd"

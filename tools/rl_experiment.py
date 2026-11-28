@@ -63,6 +63,28 @@ arms (decision-engine labels ride EVERY artifact, honesty law):
                    — pinned in the train gate; both labels say so.
                    Labels name the algorithm honestly (never
                    implying the max survived).
+    ppo:<k>        — entry 34 (DESIGN §12.9.12): the PPO arm. An SB3
+                   MaskablePPO checkpoint (tools/checkpoints/
+                   ppo_v1_s<k>.zip + .stats.json sidecar: VecNorm
+                   stats as PLAIN arithmetic + identity/origin/hyper),
+                   loaded through the SAME policy seam (policy.py
+                   ppo arm). HONEST, STATED IN THE LABEL: unlike the
+                   entry-31/32 linear arms this arm changes the
+                   LEARNER AND the function class TOGETHER (8-param
+                   linear -> MLP[64,64]) — what is fixed is the
+                   observation, mask, reward constants, stages,
+                   seeds and gates. Eval is deterministic (masked
+                   argmax), so uncertainty is across TRAINING seeds.
+    ppo_g99:<k> / ppo_l100:<k> — entry 34's PRE-DECLARED delayed-
+                   credit ABLATIONS (the b fork's consequence lands
+                   ~40-150 sim-seconds later): identical pipeline,
+                   ONE knob moved (gamma 1.0 -> 0.99, or gae_lambda
+                   0.95 -> 1.00). Labels name them as ablations.
+    ppo_init:<k>   — NO-LEARNING CONTROL of the MLP class: an
+                   untrained (ZERO-episode) PPO checkpoint with an
+                   IDENTITY normalization sidecar (nothing was
+                   collected, so no statistics exist); the class's
+                   behavioral null, alongside the random arm.
 
 metrics per row (DESIGN §12.9.6 — success, completion time, energy,
 communications, authority compliance):
@@ -128,14 +150,25 @@ TRAINED_FAMILIES = {"rl": "qlearn", "ctrl_shuf": "qlearn_shuf",
                     # trained them differs
                     "rl_sarsa": "sarsa",
                     "ctrl_shuf_sarsa": "sarsa_shuf",
-                    "ctrl_init_sarsa": "sarsa_init"}
+                    "ctrl_init_sarsa": "sarsa_init",
+                    # entry 34 (§12.9.12): PPO families — the
+                    # checkpoint is an SB3 .zip + a .stats.json
+                    # sidecar (norm stats as arithmetic + identity),
+                    # not a weights dict; loaded through the ppo arm
+                    "ppo": "ppo", "ppo_g99": "ppo_g99",
+                    "ppo_l100": "ppo_l100", "ppo_init": "ppo_init"}
+PPO_FAMILIES = ("ppo", "ppo_g99", "ppo_l100", "ppo_init")
+PPO_TRAINER = os.path.join(ROOT, "tools", "rl_ppo.py")
 
 ENGINE_LABELS = {
     "inline": "Rule-Based Baseline (shipped inline law)",
     "rule_based": "Rule-Based Baseline (rule_based arm of the "
                   "policy seam)",
     "weights": "Hand-Set Weighted Heuristic — NOT RL (checkpoint "
-               "origin recorded; no learning has run)",
+               "origin recorded VERBATIM; no learning produced THIS "
+               "weight vector — entry-34 WORDING fix: learning HAS since "
+               "run in this repo, so the old unscoped parenthetical "
+               "would read false next to the trained arms)",
 }
 def engine_label(arm):
     if arm in ENGINE_LABELS:
@@ -161,6 +194,36 @@ def engine_label(arm):
                     "policy max was dropped; train stages a/b/c "
                     "ONLY; training seed "
                     f"{k}; checkpoint origin VERBATIM in the row)")
+        if fam == "ppo":
+            return ("Trained RL — PPO (clipped on-policy policy "
+                    "gradient via SB3 MaskablePPO; MLP[64,64] over "
+                    "the SHIPPED observation fields (lawful channels "
+                    "only — the MLP adds capacity, never "
+                    "information), masked sampling + the shipped "
+                    "choose() mask law; STATED: this arm changes "
+                    "LEARNER AND REPRESENTATION together (the "
+                    "linear-class entries 31/32 isolated learning "
+                    "alone); reward/mask/observation/stages/budget "
+                    "scale identical; train stages a/b/c ONLY; "
+                    "training seed "
+                    f"{k}; checkpoint origin VERBATIM in the row)")
+        if fam == "ppo_g99":
+            return ("DELAYED-CREDIT ABLATION — identical PPO "
+                    "pipeline, the ONLY change gamma 1.0 -> 0.99 "
+                    "(does discounting per-decision hide the "
+                    "fork's late consequence?); train stages a/b/c "
+                    f"ONLY; training seed {k}")
+        if fam == "ppo_l100":
+            return ("DELAYED-CREDIT ABLATION — identical PPO "
+                    "pipeline, the ONLY change gae_lambda 0.95 -> "
+                    "1.00 (full MC mixing for credit); train "
+                    f"stages a/b/c ONLY; training seed {k}")
+        if fam == "ppo_init":
+            return ("NO-LEARNING CONTROL — untrained random-init "
+                    "MLP checkpoint of the PPO class (ZERO episodes "
+                    "collected; normalization sidecar IDENTITY — no "
+                    "statistics exist because nothing was seen); "
+                    f"the class's behavioral null; seed {k}")
         if fam == "ctrl_shuf":
             return ("Learning CONTROL — masked Q-learning ran but the "
                     "terminal success/fail term was PERMUTED across "
@@ -195,6 +258,18 @@ def trained_ckpt_path(arm: str) -> str | None:
     if not k.isdigit():
         raise ValueError(f"arm {arm!r}: trained arms carry a training-"
                          "seed integer after the colon")
+    if fam in PPO_FAMILIES:
+        path = os.path.join(CK_DIR, f"{TRAINED_FAMILIES[fam]}_v1_s{k}.zip")
+        stats = path[:-4] + ".stats.json"
+        if not os.path.exists(path) or not os.path.exists(stats):
+            raise FileNotFoundError(
+                f"arm {arm!r}: no PPO checkpoint+stats at {path} / "
+                f"{stats} — run "
+                f"`.venv-rl/bin/python3 tools/rl_ppo.py --seed {k} "
+                f"--algo {{ppo|ppo_g99|ppo_l100}}` first; a trained "
+                "arm without its files is REFUSED, never run as a "
+                "mystery policy")
+        return path
     path = os.path.join(CK_DIR, f"{TRAINED_FAMILIES[fam]}_v1_s{k}.json")
     if not os.path.exists(path):
         raise FileNotFoundError(
@@ -205,6 +280,12 @@ def trained_ckpt_path(arm: str) -> str | None:
             "arm without its checkpoint is REFUSED, never run as a "
             "mystery policy")
     return path
+
+
+def trained_stats_path(arm: str) -> str | None:
+    """ppo families' .stats.json sidecar path (or None)."""
+    p = trained_ckpt_path(arm)
+    return p[:-4] + ".stats.json" if p and p.endswith(".zip") else None
 
 
 def arm_spec(arm: str) -> dict | None:
@@ -221,11 +302,16 @@ def arm_spec(arm: str) -> dict | None:
         return {"name": "random", "seed": int(arm.split(":", 1)[1])}
     path = trained_ckpt_path(arm)
     if path is not None:
+        if path.endswith(".zip"):
+            return {"name": "ppo", "checkpoint": path,
+                    "stats": trained_stats_path(arm)}
         return {"name": "weights", "checkpoint": path}
     raise ValueError(f"arm {arm!r} unknown (inline|rule_based|weights|"
                      "random:<seed>|rl:<seed>|ctrl_shuf:<seed>|"
                      "ctrl_init:<seed>|rl_sarsa:<seed>|"
-                     "ctrl_shuf_sarsa:<seed>|ctrl_init_sarsa:<seed>)")
+                     "ctrl_shuf_sarsa:<seed>|ctrl_init_sarsa:<seed>|"
+                     "ppo:<seed>|ppo_g99:<seed>|ppo_l100:<seed>|"
+                     "ppo_init:<seed>)")
 
 
 def run_row(scenario_name, arm, out_root):
@@ -261,8 +347,12 @@ def run_row(scenario_name, arm, out_root):
                                   + r["wh_move"] + r["wh_tx"], 6)
     pol = getattr(ro.agents["uav"], "task_policy", None)
     pstats = pol.stats() if pol is not None else None
-    if pstats is not None and isinstance(pol, policy_mod.WeightsPolicy):
+    if pstats is not None and hasattr(pol, "checkpoint_sha256"):
+        # identity, attribute-honest (weights checkpoint OR PPO
+        # zip + stats sidecar — whichever arm class executed)
         pstats["checkpoint_sha256"] = pol.checkpoint_sha256
+        if hasattr(pol, "stats_sha256"):
+            pstats["stats_sha256"] = pol.stats_sha256
         pstats["policy_id"] = pol.policy_id
         pstats["origin"] = pol.origin
     ch = {d["chosen"] for d in ro.decisions}
@@ -386,9 +476,16 @@ def experiment(scenarios, arms, seeds, out_root):
         for a in rl_arms:
             p = trained_ckpt_path(a)
             raw = open(p, "rb").read()
+            # linear families: the checkpoint IS json (identity is
+            # in-file). PPO families: the checkpoint is an SB3 .zip —
+            # the sha is OF THE ZIP (the artifact that ran), while
+            # policy_id/origin ride the .stats.json sidecar (entry-34
+            # smoke eval CAUGHT this: json.loads on zip bytes raises
+            # UnicodeDecodeError — a real failure mode, executed).
+            id_src = (trained_stats_path(a) if p.endswith(".zip") else p)
             ck_ids[a] = {"path": p,
                          "sha256": hashlib.sha256(raw).hexdigest(),
-                         **{k: json.loads(raw).get(k)
+                         **{k: json.loads(open(id_src).read()).get(k)
                             for k in ("policy_id", "origin")}}
         tr_raw = open(TRAINER, "rb").read()
         rl_block = {
@@ -397,7 +494,16 @@ def experiment(scenarios, arms, seeds, out_root):
             "checkpoints": ck_ids,
             "trainer": {"path": TRAINER,
                         "sha256": hashlib.sha256(tr_raw).hexdigest()},
-            "note": "k in rl:<k>/ctrl_*:<k> (and the _sarsa families) "
+            # entry 34: when PPO arms run, the PPO trainer's identity
+            # rides too (only tools/rl_ppo.py can produce .zip arms)
+            **({"ppo_trainer": {
+                   "path": PPO_TRAINER,
+                   "sha256": hashlib.sha256(open(PPO_TRAINER, "rb")
+                                            .read()).hexdigest()}}
+               if any(a.split(":")[0] in PPO_FAMILIES for a in rl_arms)
+               else {}),
+            "note": "k in rl:<k>/ctrl_*:<k> (and the _sarsa and "
+                    "ppo* families) "
                     "is a TRAINING seed (each a fully independent "
                     "learning run); the greedy eval trajectory is "
                     "deterministic, so spread comes across training "
@@ -571,6 +677,47 @@ def _self_check() -> int:
              "(honesty law: never fabricate an RL result)",
              meta["rl_arm"]["status"] == "NOT RUN"
              and meta["rl_arm"]["reason"])
+        # entry 34 pins (pure python — no torch/sb3 needed: label
+        # honesty, spec shape, refusal on missing files):
+        lbl = engine_label("ppo:0")
+        lbl_abl = engine_label("ppo_g99:0")
+        cond("PPO families carry honest engine labels: the ppo label "
+             "STATES the representation change (learner AND class "
+             "together) and names the mask law; ablation labels name "
+             "the ONE knob; the init control names itself "
+             "NO-LEARNING",
+             "LEARNER AND REPRESENTATION together" in lbl
+             and "MaskablePPO" in lbl and "lawful channels" in lbl
+             and "ONLY change gamma 1.0 -> 0.99" in lbl_abl
+             and "ZERO episodes" in engine_label("ppo_init:0"))
+        import tempfile as _tf
+        with _tf.TemporaryDirectory() as tdd:
+            old_ck = CK_DIR
+            try:
+                globals()["CK_DIR"] = tdd
+                for suf in ("zip", "stats.json"):
+                    open(os.path.join(tdd, f"ppo_v1_s3.{suf}"),
+                         "w").write("x")
+                sp = arm_spec("ppo:3")
+                z = trained_ckpt_path("ppo:3")
+                st_p = trained_stats_path("ppo:3")
+            finally:
+                globals()["CK_DIR"] = old_ck
+        cond("ppo arm_spec carries checkpoint(.zip) + stats(.json) — "
+             "the two-file identity the ppo loader demands (files "
+             "staged in a TEMP ck dir; the REAL dir untouched)",
+             sp["name"] == "ppo" and sp["checkpoint"].endswith(".zip")
+             and sp["stats"].endswith(".stats.json")
+             and st_p == z[:-4] + ".stats.json")
+        missing_refused = False
+        try:
+            arm_spec("ppo:99")
+        except FileNotFoundError as e:
+            missing_refused = "rl_ppo.py" in str(e)
+        cond("a ppo arm without its checkpoint+stats REFUSES loudly, "
+             "naming the exact paths AND the trainer command that "
+             "produces them (never a silent fall-through to another "
+             "arm)", missing_refused)
     if bad:
         print("RL_EXPERIMENT_CHECK_FAILED")
         for m in bad:

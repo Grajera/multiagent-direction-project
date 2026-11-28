@@ -283,7 +283,8 @@ later."
           newest first), PROGRESS.md (where we left off — written
           fresh each close)
 
-## status (2026-11-26 — every line re-measured the day it was written)
+## status (2026-11-26; STAGE-C RL lines re-measured 2026-11-28 at
+entry 34 — every line re-measured the day it was written)
 
 the sim is REAL end-to-end: `src/world.py` (real terrain + 778
 radio-cutting AABBs + the camera resolve law), `src/comms.py`
@@ -1242,6 +1243,54 @@ arm for the coordination laws, scored by the SAME five gates, with
 its OWN decision-engine stamp — the Rule-Based Baseline label never
 moves onto it, and the Adaptive Authority policy stays a separate
 axis from both.
+
+**entry 34 — THE PPO EXPERIMENT: FIRST MLP LEARNER, THE ENV IS THE
+SIM PAUSED (NOT A WRAPPER), AND THE MASK IS THE LAW AT TWO PLACES
+(2026-11-27/28)**: `tools/rl_ppo.py` (DESIGN §12.9.12) builds a
+Gymnasium env that RUNS THE REAL ROLLOUT on a worker thread PAUSED
+at every policy consult (queue rendezvous), so five-tuples are real
+transitions of the sim, never narrated: a scripted sequence through
+the env digests BYTE-IDENTICAL to the synchronous run, consult
+times match one-for-one, Σ step-rewards == the entry-31/32 ledger
+decomposition re-derived from raw ledgers (1e-6). MaskablePPO
+(the dynamic candidate-indexed mask justifies it: b SHRINKS the
+mask after the ban) enforces it at SAMPLING and Policy.choose at
+EXECUTION (dead-slot step RAISES; all-wait FAILS at the clock,
+−16.1 vs +8.1 — the loop cannot farm reward). γ=1.0 SAME law as
+entries 31/32; budget 6144 decisions cut from the pre-declared
+12288 by MEASURED wall-clock arithmetic ONLY before any run;
+selection rule NONE. The norm-stats sidecar is plain-JSON
+arithmetic, which is what lets a TRAINED net pass the DETERMINISM
+gate (byte-identical replay through the shipped loader, pinned ×2).
+TRAINING MEASURED (3 seeds, contended: wall 1613–1677 s each):
+ep_rew_mean 7.1→~8.7, KL ≤7.8e-3, entropy_loss −ln3→−0.3 (policy
+SHARPENS), value loss 45→~1; TRAINING SUCCESS SATURATED 1.00 from
+the FIRST 50 episodes — even the random MLP closes a/b/c — success
+is NOT the discriminative axis, TIME is. EVAL MEASURED (eval1 +
+eval2: 100 rows EACH, 200/200 gates OK, 100/100 DIGESTS IDENTICAL
+across runs, zero authority failures): ALL SEVEN PPO-family runs
+(3 seeds + γ0.99×2 + λ1.00×2) DIGEST-IDENTICAL per stage, 15/15
+incl. BOTH held-outs, stage sums 360 — PAIRED −20 s vs rule_based
+at EVERY stage (460) and −210 vs the hand-set arm's stage-b trap:
+the 270 s hole CLOSES to 60 (the MLP tasks the FARTHER armed rover
+by the visible site_dist — the decision entry 33's audit proved the
+OBSERVATION already covers and where the linear margin was 0.09);
+a/h1/h2 digests EQUAL the hand-set parallel arm's (the MLP
+re-learned the parallel law, without its b hole). ppo_init (same
+net, learn() NEVER) is 5/5 but 680 + 269 holds — learning bought
+−320 s, not feasibility. THE PRE-DECLARED ABLATION IS AN HONEST
+NULL: γ/λ knobs moved NOTHING (episodes 2.5–3.7 decisions — the
+"150 s late" consequence is INSIDE one short episode; the linear
+gap was VALUE RESOLUTION, not horizon). Superiority is TIME-ONLY:
+energy 82.4 vs 36.4 Wh (PPO pushes the buried chain the rule
+skips), select_ms 0.40–0.56 vs 0.004 (~100× inference).
+GPU NEVER touched: CUDA_VISIBLE_DEVICES="" set BEFORE torch (torch
+probes the accelerator even for CPU tensors — a real crash caught
+early); venv .venv-rl run BARE (−I kills --system-site-packages).
+POLICY_CHECK 15→21 (ppo arm refusals run BEFORE any torch import;
+hidden-key invariance at the vectorizer), RL_EXPERIMENT_CHECK
+11→14, PPO_TRAIN_CHECK_OK (11) NEW; pytest 267 passed +
+test_rl_ppo module (10) green under the venv.
 
 **entry 33 — WHY B IS HARD, ANSWERED: THE OBSERVATION CANNOT SEE
 ARMEDNESS, AND THE 190 s CLIFF IS A THEFT THE LEARNER COULD SEE
