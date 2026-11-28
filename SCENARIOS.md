@@ -648,6 +648,69 @@ the label NEVER lies about what produced a weight vector. Measured
 stage table + the decision-surface audit: DESIGN §12.9.6/12.9.8;
 the run procedure is RUN.md's STAGE-C block.
 
+## rl_coord generalization + energy-visible families (entry 35,
+DESIGN §12.9.13; CPU-ONLY; ONE recorded factor each)
+
+The `hello_battery:` scenario knob (top-level; run_mission pairs it
+by arming `battery_watch: true` on EVERY uav — half-knobs REFUSE in
+both directions: a watcher with no broadcast raises at the uav; a
+battery-demanding checkpoint on a battery-less stage raises at the
+loader/policy seam and is guarded BEFORE the rollout by
+tools/rl_experiment.py). ON, every HELLO beacon payload carries the
+sender's CURRENT remaining Wh; the candidate dicts gain the lawful
+key `battery_wh`; the uav REFUSES loudly if its watch never saw a
+broadcast. OFF (or absent) is the shipped law BYTE-IDENTICAL — no
+shipped/pinned scenario sets it, and every pinned digest re-
+verified unchanged. The knob is NOT free: the beacon's extra bytes
+pay real airtime, so ra_*/g4b digests differ from their parents
+BY DESIGN — that is why it is an experimental CONDITION.
+
+- **g1 (HELD-OUT, availability)** — rover_b hello_s 60: its fix is
+  ~50 s old at first dispatch. Measured: rule and every PPO family
+  close 60 s; the random null pays 230 s — the stage bites nulls,
+  and the trained arms transfer.
+- **g2 (HELD-OUT, distances x reachability — TWO factors, RECORDED
+  as such)** — crash_y MOVES (-150,380)->(-300,500), rover_a spawns
+  ON it. Measured semantics (traced from the ledgers): the uav's
+  dispatch law parks it over crash_w, and 583 m away the survey
+  chain's confirm lands OUTSIDE the 500 m rover rings and the uav's
+  own 450 m radio — the confirm is INAUDIBLE. The rule (last-wins
+  double-tasking one rover) NEVER closes; every arm that gives the
+  crash_w wreck its pusher closes at 200. So g2 measures whether an
+  arm picks a chain whose RESULT can reach the authority. The
+  ring arithmetic lives in the yaml comment (entry-30's 500 m
+  precedent).
+- **g3 (HELD-OUT, comms TIMING)** — uplink_cut 100..170 (c moves
+  the cut LATE) + rover_a hello_s 60. Measured: rule 140, PPO
+  families 120.
+- **g4 (HELD-OUT, energy budget)** — rover_b battery_wh 140.
+  Measured: the budget does NOT bite the rule's 19.9 Wh path (no
+  SHUTDOWN rows); the budget axis is measured by
+  tools/rl_budget_sweep.py, not by this one stage.
+- **g4b** — g4 + hello_battery (the SAME stage with battery
+  broadcast; ppo_ev's allowed column).
+- **g5 (HELD-OUT, wait-vs-divert INVERTED vs b)** — b's spawn swap
+  PLUS rover_a survey-only / rover_b armed-push (the on-site hand
+  is the ARMED one). Measured: the 60 s divert beats the rule's 80
+  and the 270 s hold-to-push-chain; rule and hand-set both take 80;
+  random:0 falls into 270.
+- **ra_a/ra_b/ra_c (TRAIN for ppo_ev) + ra_h1/ra_h2 (HELD-OUT)** —
+  the §12.9.9 stages a/b/c/h1/h2 + hello_battery, renamed variant
+  `ra_*`. Identical mission to their parents EXCEPT the beacon
+  bytes (digests moved, completions matched the parents for
+  rule/weights/random — measured in §12.9.13).
+
+Budget SWEEP grids are NOT scenarios: the sweep mutates
+rover_b.battery_wh in a loaded dict in memory (disk files NEVER
+touched) and every row's dump carries the scenario.json that ran.
+Primary grid {600,300,200,140,100}: no death anywhere (the fleet's
+biggest single-agent bill, rover_b's push-chain, is 86.6 Wh — above
+every primary floor). Pre-declared ADDENDUM grid {80,60,40}
+(declared after seeing the primary answer, before running): every
+push-basin arm loses rover_b to SHUTDOWN + node_down, yet STILL
+completes — the death lands AFTER the goal latch. See DESIGN
+§12.9.13 for the measured tables.
+
 ---
 
 ## cross-scenario honesty

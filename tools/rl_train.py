@@ -158,6 +158,26 @@ REWARD = {
 # training loop can never see — let alone be paid for — an unlawful
 # action (requirement 7: nothing rewards violations).
 
+# ------------------------------------------------- entry 35 (DESIGN
+# §12.9.13): the RESOURCE-AWARE objective, PRE-DECLARED 2026-11-28
+# BEFORE any ppo_ra run existed. ONE term moves: energy cost.
+# The sizing was pre-declared from COMMITTED measurements only: an
+# 80 Wh push_debris action pays 4.0 units at -0.05/Wh — the equivalent
+# of 200 s at time_per_s, which DWARFS every per-stage completion gain
+# ever measured on these stages (<= 30 s = 0.6 units) while staying
+# FAR below the +-10 outcome terminal — so the arm still ranks success
+# first (time-efficiency cannot be bought by abandoning the goal) but
+# energy-vs-time becomes FIRST-ORDER instead of a tiebreaker.
+REWARD_RA = {**REWARD, "energy_per_wh": -0.05}
+
+# The energy-VISIBLE family (entry 35, ppo_ev — an OBSERVATION-only
+# condition): stages identical to the parent family PLUS the
+# hello_battery broadcast, built and baselined in §12.9.13. Used by
+# NO other algorithm; qlearn/sarsa/ppo families keep the §12.9.3
+# blind observation and the stages above, untouched.
+RA_TRAIN_STAGES = ["rl_coord_ra_a", "rl_coord_ra_b", "rl_coord_ra_c"]
+RA_HELDOUT_STAGES = ["rl_coord_ra_h1", "rl_coord_ra_h2"]
+
 GAMMA = 1.0          # episodic, horizon bounded by mission_s
 ALPHA_DEFAULT = 0.05
 EPS0, EPS_MIN, EPS_DECAY = 0.30, 0.02, 0.7

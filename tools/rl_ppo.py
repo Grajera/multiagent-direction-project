@@ -142,6 +142,31 @@ gae_lambda 0.95 vs 1.00 (Monte-Carlo mixing — does it?), seeds
 reports per-arm hold/divert behavior (the fork diagnostic) without
 any re-fit.
 
+ENTRY 35 (DESIGN §12.9.13) — TWO new PPO families ride THIS file,
+each moving exactly ONE thing against the committed ppo_v1 family:
+  * ppo_ra  — OBJECTIVE-only: same stages a/b/c, same §12.9.3 blind
+              observation, same mask/net/budget; the reward swaps to
+              rl_train.REWARD_RA (energy -0.02 -> -0.05 per Wh, the
+              constant PRE-DECLARED in §12.9.13 before any run —
+              sized from COMMITTED numbers only, never tuned on any
+              held-out result);
+  * ppo_ev  — OBSERVATION-only: the SAME base reward as ppo_v1, but
+              trained on the energy-visible ra_a/ra_b/ra_c stages,
+              whose scenario knob (hello_battery) makes every HELLO
+              beacon carry the rover's remaining Wh, and whose
+              candidate dicts carry the lawful "battery_wh" field;
+              the net consumes it via policy_mod.ppo_obs_vector's
+              cand_extra channel (sidecar "cand_extra" records it,
+              and policy.PPOPolicy REFUSES a battery-demanding net on
+              a battery-less stage and vice versa — half-knobs raise).
+              ppo_ev is NOT "ppo_ra with extra features": its stages
+              differ by the broadcast (which pays real beacon bytes —
+              ra digests differ from the parents' by design), so the
+              honest pairings are ppo_ev vs ppo on ra stages
+              (does SEEING battery change behavior?) and ppo_ra vs
+              ppo on the original stages (does PRICING energy
+              change behavior?).
+
 run `.venv-rl/bin/python3 tools/rl_ppo.py --self-check` (the venv
 python BARE, like the isaac batch venv: -I disables the venv's
 system-site resolution and would hide torch) for PPO_TRAIN_CHECK_OK;
@@ -229,8 +254,40 @@ ALGOS = {
     # learn() NEVER called, sidecar stats IDENTITY (no observation
     # was ever collected, so no statistics can exist)
     "ppo_init":  {"gamma": GAMMA,   "gae_lambda": GAE_LAMBDA},
+    # ---- entry 35 families (§12.9.13, pre-declared 2026-11-28):
+    # each moves ONE variable against ppo_v1, gamma/lambda/arch/
+    # budget identical to the primary family everywhere.
+    "ppo_ra":    {"gamma": GAMMA,   "gae_lambda": GAE_LAMBDA},
+    "ppo_ev":    {"gamma": GAMMA,   "gae_lambda": GAE_LAMBDA},
 }
 INIT_ALGO = "ppo_init"
+
+REWARD_RA = rl_train.REWARD_RA          # the entry-35 objective law
+
+# Family profiles: anything NOT listed here is the ppo_v1 default
+# (base REWARD, TRAIN_STAGES, §12.9.3 blind observation). ONE map per
+# moved variable — the code makes the isolation STRUCTURAL: a family
+# can differ from ppo only in what these dicts name.
+FAM_REWARD = {"ppo_ra": REWARD_RA}
+FAM_STAGES = {"ppo_ev": list(rl_train.RA_TRAIN_STAGES)}
+FAM_HELDOUT = {"ppo_ev": list(rl_train.RA_HELDOUT_STAGES)}
+FAM_CAND_EXTRA = {"ppo_ev": ("battery_wh",)}
+
+
+def fam_reward(algo):
+    return FAM_REWARD.get(algo, REWARD)
+
+
+def fam_stages(algo):
+    return FAM_STAGES.get(algo, TRAIN_STAGES)
+
+
+def fam_heldout(algo):
+    return FAM_HELDOUT.get(algo, HELDOUT_STAGES)
+
+
+def fam_cand_extra(algo):
+    return FAM_CAND_EXTRA.get(algo, ())
 
 
 class ConsultPolicy(policy_mod.Policy):
@@ -286,10 +343,12 @@ class CoordEnv(gymnasium.Env):
     metadata = {"render_modes": [], "render_fps": 1}
 
     def __init__(self, stages=None, cand_slots=policy_mod.PPO_CAND_SLOTS,
-                 episode_log=None):
+                 episode_log=None, cand_extra=(), reward=None):
         self.stages = list(stages or TRAIN_STAGES)
         self.cand_slots = cand_slots
-        self.dim = policy_mod.ppo_obs_dim(cand_slots)
+        self.cand_extra = tuple(cand_extra)
+        self.reward = dict(reward if reward is not None else REWARD)
+        self.dim = policy_mod.ppo_obs_dim(cand_slots, self.cand_extra)
         self.action_space = gymnasium.spaces.Discrete(cand_slots + 1)
         self.observation_space = gymnasium.spaces.Box(
             low=-np.inf, high=np.inf, shape=(self.dim,),
@@ -369,7 +428,8 @@ class CoordEnv(gymnasium.Env):
                 end = self._pending_end
                 self._pending_end = None
                 self._log_episode(end)
-                r = REWARD["success"] if end["success"] else REWARD["fail"]
+                r = (self.reward["success"] if end["success"]
+                     else self.reward["fail"])
                 return (self._zero_obs(), r, True, False,
                         {"stage": self._stage})
             raise RuntimeError("CoordEnv.step after termination — the "
@@ -403,7 +463,8 @@ class CoordEnv(gymnasium.Env):
             self._worker.join()
             end = item["END"]
             r = self._interval(t_lo, end["end_t"], terminal=True) + (
-                REWARD["success"] if end["success"] else REWARD["fail"])
+                self.reward["success"] if end["success"]
+                else self.reward["fail"])
             self._log_episode(end)
             self._cur = None
             return (self._zero_obs(), r, True, False,
@@ -416,11 +477,15 @@ class CoordEnv(gymnasium.Env):
                 {"stage": self._stage})
 
     def _vec(self, obs):
-        return np.asarray(policy_mod.ppo_obs_vector(obs, self.cand_slots),
-                          dtype=np.float32)
+        return np.asarray(policy_mod.ppo_obs_vector(
+            obs, self.cand_slots, self.cand_extra), dtype=np.float32)
 
     # ------------------------------------------------------------- reward
-    # THE entry-31/32 law with the documented boundary shift. THE
+    # THE entry-31/32 law with the documented boundary shift. The
+    # CONSTANT DICT comes from the family profile (self.reward):
+    # ppo/ablations/ppo_ev carry the entry-31 REWARD verbatim; only
+    # ppo_ra swaps in rl_train.REWARD_RA (ONE term moved, pinned
+    # non-vacuously in --self-check). THE
     # exact partition of the row window (t_first, end] — where
     # t_first is the EPISODE's first consult tick — is owned
     # interval-by-interval:
@@ -457,9 +522,9 @@ class CoordEnv(gymnasium.Env):
         d_s = sum(1 for e in ro.net.ledger
                   if e.get("ev") == "send" and e.get("kind") != "HELLO"
                   and in_int(e["t_sent"]))
-        return (REWARD["time_per_s"] * (t_hi - t_lo)
-                + REWARD["energy_per_wh"] * d_e
-                + REWARD["comms_per_send"] * d_s)
+        return (self.reward["time_per_s"] * (t_hi - t_lo)
+                + self.reward["energy_per_wh"] * d_e
+                + self.reward["comms_per_send"] * d_s)
 
     # ------------------------------------------------------------- masks
 
@@ -566,7 +631,7 @@ class DiagnosticsCSV(BaseCallback):
         self._f.close()
 
 
-def _mk_env(stages, episode_log):
+def _mk_env(stages, episode_log, cand_extra=(), reward=None):
     """Monitor on each episode (episode reward/length for the class
     curves) + SB3's DummyVecEnv + VecNormalize (obs ON / reward OFF).
     DummyVecEnv, not Gymnasium's SyncVectorEnv: SB3's VecEnvWrapper
@@ -574,7 +639,8 @@ def _mk_env(stages, episode_log):
     VecNormalize and MaskablePPO actually speak — SB3 2.9 ships
     DummyVecEnv as its own wrapper."""
     def make():
-        return Monitor(CoordEnv(stages=stages, episode_log=episode_log))
+        return Monitor(CoordEnv(stages=stages, episode_log=episode_log,
+                                cand_extra=cand_extra, reward=reward))
     venv = DummyVecEnv([make])
     venv = VecNormalize(venv, norm_obs=True, norm_reward=False,
                         clip_obs=CLIP_OBS, training=True)
@@ -597,9 +663,13 @@ def train_one(seed: int, algo: str = "ppo", total: int = TOTAL_TIMESTEPS,
         raise ValueError(f"algo {algo!r} must be one of {sorted(ALGOS)}")
     torch.set_num_threads(1)
     hyper = dict(ALGOS[algo])
+    reward = fam_reward(algo)
+    stages = fam_stages(algo)
+    heldout = fam_heldout(algo)
+    cand_extra = fam_cand_extra(algo)
     log: list[dict] = []
     t0 = time.time()
-    venv = _mk_env(TRAIN_STAGES, log)
+    venv = _mk_env(stages, log, cand_extra=cand_extra, reward=reward)
     model = MaskablePPO("MlpPolicy", venv, device="cpu",
                         policy_kwargs={"net_arch": list(NET_ARCH)},
                         n_steps=N_STEPS, batch_size=BATCH,
@@ -635,8 +705,9 @@ def train_one(seed: int, algo: str = "ppo", total: int = TOTAL_TIMESTEPS,
                                      "together — stated, not hidden; "
                                      "observation/mask/stages/reward/"
                                      "budget scale/gates are the SAME"),
-        "train_stages": TRAIN_STAGES,
-        "heldout_stages": HELDOUT_STAGES,
+        "train_stages": stages,
+        "heldout_stages": heldout,
+        "cand_extra": list(cand_extra),
         "selection_rule": "NONE — the final model ships; held-out "
                           "stages NEVER trained on, NEVER consulted "
                           "for any choice",
@@ -666,10 +737,18 @@ def train_one(seed: int, algo: str = "ppo", total: int = TOTAL_TIMESTEPS,
                           "trades the +10 success terminal for the "
                           "-10 fail terminal at mission_s — pinned "
                           "non-vacuously in --self-check"),
-        "reward_terms": dict(REWARD),
-        "reward_single_source": ("reward_terms IMPORTED from "
-                                 "tools/rl_train.REWARD — qlearn, "
-                                 "sarsa and PPO share ONE objective"),
+        "reward_terms": dict(reward),
+        "reward_single_source": (
+            "reward_terms IMPORTED from tools/rl_train."
+            + ("REWARD_RA (energy_per_wh raised -0.02 -> -0.05; the "
+               "SOLE difference from REWARD, PRE-DECLARED in DESIGN "
+               "§12.9.13 before any ppo_ra run existed — the ONE "
+               "thing this family moves)"
+               if algo == "ppo_ra" else
+               "REWARD — qlearn, sarsa and PPO share ONE objective")
+            + ("; ppo_ev carries the entry-31 law VERBATIM — its "
+               "change is the OBSERVATION, never the objective"
+               if algo == "ppo_ev" else "")),
         "boundary_shift": ("env intervals charge [t_i, t_{i+1}) "
                            "(own tick charged to own action) vs "
                            "rl_train's (t_i, t_{i+1}]; per-episode "
@@ -709,23 +788,50 @@ def train_one(seed: int, algo: str = "ppo", total: int = TOTAL_TIMESTEPS,
               f"gamma {hyper['gamma']}, gae_lambda "
               f"{hyper['gae_lambda']}) MLP[64,64] over the shipped "
               "observation fields (policy_mod.ppo_obs_vector — "
-              "lawful channels only), masked sampling + the shipped "
+              "lawful channels only"
+              + (", PLUS the lawful battery_wh candidate field — the "
+                 "ra_* scenarios broadcast each rover's remaining Wh "
+                 "in its HELLO beacon, and cand_extra reads it "
+                 "(sidecar cand_extra records the channel)"
+                 if cand_extra else "")
+              + "), masked sampling + the shipped "
               f"choose() mask law; tools/rl_ppo.py seed {seed}; "
-              f"train stages {TRAIN_STAGES} ONLY, {total} decisions; "
-              f"reward terms {dict(REWARD)} — the SAME constants "
-              "qlearn/sarsa trained on; held-out rl_coord_h1/h2 "
-              "NEVER trained on. NOT hand-set; a real learning "
-              "process produced this file.")
+              f"train stages {stages} ONLY, {total} decisions; "
+              f"reward terms {dict(reward)}"
+              + (" — the SAME constants qlearn/sarsa trained on"
+                 if reward is REWARD else
+                 " — REWARD_RA: the entry-31/32 law with "
+                 "energy_per_wh RAISED, the only objective change "
+                 "(pre-declared DESIGN §12.9.13)")
+              + f"; held-out {heldout} NEVER trained on. NOT "
+              "hand-set; a real learning process produced this file.")
     if algo in ("ppo_g99", "ppo_l100"):
         origin = (f"ABLATION ({algo}): IDENTICAL to the ppo_v1 "
                   "family in EVERYTHING except the named "
                   "delayed-credit knob "
                   f"{json.dumps(dict(ALGOS[algo]), sort_keys=True)}; "
                   + origin)
+    if algo == "ppo_ra":
+        origin = ("RESOURCE-AWARE OBJECTIVE (ppo_ra, entry 35): "
+                  "identical to the committed ppo_v1 family in "
+                  "EVERYTHING except the reward constants "
+                  f"{dict(REWARD_RA)} — energy priced 2.5x, "
+                  "PRE-DECLARED in DESIGN §12.9.13 before any run; "
+                  + origin)
+    elif algo == "ppo_ev":
+        origin = ("ENERGY-VISIBLE OBSERVATION (ppo_ev, entry 35): "
+                  "the ONLY changes vs ppo_v1 are (i) the ra_* train "
+                  "stages, which carry the hello_battery broadcast "
+                  "the parents lack (beacon bytes pay REAL airtime — "
+                  "ra digests differ from the parents' BY DESIGN), "
+                  "and (ii) the cand_extra battery_wh channel; the "
+                  "objective stays the entry-31 law VERBATIM — this "
+                  "family tests SEEING, never PRICING; " + origin)
     stats = {"policy_id": f"rlcoord.{algo}_v1_s{seed}",
              "origin": origin, "hyper": record["hyper"],
              "mean": mean, "var": var, "epsilon": EPS_OWN,
-             "clip_obs": CLIP_OBS, "cand_slots": policy_mod.PPO_CAND_SLOTS}
+             "clip_obs": CLIP_OBS, "cand_slots": policy_mod.PPO_CAND_SLOTS,
+             "cand_extra": list(cand_extra)}
     zpath = os.path.join(od, f"{algo}_v1_s{seed}.zip")
     model.save(zpath)
     with open(os.path.join(od, f"{algo}_v1_s{seed}.stats.json"), "w") as f:
@@ -1063,6 +1169,125 @@ def _self_check() -> int:
              rl1["record"]["hyper"]["gae_lambda"] == 1.0
              and rl1["record"]["hyper"]["gamma"] == GAMMA)
 
+    # -- 8) ENTRY 35 ppo_ra — the OBJECTIVE-only law, EXECUTED. The
+    #        reward pair differs in EXACTLY ONE key; the same scripted
+    #        sequence through both envs gives the SAME digests and a
+    #        DIFFERENT return (energy strictly positive — the moved
+    #        constant bites, non-vacuously); and the family trains,
+    #        checkpoints, and self-describes.
+    cond("REWARD_RA vs REWARD: EXACTLY one key differs "
+         "(energy_per_wh -0.02 -> -0.05); everything else equal",
+         set(REWARD_RA) == set(REWARD)
+         and all(REWARD_RA[k] == REWARD[k] for k in REWARD
+                 if k != "energy_per_wh")
+         and REWARD_RA["energy_per_wh"] == -0.05)
+    log8, log8b = [], []
+    e8a = CoordEnv(stages=["rl_coord_b"], episode_log=log8)
+    e8b = CoordEnv(stages=["rl_coord_b"], episode_log=log8b,
+                   reward=REWARD_RA)
+    e8a.reset()
+    e8b.reset()
+    s8a, s8b = [], []
+    while True:
+        cur = e8a._cur
+        if cur is None:
+            break
+        mask = e8a.action_masks()
+        names = [policy_mod.ppo_index_name(cur["obs"], i)
+                 for i in range(e8a.cand_slots + 1) if mask[i]]
+        hands = [n for n in names if n != "wait"]
+        idx = names.index(hands[0]) if hands else 0
+        _o, r8a, term8, _tr, _i = e8a.step(idx)
+        _o, r8b, term8b, _tr, _i = e8b.step(idx)
+        assert term8 == term8b, "two reward dicts must not change " \
+            "the SIM — only the scalars"
+        s8a.append(r8a)
+        s8b.append(r8b)
+        if term8:
+            break
+    cond("the ppo_ra objective BITES: the IDENTICAL scripted action "
+         "sequence on rl_coord_b through the base-reward env and the "
+         "REWARD_RA env yields BYTE-IDENTICAL episode digests (the "
+         "sim does not see the reward — objective never steers the "
+         "world) yet a STRICTLY different episode return (energy is "
+         "strictly positive on this episode) — the family's one "
+         "moved constant actually changes the objective, executed "
+         "non-vacuously",
+         len(s8a) == len(s8b) >= 3 and log8[0]["digest"]
+         == log8b[0]["digest"] and abs(sum(s8a) - sum(s8b)) > 1e-6)
+
+    # -- 9) ENTRY 35 families end to end: ppo_ra carries REWARD_RA
+    #        and NOTHING else changes (same stages a/b/c, blind obs:
+    #        cand_extra empty); ppo_ev carries cand_extra
+    #        ["battery_wh"], the ra stages as train/held-out sets,
+    #        and the entry-31 reward VERBATIM; and its checkpoint
+    #        loads through the shipped seam, replays rl_coord_ra_b
+    #        byte-identically TWICE (the DETERMINISM path on the
+    #        energy-visible stage), and RAISES when the SAME net is
+    #        loaded on the battery-less rl_coord_b — the half-knob
+    #        refusal re-executed from the OTHER side (a
+    #        battery-demanding net refuses a stage that never
+    #        broadcast; policy.py's POLICY gate pins the vectorizer
+    #        law itself).
+    with tempfile.TemporaryDirectory() as td:
+        rra = train_one(11, "ppo_ra", total=32, out_dir=td)
+        stp, rrp = rra["stats"], rra["record"]
+        cond("ppo_ra self-describes honestly: reward_terms EQUAL "
+             "REWARD_RA, train stages a/b/c (blind stages — an ra "
+             "stage is not needed to price energy), gamma/lambda the "
+             "primary family's, cand_extra EMPTY (observation "
+             "unchanged), origin says RESOURCE-AWARE VERBATIM",
+             rrp["reward_terms"] == dict(REWARD_RA)
+             and rrp["train_stages"] == TRAIN_STAGES
+             and rrp["hyper"]["gamma"] == GAMMA
+             and rrp["hyper"]["gae_lambda"] == GAE_LAMBDA
+             and stp["cand_extra"] == []
+             and stp["origin"].startswith("RESOURCE-AWARE"))
+        rev = train_one(11, "ppo_ev", total=32, out_dir=td)
+        ste, rep = rev["stats"], rev["record"]
+        dim_ev = policy_mod.ppo_obs_dim(policy_mod.PPO_CAND_SLOTS,
+                                        ("battery_wh",))
+        cond("ppo_ev self-describes honestly: train stages == the "
+             "energy-visible ra_a/ra_b/ra_c, held-out ra_h1/ra_h2 "
+             "DISJOINT from them, cand_extra ['battery_wh'], norm "
+             "vectors sized to the ENERGY-VISIBLE obs dim, "
+             "reward_terms EQUAL to the entry-31 REWARD verbatim "
+             "(the OBSERVATION moved, never the objective), origin "
+             "says ENERGY-VISIBLE",
+             rep["train_stages"] == rl_train.RA_TRAIN_STAGES
+             and not set(rep["train_stages"])
+             & set(rl_train.RA_HELDOUT_STAGES)
+             and ste["cand_extra"] == ["battery_wh"]
+             and len(ste["mean"]) == dim_ev == len(ste["var"])
+             and rep["reward_terms"] == dict(rl_train.REWARD)
+             and ste["origin"].startswith("ENERGY-VISIBLE"))
+        spev = {"name": "ppo",
+                "checkpoint": os.path.join(td, "ppo_ev_v1_s11.zip"),
+                "stats": os.path.join(td, "ppo_ev_v1_s11.stats.json")}
+        digs = []
+        for _ in range(2):
+            rr = run_mission.Rollout(run_mission.load_scenario(
+                run_mission.scenario_path("rl_coord_ra_b")))
+            rr.agents["uav"].task_policy = policy_mod.load_policy(spev)
+            rr.run()
+            digs.append(rr.digest())
+        raised_ev = False
+        try:
+            rr = run_mission.Rollout(run_mission.load_scenario(
+                run_mission.scenario_path("rl_coord_b")))
+            rr.agents["uav"].task_policy = policy_mod.load_policy(spev)
+            rr.run()
+        except ValueError:
+            raised_ev = True
+        cond("the energy-visible checkpoint loads through the shipped "
+             "seam and replays rl_coord_ra_b BYTE-IDENTICALLY twice "
+             "(norm stats + the battery channel ride the sidecar — "
+             "check.py's DETERMINISM path walks this on every eval "
+             "row), and the SAME checkpoint on the battery-less "
+             "rl_coord_b RAISES: a battery-demanding net refuses a "
+             "stage that never broadcast — the half-knob law pinned "
+             "from BOTH sides", digs[0] == digs[1] and raised_ev)
+
     if bad:
         print("PPO_TRAIN_CHECK_FAILED")
         for m in bad:
@@ -1082,7 +1307,11 @@ def main() -> int:
     ap.add_argument("--algo", default="ppo", choices=sorted(ALGOS),
                     help="ppo = gamma 1.0 / lambda 0.95 (the primary "
                          "family); ppo_g99 / ppo_l100 = the "
-                         "delayed-credit ablations (ONE knob each)")
+                         "delayed-credit ablations (ONE knob each); "
+                         "ppo_ra = entry-35 OBJECTIVE-only (REWARD_RA)"
+                         "; ppo_ev = entry-35 OBSERVATION-only "
+                         "(energy-visible ra_* stages + battery_wh "
+                         "channel); ppo_init = no-learning control")
     ap.add_argument("--timesteps", type=int, default=TOTAL_TIMESTEPS,
                     help="total decisions (PPO timesteps)")
     ap.add_argument("--out", default=None,

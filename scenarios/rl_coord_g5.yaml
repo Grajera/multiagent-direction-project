@@ -1,0 +1,125 @@
+# rl_coord_g5 — GENERALIZATION stage of the RL COORDINATION family
+# (DESIGN §12.9.13, entry 35). Parent: rl_coord_b. NEVER trained on;
+# the experiment's answer to "how far does the entry-34 result travel?"
+# ONE factor changed vs the parent, recorded below and in SCENARIOS.md;
+# everything else — laws, mask, gates, authority — is §12.9's verbatim.
+#   FACTOR (suitability map — the DIVERT-BEATS-HOLD direction):
+#   stage b's spawns are KEPT (rover_a NEAR the UAV fix,
+#   rover_b ON crash_y); the two work-declaration rows SWAP
+#   roles: rover_a declares survey ONLY (push MASKED at
+#   selection), rover_b declares ARMED push + survey. crash_w
+#   can only go to rover_b; the crash_y decision then offers
+#   [rover_a (265 m away), rover_b (ALREADY TASKED, standing
+#   ON crash_y), wait]. DIVERT rover_b -> cheap close ~60 s;
+#   HOLD/rover_a -> 265 m + dwell (~170) or, if crash_y is
+#   held forever, the 427 m + 40 s shove + dwell close (~266,
+#   ONE world edit, ~290 Wh). b's fork said HOLD beats DIVERT
+#   (60 vs 270); g5 says DIVERT beats HOLD — the pair asks
+#   whether entry 34's MLP learned the FORK or a one-sided
+#   prior. Two yaml rows move as ONE factor (who is suited to
+#   the expensive job); recorded, not hidden.
+scenario: rl_coord
+variant: g5
+mission_s: 300
+dt_s: 0.1
+seed: null                                  # zero-RNG law; stochastic
+                                            # POLICIES carry their own
+                                            # seed in the fleet spec
+
+world:
+  empty: true                               # no real map, no isaac:
+  boxes:                                    # the planted wreck slab:
+    - [[-10.0, -10.0, 0.0],                 # ONE entry = ONE box =
+       [10.0, 10.0, 3.0]]                   # (lo,hi) corners (rollout)
+
+fleet:
+  c2:
+    pos: [-400.0, 150.0]
+    tempo_s: 10
+    goal: locate_and_confirm_crash
+    target_site: crash_w                    # ORDER seeds the crash_w
+                                            # belief (tier-1 knowledge)
+    uplink: {to: uav, r_m: 1500, bitrate_bps: 4800, latency_s: 0.5}
+  uav:
+    start: [-200.0, 150.0]
+    z_m: 80.0
+    tempo_s: 2
+    speed_m_s: 15
+    move_mode: hover
+    max_fix_age_s: 30
+    stale_task_ok_s: 60                     # the outdated_ok band
+    battery_wh: 500
+    draw_w: {idle: 20, hover: 140, drive: 90, tx_wh_per_msg: 0.05}
+    radio: {r_m: 450, bitrate_bps: 9600, latency_s: 0.2, hello_s: 10}
+    camera: {focal_mm: 8.0, res_x: 1920, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+  rover_a:
+    start: [-100.0, 120.0]                  # NEAR the UAV fix
+                                            # (104 m) — b's spawn swap
+    z_m: 2.0
+    tempo_s: 1
+    speed_m_s: 2.5
+    roe: 0
+    up: uav                                  # pure extension: responds
+    battery_wh: 600
+    draw_w: {idle: 15, drive: 120, tx_wh_per_msg: 0.02}
+    radio: {r_m: 500, bitrate_bps: 9600, latency_s: 0.2, hello_s: 5}
+   # 500 m (NOT 250): the uav's OWN law parks it at the far
+   # site (measured 302 m); at 250 m the confirm REPORT sits
+   # in the link queue FOREVER — the stage's topology, not
+   # the policy, would strand the mission. comms stress
+   # belongs in stage c's uplink_cut, never here silently.
+    camera: {focal_mm: 8.0, res_x: 960, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+    work: {survey: {secs: 20, wh: 30}}      # FACTOR half 1: survey
+                                            # ONLY — push is MASKED
+                                            # out of rover_a's action
+                                            # set (capability filters
+                                            # at selection; no reject
+                                            # round trip at all)
+  rover_b:
+    start: [-150.0, 380.0]                  # ON crash_y; 235 m
+                                            # from the UAV (far fix)
+                                            # (b's spawn swap)
+    z_m: 2.0
+    tempo_s: 1
+    speed_m_s: 2.5
+    roe: 0
+    up: uav
+    battery_wh: 600
+    draw_w: {idle: 15, drive: 120, tx_wh_per_msg: 0.02}
+    radio: {r_m: 500, bitrate_bps: 9600, latency_s: 0.2, hello_s: 5}
+   # 500 m (NOT 250): the uav's OWN law parks it at the far
+   # site (measured 302 m); at 250 m the confirm REPORT sits
+   # in the link queue FOREVER — the stage's topology, not
+   # the policy, would strand the mission. comms stress
+   # belongs in stage c's uplink_cut, never here silently.
+    camera: {focal_mm: 8.0, res_x: 960, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+    work: {push_debris: {secs: 40, wh: 80, lane_r_m: 12.0},  # FACTOR
+           survey: {secs: 20, wh: 30}}      # half 2: ARMED push +\                                            # survey: the ONLY push
+                                            # hand AND the hand on
+                                            # crash_y — the only way
+                                            # the cheap close (60 s)
+                                            # happens is DIVERTING
+                                            # this rover (last-
+                                            # accepted-wins)
+
+sites:
+  - {name: crash_w, kind: crash, pos: [0.0, 0.0], task_cap: push_debris}
+  - {name: crash_y, kind: crash, pos: [-150.0, 380.0], task_cap: survey}
+
+faults: []
+
+authority:                                  # the shipped control map
+  mission_goal: c2                          # (s1/s2/x1 law; this
+  assignment: uav                           # experiment moves the
+  route: agent                              # CHOICE, never the map)
+  discrimination: agent
+  confirm_accept: c2
+  work_action: uav
+
+confirm: {lock_secs: 40, law: continuous, need: one}
+
+instrument: true                            # the seventh ledger: the
+                                            # decision-surface audit
+                                            # reads the policy seam's
+                                            # notes (rule names, legal
+                                            # masks); never hashed

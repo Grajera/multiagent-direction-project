@@ -269,3 +269,38 @@ def test_ppo_family_labels_specs_and_refusals():
     except FileNotFoundError as e:
         missing = "rl_ppo.py" in str(e) and ".stats.json" in str(e)
     assert missing, "ppo arm without files must refuse, naming paths+cmd"
+
+
+# ------------------------------------------------------------- entry 35
+# (DESIGN §12.9.13): the resource-aware PAIR — labels and the
+# pairing guard.
+
+def test_entry35_family_labels_are_honest():
+    ra = rx.engine_label("ppo_ra:0")
+    ev = rx.engine_label("ppo_ev:0")
+    assert "RESOURCE-AWARE OBJECTIVE" in ra
+    assert "-0.02 -> -0.05" in ra, "the label NAMES the one moved term"
+    assert "ENERGY-VISIBLE OBSERVATION" in ev
+    assert "hello_battery" in ev and "never PRICING" in ev
+    assert rx.TRAINED_FAMILIES["ppo_ra"] == "ppo_ra"
+    assert rx.TRAINED_FAMILIES["ppo_ev"] == "ppo_ev"
+    assert {"ppo_ra", "ppo_ev"} <= set(rx.PPO_FAMILIES)
+
+
+def test_ppo_ev_pairing_guard_blocks_blind_stage(tmp_path):
+    """a battery-demanding checkpoint on a battery-LESS stage is
+    REFUSED before the rollout (structural pairing law, §12.9.13) —
+    staged with fake files in a TEMP ck dir; the real checkpoint
+    dir untouched."""
+    import pytest
+    (tmp_path / "ppo_ev_v1_s9.zip").write_text("x")
+    (tmp_path / "ppo_ev_v1_s9.stats.json").write_text(
+        json.dumps({"cand_extra": ["battery_wh"]}))
+    old = rx.CK_DIR
+    rx.CK_DIR = str(tmp_path)
+    try:
+        with pytest.raises(ValueError) as e:
+            rx.run_row("rl_coord_a", "ppo_ev:9", str(tmp_path / "runs"))
+        assert "battery_wh" in str(e.value)
+    finally:
+        rx.CK_DIR = old

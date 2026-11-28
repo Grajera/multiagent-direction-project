@@ -181,9 +181,106 @@ seeds (1/5, 0/5) remain in the grid as committed evidence — PPO's
 comparison stands next to them, not over an edited baseline.
 
 ## 9. Reproduce
-$ .venv-rl/bin/python3 tools/rl_ppo.py --self-check          # PPO_TRAIN_CHECK_OK (11)
-$ .venv-rl/bin/python3 tools/rl_ppo.py --seed K [--algo ppo_g99|ppo_l100|ppo_init]
+$ .venv-rl/bin/python3 tools/rl_ppo.py --self-check          # PPO_TRAIN_CHECK_OK (11 -> 16, entry 35)
+$ .venv-rl/bin/python3 tools/rl_ppo.py --seed K [--algo ppo_g99|ppo_l100|ppo_init|ppo_ra|ppo_ev]
 $ .venv-rl/bin/python3 tools/rl_experiment.py --arms …(§5) --seeds 0,1,2
 $ .venv-rl/bin/python3 viz/ppo_charts.py --eval out/<dir>
 $ .venv-rl/bin/python3 tools/ppo_demo.py --eval out/<dir>
+# entry 35 (appendix below):
+$ python3 -I tools/rl_energy_audit.py                        # RL_ENERGY_AUDIT_OK (5)
+$ python3 -I tools/rl_budget_sweep.py [--budgets 80,60,40]   # RL_BUDGET_SWEEP_OK (3)
+$ .venv-rl/bin/python3 tools/rl_e35_figures.py               # E35_FIGURES_OK (6)
 Full law/gate inventory: RUN.md STAGE-C block.
+
+## 10. ENTRY 35 APPENDIX — audit, generalization, resource-awareness
+(pre-declared BEFORE the runs — DESIGN §12.9.13; everything here is
+the measured answer, including the parts that came back NULL)
+
+### 10.1 Is §5's −20 s real work? (the energy audit)
+`tools/rl_energy_audit.py` re-ran ALL 100 §5 rows BYTE-IDENTICAL,
+then decomposed the ledgers. EVERY successful arm latched exactly
+ONE confirmed site by the SAME authority (c2) — the mandatory
+objective is IDENTICAL across arms, so completion_s is comparable
+and the −20 s is real work, not a different definition of done.
+The 82.4-vs-36.4 Wh invoice splits at the goal latch: at stage a,
+Δtotal = +79.7 Wh = −1.7 Wh BEFORE the latch (PPO reaches the goal
+SLIGHTLY CHEAPER than the rule) + **+81.4 Wh AFTER it** — optional
+push work the mission clock bills but the completion does not
+(rover_b 84.2 vs 4.7 Wh post-latch). At stage b PPO is BOTH faster
+AND −89.0 Wh (the rule is the one pushing there). Energy-per-
+successful-mission is apples-to-apples ONLY once optional post-
+latch work is separated — so §5's "honesty costs" bullet is now
+quantified: the PPO energy cost is bought BY MORE COMPLETED
+OPTIONAL WORK at stages a/c/h1/h2/g*, never at the objective.
+
+### 10.2 Does the result generalize? (GRID-1: 5 NEW stages × 13
+arms × 2 runs; 130 rows × 2, every row five gates OK, digests
+identical across the pair; a–h2 re-measured for continuity)
+| new stage | factor (one recorded change, SCENARIOS.md) | rule | ppo×3 | verdict |
+|---|---|---|---|---|
+| g1 | rover_b late HELLO (availability) | 60 | 60/60/60 | tie |
+| g2 | crash_y moved (distance × reachability) | **NEVER** | 200/200/200 | **PPO transfers the deliverable-chain choice the rule misses** (the rule's parking leaves the confirm out of every radio; every PPO seed closes) |
+| g3 | uplink cut 100–170 + late rover_a (comms timing) | 140 | 120/120/120 | −20 transfers |
+| g4 | rover_b budget 140 Wh (energy) | 80 | 60/60/60 | −20 transfers; the budget never bites (see 10.4) |
+| g5 | wait-vs-divert POLARITY INVERTED vs stage b | 80 | 60/60/**270** | the b-trained HOLD habit pays the inverted price at seed 0 — the policy's b lesson does NOT come with polarity metadata |
+ppo_init (never-learned MLP) is 5/5-successful but slow on ALL ten
+stages (e.g. 250 at g3) — the class alone is not the explanation;
+random still wins individual stages (b: 60). So: PPO's TIME win
+GENERALIZES to 4 of 5 new factors and its failure mode generalizes
+too (the g5 inversion) — an honest, two-sided transfer.
+
+### 10.3 Can it be made resource-aware? (two conditions, ONE
+variable each, vs the committed ppo_v1 family)
+* **ppo_ra — PRICING energy** (reward −0.02 → −0.05/Wh, nothing
+  else moved; trained a/b/c like §4): identical digests on 7 of 10
+  stages; the only OUTCOME-level difference is g5 — {60,60,60} at
+  60 s / 16.8 Wh for all three seeds vs ppo's {60,60,270}: pricing
+  energy moved the wait-vs-divert fork 3/3 vs 2/3. **AT n=3 THAT
+  IS SUGGESTIVE, NOT ESTABLISHED.** No abandonment anywhere
+  (15/15 successes; the pre-declared sizing keeps success first
+  by 6+ reward units); training energy falls (last-10 episodes
+  49.6–74.4 Wh vs ~101 early).
+* **ppo_ev — SEEING energy** (hello-beacon battery channel, the
+  minimum LAWFUL resource observation — real extra beacon bytes;
+  half-knob states REFUSE in both directions; trained on ra_*
+  mirrors, reward VERBATIM): **NEGATIVE in its strongest form** —
+  all 18 stage×seed pairs DIGEST-IDENTICAL to the blind ppo nets.
+  The battery level was delivered and legal, and changed BEHAVIOR
+  ZERO TIMES, because no consult on these stages requires it.
+  Seeing energy ≠ using energy; in this family the PRICING moved
+  behavior, the SEEING did not.
+
+### 10.4 Does the energy budget select better policies? (budget
+sweep: battery is the ONLY field mutated; 55 + 33 rows, all gates
+OK) budgets {600…100}: ZERO deaths, success 1.0 everywhere (the
+push bill 86.6 Wh never crosses the floor); {80,60,40}: rover_b
+SHUTS DOWN mid-push at ≤80 for every push-basin arm — and the
+mission STILL CLOSES at 60 s with success 1.0: the death lands on
+OPTIONAL post-latch work. The success-vs-budget axis is FLAT here;
+a benchmark like this can rank policies by OPTIONAL WORK BOUGHT,
+not by resource reliability.
+
+### 10.5 Which conclusions generalize beyond the original five
+stages (the brief's closing question)?
+GENERALIZES (measured on new factors): (i) the digest-stability and
+−20 s time win on stages where the rule has a cost to pay (g3, g4,
+g2-close); (ii) g2's qualitative win — rule NEVER vs every PPO
+seed — the strongest transfer in the entry; (iii) ppo_init/random
+controls keep their roles (representation ≠ competence; null hands
+still win single stages); (iv) the audit's mandatory/optional
+decomposition holds at every stage it covers.
+DOES NOT generalize / unresolved: (i) polarity of the hold-vs-
+divert lesson (g5 — ppo seed 0 pays 270 s); (ii) ppo_ra's g5 fix
+(n=3, suggestive only); (iii) ANY energy-efficiency claim from
+this benchmark family — its Wh axis bills mostly optional work,
+and ppo_ev shows the cheap fix (broadcast battery) does nothing;
+(iv) resource-budget selection pressure (flat success-vs-budget);
+(v) the original five stages remain a five-point benchmark — five
+new stages is TEN, not a distribution.
+
+### 10.6 Figures (all from committed rows; palette validated)
+e35_time_vs_energy, e35_generalization, e35_budget_success,
+e35_per_agent_energy (per-agent Wh SPLIT AT THE GOAL LATCH — the
+audit made visual), e35_comms (messages AND bytes — the battery
+beacon costs ~+12% bytes), e35_g5_timeline (rule 80 / ppo:0 hold
+270 / ppo_ra:0 divert 60). See figures/e35_*.png.

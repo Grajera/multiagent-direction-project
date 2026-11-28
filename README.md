@@ -1244,6 +1244,54 @@ its OWN decision-engine stamp — the Rule-Based Baseline label never
 moves onto it, and the Adaptive Authority policy stays a separate
 axis from both.
 
+**entry 35 — THE PPO WIN AUDITED, STRESSED ON NEW FACTORS, AND
+PRICED: WHAT GENERALIZES AND WHAT DOESN'T (2026-11-28)**: DESIGN
+§12.9.13 pre-declared three measurements BEFORE any run, then they
+RAN (DESIGN §12.9.13b carries every table). THE AUDIT
+(`tools/rl_energy_audit.py`, RL_ENERGY_AUDIT_OK): entry 34's 100
+rows re-run BYTE-IDENTICAL, and the verdict is HONEST BOTH WAYS —
+every successful arm latches EXACTLY ONE site-confirm by c2 (the
+−20 s is REAL work on the SAME objective), and the 82.4-vs-36.4 Wh
+invoice splits at the goal latch: stage a −1.7 Wh BEFORE the goal
+(PPO arrives CHEAPER) vs **+81.4 Wh AFTER it** — the energy gap is
+OPTIONAL post-goal push work, never the objective; stage b PPO is
+both faster AND −89 Wh. GENERALIZATION (`tools/rl_experiment.py`
+grids: 5 new stages g1-g5, one RECORDED factor each + the ra_*
+energy-visible mirror family; 392 rows × 2 runs, all five gates OK
+on every row, ALL digests identical across each pair): the −20 s
+TRANSFERS where the rule pays (g3/g4) and g2 is the strongest
+positive — **rule NEVER vs all three PPO seeds at 200** (the rule's
+parking strands the confirm out of every radio); the FAILURE
+TRANSFERS TOO — g5 INVERTS b's wait-vs-divert polarity and ppo
+seed 0 pays 270 s: the b lesson carries NO polarity metadata.
+THE RESOURCE PAIR, ONE VARIABLE EACH vs the committed ppo_v1:
+`ppo_ra` PRICES energy (−0.02→−0.05/Wh, nothing else) — 7/10
+stages digest-identical, the ONLY outcome change is g5: 3/3 seeds
+divert at 60 s/16.8 Wh vs ppo's 2/3 — **n=3, SUGGESTIVE NOT
+ESTABLISHED**, no abandonment (15/15 success). `ppo_ev` only
+SHOWS energy (the `hello_battery` knob puts each rover's Wh in its
+HELLO beacon — the MINIMUM lawful resource observation, at REAL
+beacon-byte cost; half-knob states REFUSE both directions):
+NEGATIVE IN ITS STRONGEST FORM — 18/18 stage×seed pairs DIGEST-
+IDENTICAL to the BLIND nets: seeing energy changed BEHAVIOR ZERO
+TIMES. THE BUDGET AXIS (`tools/rl_budget_sweep.py`, battery the
+ONLY mutated field): {600..100 Wh} zero deaths; the declared
+addendum {80,60,40} KILLS rover_b mid-push AFTER the latch for
+every push-basin arm — success STAYS 1.0 at 60 s: SHUTDOWN degrades
+OPTIONAL work, so success-vs-budget is FLAT — this family ranks
+policies by OPTIONAL WORK BOUGHT, not by resource reliability.
+SIX FIGURES (`tools/rl_e35_figures.py`, E35_FIGURES_OK; palette
+run through the dataviz validator) incl. per-agent energy SPLIT AT
+THE LATCH and the g5 decision timelines. POLICY gate 21→25 (the
+cand_extra channel, base vector BIT-IDENTICAL when off), COMMS
+11→14, UAV 54→57, RL_EXPERIMENT 11→15, PPO_TRAIN 11→16; every isaac
+CPU gate re-run UNCHANGED (comms.py moved — every isaac digest
+still byte-identical); pytest 280 collected / 274 passed / 6
+skipped (5 ffmpeg + the sb3-only module honest skip), 25 passed
+under .venv-rl (test_rl_ppo + test_rl_experiment); CPU-only, GPU NEVER touched, Strata untouched, NO
+pinned scenario/digest/threshold moved; the ra_*/g* stages are NEW
+and unpinned; entry 34's evidence re-verified, NEVER edited.
+
 **entry 34 — THE PPO EXPERIMENT: FIRST MLP LEARNER, THE ENV IS THE
 SIM PAUSED (NOT A WRAPPER), AND THE MASK IS THE LAW AT TWO PLACES
 (2026-11-27/28)**: `tools/rl_ppo.py` (DESIGN §12.9.12) builds a

@@ -1,8 +1,13 @@
 # Research-paper foundation (NOT the class report)
-entry 34, DESIGN §12.9.12. This is a DRAFT + OUTLINE for the real
-manuscript; it makes no claim the committed evidence does not
-already support, and its honesty section is load-bearing, not
-decorative.
+entry 34, DESIGN §12.9.12; UPDATED BY ENTRY 35, DESIGN §12.9.13
+(the audit, the generalization grids, the two resource-aware
+conditions, the budget sweep, the e35 figures — every number below
+is already in a committed out/ dir). This is a DRAFT + OUTLINE for
+the real manuscript; it makes no claim the committed evidence does
+not already support, and its honesty section is load-bearing, not
+decorative. TEN stages is still a small fixed benchmark, not a
+distribution — the manuscript says so, never a publication-
+readiness claim from n=5 families grown to n=10.
 
 ## Working title
 "A digest-pinned, law-bounded benchmark for learning task
@@ -22,6 +27,13 @@ competence does not, because b's difficulty is a CREDIT-ASSIGNMENT
 problem (the fork's consequence lands ~150 s late) that PPO shares
 with TD learners unless its credit horizon (γ, λ) reaches it.
 PPO's performance is an empirical question, NOT assumed.
+ENTRY 35 EXTENDS THE QUESTION (pre-declared DESIGN §12.9.13): does
+PPO achieve RELIABLE, RESOURCE-EFFICIENT coordination, or merely
+faster coordination on a small fixed benchmark? Three measurements
+answer it — an audit of the entry-34 win, five NEW factor-isolated
+stages, and two resource-aware conditions (PRICING energy vs
+SEEING it), one variable apiece — and the entry's own results
+sharpen the claim rather than inflate it (see 5b).
 
 ## 2. Design
 * Env: the simulator PAUSED at every policy consult (worker thread
@@ -83,6 +95,59 @@ labeled as such on every frame.
   REPRESENTATION alone achieves — it is part of the evidence, not
   an embarrassment.
 
+## 5b ENTRY 35 — WHAT THE AUDIT, THE NEW STAGES AND THE TWO
+## RESOURCE CONDITIONS MEASURED (all committed; DESIGN §12.9.13b)
+* AUDIT (mandatory vs optional): every successful arm latches
+  exactly ONE site-confirm by the same authority (c2) — completion
+  is comparable — and the entry-34 energy gap DECOMPOSES: stage a
+  ΔWh +79.7 = −1.7 BEFORE the goal latch + 81.4 AFTER it (optional
+  push work billed by the mission clock); stage b PPO is BOTH
+  faster AND −89 Wh. The paper's resource table carries the
+  pre/post-latch split, never a fleet total alone. A fleet-Wh
+  benchmark whose axis mostly bills OPTIONAL work cannot rank
+  policies on resource efficiency by success rate — it ranks them
+  by how much optional work they buy.
+* GENERALIZATION (GRID-1: 5 new stages g1-g5, one recorded factor
+  each, 130 rows × 2 identical runs; a-h2 re-run for continuity):
+  the −20 s transfers where the rule pays a cost (g3 120v140, g4
+  60v80); g2 is the strongest positive — the rule NEVER closes
+  (its parking leaves the confirm out of every radio: distance ×
+  resulting reachability, TWO factors, recorded as such) while ALL
+  THREE ppo seeds close at 200; g1 ties. THE FAILURE ALSO
+  GENERALIZES: g5 INVERTS b's wait-vs-divert polarity and ppo seed
+  0 pays 270 s — the b lesson arrives WITHOUT polarity metadata.
+  ppo_init stays slow everywhere (the representation is not the
+  explanation); random still wins individual stages.
+* RESOURCE-PRICING (ppo_ra: reward −0.02→−0.05/Wh, nothing else):
+  identical digests on 7/10 stages; the ONE outcome-level
+  difference is g5 — 3/3 seeds divert at 60 s/16.8 Wh vs ppo's
+  2/3 — AT n=3 SUGGESTIVE, NOT ESTABLISHED; no abandonment (15/15
+  success; the pre-declared sizing keeps success first by 6+
+  units); training energy visibly falls (last-10 ~50-74 Wh).
+* RESOURCE-VISIBILITY (ppo_ev: hello-beacon battery channel — the
+  MINIMUM lawful resource observation, at real beacon-byte cost;
+  half-knob states REFUSE; reward VERBATIM): NEGATIVE in its
+  strongest form — 18/18 stage×seed pairs digest-IDENTICAL to the
+  blind nets. The channel was delivered and legal and changed
+  behavior ZERO times: no consult on these stages needs it.
+  SEEING energy is not USING energy; with only this observation
+  vocabulary, PRICING moved behavior where SEEING did not.
+* BUDGET AXIS (battery the ONLY mutated field; 55+33 rows):
+  {600..100 Wh} zero deaths (push bill 86.6 Wh); {80,60,40} kills
+  rover_b mid-push AFTER the latch for every push-basin arm — yet
+  success stays 1.0 at 60 s. Success-vs-budget is FLAT: the
+  SHUTDOWN law degrades optional work, never the one-confirm
+  objective. Resource pressure in THIS family cannot select for
+  efficiency through failure.
+* FIGURES: tools/rl_e35_figures.py (E35_FIGURES_OK, 6): time-vs-
+  energy by stage×family with min-max over training seeds, the
+  generalization cell grid, success/energy vs budget with
+  SHUTDOWN markers, per-agent energy SPLIT AT THE LATCH, comms
+  messages AND bytes (battery beacons ≈+12% airtime bytes —
+  measured, not asserted), and the g5 decision timelines (rule 80
+  / ppo-hold 270 / ppo_ra-divert 60 from the decisions ledgers).
+  Every mark traces to a committed row; NEVER arms hatched.
+
 ## 6. Honest novelty assessment
 NOT novel: PPO, masks, GAE, potential-based-style shaping, the
 "same-sim-different-learner" comparison. NOVEL (and defensible):
@@ -95,15 +160,44 @@ plain JSON arithmetic + deterministic masked argmax -> the
 DETERMINISM gate replays a trained policy byte-identically);
 (c) the negative/edge results reported at ledger granularity
 (divergence, stall-vs-divergence counters, saturated training
-success, b-trap persistence). NO claim of a new algorithm.
+success, b-trap persistence, the entry-35 SEEING-energy zero-
+effect at 18/18 digest identity);
+(d) the entry-35 PAIRING DESIGN as a method: the objective (a
+reward constant) and the observation (a lawful beacon channel) are
+moved SEPARATELY against the SAME committed family, each with a
+structural guard (dual-reward replay gate; battery-checkpoint-on-
+blind-stage REFUSAL), so a null is attributable to ONE knob — the
+PRICING/SEEING dissociation is the paper's methodological result,
+and the mandatory-vs-optional energy decomposition is its
+measurement result. NO claim of a new algorithm.
 
 ## 7. What is still owed before submission
-held-out transfer across MORE than five stage families; seeds
-beyond n=3 per family; a statistical protocol (uncertainty.json
-today carries paired deltas with NEVERs unaveraged — a venue will
-want more); comparison against one external MARL baseline if the
-multi-agent extension (ROADMAP §7) ships; GPU-pixel evidence stays
-Stage-B's separate axis, never mixed into Stage-C claims.
+PAID by entry 35: more held-out families (g1-g5 + ra_*/g4b — ten
+stage families total, all gate-certified, grid pairs digest-
+identical); a named resource axis (two conditions + the budget
+sweep); the energy decomposition behind every Wh claim.
+STILL OWED: seeds beyond n=3 per family — THE g5 POLARITY RESULT
+(ppo 2/3 divert vs ppo_ra 3/3) IS THE LIMITATION THE PAPER MUST
+LEAD WITH: at n=3 the pricing fix is SUGGESTIVE, NOT ESTABLISHED,
+and the honest next experiment is the same fork with 10+ seeds and
+polarity swapped IN TRAINING (train on g5, test on b); a
+statistical protocol (uncertainty.json carries paired deltas with
+NEVERs unaveraged — a venue will want intervals, and the per-seed
+spread inside PPO's own g5 row shows why); stage families where
+resource pressure is NOT flat (the budget axis needs a stage whose
+MANDATORY leg costs energy — today the SHUTDOWN law only ever
+bills optional work); comparison against one external MARL
+baseline if the multi-agent extension (ROADMAP §7) ships;
+GPU-pixel evidence stays Stage-B's separate axis, never mixed
+into Stage-C claims. THREATS TO VALIDITY the manuscript must
+carry: a five-then-ten-point benchmark is still a benchmark, not a
+distribution; every stage is deterministic, so "independent
+samples" means training seeds, not env stochasticity; the ra_*
+stages differ from their parents by beacon bytes (declared), so
+blind-vs-energy-visible comparisons ride the pairing law, never
+raw cross-family numbers; g2 is a two-factor stage (recorded);
+and PPO's headline gains are TIME + one transferred choice — never
+energy, whose honest story is optional-work accounting.
 
 ## 8. Manuscript outline (target: an ICRA/IROS-style 6-pager)
 1 intro (coordination under hard information laws; the benchmark
@@ -113,6 +207,27 @@ verification-aware planning) — 3 the sim as a measurement device
 (laws, ledgers, five gates, digest pinning) — 4 the learning
 seam (env, mask law, reward partition, normalization as
 deterministic arithmetic) — 5 results: training behavior (31/32/34
-family table incl. divergences), eval grid, ablations, controls —
-6 failure analysis + threats — 7 what the benchmark lets others
-test; code/evidence availability (every artifact named).
+family table incl. divergences), eval grid, ablations, controls;
+5b GENERALIZATION (the g-grid table incl. g2 rule-NEVER vs PPO
+200, the g5 polarity inversion) + RESOURCE-AWARENESS (ppo_ra vs
+ppo paired objective; ppo_ev 18/18 digest-identity null; budget
+sweep incl. the addendum) + the mandatory/optional ENERGY
+DECOMPOSITION (the audit table: pre-latch vs post-latch Wh per
+agent) — 6 failure analysis + threats — 7 what the benchmark lets
+others test; code/evidence availability (every artifact named).
+HONEST CONTRIBUTION STATEMENT (draft, one paragraph, no more):
+we contribute a MEASUREMENT INSTRUMENT — a simulator whose
+information, authority and energy laws are enforced in ledgers and
+digest-pinned for learned and hand-written arms alike — plus, on
+that instrument, (i) evidence that an MLP with the SAME features
+and mask as a linear learner resolves a 0.09-unit decision margin
+and closes a 270 s trap, transferring to new stage factors and
+FAILING to transfer polarity (g5), (ii) an energy audit showing
+that the fleet-Wh gap between fast and slow policies in this
+family is OPTIONAL post-goal work, and (iii) a paired
+objective-vs-observation resource experiment where PRICING energy
+moved a wait-vs-divert fork (3/3 vs 2/3, n=3 — suggestive) while
+legally SEEING energy changed nothing (18/18 digest identity).
+We do NOT claim: resource-efficient coordination established,
+generalization beyond ten hand-built stages, or any efficiency
+gain in energy on this benchmark.

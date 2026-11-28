@@ -320,9 +320,22 @@ class Rollout:
                 p.append(world.ground_at(p[0], p[1]) + 0.6)
             s["pos"] = (p[0], p[1], p[2])
             self.sites.append(s)
+        # entry 35 (DESIGN §12.9.13): the ENERGY-BEACON knob, OFF for
+        # every shipped scenario (no yaml sets it) — with the knob off
+        # the HELLO payload is EXACTLY the bytes every pinned digest
+        # hashed. With it on, a beacon from a battery-carrying radio
+        # states its remaining Wh AT THE BEACON INSTANT, so battery
+        # becomes a fact receivers hold LAWFULLY (it came in on the
+        # air) — the minimum lawful resource channel, declared per
+        # scenario, never smuggled into an agent's eye.
+        self.hello_battery = bool(scen.get("hello_battery", False))
         self.net = CommsNet(world, [self._radio(n, scen["fleet"][n])
                                     for n in self.names],
-                            dt=self.dt, faults=scen.get("faults", ()))
+                            dt=self.dt, faults=scen.get("faults", ()),
+                            hello_battery=self.hello_battery,
+                            battery_left=lambda n: (
+                                self.batteries[n].left
+                                if n in self.batteries else None))
         self.agents = {}
         for n in self.names:
             spec = scen["fleet"][n]

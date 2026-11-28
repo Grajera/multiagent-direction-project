@@ -85,6 +85,27 @@ arms (decision-engine labels ride EVERY artifact, honesty law):
                    IDENTITY normalization sidecar (nothing was
                    collected, so no statistics exist); the class's
                    behavioral null, alongside the random arm.
+    ppo_ra:<k>     — entry 35 (DESIGN §12.9.13): the RESOURCE-AWARE
+                   PPO arm. IDENTICAL to ppo:<k> in everything except
+                   the reward constants (energy priced -0.02 -> -0.05
+                   per Wh, rl_train.REWARD_RA, PRE-DECLARED before
+                   any run — the sole variable). Same stages a/b/c,
+                   same blind §12.9.3 observation: it tests whether
+                   PRICING energy changes behavior.
+    ppo_ev:<k>     — entry 35: the ENERGY-VISIBLE PPO arm. Trained on
+                   the ra_* stages (hello_battery beacons; candidate
+                   field battery_wh read through the sidecar-
+                   recorded cand_extra channel); reward = the entry-
+                   31 law VERBATIM: it tests whether SEEING battery
+                   changes behavior. STAGE GUARD: run_row REFUSES a
+                   battery-demanding checkpoint on a stage that never
+                   broadcasts (half-knob law, before the rollout).
+    PAIRING LAW (recorded so no row is read twice): ppo_ra vs ppo on
+    the ORIGINAL stages isolates the objective; ppo_ev vs ppo on the
+    ra_* stages isolates the observation. ppo_ev on a/b/c or ppo on
+    ra_* as a "same-policy pair" would mix the broadcast's beacon-
+    byte airtime into the comparison — the ra digests differ from
+    their parents BY DESIGN, and the guard makes mixing LOUD.
 
 metrics per row (DESIGN §12.9.6 — success, completion time, energy,
 communications, authority compliance):
@@ -136,6 +157,15 @@ DEFAULT_ARMS = ["inline", "rule_based", "weights",
                 "random:0", "random:1", "random:2"]
 TRAIN = ["rl_coord_a", "rl_coord_b", "rl_coord_c"]
 HELDOUT = ["rl_coord_h1", "rl_coord_h2"]
+# entry 35 (DESIGN §12.9.13): the pre-declared grid stages ride
+# these lists — g_* generalize the BLIND observation (GRID-1),
+# ra_* carry the energy-VISIBLE broadcast (GRID-2); g4b is g4 with
+# hello_battery (the battery-visible budget stage).
+GENERALIZATION = ["rl_coord_g1", "rl_coord_g2", "rl_coord_g3",
+                  "rl_coord_g4", "rl_coord_g5"]
+RA_STAGES = ["rl_coord_ra_a", "rl_coord_ra_b", "rl_coord_ra_c"]
+RA_HELDOUT = ["rl_coord_ra_h1", "rl_coord_ra_h2"]
+RA_ALL = RA_STAGES + RA_HELDOUT + ["rl_coord_g4b"]
 CKPT = os.path.join(ROOT, "tools", "rl_weights_parallel_v0.json")
 CK_DIR = os.path.join(ROOT, "tools", "checkpoints")
 TRAINER = os.path.join(ROOT, "tools", "rl_train.py")
@@ -156,8 +186,13 @@ TRAINED_FAMILIES = {"rl": "qlearn", "ctrl_shuf": "qlearn_shuf",
                     # sidecar (norm stats as arithmetic + identity),
                     # not a weights dict; loaded through the ppo arm
                     "ppo": "ppo", "ppo_g99": "ppo_g99",
-                    "ppo_l100": "ppo_l100", "ppo_init": "ppo_init"}
-PPO_FAMILIES = ("ppo", "ppo_g99", "ppo_l100", "ppo_init")
+                    "ppo_l100": "ppo_l100", "ppo_init": "ppo_init",
+                    # entry 35 (§12.9.13): the resource-aware pair —
+                    # ppo_ra moves ONLY the reward constants, ppo_ev
+                    # ONLY the observation (stages + cand_extra)
+                    "ppo_ra": "ppo_ra", "ppo_ev": "ppo_ev"}
+PPO_FAMILIES = ("ppo", "ppo_g99", "ppo_l100", "ppo_init",
+                "ppo_ra", "ppo_ev")
 PPO_TRAINER = os.path.join(ROOT, "tools", "rl_ppo.py")
 
 ENGINE_LABELS = {
@@ -224,6 +259,26 @@ def engine_label(arm):
                     "collected; normalization sidecar IDENTITY — no "
                     "statistics exist because nothing was seen); "
                     f"the class's behavioral null; seed {k}")
+        if fam == "ppo_ra":
+            return ("Trained RL — PPO, RESOURCE-AWARE OBJECTIVE "
+                    "(entry 35 §12.9.13): IDENTICAL to the committed "
+                    "ppo family in EVERYTHING except the reward "
+                    "constants — energy priced -0.02 -> -0.05 per Wh "
+                    "(rl_train.REWARD_RA, PRE-DECLARED before any "
+                    "run, the SOLE variable; the objective tests "
+                    "PRICING energy); same blind §12.9.3 "
+                    "observation, mask, net, stages a/b/c ONLY, "
+                    f"budget; training seed {k}")
+        if fam == "ppo_ev":
+            return ("Trained RL — PPO, ENERGY-VISIBLE OBSERVATION "
+                    "(entry 35 §12.9.13): trained on the ra_* stages "
+                    "(hello_battery beacons; candidate field "
+                    "battery_wh read via the sidecar-recorded "
+                    "cand_extra channel); the reward is the entry-31 "
+                    "law VERBATIM — this arm tests SEEING energy, "
+                    "never PRICING it; train stages ra_a/ra_b/ra_c "
+                    "ONLY (held-out ra_h1/ra_h2 never); training "
+                    f"seed {k}")
         if fam == "ctrl_shuf":
             return ("Learning CONTROL — masked Q-learning ran but the "
                     "terminal success/fail term was PERMUTED across "
@@ -311,7 +366,7 @@ def arm_spec(arm: str) -> dict | None:
                      "ctrl_init:<seed>|rl_sarsa:<seed>|"
                      "ctrl_shuf_sarsa:<seed>|ctrl_init_sarsa:<seed>|"
                      "ppo:<seed>|ppo_g99:<seed>|ppo_l100:<seed>|"
-                     "ppo_init:<seed>)")
+                     "ppo_init:<seed>|ppo_ra:<seed>|ppo_ev:<seed>)")
 
 
 def run_row(scenario_name, arm, out_root):
@@ -319,6 +374,24 @@ def run_row(scenario_name, arm, out_root):
     src = run_mission.scenario_path(scenario_name)
     scen = run_mission.load_scenario(src)
     spec = arm_spec(arm)
+    if spec is not None and spec.get("name") == "ppo":
+        # entry-35 pairing-law GUARD, structural (DESIGN §12.9.13):
+        # a sidecar that declares cand_extra (the energy-visible net)
+        # requires a scenario that broadcasts battery. The ppo
+        # vectorizer REFUSES at consult time anyway (pinned in the
+        # POLICY + PPO_TRAIN gates); this names the mismatched PAIR
+        # before the rollout burns seconds and the grid half-fills.
+        with open(spec["stats"]) as f:
+            wants = bool(json.load(f).get("cand_extra"))
+        has = bool(scen.get("hello_battery"))
+        if wants and not has:
+            raise ValueError(
+                f"arm {arm!r} on scenario {scenario_name!r}: the "
+                "checkpoint demands the battery_wh channel but the "
+                "scenario never broadcasts it (hello_battery) — "
+                "half-knob REFUSED: stage and checkpoint must agree "
+                "on the observation law (see the PAIRING LAW in "
+                "this file's header)")
     if spec is not None:
         scen["fleet"]["uav"]["task_policy"] = spec
     else:
@@ -366,6 +439,22 @@ def run_row(scenario_name, arm, out_root):
         "energy_wh_total": round(sum(energy.values()), 6),
         "comms_sends": sum(1 for e in ro.net.ledger
                            if e.get("ev") == "send"),
+        # entry 35 (brief: "communication messages and BYTES where
+        # modeled"): the ledger's send rows carry real serialized
+        # sizes (Msg.bytes = len(json payload)) and the hello_battery
+        # knob makes bytes a MEASURED cost (airtime), so both counts
+        # and bytes are reported, HELLO and task traffic separated
+        "comms_bytes": sum(e.get("bytes", 0) for e in ro.net.ledger
+                           if e.get("ev") == "send"),
+        "comms_sends_non_hello": sum(
+            1 for e in ro.net.ledger
+            if e.get("ev") == "send" and e.get("kind") != "HELLO"),
+        "comms_bytes_non_hello": sum(
+            e.get("bytes", 0) for e in ro.net.ledger
+            if e.get("ev") == "send" and e.get("kind") != "HELLO"),
+        # entry 35: battery DEATH rows (the budget axis — a run that
+        # killed a rover says so in its own row, never in prose)
+        "shutdown_rows": len(ro.shutdowns),
         "reject_rows": sum(1 for d0 in ro.decisions
                            if d0["chosen"].startswith("reject_task:")),
         "hold_rows": sum(1 for d0 in ro.decisions
@@ -507,9 +596,14 @@ def experiment(scenarios, arms, seeds, out_root):
                     "is a TRAINING seed (each a fully independent "
                     "learning run); the greedy eval trajectory is "
                     "deterministic, so spread comes across training "
-                    "seeds (uncertainty.json); training used the "
-                    "rl_coord_a/b/c stages ONLY — held-out "
-                    "rl_coord_h1/h2 never saw a training episode "
+                    "seeds (uncertainty.json); training stages are "
+                    "per-FAMILY and ride each checkpoint's sidecar "
+                    "VERBATIM: qlearn/sarsa/ppo/ppo_ra/ablations/"
+                    "init trained on rl_coord_a/b/c ONLY; ppo_ev "
+                    "(entry 35) trained on rl_coord_ra_a/b/c ONLY; "
+                    "EVERY family's held-out stages (h1/h2 or "
+                    "ra_h1/ra_h2) plus the g_* generalization "
+                    "stages NEVER saw a training episode "
                     "(entry 32 wording fix: the old note garbled "
                     "train vs held-out stage names; meta notes are "
                     "not digested, NO measured value moved)",
@@ -571,14 +665,17 @@ def experiment(scenarios, arms, seeds, out_root):
     lines = []
     lines.append(f"{'scenario':<14} {'arm':<12} {'success':<8} "
                  f"{'done_s':>7} {'energyWh':>9} {'sends':>6} "
-                 f"{'rej':>4} {'hold':>5} {'gates':>6}  digest")
+                 f"{'bytes':>7} {'rej':>4} {'hold':>5} {'sdn':>4} "
+                 f"{'gates':>6}  digest")
     for r in rows:
         done = (f"{r['completion_s']:.1f}" if r["success"] else "NEVER")
         lines.append(f"{r['scenario']:<14} {r['arm']:<12} "
                      f"{('YES' if r['success'] else 'NO'):<8} "
                      f"{done:>7} "
                      f"{r['energy_wh_total']:>9.2f} {r['comms_sends']:>6} "
+                     f"{r['comms_bytes']:>7} "
                      f"{r['reject_rows']:>4} {r['hold_rows']:>5} "
+                     f"{r['shutdown_rows']:>4} "
                      f"{('OK' if r['gates_all_ok'] else 'FAIL'):>6}  "
                      f"{r['digest'][:12]}")
     lines.append("")
@@ -718,6 +815,31 @@ def _self_check() -> int:
              "naming the exact paths AND the trainer command that "
              "produces them (never a silent fall-through to another "
              "arm)", missing_refused)
+        # entry 35 pairing-law guard, EXECUTED with a FAKE staged
+        # checkpoint in a TEMP ck dir (the guard fires BEFORE any
+        # rollout or torch import — it reads only the sidecar's
+        # cand_extra against the scenario's hello_battery flag):
+        with _tf.TemporaryDirectory() as tdd:
+            old_ck = CK_DIR
+            try:
+                globals()["CK_DIR"] = tdd
+                open(os.path.join(tdd, "ppo_ev_v1_s7.zip"),
+                     "w").write("x")
+                with open(os.path.join(tdd, "ppo_ev_v1_s7.stats.json"),
+                          "w") as f:
+                    json.dump({"cand_extra": ["battery_wh"]}, f)
+                guard_raised = False
+                try:
+                    run_row("rl_coord_a", "ppo_ev:7",
+                            os.path.join(tdd, "runs"))
+                except ValueError as e:
+                    guard_raised = "battery_wh" in str(e)
+            finally:
+                globals()["CK_DIR"] = old_ck
+        cond("run_row REFUSES a battery-demanding checkpoint on a "
+             "battery-less stage BEFORE the rollout, naming the "
+             "channel — the ppo_ev pairing law is STRUCTURAL (the "
+             "guard), not prose", guard_raised)
     if bad:
         print("RL_EXPERIMENT_CHECK_FAILED")
         for m in bad:

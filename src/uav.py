@@ -126,6 +126,21 @@ the air, so no policy — learned or not — can out-know the rule with
 hidden simulator truth. The rule_based arm of the seam is pinned
 digest-identical to the inline law on the step-3/s4 gate stages.
 
+entry 35 (2026-11-28) — THE MINIMUM LAWFUL RESOURCE CHANNEL (DESIGN
+§12.9.13, entry 35's resource-aware experiment). The §12.9.3
+observation carries NO energy number anywhere — that is the shipped
+law and every shipped digest rides it. For ONE named experimental
+condition the author may DECLARE a lawful channel instead of hiding
+truth: the scenario knob `hello_battery: true` makes rover beacons
+state remaining Wh AT THE BEACON INSTANT (comms.py), and the UAV's
+`battery_watch` then lets candidates state the LAST-HEARD level —
+stamped at SEND time like every fix fact, REFUSED if the watch is
+set but a fix never carried a level. OFF (every shipped scenario):
+the payload, the bytes and the candidate key sets are EXACTLY what
+entry 33's field-by-field scan certified. ON: battery becomes a
+fact the receiver holds the same way it holds a position fix — out
+of the air, never out of the simulator's private state.
+
 registers AGENT_KINDS["uav"] at import.
 gate: python3 -I src/uav.py -> UAV_CHECK_OK / _FAILED
 """
@@ -227,6 +242,16 @@ class UAV(Clocked):
                                          # field (notes; never read by
                                          # any law)
         self.fix: dict = {}              # rover -> {pos, stamped_s}
+        # entry 35 (DESIGN §12.9.13): the ENERGY-WATCH half of the
+        # hello_battery scenario knob. When set (the scenario declared
+        # the beacon law, so the beacons CARRY battery_wh), candidates
+        # may lawfully state the rover's LAST-HEARD battery level —
+        # still stamped at SEND time like every fix fact, and REFUSED
+        # loudly if the watch is on but a fix never carried a level
+        # (a watch with no source is a bug, not a zero). Default OFF:
+        # no shipped scenario sets it; the §12.9.3 observation stays
+        # field-exact with NO energy number anywhere.
+        self.battery_watch = bool(spec.get("battery_watch", False))
         self.dwell = Dwell(self.tempo_s, self.lock_law)
 
     # ------------------------------------------------------------- parts
@@ -433,6 +458,20 @@ class UAV(Clocked):
                     "cap_declared": f["cap_declared"],
                     "banned": f["banned"],
                     "already_tasked": r in tasked_elsewhere})
+                if self.battery_watch:
+                    # entry 35: the candidate may state battery ONLY
+                    # because the scenario put it on the air. Stamped
+                    # at the beacon's SEND time (the same fix-age law:
+                    # a level is a PICTURE, not a live tap); no level
+                    # ever broadcast is a LOUD refusal, never a 0.
+                    lvl = self.fix[r].get("battery_wh")
+                    if lvl is None:
+                        raise ValueError(
+                            f"uav {self.name}: battery_watch is ON but "
+                            f"the fix for {r} never carried a battery "
+                            "level — a watch with no broadcast source "
+                            "is a bug, not a zero")
+                    cands[-1]["battery_wh"] = lvl
         if not cands:
             return None, self._stall_why(ctx, t, cap, banned)
         obs = {"t": round(t, 4), "agent": self.name, "site": site_name,
@@ -466,6 +505,8 @@ class UAV(Clocked):
             if m.kind == "HELLO":
                 self.fix[m.frm] = {"pos": tuple(m.payload["pos"]),
                                    "stamped_s": m.payload["stamped_s"]}
+                if "battery_wh" in m.payload:   # entry 35 beacon law
+                    self.fix[m.frm]["battery_wh"] = m.payload["battery_wh"]
             elif m.kind == "ORDER" and m.to == self.name:
                 self.goal, self.goal_mid = m.payload.get("goal"), m.mid
                 self.target_site = m.payload.get("target_site")
@@ -1792,6 +1833,69 @@ def _check() -> bool:
             "policy.choose — the mask is the shipped legality "
             "(fix grading, cap filter, ban memory), never a "
             "suggestion; the comms ledger never sees the doomed TASK")
+
+    # 15) ENTRY 35 (DESIGN §12.9.13): the MINIMUM LAWFUL RESOURCE
+    #     CHANNEL and its pair-by-refusal law. Battery reaches a policy
+    #     ONLY through the declared air — knob off, the §12.9.3 key
+    #     sets stand EXACT (entry 33's scan re-executed); knob on,
+    #     candidates carry the LAST-HEARD level (send-stamped, moving
+    #     as the rover spends); and a watch with no broadcast source
+    #     REFUSES loudly rather than inventing a zero.
+    class _CandSpy(policy.Policy):
+        kind = "candspy"
+
+        def __init__(self):
+            policy.Policy.__init__(self, {"name": "candspy"})
+            self.cands = []
+
+        def select(self, obs, legal):
+            self.cands.append([dict(c) for c in obs["candidates"]])
+            return legal[0] if len(legal) == 1 else "wait"
+
+    base_keys = {"rover", "grade", "fix_age_s", "dist_m", "site_dist_m",
+                 "cap_declared", "banned", "already_tasked"}
+    sp_off = _CandSpy()
+    d_off = Rollout(_deleg_wreck())
+    d_off.agents["uav"].task_policy = sp_off
+    d_off.run()
+    say(sp_off.cands and all(set(c) == base_keys for r in sp_off.cands
+                             for c in r),
+        "battery_watch OFF (the state of EVERY shipped scenario): "
+        "candidate keys are EXACTLY the §12.9.3 set — no battery key, "
+        "no energy number ANYWHERE (entry 33's field-by-field scan, "
+        "re-executed on this gate stage)")
+    d_on = _deleg_wreck()
+    d_on["hello_battery"] = True
+    d_on["fleet"]["uav"]["battery_watch"] = True
+    sp_on = _CandSpy()
+    ro_on = Rollout(d_on)
+    ro_on.agents["uav"].task_policy = sp_on
+    ro_on.run()
+    say(sp_on.cands and all(set(c) == base_keys | {"battery_wh"}
+                            for r in sp_on.cands for c in r)
+        and all(0 < c["battery_wh"] <= 600.0 for r in sp_on.cands
+                for c in r)
+        and any(c["battery_wh"] < 600.0 for r in sp_on.cands for c in r)
+        and ro_on.audit_decisions() == [],
+        "hello_battery ON + battery_watch: candidates state the LAST-"
+        "HEARD level (0 < level <= capacity, MOVING below the 600 Wh "
+        "nameplate as the rover spends — a beacon describes NOW, like "
+        "pos), keys EXACTLY base+battery_wh, audit clean — battery "
+        "reaches a policy only THROUGH declared air, never a peek")
+    d_noair = _deleg_wreck()
+    d_noair["fleet"]["uav"]["battery_watch"] = True   # watch, NO broadcast
+    d_noair["fleet"]["uav"]["task_policy"] = {"name": "rule_based"}
+    # (the seam is where candidates are BUILT — inline law has none;
+    #  a knob that can only bite through the seam must name the seam)
+    try:
+        Rollout(d_noair).run()
+        say(False, "battery_watch with no hello_battery -> loud refusal")
+    except ValueError:
+        say(True, "battery_watch ON while beacons carry NO level -> the "
+            "run REFUSES, naming the rover and the reason — the two "
+            "halves of the energy channel PAIR BY REFUSAL, never by a "
+            "silent zero (an invented 0 Wh would be hidden truth with "
+            "a number on it)")
 
     print("UAV_CHECK_OK" if ok else "UAV_CHECK_FAILED")
     return ok

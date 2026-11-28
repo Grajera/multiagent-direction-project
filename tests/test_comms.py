@@ -122,3 +122,48 @@ def test_take_consumes_once(flat):
     drive(n, p, 10)
     assert len(n.take("b")) == 1
     assert n.take("b") == []
+
+
+# ---------------------------------------------------------------- entry 35
+# hello_battery (DESIGN §12.9.13): the MINIMUM lawful resource
+# broadcast. OFF is the shipped law byte-for-byte; ON, battery rides
+# the beacon, moves while it drains, and a radio WITHOUT a battery
+# says nothing at all (a broadcast with no source is a refusal, never
+# a zero).
+
+def test_hello_battery_off_is_the_exact_shipped_key_set(flat):
+    n = CommsNet(flat, [Radio("a", 200, hello_s=1.0),
+                        Radio("b", 200, hello_s=0)], dt=0.1)
+    drive(n, {"a": (0, 0, 1), "b": (50, 0, 1)}, 12)
+    hs = [e for e in n.ledger if e["ev"] == "send" and e["kind"] == "HELLO"]
+    assert hs, "a hello_s=1.0 radio must beacon inside 12 ticks"
+    assert all(set(e["payload"]) == {"who", "pos", "stamped_s"}
+               for e in hs)
+
+
+def test_hello_battery_on_carries_a_moving_level(flat):
+    left = {"a": [500.0]}
+    # radio b DOES beacon (hello_s=1.0) but has NO battery source:
+    # its beacons must stay the shipped key set — silence about
+    # battery, never a fabricated 0.
+    n = CommsNet(flat, [Radio("a", 200, hello_s=1.0),
+                        Radio("b", 200, hello_s=1.0)], dt=0.1,
+                 hello_battery=True,
+                 battery_left=lambda nm: (left[nm][0]
+                                          if nm in left else None))
+    pos = {"a": (0, 0, 1), "b": (50, 0, 1)}
+    drive(n, pos, 12)                         # t = 0.1 .. 1.2
+    left["a"][0] = 417.5                      # the drain is REAL time
+    drive(n, pos, 12, start=13)               # t = 1.3 .. 2.4 (the
+                                              # clock moves FORWARD)
+    a_beacons = [e for e in n.ledger if e["ev"] == "send"
+                 and e["kind"] == "HELLO" and e["frm"] == "a"]
+    assert len(a_beacons) >= 2
+    lv = [e["payload"]["battery_wh"] for e in a_beacons]
+    assert lv == [500.0, 417.5], lv           # CURRENT, not stale, not 0
+    b_beacons = [e for e in n.ledger if e["ev"] == "send"
+                 and e["kind"] == "HELLO" and e["frm"] == "b"]
+    assert b_beacons and all(
+        "battery_wh" not in e["payload"] for e in b_beacons)
+    assert all(set(e["payload"]) == {"who", "pos", "stamped_s"}
+               for e in b_beacons)

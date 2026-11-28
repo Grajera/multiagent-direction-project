@@ -18,6 +18,18 @@ model (DESIGN.md §2):
     {kind: node_down, radio: name, at_s}. link/partition events log.
   * the receiver's knowledge of a HELLO is stamped when it was SENT —
     fix_age() answers "how stale is my picture of rover_a" honestly.
+  * entry 35 (DESIGN §12.9.13) — THE ENERGY-BEACON KNOB, OFF BY
+    DEFAULT: hello_battery=True makes every beacon from a battery-
+    carrying radio ALSO state its battery level (remaining Wh) AT THE
+    BEACON INSTANT — the same "a beacon describes NOW" law. OFF is
+    byte-identical: the payload key set is EXACTLY what every shipped
+    digest hashed (the same knob-behind-the-law rule as relay_
+    provenance). ON is a DECLARED comms-law change for the scenarios
+    that set it: battery becomes a fact the receiver holds LAWFULLY
+    (it arrived on the air), and only then may the observation speak
+    of it. The extra bytes cost REAL airtime (bytes/serialization/
+    latency law) — the knob moves delivery times on its own stages,
+    honestly, never silently.
 
 deterministic: sorted radios, integer message counters, no RNG. every
 event (send/queue/deliver/drop/link/partition) lands in `net.ledger`,
@@ -81,7 +93,8 @@ class Msg:
 
 class CommsNet:
     def __init__(self, world: World, radios, dt: float, faults=(),
-                 hold_s: float | None = None, los_terrain: bool = True):
+                 hold_s: float | None = None, los_terrain: bool = True,
+                 hello_battery: bool = False, battery_left=None):
         self.world = world
         self.r = {x.name: x for x in radios}
         self.names = sorted(self.r)
@@ -89,6 +102,12 @@ class CommsNet:
         self.hold_s = hold_s
         self.los_terrain = los_terrain
         self.faults = [dict(f) for f in faults]
+        # entry 35: the energy-beacon knob (module docstring). OFF =
+        # the payload every shipped digest hashed, VERBATIM. ON =
+        # beacons from radios whose battery_left(name) returns a
+        # number ALSO state remaining Wh AT THE BEACON INSTANT.
+        self.hello_battery = bool(hello_battery)
+        self.battery_left = battery_left
         self._mid = 0
         self.off = set()                    # dead radios (node_down fault)
         self.outbox: list[Msg] = []         # waiting for a link to come back
@@ -211,9 +230,16 @@ class CommsNet:
                 for other in sorted(self.names):
                     if other == n or other in self.off:
                         continue
+                    payload = {"who": n,
+                               "pos": [round(v, 2) for v in pos[n]],
+                               "stamped_s": round(t, 4)}
+                    if self.hello_battery:
+                        left = (self.battery_left(n)
+                                if self.battery_left is not None else None)
+                        if left is not None:
+                            payload["battery_wh"] = round(float(left), 2)
                     m = Msg(f"m{self._mid:06d}", "HELLO", n, other,
-                            {"who": n, "pos": [round(v, 2) for v in pos[n]],
-                             "stamped_s": round(t, 4)}, t)
+                            payload, t)
                     self._mid += 1
                     self._ev(ev="send", **m.to_row())
                     self._try_deliver(m, t, beacon=True)
@@ -354,6 +380,41 @@ def _check() -> bool:
     n5b = CommsNet(w, [Radio("u", 150, hello_s=1.0), Radio("r", 150)], dt=0.1)
     n5b.step(0.1, {"u": (0, 0, 1), "r": (900, 0, 1)})
     say(n5b.fix_age("u", "r", 0.1) is None, "never heard = no fix at all")
+
+    # 6b) ENTRY 35 (DESIGN §12.9.13): the energy-beacon knob. OFF is
+    #     the payload EVERY shipped digest hashed, byte-identical; ON,
+    #     a beacon describes battery at the beacon instant (the same
+    #     NOW-law as pos), a radio with NO battery never speaks of one,
+    #     and the extra bytes pay REAL airtime (bytes grow with payload).
+    def beacons(on, left=None):
+        net = CommsNet(w, [Radio("u", 150, hello_s=1.0),
+                           Radio("r", 150, hello_s=1.0)], dt=0.1,
+                       hello_battery=on, battery_left=left)
+        for i in range(1, 13):      # t up to 1.2 s: the hello_s 1.0
+            net.step(i * 0.1, {"u": (0, 0, 1), "r": (100, 0, 1)})
+        return net.ledger
+    led_on = beacons(True, lambda n: 42.5 if n == "u" else None)
+    led_off = beacons(False)
+    say(all(set(e["payload"]) == {"who", "pos", "stamped_s"}
+            for e in led_off if e["ev"] == "send" and e["kind"] == "HELLO"),
+        "hello_battery OFF: HELLO payload key set EXACTLY "
+        "{who,pos,stamped_s} — the bytes every shipped digest hashed")
+    hu = [e for e in led_on if e["ev"] == "send" and e["kind"] == "HELLO"
+          and e["frm"] == "u"]
+    hr = [e for e in led_on if e["ev"] == "send" and e["kind"] == "HELLO"
+          and e["frm"] == "r"]
+    say(hu and hr and all(e["payload"].get("battery_wh") == 42.5
+                          for e in hu)
+        and all("battery_wh" not in e["payload"] for e in hr),
+        "hello_battery ON: a battery-carrying radio states remaining Wh "
+        "NOW; a battery-less one says NOTHING about battery (no fake 0)")
+    say(all(o["bytes"] < n["bytes"] for o, n in zip(
+            (e for e in led_off if e["ev"] == "send" and e["kind"] == "HELLO"
+             and e["frm"] == "u"), hu)),
+        "the beacon's extra bytes pay REAL serialization time (bytes grew "
+        "for the battery-carrying beacon; the battery-less rows kept their "
+        "shipped bytes) — the knob's delivery-time cost is physics, not "
+        "silence")
 
     # 6) determinism: replay the same script, compare ledger bytes
     def script():

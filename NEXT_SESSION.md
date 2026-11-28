@@ -1,6 +1,89 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-28 (latest) — ENTRY 34: THE PPO EXPERIMENT WINS AT
+## 2026-11-28 (latest) — ENTRY 35: THE PPO WIN AUDITED (REAL WORK;
+THE Wh GAP IS OPTIONAL POST-GOAL WORK), STRESSED ON FIVE NEW
+FACTORS (g2: rule NEVER vs PPO 200 ×3 — THE STRONGEST TRANSFER;
+g5: THE POLARITY FAILURE — ppo seed 0 pays 270 s), AND PRICED
+(DESIGN §12.9.13 + §12.9.13b, PRE-DECLARED BEFORE ANY RUN): three
+measurements, each pre-committed so none could be chosen after
+seeing its result. (A) AUDIT — `tools/rl_energy_audit.py`
+(READ-ONLY; RL_ENERGY_AUDIT_OK 5): entry 34's 100 rows re-ran
+BYTE-IDENTICAL first; MANDATORY-OBJECTIVE IDENTITY TRUE (every
+successful arm latches EXACTLY ONE site-confirm by c2 — the −20 s
+is the SAME job, not a different definition of done); the 82.4-vs-
+36.4 Wh invoice DECOMPOSES at the goal latch: stage a pre −1.7 /
+post +81.4 (ALL optional push work; rover_b 84.2 vs 4.7 post),
+stage b pre −5.1 / post −83.9 (PPO faster AND cheaper there);
+partition pinned to the RAW energy ledger at 1e-9. (B)
+GENERALIZATION — 11 NEW unpinned stages (g1-g5 one RECORDED factor
+each — g2 is TWO-factor distance×reachability, RECORDED so; ra_a/b/
+c/h1/h2 + g4b = the energy-visible mirrors) × GRIDS run TWICE:
+grid1a/1b 130×2, grid2a/2b 66×2 — 392 rows × 2, ALL five gates OK
+EVERY row, ALL digests identical across each pair, ZERO authority
+failures. The −20 s transfers (g3 120v140, g4 60v80); g2: rule
+NEVER (its parking law puts the uav 583 m from the moved crash —
+out of the 500 m rings AND its own 450 m radio: the confirm is
+INAUDIBLE) vs weights + ALL THREE ppo seeds at 200 — PPO transfers
+the deliverable-chain CHOICE; g1 tie; g5 INVERTS b's polarity and
+ppo {60,60,270} — THE B LESSON CARRIES NO POLARITY METADATA;
+ppo_init slow on all ten (the class ≠ competence); random still
+wins single stages. (C) THE RESOURCE PAIR, ONE VARIABLE EACH vs
+the committed ppo_v1 (6 NEW checkpoints, 6143 decisions, 1830-1896
+episodes, collected success 100%, wall 1662-1714 s): `ppo_ra`
+PRICES energy (`rl_train.REWARD_RA`, ONE key −0.05/Wh; PPO_TRAIN
+item 8: one-key diff + DUAL-REWARD replay SAME digests DIFFERENT
+return — the objective moves the OBJECTIVE): 7/10 stages digest-
+identical, g1/g3 differ only by a MOVED HOLD ROW at identical t/Wh,
+the ONLY outcome change is g5 — 3/3 seeds divert at 60 s/16.8 Wh
+vs ppo's 2/3: **n=3 SUGGESTIVE, NOT ESTABLISHED**; 15/15 success,
+mandatory identity intact (pre-declared sizing: success first by
+6+ units); training energy falls (last-10 49.6-74.4 vs ~101).
+`ppo_ev` SHOWS energy ONLY (scenario knob hello_battery: rover Wh
+rides its HELLO beacon at REAL byte cost; loader pairs
+battery_watch; BOTH half-knob directions REFUSE; cand_extra channel
+base vector BIT-IDENTICAL off; run_row REFUSES an ev net on a
+battery-less stage BEFORE the rollout — POLICY 21→25, COMMS 11→14,
+UAV 54→57, PPO_TRAIN 11→16, RL_EXPERIMENT 11→15): **NEGATIVE IN
+ITS STRONGEST FORM — 18/18 stage×seed pairs DIGEST-IDENTICAL to
+the BLIND nets: seeing energy changed BEHAVIOR ZERO TIMES**
+(entry 33 INVERTED: visibility without decision-dependence buys
+nothing). THE BUDGET AXIS (`tools/rl_budget_sweep.py`, battery the
+ONLY mutated field — in-memory, dumped scenario.json pins it per
+row; RL_BUDGET_SWEEP_OK 3 ×2): {600..100} ZERO deaths (rover_b's
+push bill 86.6 Wh; the 100 floor BARELY misses); declared-addendum
+{80,60,40}: rover_b SHUTDOWN + node_down at ≤80 for every push-
+basin arm, success STILL 1.0 at 60 s — the death lands ON OPTIONAL
+WORK: success-vs-budget FLAT; this family ranks by OPTIONAL WORK
+BOUGHT. FIGURES `tools/rl_e35_figures.py` E35_FIGURES_OK (6 →
+deliverables/figures/e35_*.png; dataviz-validated palette — 5 hues
+ALL PASS, CVD floor-band pair discharged by DISTINCT MARKERS +
+DIRECT LABELS, green contrast WARN by per-mark value labels;
+NEVER = hatched stubs): time-vs-energy, generalization cells,
+budget+SHUTDOWN, per-agent energy SPLIT AT THE LATCH, comms
+messages AND BYTES (battery beacons ~+12% airtime), g5 timelines
+(rule 80 / ppo-hold 270 / ppo_ra-divert 60). HONEST LIMIT: the
+session had NO image encoder — inputs cross-checked numerically;
+**the figure EYEBALL PASS IS OWED to the author**. REGRESSIONS:
+every isaac CPU gate UNCHANGED (comms.py moved — every isaac digest
+still byte-identical); pytest 280 collected / 274 passed / 6
+skipped (5 ffmpeg + the sb3-module honest skip), .venv-rl rl tests
+25 passed (the two .venv-rl RL modules, re-run at close); NO pinned
+scenario/digest/threshold moved; entry 34's
+evidence UNTOUCHED and RE-VERIFIED; CPU-only, GPU NEVER touched,
+Strata untouched. lesson (the guard series gains its NINETEENTH
+rhyme — … 31 the SPIRAL, 32 the MAX, 33 the VEIL, 34 the RESOLVE,
+35 the INVOICE): a headline resource number must be SPLIT AT THE
+GOAL LATCH before it is believed — the whole +80 Wh gap was
+OPTIONAL work the clock bills and the objective never asked for,
+and the −1.7 Wh pre-latch says the fast policy reaches the goal
+CHEAPER; SEEING a resource changed nothing (18/18 digests) while
+PRICING it moved one fork at n=3 — visibility without decision-
+dependence is a free channel nobody uses, and a fix measured 3
+times is a HYPOTHESIS, not a result. Start from the entry-35
+NEXT list: look at the figures, then the g5 polarity swap with 10+
+seeds is the single experiment that would UPGRADE the best claim.
+
+## 2026-11-28 — ENTRY 34: THE PPO EXPERIMENT WINS AT
 TIME — EVERY PPO RUN DIGEST-IDENTICAL, PAIRED −20 s AT EVERY
 STAGE, THE 270 s b-TRAP CLOSED AT EVERY SEED — AND THE ENTRY'S OWN
 PRE-DECLARED HORIZON HYPOTHESIS IS REFUTED BY ITS OWN ABLATION

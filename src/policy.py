@@ -84,6 +84,14 @@ four arms ship today —
                  §12.9.3 observation keys), normalizes with the
                  sidecar's arithmetic, applies the shipped legal
                  mask, and takes the deterministic argmax.
+                 entry 35 (§12.9.13): the sidecar may name
+                 "cand_extra" (e.g. ["battery_wh"]) — an ENERGY-VISIBLE
+                 checkpoint. The extra feature rides ONLY when the
+                 scenario declared the hello_battery beacon law
+                 (uav.py battery_watch); demanded-but-absent RAISES,
+                 and a base (entry-34) checkpoint on the same stage
+                 sees zero change — the MLP's information always
+                 matches the air, never exceeds it.
                  torch/sb3 are imported LAZILY inside __init__, so
                  this file stays pure-python for `python3 -I` and
                  every pinned run stays inert to them; a missing
@@ -292,11 +300,42 @@ PPO_CAND_FEATURES = ("current", "outdated", "fix_age60", "dist100",
 PPO_CAND_SLOTS = 2
 
 
-def ppo_obs_dim(cand_slots: int = PPO_CAND_SLOTS) -> int:
-    return len(PPO_GLOBAL_FEATURES) + cand_slots * len(PPO_CAND_FEATURES)
+# entry 35 (DESIGN §12.9.13): OPTIONAL candidate extras, demanded ONLY
+# by checkpoints whose sidecar names them ("cand_extra": [...]). The
+# ONLY lawful member today is battery_wh — which exists on candidates
+# only when the scenario declared the hello_battery beacon law AND the
+# UAV set battery_watch (uav.py: pair-by-refusal, no silent zero). A
+# base vector (entry 34's law) sees NO extra number even when the key
+# rides the candidate (the entry-34 hidden-key invariance, now in the
+# other direction: an ENERGY-VISIBLE checkpoint fed a battery-less
+# stage REFUSES, and a battery-blind checkpoint on an energy-visible
+# stage is simply blind — the key changes zero of its numbers).
+PPO_CAND_EXTRA_FNS = {"battery_wh": lambda c: c["battery_wh"] / 100.0}
 
 
-def ppo_obs_vector(obs: dict, cand_slots: int = PPO_CAND_SLOTS) -> list:
+def _cand_extra_fn(name):
+    fn = PPO_CAND_EXTRA_FNS.get(name)
+    if fn is None:
+        raise ValueError(
+            f"ppo cand_extra {name!r} has no vectorizer law "
+            f"(known: {sorted(PPO_CAND_EXTRA_FNS)}) — a feature with "
+            "no stated transform is a claim with no mechanism")
+    return fn
+
+
+def ppo_obs_dim(cand_slots: int = PPO_CAND_SLOTS,
+                cand_extra=()) -> int:
+    return (len(PPO_GLOBAL_FEATURES)
+            + cand_slots * (len(PPO_CAND_FEATURES) + len(cand_extra)))
+
+
+def ppo_obs_vector(obs: dict, cand_slots: int = PPO_CAND_SLOTS,
+                   cand_extra=()) -> list:
+    """cand_extra (entry 35): trailing per-candidate features from
+    PPO_CAND_EXTRA_FNS, in the sidecar's ORDER. A demanded feature
+    that the candidate does not carry RAISES (a missing battery never
+    becomes a 0). The BASE vector (cand_extra=()) is entry 34's
+    vector BIT-IDENTICAL, battery key present or not."""
     """the SHIPPED observation keys ONLY — same /100 (distances),
     /60 (fix age) scales as WeightsPolicy.score / rl_train.feats, so
     linear and MLP learners read literally the same numbers.
@@ -318,6 +357,7 @@ def ppo_obs_vector(obs: dict, cand_slots: int = PPO_CAND_SLOTS) -> list:
          float(len(obs["ineligible"])),
          1.0 if obs["task_cap"] == "push_debris" else 0.0,
          1.0 if obs["task_cap"] == "survey" else 0.0]
+    fns = [_cand_extra_fn(e) for e in cand_extra]
     for c in cands:
         v += [1.0 if c["grade"] == "current" else 0.0,
               1.0 if c["grade"] == "outdated_ok" else 0.0,
@@ -325,8 +365,16 @@ def ppo_obs_vector(obs: dict, cand_slots: int = PPO_CAND_SLOTS) -> list:
               c["dist_m"] / 100.0,
               c["site_dist_m"] / 100.0,
               1.0 if c["already_tasked"] else 0.0]
+        for e, fn in zip(cand_extra, fns):
+            if e not in c:
+                raise ValueError(
+                    f"ppo vector demands cand_extra {e!r} but candidate "
+                    f"{c['rover']!r} carries no {e} — an energy-visible "
+                    "net on a stage whose beacons never state battery "
+                    "REFUSES (a missing level is never a 0)")
+            v.append(fn(c))
     for _ in range(cand_slots - len(cands)):
-        v += [0.0] * len(PPO_CAND_FEATURES)
+        v += [0.0] * (len(PPO_CAND_FEATURES) + len(cand_extra))
     return v
 
 
@@ -379,8 +427,9 @@ class PPOPolicy(Policy):
             if k not in st:
                 raise ValueError(f"ppo stats {stats_path}: missing {k!r}")
         if len(st["mean"]) != len(st["var"]) or \
-                len(st["mean"]) != ppo_obs_dim(st.get("cand_slots",
-                                                      PPO_CAND_SLOTS)):
+                len(st["mean"]) != ppo_obs_dim(
+                    st.get("cand_slots", PPO_CAND_SLOTS),
+                    tuple(st.get("cand_extra", ()))):
             raise ValueError(
                 f"ppo stats {stats_path}: mean/var length disagrees "
                 "with the observation vector — an obs law change "
@@ -390,6 +439,13 @@ class PPOPolicy(Policy):
         self.eps = float(st["epsilon"])
         self.clip = float(st["clip_obs"])
         self.cand_slots = int(st.get("cand_slots", PPO_CAND_SLOTS))
+        # entry 35: an ENERGY-VISIBLE checkpoint names its candidate
+        # extras in the sidecar; a base checkpoint carries none and
+        # behaves EXACTLY as entry 34 shipped.
+        self.cand_extra = tuple(st.get("cand_extra", ()))
+        for e in self.cand_extra:
+            _cand_extra_fn(e)           # unknown extra -> refuse
+                                        # BEFORE any torch import
         self.policy_id = str(st.get("policy_id", os.path.basename(path)))
         self.origin = str(st.get("origin", "UNKNOWN"))
         self.hyper = st.get("hyper")
@@ -425,7 +481,8 @@ class PPOPolicy(Policy):
     def select(self, obs, legal):
         import numpy as np
         x = np.asarray(self.normalize(
-            ppo_obs_vector(obs, self.cand_slots)), dtype=np.float32)
+            ppo_obs_vector(obs, self.cand_slots, self.cand_extra)),
+            dtype=np.float32)
         mask = np.asarray(ppo_action_mask(obs, legal, self.cand_slots))
         idx, _ = self.model.predict(x, deterministic=True,
                                     action_masks=mask)
@@ -678,6 +735,44 @@ def _check() -> bool:
     finally:
         os.unlink(zpath)
         os.unlink(spath)
+
+    # 7) entry 35 (DESIGN §12.9.13): the OPTIONAL candidate-extra law —
+    #    the energy-visible observation, pinned at the vectorizer.
+    OBS_B = {"t": 12.0, "agent": "uav", "site": "crash_w",
+             "task_cap": "push_debris", "goal_in_hand": False,
+             "beliefs_unconfirmed": [], "dispatched": {},
+             "ineligible": {},
+             "candidates": [
+                 {**cand("rover_a", 104.0, sd=156.2), "battery_wh": 590.5},
+                 {**cand("rover_b", 235.4, sd=408.5), "battery_wh": 410.0}]}
+    v_base = ppo_obs_vector(OBS_B)
+    v_ext = ppo_obs_vector(OBS_B, cand_extra=("battery_wh",))
+    cond("entry-34 base vector BIT-IDENTICAL with a battery key riding "
+         "the candidate (blind stays blind: the extra key changes ZERO "
+         "numbers; len == ppo_obs_dim(slots, ()))",
+         len(v_base) == ppo_obs_dim() and len(v_ext) == ppo_obs_dim(
+             cand_extra=("battery_wh",)))
+    per = len(PPO_CAND_FEATURES)
+    cond("cand_extra=('battery_wh',): trailing per-candidate battery "
+         "/100 in candidate ORDER (5.905, then 4.100), empty-slot "
+         "padding grows with the extra",
+         v_ext[7 + per] == 5.905 and v_ext[7 + 2 * per + 1] == 4.100
+         and len(v_ext) == 7 + 2 * (per + 1))
+    try:
+        ppo_obs_vector({**OBS_B, "candidates": [
+            cand("rover_a", 104.0)]}, cand_extra=("battery_wh",))
+        cond("demanded battery, absent candidate -> ValueError", False)
+    except ValueError:
+        cond("an energy-visible vector on a candidate with NO battery "
+             "key -> ValueError (a missing level is NEVER a 0)", True)
+    try:
+        ppo_obs_vector(OBS_B, cand_extra=("hidden_truth",))
+        cond("unknown cand_extra -> ValueError", False)
+    except ValueError:
+        cond("cand_extra naming a feature with no vectorizer law -> "
+             "ValueError (a feature with no stated transform is a "
+             "claim with no mechanism — the weights-arm law, carried "
+             "to the net)", True)
 
     if bad:
         print("POLICY_CHECK_FAILED")

@@ -114,7 +114,11 @@ SITE_KEYS = {"name", "kind", "pos", "beacon",            # s1 contract, plus
 # tests/test_observe.py).
 TOP_KEYS = {"scenario", "variant", "variants", "seed", "mission_s", "dt_s",
             "world", "fleet", "sites", "faults", "authority", "confirm",
-            "metrics", "instrument"}
+            "metrics", "instrument",
+            # entry 35 (DESIGN §12.9.13): the ENERGY-BEACON knob —
+            # scenario-declared, OFF by default, and Rollout/comms
+            # carry its law (comms.py module docstring).
+            "hello_battery"}
 WRECK_GRID_M = 20.0        # vantage sampling for the loader's aerial_blind
 SHOVE_MAST_M = 1.0         # an armed shovel's plane must clear the marker
 
@@ -373,6 +377,22 @@ def load_scenario(path: str) -> dict:
             if sp.get("kind") == "uav":
                 sp["relay_provenance"] = True
 
+    # entry 35 (DESIGN §12.9.13): the ENERGY-BEACON channel pairs its
+    # two halves HERE, exactly as relay_provenance pairs with
+    # confirm.need=two_agents: a scenario that declares hello_battery
+    # puts remaining Wh on beacons (comms/rollout read the scen key),
+    # and arms battery_watch on every uav so candidates may state the
+    # last-heard level. A yaml that sets one half by hand gets the
+    # OTHER half from the loader — the pair can never half-exist in a
+    # replayed scenario.json (the refusal law in uav.py covers a
+    # watch with no broadcast; this covers a broadcast with no watch
+    # by simply arming the watch).
+    hello_batt = bool(raw.get("hello_battery", False))
+    if hello_batt:
+        for nm, sp in fleet.items():
+            if sp.get("kind") == "uav":
+                sp["battery_watch"] = True
+
     _wreck_check(fleet, sites, world)
 
     scen = {
@@ -400,6 +420,11 @@ def load_scenario(path: str) -> dict:
         # digest() never sees it, so the four pinned digests are frozen
         # no matter what the yaml says here.
         "instrument": instrument,
+        # entry 35: the energy-beacon knob (comms.py module docstring;
+        # comms/rollout read THIS). Unlike instrument it DOES move the
+        # digests of the scenarios that set it — real bytes on the air
+        # pay real airtime — and NO shipped scenario sets it.
+        "hello_battery": hello_batt,
     }
     return scen
 

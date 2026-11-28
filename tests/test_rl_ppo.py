@@ -282,3 +282,32 @@ def test_ppo_init_control_never_learns(tmp_path):
         "checkpoint": str(tmp_path / "ppo_init_v1_s0.zip"),
         "stats": str(tmp_path / "ppo_init_v1_s0.stats.json")})
     assert pol.policy_id == "rlcoord.ppo_init_v1_s0"
+
+
+# ------------------------------------------------------------- entry 35
+# (DESIGN §12.9.13): the resource-aware PAIR — ONE variable each,
+# structurally. The gate (PPO_TRAIN_CHECK 8-9) EXECUTES the pair's
+# behavior; these pins hold the CONFIG law even if the gate's shape
+# drifts.
+
+def test_ra_moves_only_the_objective():
+    assert set(rl_ppo.REWARD_RA) == set(rl_train.REWARD)
+    moved = {k for k in rl_ppo.REWARD_RA
+             if rl_ppo.REWARD_RA[k] != rl_train.REWARD[k]}
+    assert moved == {"energy_per_wh"}
+    assert rl_ppo.REWARD_RA["energy_per_wh"] == -0.05
+    assert rl_ppo.fam_reward("ppo_ra") == rl_ppo.REWARD_RA
+    assert rl_ppo.fam_reward("ppo") is rl_train.REWARD
+    assert rl_ppo.fam_stages("ppo_ra") == rl_ppo.TRAIN_STAGES
+    assert rl_ppo.fam_cand_extra("ppo_ra") == ()   # obs UNMOVED
+
+
+def test_ev_moves_only_the_observation():
+    assert rl_ppo.fam_reward("ppo_ev") is rl_train.REWARD
+    assert rl_ppo.fam_stages("ppo_ev") == rl_train.RA_TRAIN_STAGES
+    assert rl_ppo.fam_heldout("ppo_ev") == rl_train.RA_HELDOUT_STAGES
+    assert not set(rl_train.RA_TRAIN_STAGES) & set(rl_train.RA_HELDOUT_STAGES)
+    assert rl_ppo.fam_cand_extra("ppo_ev") == ("battery_wh",)
+    # dim grows by exactly one per candidate slot:
+    assert pmod.ppo_obs_dim(pmod.PPO_CAND_SLOTS, ("battery_wh",)) \
+        == pmod.ppo_obs_dim(pmod.PPO_CAND_SLOTS) + pmod.PPO_CAND_SLOTS

@@ -213,3 +213,37 @@ def test_cli_run_s2_ledgers_a_real_world_edit(tmp_path):
     assert len(edits) == 1 and edits[0]["kind"] == "push_debris"
     rows = [json.loads(l) for l in open(os.path.join(out, "decisions.jsonl"))]
     assert [d for d in rows if d["chosen"] == "goal_met"]
+
+
+# ------------------------------------------------------- entry 35
+# (DESIGN §12.9.13): hello_battery is a scenario TOP-LEVEL knob; the
+# loader PAIRS it — a broadcast with no watcher is as much a half-
+# knob as a watcher with no broadcast — and the knob's cost is REAL:
+# g4b is g4 plus the beacon bytes, and the digest MOVES.
+
+def test_hello_battery_loader_pairs_battery_watch():
+    on = load_scenario(scenario_path("rl_coord_g4b"))
+    assert on["hello_battery"] is True
+    assert on["fleet"]["uav"].get("battery_watch") is True
+    off = load_scenario(scenario_path("rl_coord_g4"))
+    assert off["hello_battery"] is False
+    assert not off["fleet"]["uav"].get("battery_watch")
+    # knob OFF as an EXPLICIT false is byte-identical to knob absent:
+    # the default is the shipped law, not a new default.
+    a = Rollout(load_scenario(scenario_path("rl_coord_g4"))).run()
+    b = Rollout(off).run()
+    assert a.digest() == b.digest()
+
+
+def test_hello_battery_broadcast_moves_the_digest_and_the_ledger():
+    parent = Rollout(load_scenario(scenario_path("rl_coord_g4"))).run()
+    kid = Rollout(load_scenario(scenario_path("rl_coord_g4b"))).run()
+    assert parent.digest() != kid.digest(), \
+        "the beacon bytes pay real airtime — ra digests differ BY DESIGN"
+    beacons = [e for e in kid.net.ledger
+               if e["ev"] == "send" and e["kind"] == "HELLO"]
+    assert beacons and any("battery_wh" in e["payload"]
+                           for e in beacons)
+    assert all("battery_wh" not in e["payload"] for e in
+               (x for x in parent.net.ledger
+                if x["ev"] == "send" and x["kind"] == "HELLO"))

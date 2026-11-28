@@ -1,4 +1,4 @@
-# deliverables/ — entry 34 package index
+# deliverables/ — entry 34 package, UPDATED BY ENTRY 35
 
 SEPARATION (required by the assignment brief): class materials and
 research-paper foundation are kept as distinct documents; both cite
@@ -7,15 +7,31 @@ the other).
 
 ## Class submission
 * `class_rl_report.md` — the 3–5 page report: question, environment,
-  reward, training, diagnostics, results, limitations.
+  reward, training, diagnostics, results, limitations — PLUS the
+  entry-35 appendix (§10): the energy audit, the generalization
+  grids, the ppo_ra/ppo_ev pair, the budget sweep, and the
+  generalize/doesn't-generalize verdict. The entry-34 body is
+  UNTOUCHED (the class submission still reproduces as submitted).
 * `figures/` — the publication-quality figures, rendered by
-  `viz/ppo_charts.py` from committed CSVs/JSON only.
+  `viz/ppo_charts.py` from committed CSVs/JSON only, plus the six
+  entry-35 figures `e35_*.png` rendered by `tools/rl_e35_figures.py`
+  (time-vs-energy, generalization grid, budget, per-agent energy
+  split AT THE GOAL LATCH, comms messages+bytes, g5 timelines).
 * `ppo_b_hold_divert.mp4` — the side-by-side replay video
   (`tools/ppo_demo.py`) from the two run dirs' ledgers.
 * Trained checkpoints: `tools/checkpoints/ppo_v1_s{0,1,2}.zip` +
   `.stats.json` sidecars (+ `.diagnostics.csv`, `.episodes.csv`);
   ablations `ppo_g99_v1_s{0,1}`, `ppo_l100_v1_s{0,1}`; no-learning
-  control `ppo_init_v1_s0`.
+  control `ppo_init_v1_s0`; entry-35 pair `ppo_ra_v1_s{0,1,2}`
+  (objective-only: energy priced −0.05/Wh) and `ppo_ev_v1_s{0,1,2}`
+  (observation-only: battery_wh channel) — same shape, same
+  budget, sidecars self-describe the ONE variable each moved.
+* Entry-35 evidence tools (CPU, read-only or new-stage only):
+  `tools/rl_energy_audit.py` (mandatory-vs-optional decomposition
+  of EVERY entry-34 row, RL_ENERGY_AUDIT_OK), `tools/
+  rl_budget_sweep.py` (battery as the only mutated field,
+  RL_BUDGET_SWEEP_OK, `--budgets` for the declared addendum grid),
+  `tools/rl_e35_figures.py` (E35_FIGURES_OK).
 * Reproduction: `RUN.md` STAGE-C block (venv creation, training,
   eval, charts, video commands) — everything runs CPU-only.
 

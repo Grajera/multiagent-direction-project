@@ -4319,6 +4319,333 @@ held-outs, seven runs one digest — bought with 82 vs 36 Wh and
 reachable by luck; PPO's claim is ONLY "every time, provably" —
 which is exactly what a benchmark with digests is for.
 
+12.9.13 ENTRY 35 — RESOURCE-AWARE PPO AND GENERALIZATION: THE
+PRE-DECLARATION (2026-11-28, entry 35; written BEFORE any real
+ppo_ra / ppo_ev run exists — the entry-32 law again: the design
+section is committed FIRST, then the runs)
+
+THE ENTRY'S REAL QUESTION (the author's brief, verbatim intent):
+does PPO achieve RELIABLE, RESOURCE-EFFICIENT hierarchical
+coordination — or merely FASTER coordination on a small fixed
+benchmark? Three measurements answer it, and each is pre-declared
+so none can be chosen after seeing its result:
+  (A) an AUDIT of entry 34's win: is the −20 s real work or a
+      different definition of done, and what exactly produces the
+      82-vs-36 Wh invoice (apples-to-apples energy-per-success?);
+  (B) GENERALIZATION: new held-out mission families (capabilities,
+      distances, comms timing, energy budgets, wait-vs-divert in
+      BOTH polarities) with one RECORDED factor each;
+  (C) TWO resource-aware conditions, ONE variable apiece:
+      ppo_ra (PRICING energy in the objective) and ppo_ev (SEEING
+      energy in the observation) — against the SAME committed
+      ppo_v1 family, rule/random/heuristic nulls, and each other.
+
+(A) THE AUDIT FIRST — tools/rl_energy_audit.py (READ-ONLY auditor;
+it retrains NOTHING and moves NOTHING). The law it tests, read
+from the shipped ledgers of entry 34's OWN committed evidence
+(out/rl_experiment_20261127_ppo_eval1/_eval2 dirs + re-runs that
+must land BYTE-IDENTICAL to those digests before any decomposition
+is trusted):
+  MANDATORY vs OPTIONAL — every rl_coord stage carries TWO crash
+  sites but the goal law (confirm {lock_secs: 40, law: continuous,
+  need: one}) latches on the FIRST accepted confirm; the decision
+  ledger's GOAL_MET row names the agent + t. A push_debris chain
+  that REMOVES the wreck slab (a world_edits row) is EXTRA WORK
+  many arms start AFTER the goal latches (measured on stage a: the
+  rule latches at 80 s; the push continues to ~270). So:
+  mandatory-completion identity (does EVERY arm latch the SAME
+  single objective, by the SAME gates, with ZERO authority
+  failures?) is the precondition for calling completion_s
+  comparable; then energy decomposes HONESTLY — per AGENT, per
+  MODE (idle/drive/work/tx rows already ride the energy ledger),
+  and energy BEFORE vs AFTER the latch (post-latch spend is
+  continuing optional work, billed to the run but not to the
+  completion). The audit's deliverable: is PPO's −20 s bought with
+  the SAME mandatory work (then the time claim stands), and is
+  energy-per-successful-mission apples-to-apples once mode-
+  composition and post-latch work are separated (if not, the
+  paper says so in the SAME table, never in a footnote).
+(B) GENERALIZATION STAGES (entry-30 precedent: stages are
+CERTIFIED BY MEASUREMENT, gates OK on every arm row, SCENARIOS.md
+carries each with its FACTOR + the measured semantics):
+  rl_coord_g1 availability (rover_b late-HELLO), g2 distances
+  (crash_y MOVED 350 m NW, rover_a ON it), g3 comms timing
+  (uplink_cut 100..170 + late rover_a), g4 energy budget (rover_b
+  battery 140 Wh), g5 wait-vs-divert INVERTED (the b-trap's
+  mirror: diverting the on-site armed rover beats holding), plus
+  the ra_* family (parents of a/b/c/h1/h2 + hello_battery — the
+  energy-VISIBLE observation, see (C)).
+  CERTIFICATION FINDINGS, REPORTED NOT HIDDEN (measured 2026-11-28
+  before any ra/ev run, all five gates OK on every row):
+  * g2's rule arm NEVER closes — the trace NAMES why: the uav's
+    dispatch law parks it over crash_w, and the moved crash_y sits
+    583 m away — OUTSIDE the 500 m rover rings and the uav's own
+    450 m radio: the survey chain's confirm is INAUDIBLE to the
+    decision-maker. g2 therefore measures whether an arm picks a
+    chain whose RESULT can reach the authority (weights recovers
+    via the crash_w debris chain at 200 s). This is a TWO-factor
+    change (distance x resulting reachability) — RECORDED here and
+    in SCENARIOS.md exactly so, never sold as pure distance.
+  * g4's 140 Wh budget did NOT bite the rule's cheap path (80 s,
+    19.92 Wh, no SHUTDOWN row) — the budget only threatens the
+    push-chain path; the success-vs-budget CURVE is measured
+    SEPARATELY by tools/rl_budget_sweep.py over battery in
+    {600,300,200,140,100}, never inferred from one stage.
+  * g5's measured semantics: rule AND hand-set both close at 80 s
+    on the same digest; the cheaper divert (60 s) is REACHABLE but
+    no trained-to-that-shape baseline takes it; random:0 falls into
+    the 270 s hold path — the stage's polarity is genuinely
+    inverted vs b, certified by the digest split.
+(C) THE TWO CONDITIONS — each moves EXACTLY ONE variable vs the
+committed ppo_v1 family (net [64,64] tanh, mask law at two places,
+6144 decisions, seeds 0/1/2, selection rule NONE, VecNormalize obs
+ON / reward OFF, γ=1 / λ=0.95 — the entry-34 constants UNTOUCHED):
+  * ppo_ra — OBJECTIVE only. reward = rl_train.REWARD_RA, defined
+    HERE (PRE-DECLARED) as REWARD with energy_per_wh raised
+    -0.02 -> -0.05 and NOTHING else moved. The sizing argument is
+    pre-declared from COMMITTED numbers ONLY: an 80 Wh push pays
+    4.0 units = 200 s of time cost at -0.02 — it DWARFS every
+    measured per-stage completion gain (<= 30 s = 0.6 units) and
+    stays FAR below the +-10 outcome terminal — so the arm cannot
+    buy time-efficiency by abandoning the goal (success still
+    ranks first by 6+ units), while energy-vs-time becomes
+    FIRST-ORDER instead of a tiebreaker. Trains on a/b/c like
+    ppo_v1 — an ra stage is NOT needed to PRICE energy.
+  * ppo_ev — OBSERVATION only. The simulation law that makes
+    energy LEGALLY visible (the brief's "minimum lawful resource
+    observation"): scenario knob hello_battery: true puts each
+    rover's remaining Wh INTO its HELLO beacon payload (comms
+    pays REAL airtime — the beacons' extra bytes shift delivery
+    times, which is why the ra_* digests differ from their
+    parents BY DESIGN, and why this is an EXPERIMENTAL CONDITION
+    not a free feature); the loader pairs it by arming
+    battery_watch on every uav (the uav REFUSES loudly if
+    battery_watch is set but no broadcast exists — half-knob
+    refusal in BOTH directions, gated: a battery-demanding
+    checkpoint on a battery-less stage raises, pinned in
+    PPO_TRAIN_CHECK item 16 and the POLICY gate); candidates gain
+    the lawful key battery_wh; policy.ppo_obs_vector grows the
+    sidecar-RECORDED cand_extra channel (base vector BIT-
+    IDENTICAL when off). Trains on ra_a/ra_b/ra_c ONLY; reward =
+    the entry-31 law VERBATIM — this family tests SEEING, never
+    PRICING.
+  PAIRING LAW (so no row is read twice): ppo_ra vs ppo on the
+  ORIGINAL stages isolates the objective; ppo_ev vs ppo on the
+  ra_* stages isolates the observation. The runner GUARDS the
+  mismatch (battery-demanding net on a non-broadcast stage
+  REFUSED before the rollout).
+PRE-DECLARED GRIDS (run TWICE each; all digests must match across
+the pair of runs; five gates on every row; NO checkpoint
+selection — the final model ships):
+  GRID-1 (blind stages): {a,b,c,h1,h2,g1,g2,g3,g4,g5} x [inline,
+    rule_based, weights, random:0/1/2, ppo:0/1/2, ppo_ra:0/1/2,
+    ppo_init:0] — 10 x 13 = 130 rows x 2 (count fix: the arm LIST
+    above was the declaration; "16/160" was my arithmetic slip —
+    meta-note like entry 32's, NO measured value and NO arm moved);
+  GRID-2 (energy-visible stages): {ra_a,ra_b,ra_c,ra_h1,ra_h2,g4b}
+    x [rule_based, weights, random:0/1/2, ppo:0/1/2, ppo_ev:0/1/2]
+    — 6 x 11 = 66 rows x 2 (same arithmetic correction: the LIST
+    is the declaration; ppo_ev on a battery-less stage would
+    REFUSE — the guard makes the pairing law structural);
+  BUDGET SWEEP: g4 and g4b x battery_wh {600,300,200,140,100} x
+    [rule_based, weights, random:0, ppo:0, ppo_ra:0] (+ ppo_ev:0
+    on g4b only) — success/energy/SHUTDOWN rows vs budget, the
+    resource axis measured, not narrated;
+  plus the energy AUDIT (A) on entry 34's five stages.
+SUPPLEMENTAL BUDGET ADDENDUM (declared 2026-11-28 AFTER the primary
+sweep ran and BEFORE any addendum run — the primary grid's ANSWER
+motivated it; the primary numbers stand exactly as measured): the
+primary sweep's floor (100 Wh) sat JUST ABOVE the measured per-
+agent requirement — rover_b's push-chain spend is 86.6 Wh — so NO
+row at ANY primary budget died (0 SHUTDOWN rows everywhere, success
+100% for every arm at 600/300/200/140/100). The axis is therefore
+NOT selection pressure in this family ABOVE ~87 Wh — a finding, not
+a flaw. To MEASURE rather than narrate the resource constraint, the
+addendum grid repeats g4/g4b at battery_wh {80, 60, 40} x [
+rule_based, weights, ppo:0, ppo_ra:0] (+ ppo_ev:0 on g4b) — where
+the fleet's biggest single-agent bill (86.6) CROSSES the budget,
+the SHUTDOWN law should fire and success should degrade. Same
+arms/checkpoints/gates; battery is still the ONLY factor; no
+re-tuning of anything else, no selection, nothing chosen on results.
+
+WHAT MAY NOT MOVE (entry-30 law, carried): no pinned scenario or
+digest, no check.py threshold, no authority map, no mask, no
+observation WITHOUT a named knob, NO tuning after results
+(reward constants, hyper, budgets, grids are fixed in THIS
+section before the runs; any change after seeing results is a
+NEW pre-declared section, never an edit of this one). Figures
+load ONLY the committed experiment dirs (every number on every
+figure traces to a results.json row with five gates OK).
+
+12.9.13b ENTRY 35 — MEASURED (2026-11-28; the pre-declaration
+ABOVE stands unchanged; every number below was printed by the
+committed tools into the named out/ dirs, and a machine-readable
+roll-up of every figure quoted here rides out/e35_numbers_20261128.txt)
+
+(A) THE AUDIT — tools/rl_energy_audit.py, READ-ONLY, re-runs ALL
+100 committed entry-34 rows; RL_ENERGY_AUDIT_OK (5 items) ->
+out/rl_energy_audit_20261128_115709:
+  * EVIDENCE RE-VERIFIED FIRST: all 100 re-runs BYTE-IDENTICAL to
+    the committed entry-34 digests before any decomposition is
+    trusted; five gates OK on 100/100, ZERO authority failures.
+  * MANDATORY-OBJECTIVE IDENTITY TRUE: the goal law needs ONE
+    accepted confirm, and EVERY successful arm latched EXACTLY
+    ONE confirmed site, by the SAME authority (c2) — the fast
+    arms via crash_y, the slow via crash_w: SAME mandatory job,
+    different site. completion_s is therefore COMPARABLE across
+    arms, and PPO's PAIRED -20 s at every base stage is REAL
+    WORK on the SAME objective, not a different definition of
+    done and not a skipped objective.
+  * THE ENERGY INVOICE ANSWERED: at stage a the +79.7 Wh total
+    (rule 24.6-ish vs ppo ~104) DECOMPOSES as PRE-latch -1.7 Wh
+    (PPO reaches the latch CHEAPER than rule) and POST-latch
+    +81.4 Wh — ALL of it OPTIONAL continuing work (rover_b's
+    post-latch push 84.2 vs 4.7). At stage b PPO is BOTH faster
+    AND -89.0 Wh (pre -5.1, post -83.9: the RULE spends 86.3
+    post-latch there). PARTITION HONESTY: window sums == the RAW
+    energy ledger to 1e-9; comparison to the row's rounded total
+    inside a documented 1e-2 band (run_row rounds every per-tick
+    accumulator addition). VERDICT: energy-per-successful-mission
+    IS apples-to-apples ONLY once mandatory vs optional work is
+    separated — and the paper says it in the table, not a
+    footnote: entry 34's headline "82.4 vs 36.4 Wh" is the cost
+    of MORE OPTIONAL WORK DONE, not of reaching the goal.
+(B) GENERALIZATION — GRID-1 out/rl_experiment_20261128_grid1a/1b
+  (130 rows x 2) and GRID-2 ..._grid2a/2b (66 rows x 2): 392 rows
+  x 2 runs, ALL five gates OK on EVERY row, ALL digests IDENTICAL
+  across each pair, ZERO authority failures. completion_s per
+  stage (rule / weights / random x3 / ppo x3 / ra-or-ev x3 /
+  init; NEVER printed, never averaged):
+    a    80   60   60/80/80    60/60/60   ra 60/60/60   init 190
+    b    80   270  60/60/80    60/60/60   ra 60/60/60   init  80
+    c    140  120  120/140/140 120/120/120 ra 120/120/120 init 140
+    h1   80   60   60/60/170   60/60/60   ra 60/60/60   init  80
+    h2   80   60   60/80/80    60/60/60   ra 60/60/60   init 190
+    g1   60   60   60/60/230   60/60/60   ra 60/60/60   init  60
+    g2   NEVER 200 200(1/3)    200/200/200 ra 200/200/200 init 230
+    g3   140  120  120/140/140 120/120/120 ra 120/120/120 init 250
+    g4   80   60   60/80/80    60/60/60   ra 60/60/60   init 190
+    g5   80   80   80/80/270   60/60/270  ra 60/60/60   init  80
+  and the ra_* mirror family (grid-2): ra_a/b/c/ra_h1/ra_h2/g4b —
+  blind ppo and ppo_ev cells listed in (C).
+  * WHAT GENERALIZES: the -20 s ppo gain TRANSFERS to every NEW
+    stage where the rule has a cost to pay — g3 120 vs 140, g4 60
+    vs 80, and above all g2: the RULE NEVER CLOSES (its nearest-
+    fix dispatch parks the uav so the survey confirm lands out of
+    ALL radios — two-factor distance x reachability, recorded at
+    certification), while ALL THREE ppo seeds AND the hand-set
+    arm close at 200 via the crash_w debris chain. PPO transfers
+    the deliverable-chain CHOICE the rule misses. g1: tie at 60.
+  * ppo_init (the never-learned MLP) succeeds 1/1 on all ten but
+    at 190/80/140/80/190/60/230/250/190/80 — the class promises
+    NO competence (entry-31's init lesson, re-measured on new
+    stages); random still WINS completions on individual stages
+    (b: 60; g1: 60/60) — the null-hands rhyme survives
+    generalization too.
+(C) THE PAIR — SIX new trainings, CPU-only, tools/checkpoints/
+  ppo_{ra,ev}_v1_s{0,1,2}.{zip,stats.json,diagnostics.csv,
+  episodes.csv} (logs out/rl_train_ppo_{ra,ev}_20261128_sK.log):
+  6143 decisions each, 1830-1896 collected episodes, success
+  1844/1844 .. 1896/1896 collected, ep_rew_mean ~5.8-7.1 ->
+  8.46-8.73, wall 1662.4-1714.4 s. ppo_ra's TRAINING energy
+  falls (last-10 episodes 49.6-74.4 Wh vs ~101 at the start) —
+  the PRICED objective visibly CHEAPENS behavior during
+  training; ppo_ev's does not (the reward never moved).
+  * ppo_ra vs ppo ON THE ORIGINAL STAGES (objective isolated):
+    7 of 10 stages digest-IDENTICAL (a,b,c,h1,h2,g2,g4); g1/g3
+    differ only in a MOVED HOLD ROW at IDENTICAL completion and
+    IDENTICAL Wh (no outcome effect); g5 is the OUTCOME-level
+    split — ppo {60,60,270} (seed 0 falls into the b-trained
+    HOLD habit and pays the INVERTED stage's price: 270 s, 102.5
+    Wh) vs ppo_ra {60,60,60} at 60 s / 16.8 Wh 3/3. Energy
+    PRICING shifted the wait-vs-divert fork 3/3 vs 2/3 — AT n=3
+    THAT IS SUGGESTIVE, NOT ESTABLISHED (ppo diverted 2/3 too;
+    paired seeds 0 and 1 flipped, seed 2 was already diverting).
+    NO abandonment: 15/15 ppo_ra successes, mandatory identity
+    intact (the pre-declared reward sizing did its job — success
+    still ranks first by 6+ units).
+  * ppo_ev vs ppo ON THE ENERGY-VISIBLE STAGES (observation
+    isolated): NEGATIVE RESULT IN ITS STRONGEST FORM — ALL 18
+    stage x seed pairs DIGEST-IDENTICAL to the BLIND ppo nets
+    (6 stages x 3 seeds; per-stage constant across seeds). The
+    battery channel was DELIVERED and REAL (ra_* digests differ
+    from their parents — beacon bytes cost real airtime; the
+    half-knob refusals are gated in PPO_TRAIN_CHECK item 16 +
+    POLICY; run_row REFUSES an ev checkpoint on a blind stage
+    BEFORE the rollout) — yet it changed BEHAVIOR ZERO TIMES: no
+    consult on these stages REQUIRES battery knowledge to act
+    optimally. Entry 33's finding INVERTED: the observation entry
+    33 said could not see what mattered, when made able to see
+    what does not matter, changes NOTHING. Seeing energy is not
+    using energy; the PRICING moved the fork, the SEEING did not.
+  * BUDGET AXIS — tools/rl_budget_sweep.py, battery is the ONLY
+    field changed (in-memory scenario mutation; the dumped
+    scenario.json pins it per row): RL_BUDGET_SWEEP_OK (3 items)
+    on BOTH runs. Primary out/rl_budget_sweep_20261128_120646
+    {600,300,200,140,100} x g4/g4b x 6 arms = 55 rows: ZERO
+    SHUTDOWN rows, success 1.0 EVERYWHERE (rule path 19.9 Wh;
+    the push basin bills 99.6 under even a 100 Wh cap — the cap
+    BARELY misses rover_b's 86.6 Wh bill, which is why the
+    primary floor never bites). Addendum (declared after that
+    answer, BEFORE the run — see the SUPPLEMENTAL block)
+    out/rl_budget_sweep_b80_60_40_20261128_122406 {80,60,40}:
+    rover_b SHUTS DOWN (SHUTDOWN row + node_down fault) at <=80
+    for EVERY push-basin arm (weights/ppo/ppo_ra/ppo_ev) — and
+    the mission STILL CLOSES at 60 s, success 1.0, Wh clipping
+    to the budget (90.2/70.1/50.0): the death lands ON OPTIONAL
+    POST-LATCH WORK, not on the goal. Success-vs-budget is FLAT
+    from 600 to 40 in this family: with ONE confirm needed and
+    the cheap path available to non-push arms, the SHUTDOWN law
+    degrades EXTRA WORK, never the objective. A benchmark whose
+    energy axis only ever bills OPTIONAL work cannot rank
+    policies on energy by success rate — it can only rank them
+    by how much optional work they buy (see the audit).
+  FIGURES — tools/rl_e35_figures.py, E35_FIGURES_OK (6):
+  e35_time_vs_energy (completion + energy by stage x family, min-
+  max bars over training seeds, NEVER hatched stubs on top),
+  e35_generalization (stage x family cell grid, sequential single
+  hue, cells carry value + success fraction, NEVER hatched),
+  e35_budget_success (energy vs battery, primary + addendum, x =
+  SHUTDOWN marker, success-1.0 printed), e35_per_agent_energy
+  (per-agent Wh SPLIT AT THE LATCH: solid = to-goal, hatched =
+  optional after — stage a shows the +81.4 entirely in rover_b's
+  hatched segment; stage b the -89 mirror), e35_comms (messages
+  AND bytes per stage x family — the hello_battery beacon cost is
+  MEASURED airtime, ~+12% bytes on ra_* vs parents), e35_g5_
+  timeline (rule 80 / ppo:0 HOLDS to 270 / ppo_ra:0 DIVERTS at 60
+  — events read from the committed decisions.jsonl). Palette run
+  through the dataviz validator (5 hues ALL PASS; the olive<->
+  orange CVD pair sits in the legal 6-8 floor band, discharged by
+  DISTINCT MARKERS + DIRECT LABELS on every series; the green
+  contrast WARN discharged by direct value labels on every
+  bar/cell). HONEST LIMIT: this session's Read has NO image
+  encoder — the six PNGs were generated from committed rows and
+  their INPUTS cross-checked numerically, but the final EYEBALL
+  pass is OWED to the author (open them; report any collision).
+  REGRESSIONS (re-measured 2026-11-28, out/gate_battery_20261128.log
+  + the RL tools' own --self-check outputs): WORLD 17, COMMS 14
+  (11->14: the hello_battery beacon laws EXECUTED), ROLLOUT 19,
+  AGENT 44, POLICY 25 (21->25: the cand_extra channel laws), UAV
+  57 (54->57: the battery_watch pairing + refusal laws), C2 27,
+  RUN_MISSION 45 (the hello_battery loader pin rides INSIDE the
+  existing count — no gate item moved its number), CHECK 19,
+  OBSERVE 21; RL_TRAIN 16, RL_BPROBE 7, RL_EXPERIMENT 15 (11->15),
+  PPO_TRAIN 16 (11->16); every isaac CPU gate UNCHANGED (comms.py
+  moved — every isaac digest provably still byte-identical:
+  MANIFEST 15, PIXEL 18, DETECTIONS 25, OFFLINE 9, BATCH_CHECK 11,
+  LAW 16 under the batch venv, REPLAY 30, ENCODE 13, PRESENT 10,
+  LIVE_SEAM 29, VP 48, UI/STREAM/GFX under $V). pytest 280
+  collected: 274 passed, 6 skipped (the 5 ffmpeg-not-on-PATH
+  skips + the .venv-rl-only PPO module SKIPPING under system
+  python by importorskip — honest, RUN.md names the venv cmd);
+  under .venv-rl tests/test_rl_ppo.py + test_rl_experiment.py:
+  under .venv-rl the RL pair (test_rl_ppo + test_rl_experiment)
+  RE-RAN AT CLOSE: 25 passed. policy.py MOVED ONLY by the cand_extra channel (the
+  base vector BIT-IDENTICAL when the knob is off — pinned); NO
+  pinned scenario/digest/threshold/evidence-check moved; the
+  ra_*/g* yamls are NEW unpinned stages; NO isaac file touched,
+  NO GPU, Strata untouched.
+
 ### 12.8 research roadmap — the six stages, in the author's order (DOC ONLY, entry 20; NOTHING here is implemented)
 
 the author's sequence (2026-11-23): (1) Isaac-in-the-loop

@@ -234,3 +234,57 @@ def test_ppo_refusals_run_before_torch(tmp_path):
     with pytest.raises(ValueError):
         pmod.load_policy({"name": "ppo", "checkpoint": str(z),
                           "stats": str(st)})
+
+
+# ------------------------------------------------------------- entry 35
+# (DESIGN §12.9.13): the cand_extra channel — an ENERGY-VISIBLE PPO
+# net reads the lawful battery_wh candidate field. The BASE vector is
+# entry-34's vector BIT-IDENTICAL whether or not the field is
+# present; a DEMANDED field that is absent RAISES (a missing battery
+# is never a 0); an UNKNOWN extra RAISES (a feature with no
+# definition has no number); the padding grows with the channel.
+
+def _cand(**kw):
+    c = {"rover": "rover_x", "grade": "current", "fix_age_s": 3.0,
+         "dist_m": 50.0, "site_dist_m": 60.0, "cap_declared": True,
+         "banned": False, "already_tasked": False}
+    c.update(kw)
+    return c
+
+
+def test_ppo_cand_extra_battery_channel():
+    import pytest
+    base_obs = {"t": 12.0, "agent": "uav", "site": "crash_w",
+                "task_cap": "push_debris", "goal_in_hand": False,
+                "beliefs_unconfirmed": {}, "dispatched": {},
+                "ineligible": {},
+                "candidates": [_cand(rover="rover_a"),
+                               _cand(rover="rover_b",
+                                     already_tasked=True)]}
+    vis_obs = {**base_obs,
+               "candidates": [_cand(rover="rover_a", battery_wh=417.5),
+                              _cand(rover="rover_b",
+                                    already_tasked=True,
+                                    battery_wh=88.0)]}
+    base = pmod.ppo_obs_vector(base_obs)
+    # (1) base vector INVARIANT: battery keys present or absent, the
+    # blind vector is BIT-identical (entry-34 rows cannot move).
+    assert pmod.ppo_obs_vector(vis_obs) == base
+    per = len(pmod.PPO_CAND_FEATURES)
+    ext = pmod.ppo_obs_vector(vis_obs, cand_extra=("battery_wh",))
+    # (2) size law + base prefix untouched + extras land at the END
+    # of each candidate's base features (slot i: index
+    # 7 + i*(per+1) + per), and a PADDED slot pads zeros too.
+    slots = pmod.PPO_CAND_SLOTS
+    assert len(ext) == len(base) + slots
+    assert ext[:7] == base[:7]
+    assert ext[7 + 0 * (per + 1) + per] == pytest.approx(4.175)
+    assert ext[7 + 1 * (per + 1) + per] == pytest.approx(0.88)
+    assert pmod.ppo_obs_dim(slots, ("battery_wh",)) \
+        == pmod.ppo_obs_dim(slots) + slots
+    # (3) DEMANDED-but-absent RAISES (never a silent 0) ...
+    with pytest.raises(ValueError):
+        pmod.ppo_obs_vector(base_obs, cand_extra=("battery_wh",))
+    # ... and an UNKNOWN feature RAISES (no definition, no number).
+    with pytest.raises(ValueError):
+        pmod.ppo_obs_vector(vis_obs, cand_extra=("fuel_gauge",))

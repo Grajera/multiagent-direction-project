@@ -1,0 +1,115 @@
+# rl_coord_g3 — GENERALIZATION stage of the RL COORDINATION family
+# (DESIGN §12.9.13, entry 35). Parent: rl_coord_c. NEVER trained on.
+# ONE factor vs the parent (cut timing), recorded: the
+# uplink_cut [c2,uav] window MOVES 0..75 -> 100..170 — a MID-
+# MISSION cut: the ORDER lands at 172, dispatch runs in the
+# mission's back half, and the uav hovers over crash_w for ~90 s
+# before it even has a goal. rover_a's hello_s 40 -> 60 MOVES
+# WITH the window on purpose: at 40 s beacons the 172 s first
+# tasking would meet a FRESH fix and the stage would carry NO
+# stale decision; at 60 s the freshest north fix is ~52 s old —
+# the same OUTDATED-but-knobbable band (30 < 52 <= 60). One
+# conceptual factor (cut timing) = two rows, written honestly.
+scenario: rl_coord
+variant: g3
+mission_s: 300
+dt_s: 0.1
+seed: null                                  # zero-RNG law; stochastic
+                                            # POLICIES carry their own
+                                            # seed in the fleet spec
+
+world:
+  empty: true                               # no real map, no isaac:
+  boxes:                                    # the planted wreck slab:
+    - [[-10.0, -10.0, 0.0],                 # ONE entry = ONE box =
+       [10.0, 10.0, 3.0]]                   # (lo,hi) corners (rollout)
+
+fleet:
+  c2:
+    pos: [-400.0, 150.0]
+    tempo_s: 10
+    goal: locate_and_confirm_crash
+    target_site: crash_w                    # ORDER seeds the crash_w
+                                            # belief (tier-1 knowledge)
+    uplink: {to: uav, r_m: 1500, bitrate_bps: 4800, latency_s: 0.5}
+  uav:
+    start: [-200.0, 150.0]
+    z_m: 80.0
+    tempo_s: 2
+    speed_m_s: 15
+    move_mode: hover
+    max_fix_age_s: 30
+    stale_task_ok_s: 60                     # the outdated_ok band
+    battery_wh: 500
+    draw_w: {idle: 20, hover: 140, drive: 90, tx_wh_per_msg: 0.05}
+    radio: {r_m: 450, bitrate_bps: 9600, latency_s: 0.2, hello_s: 10}
+    camera: {focal_mm: 8.0, res_x: 1920, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+  rover_a:
+    start: [-150.0, 380.0]                  # ON crash_y; 235 m from
+                                            # the UAV's home (far fix)
+    z_m: 2.0
+    tempo_s: 1
+    speed_m_s: 2.5
+    roe: 0
+    up: uav                                  # pure extension: responds
+    battery_wh: 600
+    draw_w: {idle: 15, drive: 120, tx_wh_per_msg: 0.02}
+    radio: {r_m: 500, bitrate_bps: 9600, latency_s: 0.2, hello_s: 60}
+   # 500 m (NOT 250): the uav's OWN law parks it at the far
+   # site (measured 302 m); at 250 m the confirm REPORT sits
+   # in the link queue FOREVER — the stage's topology, not
+   # the policy, would strand the mission. comms stress
+   # belongs in stage c's uplink_cut, never here silently.
+    camera: {focal_mm: 8.0, res_x: 960, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+    work: {push_debris: {secs: 40, wh: 80}, # DECLARES push_debris,
+           survey: {secs: 20, wh: 30}}      # NO lane -> unarmed
+  rover_b:
+    start: [-100.0, 120.0]                  # 104 m from the UAV (the
+                                            # nearest fix); 265 m from
+                                            # crash_y
+    z_m: 2.0
+    tempo_s: 1
+    speed_m_s: 2.5
+    roe: 0
+    up: uav
+    battery_wh: 600
+    draw_w: {idle: 15, drive: 120, tx_wh_per_msg: 0.02}
+    radio: {r_m: 500, bitrate_bps: 9600, latency_s: 0.2, hello_s: 5}
+   # 500 m (NOT 250): the uav's OWN law parks it at the far
+   # site (measured 302 m); at 250 m the confirm REPORT sits
+   # in the link queue FOREVER — the stage's topology, not
+   # the policy, would strand the mission. comms stress
+   # belongs in stage c's uplink_cut, never here silently.
+    camera: {focal_mm: 8.0, res_x: 960, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+    work: {push_debris: {secs: 40, wh: 80, lane_r_m: 12.0},  # ARMED
+           survey: {secs: 20, wh: 30}}
+
+sites:
+  - {name: crash_w, kind: crash, pos: [0.0, 0.0], task_cap: push_debris}
+  - {name: crash_y, kind: crash, pos: [-150.0, 380.0], task_cap: survey}
+
+faults:
+  - {kind: uplink_cut, pair: [c2, uav], at_s: 0.0, until_s: 75.0}
+    # the ORDER (goal_in_hand gate on
+    # tasking) lands at 75; rover_a beacons every 40 s -> the
+    # freshest fix on the north hand is 35 s old: OUTDATED
+    # (past the 30 s tier, inside the 60 s knob). The arm
+    # that holds, the arm that tasks stale, and the arm that
+    # re-points at rover_b (fresh fix, age 1) are three
+    # different lawful futures — the selection law chooses
+
+authority:                                  # the shipped control map
+  mission_goal: c2                          # (s1/s2/x1 law; this
+  assignment: uav                           # experiment moves the
+  route: agent                              # CHOICE, never the map)
+  discrimination: agent
+  confirm_accept: c2
+  work_action: uav
+
+confirm: {lock_secs: 40, law: continuous, need: one}
+
+instrument: true                            # the seventh ledger: the
+                                            # decision-surface audit
+                                            # reads the policy seam's
+                                            # notes (rule names, legal
+                                            # masks); never hashed

@@ -556,7 +556,7 @@ research track.
 python3 -I src/world.py      # WORLD_CHECK_OK (17 items): grid 201x201, 778 AABBs, slab LOS
                              # (incl. axis-aligned regression), terrain occlusion,
                              # resolve algebra ~440 m at res_x 1920
-python3 -I src/comms.py      # COMMS_CHECK_OK (11 items): latency never bypassed, delivered
+python3 -I src/comms.py      # COMMS_CHECK_OK (14 items; 11->14 ENTRY 35 — the hello_battery beacon laws: OFF == the shipped key set EXACTLY, ON carries a MOVING level, battery-less radios keep the shipped set): latency never bypassed, delivered
                              # exactly once, range/hold caps, uplink_cut,
                              # store-and-forward, one-shot beacons, fix_age truth,
                              # double run byte-identical
@@ -621,8 +621,13 @@ python3 -I src/agent.py      # AGENT_CHECK_OK (44 items; 36->38 entry 17; 38->44
                              # and being-permitted stay SEPARATE: one trace can hold
                              # accept_task AND refused_work_ok and nothing shoves;
                              # double-run digest
-python3 -I src/policy.py     # REAL: gate — POLICY_CHECK_OK (15 items;
-                             # 15->21 ENTRY 34 — the ppo ARM: vector scales
+python3 -I src/policy.py     # REAL: gate — POLICY_CHECK_OK (25 items;
+                             # 15->21 ENTRY 34, 21->25 ENTRY 35 — the
+                             # cand_extra channel: base vector BIT-
+                             # IDENTICAL when the knob is off, extra
+                             # channels land at the declared indices,
+                             # demanded-but-absent and unknown-extra
+                             # BOTH RAISE; the ppo ARM: vector scales
                              # == the shipped feats() scales; hidden-key
                              # invariance (a hidden truth key changes ZERO
                              # numbers); index law round trip; stats-length
@@ -644,7 +649,12 @@ python3 -I src/policy.py     # REAL: gate — POLICY_CHECK_OK (15 items;
                              # FileNotFoundError; unknown name = ValueError,
                              # never a silent fall-through to the baseline);
                              # choose() MEASURES inference cost per select)
-python3 -I src/uav.py        # UAV_CHECK_OK (54 items; 51->54 ENTRY 30 —
+python3 -I src/uav.py        # UAV_CHECK_OK (57 items; 51->54 ENTRY 30,
+                             # 54->57 ENTRY 35 — the battery_watch LAW: the
+                             # loader ARMS every uav iff the scenario
+                             # broadcasts (half-knob REFUSES BOTH ways,
+                             # pinned), and the uav's watch READS the
+                             # beacon it is paired with; the seam EXECUTED on a real stage: the rule_based
                              # the seam EXECUTED on a real stage: the rule_based
                              # arm digests BYTE-IDENTICAL to inline (the deleg
                              # wreck stage AND the s4 twin), a seeded random arm rows
@@ -2493,6 +2503,119 @@ python3 -m venv --system-site-packages .venv-rl && .venv-rl/bin/pip install stab
                                     # has run)" -> scoped to THIS weight
                                     # vector (learning HAS run since 31 —
                                     # label text only, no measured value).
+SINCE 2026-11-28 (entry 35 — DESIGN §12.9.13) THE RESOURCE-AWARE
+PAIR + GENERALIZATION GRIDS RUN — CPU-only, the same .venv-rl,
+CUDA_VISIBLE_DEVICES="" BEFORE torch; NOTHING historical moved:
+entry 34's checkpoints, eval dirs, digests and reward law ride
+VERBATIM (the audit re-runs its 100 rows BYTE-IDENTICALLY first).
+.venv-rl/bin/python3 tools/rl_ppo.py --self-check
+                                    # REAL: gate — PPO_TRAIN_CHECK_OK (11->16
+                                    # items; NEW entry 35: REWARD_RA is a
+                                    # ONE-KEY diff from rl_train.REWARD
+                                    # (energy -0.02 -> -0.05, nothing else);
+                                    # the DUAL-REWARD env replay — SAME
+                                    # digests, DIFFERENT return, so the
+                                    # objective moves the OBJECTIVE not the
+                                    # world; the ppo_ra/ppo_ev sidecars
+                                    # self-describe (train stages, cand_
+                                    # extra, reward law); a ppo_ev CHECKPOINT
+                                    # replays rl_coord_ra_b BYTE-IDENTICALLY
+                                    # twice and RAISES by NAME on blind
+                                    # rl_coord_b — the pairing guard EXECUTED)
+.venv-rl/bin/python3 tools/rl_ppo.py --seed K --algo ppo_ra
+.venv-rl/bin/python3 tools/rl_ppo.py --seed K --algo ppo_ev
+                                    # REAL: one training run each (3 seeds
+                                    # x 2 -> tools/checkpoints/ppo_ra_v1_sK.*
+                                    # + ppo_ev_v1_sK.*; logs out/
+                                    # rl_train_ppo_{ra,ev}_20261128_sK.log).
+                                    # ppo_ra = OBJECTIVE ONLY (REWARD_RA,
+                                    # trains a/b/c like ppo_v1); ppo_ev =
+                                    # OBSERVATION ONLY (cand_extra battery_wh
+                                    # channel, trains ra_a/ra_b/ra_c, reward
+                                    # = the entry-31 law VERBATIM). MEASURED:
+                                    # 6143 decisions each, 1830-1896 episodes,
+                                    # collected success 100%, ep_rew_mean
+                                    # ~5.8-7.1 -> 8.46-8.73, wall 1662-1714 s;
+                                    # ppo_ra's TRAINING energy falls (last-10
+                                    # ~50-74 Wh vs ~101 first-5) — pricing
+                                    # cheapens behavior; ppo_ev's does not.
+python3 -I tools/rl_experiment.py --arms inline,rule_based,weights,random,ppo:0,ppo:1,ppo:2,ppo_ra:0,ppo_ra:1,ppo_ra:2,ppo_init:0 --scenarios a,b,c,h1,h2,g1,g2,g3,g4,g5   # GRID-1 (+ 1b twin)
+python3 -I tools/rl_experiment.py --arms rule_based,weights,random,ppo:0,ppo:1,ppo:2,ppo_ev:0,ppo_ev:1,ppo_ev:2 --scenarios ra_a,ra_b,ra_c,ra_h1,ra_h2,g4b  # GRID-2 (+ 2b twin)
+                                    # (the real cmds take full scenario names
+                                    # rl_coord_*; see DESIGN §12.9.13)
+                                    # REAL: 130 rows x 2 + 66 rows x 2 — 392
+                                    # rows x 2 runs, ALL five gates OK EVERY
+                                    # row, ALL digests IDENTICAL across each
+                                    # pair, ZERO authority failures.
+                                    # MEASURED (out/rl_experiment_20261128_
+                                    # grid1a/1b, grid2a/2b): the ppo -20 s
+                                    # TRANSFERS to new stages (g3 120v140,
+                                    # g4 60v80) and g2 is the strongest
+                                    # positive — rule NEVER (its parking
+                                    # strands the confirm out of ALL radios),
+                                    # ALL THREE ppo seeds close 200; g5 is
+                                    # the discriminator: ppo {60,60,270} vs
+                                    # ppo_ra {60,60,60} at 16.8 Wh (n=3 —
+                                    # SUGGESTIVE not established); ppo_ev's
+                                    # NEGATIVE: all 18 stage x seed pairs
+                                    # DIGEST-IDENTICAL to blind ppo on the
+                                    # energy-VISIBLE stages — SEEING energy
+                                    # changed behavior ZERO times.
+python3 -I tools/rl_energy_audit.py
+                                    # REAL: gate — RL_ENERGY_AUDIT_OK (5
+                                    # items; NEW entry 35): entry 34's 100
+                                    # rows re-run BYTE-IDENTICAL, then the
+                                    # decomposition — MANDATORY-OBJECTIVE
+                                    # IDENTITY (every successful arm latched
+                                    # EXACTLY ONE site by c2 — same job), the
+                                    # -20 s REAL, the 82-vs-36 Wh invoice =
+                                    # POST-LATCH OPTIONAL WORK (stage a:
+                                    # pre -1.7 / post +81.4; stage b pre -5.1/
+                                    # post -83.9), partition pinned to the
+                                    # RAW ledger at 1e-9. Read-only: NOTHING
+                                    # retrained, no threshold moved.
+python3 -I tools/rl_budget_sweep.py [--budgets 80,60,40]
+                                    # REAL: the resource axis MEASURED —
+                                    # RL_BUDGET_SWEEP_OK (3 items) per run;
+                                    # battery is the ONLY changed field (in-
+                                    # memory; dumped scenario.json pins it
+                                    # per row). MEASURED: primary {600..100}
+                                    # -> ZERO deaths (rover_b's push bill is
+                                    # 86.6 Wh, the floor BARELY misses it);
+                                    # addendum {80,60,40} -> rover_b SHUTDOWN
+                                    # at <=80 for every push-basin arm YET
+                                    # success stays 1.0 at 60 s — the death
+                                    # lands ON OPTIONAL POST-LATCH WORK.
+.venv-rl/bin/python3 tools/rl_e35_figures.py
+                                    # REAL: E35_FIGURES_OK (6 figures -> out/
+                                    # rl_e35_figs + deliverables/figures):
+                                    # time-vs-energy by stage x family, the
+                                    # generalization cell grid, success/
+                                    # energy vs budget (SHUTDOWN markers),
+                                    # per-agent energy SPLIT AT THE LATCH,
+                                    # comms messages AND bytes, the g5
+                                    # decision timelines. Palette run through
+                                    # the dataviz validator (5 hues ALL PASS;
+                                    # CVD floor-band pair discharged by
+                                    # distinct markers + direct labels).
+                                    # HONEST LIMIT: the session's Read had no
+                                    # image encoder — inputs cross-checked
+                                    # numerically; the eyeball pass is OWED
+                                    # to the author.
+                                    # THE entry-35 knob rides POLICY (21->25:
+                                    # the cand_extra channel — base vector
+                                    # BIT-IDENTICAL when off, demanded-but-
+                                    # absent and unknown-extra RAISE) + COMMS
+                                    # (11->14: the hello_battery beacon laws)
+                                    # + UAV (54->57: battery_watch pairing +
+                                    # both half-knob refusals) + RL_EXPERIMENT
+                                    # (11->15: the ppo_ra/ppo_ev labels and
+                                    # the pairing-guard refusal BEFORE the
+                                    # rollout); tests: system pytest 280
+                                    # collected 274 passed 6 skipped (5
+                                    # ffmpeg + the sb3-only module skip),
+                                    # .venv-rl rl tests (ppo +
+                                    # experiment) RE-RUN AT CLOSE: 25 passed.
 $V/bin/python isaac/visual_playback.py --gfx-check
                                     # REAL: gate — VIEW_GFX_CHECK_OK (10 items;
                                     # 9->10 ENTRY 23: it now CONSTRUCTS
