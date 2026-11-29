@@ -99,6 +99,32 @@ four arms ship today —
                  import. The observation is the SAME lawful-
                  channels-only dict: the MLP adds CAPACITY, never
                  information.
+  fixed        — entry 37 (DESIGN §12.9.15 part 4): the FIXED-ROVER
+                 constant arm — spec {name, rover}. Tasks the NAMED
+                 rover whenever it is legal, else WAITS. It is the
+                 arm that measures "success by constant" head-on:
+                 entry 36 found families surviving a pack sweep by
+                 always naming the same rover; fixed_a/fixed_b turn
+                 that accident into an explicit arm, and its label
+                 says hand-set, NOT RL.
+  feas         — entry 37: the battery-FEASIBILITY heuristic — spec
+                 {name, bill_wh}, reading ONLY lawfully visible
+                 candidate fields. feasible(c) := the candidate
+                 CARRIES battery_wh AND battery_wh > bill_wh.
+                 Exactly one feasible hand -> IT (even when farther
+                 — that is the whole point); both -> the NEAREST
+                 (the shipped strict-< tie law); NONE -> WAIT (an
+                 honest hold: it cannot un-die a doomed push; hold
+                 and task-then-die both read NEVER but their LEDGERS
+                 differ — no SHUTDOWN row, no push Wh — and the
+                 report says so). On a stage whose candidates carry
+                 no battery key this arm RAISES (feasibility without
+                 the number is a claim without a mechanism — the
+                 same law as the vectorizer's missing-level
+                 refusal); a missing bill_wh REFUSES at load. This
+                 arm is the comparison the research question needs:
+                 does a LEARNED policy beat a rule that simply READS
+                 the observable resource?
 
 every policy exposes select(obs, legal) -> action and accumulates
 MEASURED inference cost (calls / sum_ms / max_ms of select itself —
@@ -124,8 +150,17 @@ import os
 import random
 import time
 
-POLICY_KEYS = {"name", "seed", "checkpoint", "stats"}
-POLICY_NAMES = ("rule_based", "random", "weights", "ppo")
+POLICY_KEYS = {"name", "seed", "checkpoint", "stats",
+               # entry 37 (DESIGN §12.9.15 part 4): spec params of the
+               # two hand-set arms — "rover" names the fixed arm's
+               # constant; "bill_wh" the feasibility arm's declared
+               # mandatory bill. Unknown spec keys still REFUSE.
+               "rover", "bill_wh"}
+POLICY_NAMES = ("rule_based", "random", "weights", "ppo",
+                # entry 37: hand-set arms of the SAME seam (labels ride
+                # every row; neither is RL — they are the controls the
+                # research question measures a learned arm AGAINST)
+                "fixed", "feas")
 
 
 def code_sha256() -> str:
@@ -278,6 +313,75 @@ class WeightsPolicy(Policy):
             s = self.score(c)
             if s > bs:                      # strict >: ties keep the
                 best, bs = c["rover"], s    # earlier candidate (stable)
+        return best
+
+
+class FixedPolicy(Policy):
+    """entry 37 (DESIGN §12.9.15): the FIXED-ROVER constant. It names
+    one rover for the whole run: task it whenever the shipped mask
+    offers it, else wait. Hand-set by definition — the experiment
+    labels say NOT RL — and the POINT is the constant: entry 36
+    found several families surviving a pack sweep by always naming
+    the same rover; this arm makes that accident explicit and
+    measurable (it is right exactly as often as the named rover
+    happens to be the feasible one, and never more)."""
+    kind = "fixed"
+
+    def __init__(self, spec):
+        super().__init__(spec)
+        if "rover" not in spec:
+            raise ValueError(
+                "fixed policy: spec.rover names the constant — a "
+                "constant arm without a constant is a claim without "
+                "a mechanism")
+        self.rover = str(spec["rover"])
+
+    def select(self, obs, legal):
+        return self.rover if self.rover in legal else "wait"
+
+
+class FeasPolicy(Policy):
+    """entry 37 (DESIGN §12.9.15 part 4): the battery-FEASIBILITY
+    heuristic over ONLY lawfully visible candidate fields (the same
+    battery_wh the ppo_ev vectorizer reads — beacon-stamped, fix-age
+    laws apply). bill_wh is the DECLARED mandatory bill (scenario
+    arithmetic the author states VERBATIM in the arm's spec; entry
+    36's measured bracket fixes it at 85.0 for the e-family push
+    stage). The law — one feasible hand -> it (even farther); both
+    -> nearest (strict <, survey-order ties stable, the shipped law);
+    none -> wait. A candidate without the battery key RAISES: on a
+    stage that never broadcast, this arm REFUSES rather than run on
+    a fiction (never a silent zero, never a fallback to the rule)."""
+    kind = "feas"
+
+    def __init__(self, spec):
+        super().__init__(spec)
+        if "bill_wh" not in spec:
+            raise ValueError(
+                "feas policy: spec.bill_wh states the mandatory bill "
+                "the feasibility test uses — a threshold with no "
+                "declared number is a claim with no mechanism")
+        self.bill = float(spec["bill_wh"])
+
+    def select(self, obs, legal):
+        cands = [c for c in obs["candidates"] if c["rover"] in legal]
+        if not cands:
+            return "wait"                     # no lawful hand
+        for c in cands:
+            if "battery_wh" not in c:
+                raise ValueError(
+                    f"feas policy: candidate {c['rover']!r} carries "
+                    "no battery_wh — this stage never put the pack on "
+                    "the air, and a feasibility rule without the "
+                    "number is a claim without a mechanism (REFUSED, "
+                    "never a fallback to the rule, never a 0)")
+        feas = [c for c in cands if c["battery_wh"] > self.bill]
+        if not feas:
+            return "wait"                     # the honest hold
+        best, bd = None, None
+        for c in feas:
+            if bd is None or c["dist_m"] < bd:
+                best, bd = c["rover"], c["dist_m"]
         return best
 
 
@@ -518,6 +622,10 @@ def load_policy(spec) -> Policy | None:
         return RandomPolicy(spec)
     if name == "ppo":
         return PPOPolicy(spec)
+    if name == "fixed":
+        return FixedPolicy(spec)
+    if name == "feas":
+        return FeasPolicy(spec)
     return WeightsPolicy(spec)
 
 
@@ -773,6 +881,66 @@ def _check() -> bool:
              "ValueError (a feature with no stated transform is a "
              "claim with no mechanism — the weights-arm law, carried "
              "to the net)", True)
+
+    # 8) entry 37 (DESIGN §12.9.15 part 4): the two hand-set control
+    #    arms — the constant and the rule that READS the number.
+    fc = lambda r, d, bt: {**cand(r, d), "battery_wh": bt}
+    OBS_F = {"t": 100.0, "site": "crash_e", "task_cap": "push_debris",
+             "candidates": [fc("rover_a", 54.0, 40.0),
+                            fc("rover_b", 140.0, 150.0)],
+             "legal": ["rover_a", "rover_b", "wait"]}
+    fx = FixedPolicy({"name": "fixed", "rover": "rover_b"})
+    cond("fixed arm names the named rover EVEN when it is the farther "
+         "hand (54 m rover_a right there -> fixed_b still picks "
+         "rover_b), and WAITS when the named hand is not legal (dead/"
+         "aged-out: legal [rover_a, wait] -> wait; it NEVER falls "
+         "back to the rule — the constant is the arm)",
+         fx.choose(OBS_F, OBS_F["legal"]) == "rover_b"
+         and fx.choose(OBS_F, ["rover_a", "wait"]) == "wait")
+    try:
+        FixedPolicy({"name": "fixed"})
+        cond("fixed arm without spec.rover -> ValueError", False)
+    except ValueError:
+        cond("fixed arm with no spec.rover -> ValueError (a constant "
+             "arm without a constant is a claim without a mechanism)",
+             True)
+    fs = FeasPolicy({"name": "feas", "bill_wh": 85.0})
+    cond("feas arm picks the ONLY feasible hand EVEN when it is the "
+         "farther one (rover_a 54 m with 40 Wh is INFEASIBLE below "
+         "the declared 85 Wh bill; rover_b 140 m at 150 Wh is the "
+         "pick — reading the number IS the arm)",
+         fs.choose(OBS_F, OBS_F["legal"]) == "rover_b")
+    OBS_F2 = {"t": 100.0, "site": "crash_e", "task_cap": "push_debris",
+              "candidates": [fc("rover_a", 54.0, 300.0),
+                             fc("rover_b", 140.0, 150.0)],
+              "legal": ["rover_a", "rover_b", "wait"]}
+    OBS_F3 = {"t": 100.0, "site": "crash_e", "task_cap": "push_debris",
+              "candidates": [fc("rover_a", 54.0, 40.0),
+                             fc("rover_b", 140.0, 70.0)],
+              "legal": ["rover_a", "rover_b", "wait"]}
+    cond("feas both-feasible -> the NEAREST (the shipped strict-< "
+         "tie law, not a new preference); feas NONE-feasible -> WAIT "
+         "(the honest hold — it cannot un-die a doomed push; the "
+         "LEDGER difference vs task-then-die is the report's, never "
+         "a prose saving)",
+         fs.choose(OBS_F2, OBS_F2["legal"]) == "rover_a"
+         and fs.choose(OBS_F3, OBS_F3["legal"]) == "wait")
+    try:
+        fs.choose(OBS, OBS["legal"])     # OBS = entry-30 candidates,
+        cond("feas on battery-less candidates -> ValueError", False)
+    except ValueError:
+        cond("feas on a stage whose candidates carry NO battery key "
+             "-> ValueError (feasibility without the number REFUSES: "
+             "never a 0, never a fallback to the rule — the same "
+             "law as the vectorizer's missing-level refusal, from "
+             "the rule side)", True)
+    try:
+        FeasPolicy({"name": "feas"})
+        cond("feas without bill_wh -> ValueError", False)
+    except ValueError:
+        cond("feas with no declared bill_wh -> ValueError (a "
+             "threshold with no stated number is a claim without a "
+             "mechanism)", True)
 
     if bad:
         print("POLICY_CHECK_FAILED")

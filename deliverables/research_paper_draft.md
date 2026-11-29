@@ -202,6 +202,58 @@ labeled as such on every frame.
   geometric audit only — no image encoder in the session; the
   author eyeball pass is OWED.
 
+## 5d ENTRY 37 — PPO LEARNED TO READ THE BATTERY — AND TIES THE
+## RULE THAT READS IT (all committed; DESIGN §12.9.15b)
+* The §12.9.14b pre-declared follow-up EXECUTED: a battery-
+CROSSOVER training distribution. Stage e2 is e1's CERTIFIED
+mechanism with rover_b's nominal pack at 150 Wh — which hand is
+pack-RISKY FLIPS with the battery pair, so a constant is right on
+exactly HALF the pairs; e2h is the ONE-knob mirror
+(`hello_battery: false`). ppo_bc trains ON e2 drawing the pair per
+episode from a declared 12-pair list; SIX pairs are HELD-OUT and
+NEVER drawn (four crossovers with unseen values, the both-
+sufficient (150,150), the both-insufficient (60,70)); ppo_bh is the
+SAME distribution trained on e2h — the families are ONE observation
+key apart on the same class/reward/seam/6144-decision budget.
+Hand-set controls make the shortcuts measurable: fixed_a/fixed_b
+constants and feas, a battery-FEASIBILITY heuristic that READS the
+lawfully visible pack against the single-source 85.0 Wh bill.
+* MEASURED, in the pre-declared order. (a) LEARNED: the first task
+names the hand whose stated pack clears the bill on EVERY held-out
+crossover pair at EVERY seed (12/12), and FLIPS on every mirrored
+exchange (6/6); ppo_bh does NEITHER (6/12, 0/6) and trains to
+51.7/48.8/49.2% — a coin flip on which hand to name — against
+ppo_bc's 90.2/89.5/90.1% (last-20 windows 20/20): the battery
+channel is CAUSALLY load-bearing for the learner. §5b/5c's SEEING-
+null STANDS, now BOUNDED rather than open: it held for policies no
+objective ever FORCED to read; make the battery decisive in
+training and the number is read AT VALUES NEVER TRAINED ON.
+(b) THE BENCHMARK CREDITS WITHOUT OVER-CREDITING: on entry 36's
+UNCHANGED committed e1 cliff grid the hand-set fixed_a arm
+reproduces [86 ok .. 84 fail] while feas, fixed_b, ppo_bc AND the
+blind ppo_bh all never-fail — survival by CONSTANT again; the
+CHOICE columns discriminate, the success count does not.
+(c) vs THE READABLE RULE: NO WIN. feas ties ppo_bc on 4/4, 2/2 and
+the cliff grid; per-cell agreement 13/18; bc's only systematic
+divergence is the REFUSE case (60,70 — nobody can pay): feas HOLDS
+(0 task rows, 0 SHUTDOWN rows), bc tasks anyway at two seeds. The
+brief's own question — does PPO beat a straightforward rule that
+reads the number? — answers NO on this benchmark, at ~3.6 k s
+wall/seed.
+* HONEST RAILS: DRAW LAW re-verified over ALL 27,606 committed
+episodes (0 mismatches; held-out pairs never drawn); 576 grid rows
+ALL five gates, ZERO authority failures, digest identity per grid-
+pair — WITH the recorded note that cross-pair digest identity would
+prove the AIR never carried the pair, so behavior rides CHOICES,
+never digests; channel price +7513.3..+7570.7 bytes per matched
+row-pair, ALL HELLO bytes, sends +0.0; 66 dead rows, 42 of them
+CHEAPER than survivors (NEVER is never a saving; HOLD != DIE reads
+in the ledgers); two GRID count-label typos and one SCENARIOS.md
+e1 wording error CORRECTED WITH the measurement, never silently;
+seven new figures, E37_FIGCHECK_OK (47) rebuilding every expectation
+from committed rows — and catching the auditor's OWN bugs again
+(marker paths at half canonical scale; a 6-vs-3 curve count).
+
 ## 6. Honest novelty assessment
 NOT novel: PPO, masks, GAE, potential-based-style shaping, the
 "same-sim-different-learner" comparison. NOVEL (and defensible):
@@ -218,7 +270,15 @@ success, b-trap persistence, the entry-35 SEEING-energy zero-
 effect at 18/18 digest identity, and the entry-36 PACK-BLINDNESS
 result: every existing policy — trained, resource-priced,
 battery-seeing AND untrained — makes a CONSTANT pick at a
-mandatory cliff it could have seen, digest-proven per pack);
+mandatory cliff it could have seen, digest-proven per pack), and
+its entry-37 POSITIVE CONTROL: a battery-crossover training
+distribution makes a trained family name the pack-feasible hand at
+UNSEEN pairs (12/12, flips 6/6) while its blind twin coin-flips
+(49%) — the same instrument that measured the blindness can now
+CREDIT resource awareness, and refuses to over-credit it: a
+one-line rule that READS the same number TIES the learned net on
+every outcome-relevant axis (13/18 per-cell agreement, identical
+cliff-bracket behavior);
 (d) the entry-35 PAIRING DESIGN as a method: the objective (a
 reward constant) and the observation (a lawful beacon channel) are
 moved SEPARATELY against the SAME committed family, each with a
@@ -240,6 +300,13 @@ review gate that audits presentation WITHOUT touching values
 (21 defects caught across 11 figures); the pack-blindness
 measurement that makes the SEEING-null decisive (a constant pick
 at a cliff every existing policy could have seen).
+PAID by entry 37: the pack-AUGMENTED training experiment §12.9.14b
+pre-declared — the capability claim LANDED (ppo_bc names the pack-
+feasible hand on every held-out crossover pair at every seed,
+12/12, flips 6/6; the blind twin does neither and trains to a coin
+flip) — together with its CEILING measured in the same entry (the
+one-line readable rule ties on every outcome-relevant axis; the
+trained nets miss the REFUSE case).
 STILL OWED: seeds beyond n=3 per family — THE g5 POLARITY RESULT
 (ppo 2/3 divert vs ppo_ra 3/3) IS THE LIMITATION THE PAPER MUST
 LEAD WITH: at n=3 the pricing fix is SUGGESTIVE, NOT ESTABLISHED,
@@ -247,32 +314,38 @@ and the honest next experiment is the same fork with 10+ seeds and
 polarity swapped IN TRAINING (train on g5, test on b); a
 statistical protocol (uncertainty.json carries paired deltas with
 NEVERs unaveraged — a venue will want intervals, and the per-seed
-spread inside PPO's own g5 row shows why); the pack-AUGMENTED
-training experiment whose target brackets e1 ALREADY MEASURED
-(§12.9.14b — would convert the pack-blindness finding into a
-capability claim IF a trained family's choice flips where the
-constants do; until then the honest word is BLIND, not SUBOPTIMAL);
-the author eyeball pass on all 11 figures (the mechanical audit is
-green at 51 items, but this session had no image encoder);
+spread inside PPO's own g5 row shows why); THE REFUSE-CASE GAP
+ENTRY 37 OPENED (trained nets task at (60,70) where the readable
+rule HOLDS — can a training condition teach "nobody can pay"
+without pricing, which entry 35 showed does little?); the author
+eyeball pass on all 18 figures (the mechanical audits are green —
+51 items over the e35/e36 set, 47 over the e37 set — but no
+session to date has had an image encoder);
 comparison against one external MARL
 baseline if the multi-agent extension (ROADMAP §7) ships;
 GPU-pixel evidence stays Stage-B's separate axis, never mixed
 into Stage-C claims. THREATS TO VALIDITY the manuscript must
-carry: a five-then-ten-point benchmark is still a benchmark, not a
-distribution; every stage is deterministic, so "independent
-samples" means training seeds, not env stochasticity; the ra_*
-stages differ from their parents by beacon bytes (declared), so
-blind-vs-energy-visible comparisons ride the pairing law, never
-raw cross-family numbers; g2 is a two-factor stage (recorded);
-e1's cliff is ONE deterministic stage — the bracket is a property
-of the declared draw model (predicted ~83.4, measured ~84.6,
-reported not smoothed), and "pack-blind" is a statement about the
-SIX checkpoint families plus the seeded randoms (digest-proven
-constants), not a theorem about learners; and PPO's headline
-gains are TIME + one transferred choice — never energy, whose
-honest story is optional-work accounting (entry 35) plus a
-mandatory leg no existing policy can yet price from seeing
-(entry 36).
+carry: a five-then-ten-then-thirteen-point benchmark is still a
+benchmark, not a distribution; every stage is deterministic, so
+"independent samples" means training seeds, not env stochasticity;
+the ra_* stages differ from their parents by beacon bytes
+(declared), so blind-vs-energy-visible comparisons ride the pairing
+law, never raw cross-family numbers; g2 is a two-factor stage
+(recorded); e1's cliff is ONE deterministic stage — the bracket is
+a property of the declared draw model (predicted ~83.4, measured
+~84.6, reported not smoothed), and entry 36's "pack-blind" was a
+statement about the SIX checkpoint families plus the seeded
+randoms (digest-proven constants), NOT a theorem about learners —
+entry 37 then trained a family on a crossover distribution and it
+READ the held-out pack (12/12 choices, 6/6 flips), so the honesty
+now runs BOTH ways: the blindness finding was a claim about
+UNTREATED families, and the capability finding is n=3 seeds on the
+TWO new hand-built stage families with the readable-rule TIE as
+its ceiling; the e37 REFUSE-case miss ((60,70) — bc tasks where
+feas HOLDS) is a named defect, not a footnote; and PPO's headline
+gains are TIME + one transferred choice + the crossover CHOICE —
+never energy, whose honest story is optional-work accounting
+(entry 35).
 
 ## 8. Manuscript outline (target: an ICRA/IROS-style 6-pager)
 1 intro (coordination under hard information laws; the benchmark
@@ -288,7 +361,12 @@ family table incl. divergences), eval grid, ablations, controls;
 ppo paired objective; ppo_ev 18/18 digest-identity null; budget
 sweep incl. the addendum) + the mandatory/optional ENERGY
 DECOMPOSITION (the audit table: pre-latch vs post-latch Wh per
-agent) — 6 failure analysis + threats — 7 what the benchmark lets
+agent); 5c the MANDATORY-CLIFF stage + the pack-blindness grid
+(every family a digest-proven constant at the cliff); 5d the
+CROSSOVER TRAINING result (choice_tracks_pack + swap-flip table:
+bc/feas vs the constants and the bh twin; the cliff-grid survival-
+is-not-credit panel; the readable-rule TIE; the DRAW-LAW rail over
+27,606 episodes) — 6 failure analysis + threats — 7 what the benchmark lets
 others test; code/evidence availability (every artifact named).
 HONEST CONTRIBUTION STATEMENT (draft, one paragraph, no more):
 we contribute a MEASUREMENT INSTRUMENT — a simulator whose
@@ -302,7 +380,19 @@ that the fleet-Wh gap between fast and slow policies in this
 family is OPTIONAL post-goal work, and (iii) a paired
 objective-vs-observation resource experiment where PRICING energy
 moved a wait-vs-divert fork (3/3 vs 2/3, n=3 — suggestive) while
-legally SEEING energy changed nothing (18/18 digest identity).
+legally SEEING energy changed nothing (18/18 digest identity), and
+(iv) the entry-37 resource-awareness result: on a battery-
+CROSSOVER training distribution the SAME instrument that proved
+every pre-existing policy pack-BLIND measures a trained family
+READING the pack at held-out pairs (4/4 x 3 seeds, flips 6/6 on
+mirrored exchanges) while its channel-removed twin coin-flips
+(51.7/48.8/49.2% training success) — and the same entry shows a
+one-line rule that READS the same number TIES the learned net on
+every outcome-relevant axis (4/4, 2/2, identical cliff behavior,
+13/18 agreement), so the claim is "resource awareness is LEARNED
+on this instrument", NOT "learning beats reading".
 We do NOT claim: resource-efficient coordination established,
-generalization beyond ten hand-built stages, or any efficiency
-gain in energy on this benchmark.
+generalization beyond THIRTEEN hand-built stage families (entry 37
+adds e2/e2h — still a benchmark, not a distribution), any
+efficiency gain in energy on this benchmark, or any edge over a
+straightforward readable-number rule.

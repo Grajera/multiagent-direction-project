@@ -1244,6 +1244,60 @@ its OWN decision-engine stamp — the Rule-Based Baseline label never
 moves onto it, and the Adaptive Authority policy stays a separate
 axis from both.
 
+**entry 37 — DOES PPO LEARN RESOURCE-AWARE SELECTION? YES — AND IT
+TIES THE RULE THAT READS THE NUMBER (2026-11-29)**: DESIGN §12.9.15
+pre-declared, then ran (§12.9.15b MEASURED). THE STAGE: e2 is e1's
+CERTIFIED mandatory-push mechanism with rover_b's nominal pack at
+150 Wh — which hand is pack-RISKY FLIPS with the battery PAIR, so
+any constant (rule, fixed rover, blind net) is right on exactly
+HALF the pairs — and e2h is its ONE-knob mirror (`hello_battery:
+false`). TRAINING: ppo_bc draws the pair per episode from a declared
+12-pair list on e2; ppo_bh trains the SAME draws blind on e2h — ONE
+observation key apart, same class/reward/seam/6144-decision budget;
+SIX pairs are HELD-OUT and never drawn (four crossovers at unseen
+values + both-sufficient (150,150) + both-insufficient (60,70)).
+MEASURED (6 trainings; grids A 150×2 + B 117×2 + C 21×2 = 576 rows,
+ALL five gates OK EVERY row, digest identity per grid, ZERO
+authority failures): (a) ppo_bc names the pack-feasible hand on 4/4
+held-out crossovers at EVERY seed and FLIPS 2/2 on every mirrored
+exchange; the blind twin does NEITHER and trains to 51.7/48.8/49.2%
+— a COIN FLIP — vs ppo_bc's 90.2/89.5/90.1%: the channel is
+CAUSALLY load-bearing; entry 35/36's SEEING-null stands, now
+BOUNDED — it held because NO objective ever forced the read. (b)
+The benchmark refuses to over-credit: on entry 36's UN-CHANGED
+committed e1 cliff grid the new hand-set fixed_a reproduces
+[86 ok .. 84 fail] while feas/fixed_b/ppo_bc/ppo_bh all "never
+fail" — survival by CONSTANT again; CHOICE columns discriminate,
+success counts do not. (c) vs the hand-set FEASIBILITY heuristic
+that READS the number (fixed 85.0 bill, single source): NO WIN —
+4/4 + 2/2 + identical cliff behavior, 13/18 per-cell agreement, and
+bc's only systematic miss is the REFUSE case (60,70: feas HOLDS —
+0 task/0 SHUTDOWN rows — bc tasks anyway at two seeds). The channel
+costs +7513.3..+7570.7 bytes per matched row-pair, ALL HELLO bytes,
+sends +0.0. DRAW LAW re-verified over ALL 27,606 committed episodes
+(0 mismatches; held-out never drawn). Two GRID count-label typos
+(B 7→9 arms = 117; C 18→21) and one SCENARIOS.md e1 wording error
+(a doomed push ends in SILENCE — the uav never re-consults) rode as
+CORRECTIONS WITH the measurement, never silent. Gates: POLICY 25→31
+(the fixed/feas hand-set laws), RL_EXPERIMENT 15→18, RL_BUDGET_SWEEP
+4→5 (pair mode mutates BOTH packs as ONE grid value; fields outside
+the grid must equal the YAML), PPO_TRAIN 16→20; every src gate and
+every isaac CPU gate UNCHANGED (the battery now runs --gfx-check
+with the pxr-only venv — the gate's own refusal had been logged as a
+FAIL); tools/rl_e37_report.py E37_REPORT_OK (7); tools/
+rl_e37_figures.py E37_FIGURES_OK (7 new figures) + tools/
+rl_e37_figcheck.py E37_FIGCHECK_OK (47) — and the auditor found its
+OWN bugs again (marker paths at half canonical scale; a 6-vs-3
+curve expectation; a placement mirror replaced by CALLING the
+figure's own code). pytest 294 passed / 6 skipped; .venv-rl RL tests
+(4 files) 51 passed. HONEST LIMIT: no image encoder this session
+either — the eyeball pass on all EIGHTEEN figures stays OWED,
+stated. NEXT (author's decision points, NOT pre-committed): seeds
+beyond n=3 + intervals (the bc-vs-feas parity question deserves
+more draws before it hardens into a law); the REFUSE-case gap (can
+any training condition teach "nobody can pay"?) is the natural
+next fork; the g5 POLARITY experiment; the Stage-B GPU debt.
+
 **entry 36 — THE FIGURES REVIEWED WITHOUT EYES, AND THE FIRST
 MANDATORY-LEG ENERGY CROSSOVER — WHICH EVERY EXISTING POLICY IS
 PACK-BLIND FOR (2026-11-28)**: DESIGN §12.9.14 pre-declared, then

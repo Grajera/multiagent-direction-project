@@ -178,6 +178,53 @@ REWARD_RA = {**REWARD, "energy_per_wh": -0.05}
 RA_TRAIN_STAGES = ["rl_coord_ra_a", "rl_coord_ra_b", "rl_coord_ra_c"]
 RA_HELDOUT_STAGES = ["rl_coord_ra_h1", "rl_coord_ra_h2"]
 
+# ------------------------------------------------- entry 37 (DESIGN
+# §12.9.15): THE BATTERY-CROSSOVER training distribution, PRE-
+# DECLARED 2026-11-28 before rl_coord_e2 existed on disk. Battery is
+# the ONLY field the training env mutates, per EPISODE, cycling the
+# DECLARED 12-draw list by episode index (ep % 12) — a deterministic
+# function of the episode counter, so the sim's zero-RNG law and the
+# training-determinism pins are untouched. Lows {50,65,80} sit BELOW
+# the entry-36 MEASURED mandatory cliff (both sides certified in
+# out/e37_certify_20261128.log: 86 ok / 85 fail for EITHER hand —
+# the same bill by identical geometry); highs {100,150} sit ABOVE
+# it, so every draw is solvable by EXACTLY ONE hand and the
+# direction INTERLEAVES (consecutive episodes' correct answers
+# alternate — anti-constant pressure by construction). HELD-OUT
+# battery pairs (GRID-A) and the committed e1 pack sweep (GRID-B)
+# are the evaluation, declared NOW; the both-low pair (60,70) is a
+# held-out CONTROL no training draw can produce.
+E2_TRAIN_STAGE = "rl_coord_e2"
+E2_HIDDEN_STAGE = "rl_coord_e2h"
+E2_DRAWS = [
+    {"rover_a": 50.0, "rover_b": 100.0}, {"rover_a": 100.0, "rover_b": 50.0},
+    {"rover_a": 50.0, "rover_b": 150.0}, {"rover_a": 150.0, "rover_b": 50.0},
+    {"rover_a": 65.0, "rover_b": 100.0}, {"rover_a": 100.0, "rover_b": 65.0},
+    {"rover_a": 65.0, "rover_b": 150.0}, {"rover_a": 150.0, "rover_b": 65.0},
+    {"rover_a": 80.0, "rover_b": 100.0}, {"rover_a": 100.0, "rover_b": 80.0},
+    {"rover_a": 80.0, "rover_b": 150.0}, {"rover_a": 150.0, "rover_b": 80.0},
+]
+E37_HELDOUT_PAIRS = [(55, 135), (135, 55), (72, 110), (110, 72),
+                     (150, 150), (60, 70)]
+# GRID-B = entry 36's COMMITTED e1 sweep grid UNCHANGED (the
+# §12.9.14b pre-declared evaluation target — "does the new family's
+# choice flip near ~85 where the old families' choices are constant"):
+E37_E1_GRID = [150, 120, 100, 90, 86, 84, 82, 80, 78, 75, 70, 60, 40]
+# the feasibility arm's DECLARED bill (the entry-36 measured bracket
+# 86-ok/85-fail; feasible := last-heard level > 85.0 — the number the
+# author states VERBATIM in the arm's spec, fixed before any row,
+# never tuned after):
+FEAS_BILL = 85.0
+# HONEST EPISODE-SHAPE NOTE (measured at certification, NOT a knob):
+# an e2/e2h episode consults the policy ONCE in the common case
+# (single belief, single site; dispatch books the site and the uav
+# NEVER re-consults it — see the §12.9.15 CORRECTION note), so the
+# crossover is effectively ONE contextual decision per episode and
+# the 6144-decision budget buys ~4-6x more EPISODES than the a/b/c
+# stages' ~3.3 decisions/episode did. The budget stays 6144 for the
+# class's comparability law; wall per run is LONGER (~200-300 sim-s
+# per decision), which is arithmetic, not policy.
+
 GAMMA = 1.0          # episodic, horizon bounded by mission_s
 ALPHA_DEFAULT = 0.05
 EPS0, EPS_MIN, EPS_DECAY = 0.30, 0.02, 0.7

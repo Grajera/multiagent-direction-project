@@ -1,6 +1,66 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-28 (latest) — ENTRY 36: ALL ELEVEN FIGURES REVIEWED
+## 2026-11-29 (latest) — ENTRY 37: DOES PPO LEARN RESOURCE-AWARE
+SELECTION? YES — AND IT TIES THE RULE THAT READS THE NUMBER
+(DESIGN §12.9.15 PRE-DECLARATION + §12.9.15b MEASURED; the §12.9.14b
+pack-AUGMENTED proposal EXECUTED — the RL thread's FIRST POSITIVE
+result, with its ceiling measured in the same entry). (A) THE
+STAGES: scenarios/rl_coord_e2 = e1's CERTIFIED mechanism with
+rover_b nominal pack at 150 Wh (the (150,150) baseline is the
+both-sufficient control; which hand is pack-RISKY FLIPS with the
+PAIR — a constant is right on exactly HALF); e2h = the ONE-knob
+mirror (hello_battery false, battery_watch OFF, no battery_wh
+anywhere — pinned). TRAINING one variable at a time: ppo_bc draws
+the pair per episode from a declared 12-pair list on e2 (channel
+via cand_extra, base REWARD — PRICING NOT moved); ppo_bh the HIDDEN
+TWIN on e2h; ALL six at the matched 6144-decision budget; SIX pairs
+HELD-OUT (4 crossovers unseen + (150,150) + (60,70)), NEVER drawn;
+DRAW LAW re-verified over ALL 27,606 committed episodes (0
+mismatches). (B) MEASURED (576 rows — A 150x2 + B 117x2 + C 21x2 —
+ALL five gates OK every row, ZERO authority failures, digest
+identity per grid WITH the honesty note that on a battery grid
+cross-pair digest identity would prove the AIR never carried the
+pair): (a) LEARNED — ppo_bc choice_tracks_pack 4/4 EVERY seed +
+swap-flip 2/2; the BLIND TWIN and EVERY pre-existing family 2/4 +
+0/2; bh trains to 51.7/48.8/49.2% (COIN FLIP) vs bc's 90.2/89.5/
+90.1% — the channel CAUSALLY load-bearing; entry 35/36's SEEING-
+null stands BOUNDED (no objective ever forced the read). (b)
+SURVIVAL IS NOT CREDIT — GRID-B (entry 36's UN-CHANGED e1 grid):
+fixed_a reproduces [86 ok .. 84 fail]; feas/fixed_b/bc/bh all
+"never fail"; CHOICE columns discriminate, success counts do not.
+(c) vs THE READABLE RULE: NO WIN — feas (fixed 85.0 bill, single
+source) ties 4/4+2/2+cliff, 13/18 agreement; bc's only systematic
+miss is the REFUSE case (60,70): feas HOLDS (0 task/0 SHUTDOWN
+rows — HOLD != DIE), bc tasks anyway. Channel price +7513.3..
++7570.7 bytes ALL HELLO, sends +0; 66 dead rows / 42 cheaper
+(NEVER != saving). (C) WHAT MOVED: policy FixedPolicy/FeasPolicy
+(POLICY 25->31 — fixed NEVER falls back, feas RAISES without the
+number, WAITs when nobody can pay); rl_experiment arms + guard
+(15->18); sweep PAIR mode (RL_BUDGET_SWEEP 4->5 — BOTH packs move
+as ONE grid value; fields OUTSIDE the grid must equal the YAML;
+single-mode BYTE-IDENTICAL to entry 36's rows); rl_ppo ppo_bc/
+ppo_bh + E2_DRAWS (PPO_TRAIN 16->20); tools/rl_e37_report.py (7) /
+rl_e37_figures.py (7 figures) / rl_e37_figcheck.py (47 — auditor
+found ITS OWN bugs again: marker paths at HALF canonical scale;
+6-vs-3 curve count; its placement mirror replaced by CALLING the
+figure's own place_footer); tests/test_rl_e2.py; 6 COMMITTED
+checkpoints; two GRID count-label typos (B 7->9=117, C 18->21) +
+the e1 "retry" wording (a doomed push ends in SILENCE — never re-
+consulted) rode as CORRECTIONS WITH the measurement. Gates: every
+src + isaac gate UNCHANGED; the battery now runs --gfx-check with
+the pxr venv (the gate's own refusal had been the FAIL line); a
+GATE-LOG INCIDENT recorded in the log itself (battery's PPO section
++ a mistake-launched duplicate interleaved; log truncated at the
+section header, section re-executed ONCE — PPO_TRAIN_CHECK_OK (20)
+single). pytest 294 passed/6 skipped; .venv-rl RL tests 51 passed.
+NO image encoder either — the EYEBALL PASS on all EIGHTEEN figures
+stays OWED, restated. NEXT (author's decision points, NOT pre-
+committed): seeds beyond n=3 + intervals (the (a) verdict AND the
+feas PARITY both need more draws); the REFUSE-CASE gap (teach
+"nobody can pay" without pricing?); the g5 POLARITY experiment;
+the Stage-B GPU debt.
+
+## 2026-11-28 — ENTRY 36: ALL ELEVEN FIGURES REVIEWED
 WITHOUT EYES (the geometry auditor caught 21 REAL presentation
 defects across two figure generations + 1 BUG IN THE AUDITOR —
 E36_FIGCHECK_OK 51), AND THE LINE'S FIRST MANDATORY-LEG ENERGY

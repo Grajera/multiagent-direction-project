@@ -167,14 +167,49 @@ each moving exactly ONE thing against the committed ppo_v1 family:
               ppo on the original stages (does PRICING energy
               change behavior?).
 
+ENTRY 37 (DESIGN §12.9.15) — THE BATTERY-CROSSOVER TRAINING
+DISTRIBUTION, the move entry 36's §12.9.14b pre-declared and the
+author's brief expanded. Entry 36's fact: at e1's mandatory
+crossover, every policy survives or dies by a CONSTANT — no family
+conditioned on the pack it could SEE. These two families train
+where the preferred legal action genuinely CHANGES with the pack:
+  * ppo_bc — "battery-crossover": trains on rl_coord_e2 with the
+             per-episode 12-draw pack list from rl_train.E2_DRAWS
+             (battery the ONLY mutated field, cycled by EPISODE
+             INDEX — a deterministic function of the episode
+             counter: the sim stays zero-RNG, every determinism pin
+             still holds; the draw rides each episodes.csv row) and
+             consumes the lawful battery_wh channel (cand_extra —
+             the entry-35 vectorizer law). The OBJECTIVE stays the
+             entry-31 REWARD VERBATIM: the ±10 terminal already
+             prices a doomed pick, so the treatment under test is
+             DISTRIBUTION + CHANNEL, not pricing (that was entry
+             35's variable, and entry 35's answer).
+  * ppo_bh — "battery-hidden": the SAME draw list on the mirror
+             stage rl_coord_e2h (hello_battery OFF — the pack is
+             genuinely NOT on the air, and the vector carries no
+             battery channel). The access twin: if the crossover
+             is learnable WITH the channel and NOT without it, the
+             fork is USE of the resource, not a coincidence of the
+             distribution.
+PAIRING LAW (structural, mirrors entry 35): bc vs bh differ by the
+channel+broadcast mirror pair (isolates OBSERVATION, including the
+beacon-byte cost the e2-vs-e2h grid measures); bc-on-e2 vs
+bh-on-e2 (same stage, same pairs — digests comparable) isolates
+learning WITH vs WITHOUT ever having had the channel; bc vs the
+hand-written feas arm answers whether LEARNING beats a rule that
+simply READS the same number. Held-out = the battery PAIRS of
+§12.9.15 part 2 (never drawn in training), not new stage names.
+
 run `.venv-rl/bin/python3 tools/rl_ppo.py --self-check` (the venv
 python BARE, like the isaac batch venv: -I disables the venv's
 system-site resolution and would hide torch) for PPO_TRAIN_CHECK_OK;
-add --seed K [--algo ppo|ppo_g99|ppo_l100|ppo_init]
-to produce a real checkpoint under tools/checkpoints/ (model .zip +
-.stats.json sidecar + .diagnostics.csv + .episodes.csv) and print
-TRAIN_PPO_OK. ppo_init is the MLP class's NO-LEARNING control
-(learn() never runs; identity norm stats).
+add --seed K [--algo ppo|ppo_g99|ppo_l100|ppo_ra|ppo_ev|ppo_bc|
+ppo_bh|ppo_init] to produce a real checkpoint under
+tools/checkpoints/ (model .zip + .stats.json sidecar +
+.diagnostics.csv + .episodes.csv) and print TRAIN_PPO_OK. ppo_init
+is the MLP class's NO-LEARNING control (learn() never runs;
+identity norm stats).
 """
 from __future__ import annotations
 
@@ -259,6 +294,13 @@ ALGOS = {
     # budget identical to the primary family everywhere.
     "ppo_ra":    {"gamma": GAMMA,   "gae_lambda": GAE_LAMBDA},
     "ppo_ev":    {"gamma": GAMMA,   "gae_lambda": GAE_LAMBDA},
+    # ---- entry 37 families (§12.9.15, pre-declared 2026-11-28):
+    # the crossover distribution; gamma/lambda/arch/budget IDENTICAL
+    # to the primary family — the distribution + channel are the
+    # whole treatment (see the family maps below and the module
+    # docstring's ENTRY 37 block).
+    "ppo_bc":    {"gamma": GAMMA,   "gae_lambda": GAE_LAMBDA},
+    "ppo_bh":    {"gamma": GAMMA,   "gae_lambda": GAE_LAMBDA},
 }
 INIT_ALGO = "ppo_init"
 
@@ -269,9 +311,22 @@ REWARD_RA = rl_train.REWARD_RA          # the entry-35 objective law
 # moved variable — the code makes the isolation STRUCTURAL: a family
 # can differ from ppo only in what these dicts name.
 FAM_REWARD = {"ppo_ra": REWARD_RA}
-FAM_STAGES = {"ppo_ev": list(rl_train.RA_TRAIN_STAGES)}
-FAM_HELDOUT = {"ppo_ev": list(rl_train.RA_HELDOUT_STAGES)}
-FAM_CAND_EXTRA = {"ppo_ev": ("battery_wh",)}
+FAM_STAGES = {"ppo_ev": list(rl_train.RA_TRAIN_STAGES),
+              # entry 37: the crossover stage (battery-VISIBLE) and
+              # its hidden mirror — single-stage train sets, the ONE
+              # factor being the per-episode pack draw (below).
+              "ppo_bc": [rl_train.E2_TRAIN_STAGE],
+              "ppo_bh": [rl_train.E2_HIDDEN_STAGE]}
+FAM_HELDOUT = {"ppo_ev": list(rl_train.RA_HELDOUT_STAGES),
+               # entry 37: no held-out STAGE names — the held-out
+               # factor is the battery PAIRS of §12.9.15 part 2,
+               # evaluated on the same stage (§12.9.15b records the
+               # sidecar "heldout_note" so an identity reader is
+               # never told a lie about h-stages).
+               "ppo_bc": [], "ppo_bh": []}
+FAM_CAND_EXTRA = {"ppo_ev": ("battery_wh",),
+                  "ppo_bc": ("battery_wh",)}
+FAM_DRAW = {"ppo_bc": rl_train.E2_DRAWS, "ppo_bh": rl_train.E2_DRAWS}
 
 
 def fam_reward(algo):
@@ -288,6 +343,14 @@ def fam_heldout(algo):
 
 def fam_cand_extra(algo):
     return FAM_CAND_EXTRA.get(algo, ())
+
+
+def fam_draw(algo):
+    """the entry-37 per-episode battery draw list (None = packs ride
+    the yaml, the pre-entry-37 law). Battery fields are the ONLY
+    fields the env mutates, selected by EPISODE INDEX (deterministic;
+    the sim stays zero-RNG) — see rl_train.E2_DRAWS."""
+    return FAM_DRAW.get(algo)
 
 
 class ConsultPolicy(policy_mod.Policy):
@@ -343,8 +406,19 @@ class CoordEnv(gymnasium.Env):
     metadata = {"render_modes": [], "render_fps": 1}
 
     def __init__(self, stages=None, cand_slots=policy_mod.PPO_CAND_SLOTS,
-                 episode_log=None, cand_extra=(), reward=None):
+                 episode_log=None, cand_extra=(), reward=None,
+                 battery_draw=None):
         self.stages = list(stages or TRAIN_STAGES)
+        # entry 37 (DESIGN §12.9.15): optional per-episode battery
+        # draw — a list of {agent: wh} dicts, applied IN MEMORY to
+        # the scenario copy before each Rollout (battery fields are
+        # the ONLY fields mutated — the entry-35/36 sweep law moved
+        # into training), selected by EPISODE INDEX (ep % len), a
+        # deterministic function of the episode counter: the sim
+        # stays zero-RNG and the training-determinism pins hold
+        # verbatim. The draw rides every episodes.csv row.
+        self.battery_draw = list(battery_draw) if battery_draw else None
+        self._cur_draw = None
         self.cand_slots = cand_slots
         self.cand_extra = tuple(cand_extra)
         self.reward = dict(reward if reward is not None else REWARD)
@@ -380,9 +454,23 @@ class CoordEnv(gymnasium.Env):
             self._worker.join(timeout=30.0)
         self._cur = None
         stage = self.stages[self._ep_i % len(self.stages)]
+        ep_index = self._ep_i
         self._ep_i += 1
         self._stage = stage
-        self._ro = run_mission.Rollout(self.scenario(stage))
+        scen = self.scenario(stage)
+        self._cur_draw = None
+        if self.battery_draw:
+            # entry-37 draw law: the SAME list, selected by episode
+            # index; battery the ONLY mutated fields; everything
+            # else (positions, work laws, radios, the slab) is the
+            # yaml VERBATIM — a mutation outside battery_wh would
+            # silently add a second factor, so the self-check pins
+            # the non-battery fields against the yaml every episode.
+            draw = self.battery_draw[ep_index % len(self.battery_draw)]
+            self._cur_draw = dict(draw)
+            for ag, wh in draw.items():
+                scen["fleet"][ag]["battery_wh"] = float(wh)
+        self._ro = run_mission.Rollout(scen)
         self._pol = ConsultPolicy(self)
         self._ro.agents["uav"].task_policy = self._pol
         self._out, self._in = queue.Queue(), queue.Queue()
@@ -557,7 +645,14 @@ class CoordEnv(gymnasium.Env):
                              if e.get("ev") == "send"),
             "sends_non_hello": sum(
                 1 for e in ro.net.ledger
-                if e.get("ev") == "send" and e.get("kind") != "HELLO")})
+                if e.get("ev") == "send" and e.get("kind") != "HELLO"),
+            # entry 37: the episode's DECLARED battery draw (None
+            # when the family runs the yamls' packs — pre-37 families
+            # carry None, never a missing column):
+            "battery_wh_a": (self._cur_draw.get("rover_a")
+                             if self._cur_draw else None),
+            "battery_wh_b": (self._cur_draw.get("rover_b")
+                             if self._cur_draw else None)})
         self.episodes_done += 1
 
 
@@ -631,7 +726,8 @@ class DiagnosticsCSV(BaseCallback):
         self._f.close()
 
 
-def _mk_env(stages, episode_log, cand_extra=(), reward=None):
+def _mk_env(stages, episode_log, cand_extra=(), reward=None,
+            battery_draw=None):
     """Monitor on each episode (episode reward/length for the class
     curves) + SB3's DummyVecEnv + VecNormalize (obs ON / reward OFF).
     DummyVecEnv, not Gymnasium's SyncVectorEnv: SB3's VecEnvWrapper
@@ -640,7 +736,8 @@ def _mk_env(stages, episode_log, cand_extra=(), reward=None):
     DummyVecEnv as its own wrapper."""
     def make():
         return Monitor(CoordEnv(stages=stages, episode_log=episode_log,
-                                cand_extra=cand_extra, reward=reward))
+                                cand_extra=cand_extra, reward=reward,
+                                battery_draw=battery_draw))
     venv = DummyVecEnv([make])
     venv = VecNormalize(venv, norm_obs=True, norm_reward=False,
                         clip_obs=CLIP_OBS, training=True)
@@ -667,9 +764,11 @@ def train_one(seed: int, algo: str = "ppo", total: int = TOTAL_TIMESTEPS,
     stages = fam_stages(algo)
     heldout = fam_heldout(algo)
     cand_extra = fam_cand_extra(algo)
+    battery_draw = fam_draw(algo)
     log: list[dict] = []
     t0 = time.time()
-    venv = _mk_env(stages, log, cand_extra=cand_extra, reward=reward)
+    venv = _mk_env(stages, log, cand_extra=cand_extra, reward=reward,
+                   battery_draw=battery_draw)
     model = MaskablePPO("MlpPolicy", venv, device="cpu",
                         policy_kwargs={"net_arch": list(NET_ARCH)},
                         n_steps=N_STEPS, batch_size=BATCH,
@@ -707,10 +806,23 @@ def train_one(seed: int, algo: str = "ppo", total: int = TOTAL_TIMESTEPS,
                                      "budget scale/gates are the SAME"),
         "train_stages": stages,
         "heldout_stages": heldout,
+        "heldout_note": (
+            "entry 37 (DESIGN §12.9.15): the held-out FACTOR is the "
+            "battery PAIRS — rl_train.E37_HELDOUT_PAIRS (the four "
+            "crossover pairs with unseen low/high values, the "
+            "both-sufficient (150,150) control, and the both-"
+            "insufficient (60,70) control) — declared BEFORE "
+            "training and NEVER drawn in a training episode; the "
+            "GRID-B evaluation is entry 36's COMMITTED e1 pack grid "
+            "UNCHANGED. No new held-out stage names exist."
+            if algo in ("ppo_bc", "ppo_bh") else
+            "held-out stage names as listed; never trained on, "
+            "never consulted for any choice"),
+        "battery_draws": (list(battery_draw) if battery_draw else None),
         "cand_extra": list(cand_extra),
         "selection_rule": "NONE — the final model ships; held-out "
-                          "stages NEVER trained on, NEVER consulted "
-                          "for any choice",
+                          "stages/pairs NEVER trained on, NEVER "
+                          "consulted for any choice",
         "hyper": {"net_arch": list(NET_ARCH), "n_steps": N_STEPS,
                   "batch_size": BATCH, "n_epochs": EPOCHS,
                   "clip_range": CLIP, "ent_coef": ENT_COEF,
@@ -827,6 +939,33 @@ def train_one(seed: int, algo: str = "ppo", total: int = TOTAL_TIMESTEPS,
                   "and (ii) the cand_extra battery_wh channel; the "
                   "objective stays the entry-31 law VERBATIM — this "
                   "family tests SEEING, never PRICING; " + origin)
+    elif algo == "ppo_bc":
+        origin = ("BATTERY-CROSSOVER DISTRIBUTION (ppo_bc, entry 37 "
+                  "§12.9.15): trains on rl_coord_e2 (the certified "
+                  "mandatory-push stage where EITHER hand can be the "
+                  "pack-risky one), with the packs drawn PER EPISODE "
+                  f"from the declared 12-draw list {battery_draw} "
+                  "(battery the ONLY mutated field, cycled by episode "
+                  "index — sim stays zero-RNG), and reads the lawful "
+                  "battery_wh candidate channel; objective, net, "
+                  "mask, budget and seam IDENTICAL to ppo_v1 — the "
+                  "distribution + the channel are the entire "
+                  "treatment; held-out battery PAIRS (E37_HELDOUT_"
+                  "PAIRS) and the committed e1 pack grid NEVER "
+                  "trained on; " + origin)
+    elif algo == "ppo_bh":
+        origin = ("BATTERY-HIDDEN CONTROL (ppo_bh, entry 37 "
+                  "§12.9.15): the ppo_bc twin with the resource "
+                  "GENUINELY absent — trains on rl_coord_e2h "
+                  "(hello_battery OFF: no pack on the air, no "
+                  "battery field in the vector) under the SAME "
+                  "per-episode draw list — the packs vary, but "
+                  "invisibly; everything else IDENTICAL to the "
+                  "ppo_bc family. "
+                  "This family cannot READ the fork; whatever it "
+                  "learns is what a constant or a cue can do, "
+                  "measured — the access half of the "
+                  "access-vs-use question; " + origin)
     stats = {"policy_id": f"rlcoord.{algo}_v1_s{seed}",
              "origin": origin, "hyper": record["hyper"],
              "mean": mean, "var": var, "epsilon": EPS_OWN,
@@ -1288,6 +1427,123 @@ def _self_check() -> int:
              "stage that never broadcast — the half-knob law pinned "
              "from BOTH sides", digs[0] == digs[1] and raised_ev)
 
+    # -- 10) ENTRY 37 ppo_bc/ppo_bh — the DRAW LAW, EXECUTED. 13
+    #        e2 resets (the 12-draw list + one wrap): the ROLLOUT's
+    #        own scenario dict must show the declared pack pair by
+    #        episode index; EVERY non-battery scenario field must
+    #        equal the yaml VERBATIM (a mutation outside battery_wh
+    #        would silently add a second factor); the first consult
+    #        must STATE the drawn level on each candidate (beacon
+    #        picture, never above capacity); the e2h mirror must
+    #        carry NO battery field at all (the channel is the
+    #        STAGE's, never the env's). Then the one-variable law on
+    #        both family configs, and training with the draw stays
+    #        DETERMINISTIC with the draw recorded per episode.
+    with tempfile.TemporaryDirectory() as td:
+        env_bc = CoordEnv(stages=[rl_train.E2_TRAIN_STAGE],
+                          battery_draw=rl_train.E2_DRAWS)
+        yaml_scen = run_mission.load_scenario(
+            run_mission.scenario_path(rl_train.E2_TRAIN_STAGE))
+        seen_draws, other_ok, vis_ok = [], True, True
+        for i in range(13):
+            env_bc.reset()
+            fa = env_bc._ro.scen["fleet"]["rover_a"]["battery_wh"]
+            fb = env_bc._ro.scen["fleet"]["rover_b"]["battery_wh"]
+            seen_draws.append((fa, fb))
+            for ag in ("rover_a", "rover_b"):
+                for k, v in yaml_scen["fleet"][ag].items():
+                    if k == "battery_wh":
+                        continue
+                    if env_bc._ro.scen["fleet"][ag][k] != v:
+                        other_ok = False
+            cands = env_bc._cur["obs"]["candidates"]
+            vis_ok &= (all("battery_wh" in c for c in cands)
+                       and all(c["battery_wh"] <= (fa if c["rover"]
+                                                   == "rover_a"
+                                                   else fb) + 1e-9
+                               for c in cands))
+        env_bc._in.put("wait")           # unblock the last episode
+        env_bc._worker.join(timeout=30.0)
+        env_bh = CoordEnv(stages=[rl_train.E2_HIDDEN_STAGE],
+                          battery_draw=rl_train.E2_DRAWS)
+        env_bh.reset()
+        hidden_ok = all("battery_wh" not in c
+                        for c in env_bh._cur["obs"]["candidates"])
+        env_bh._in.put("wait")
+        env_bh._worker.join(timeout=30.0)
+        exp_draws = [((rl_train.E2_DRAWS[i % 12]["rover_a"]),
+                      (rl_train.E2_DRAWS[i % 12]["rover_b"]))
+                     for i in range(13)]
+        cond("the DRAW LAW is REAL and the ONLY factor: 13 e2 resets "
+             "show the ROLLOUT's OWN scenario packs == "
+             "rl_train.E2_DRAWS[ep % 12] (wrap included), every NON-"
+             "battery scenario field byte-equal to the yaml (no "
+             "second factor), the consult's candidates STATE the "
+             "drawn level (beacon picture, never above capacity), "
+             "and e2h candidates carry NO battery_wh at all — the "
+             "channel belongs to the stage, never to the env",
+             seen_draws == exp_draws and other_ok and vis_ok
+             and hidden_ok)
+        rbc = train_one(13, "ppo_bc", total=32, out_dir=td)
+        sbc, rrec = rbc["stats"], rbc["record"]
+        dim_bc = policy_mod.ppo_obs_dim(policy_mod.PPO_CAND_SLOTS,
+                                        ("battery_wh",))
+        cond("ppo_bc self-describes honestly (the ONE-variable law): "
+             "train stage rl_coord_e2 ONLY, cand_extra ['battery_wh'] "
+             "with the norm vectors sized to the energy-visible dim, "
+             "reward_terms == the entry-31 REWARD VERBATIM (entry 35's "
+             "PRICING NOT moved — the +-10 terminal already prices "
+             "the doomed pick; the treatment is the DISTRIBUTION + "
+             "the CHANNEL), gamma/lambda the primary family's, "
+             "battery_draws == E2_DRAWS, heldout_stages EMPTY with a "
+             "heldout_note naming the battery PAIRS, origin says "
+             "BATTERY-CROSSOVER VERBATIM",
+             rrec["train_stages"] == [rl_train.E2_TRAIN_STAGE]
+             and sbc["cand_extra"] == ["battery_wh"]
+             and len(sbc["mean"]) == dim_bc == len(sbc["var"])
+             and rrec["reward_terms"] == dict(rl_train.REWARD)
+             and rrec["hyper"]["gamma"] == GAMMA
+             and rrec["hyper"]["gae_lambda"] == GAE_LAMBDA
+             and rrec["battery_draws"] == rl_train.E2_DRAWS
+             and rrec["heldout_stages"] == []
+             and "battery PAIRS" in rrec["heldout_note"]
+             and sbc["origin"].startswith("BATTERY-CROSSOVER"))
+        rbh = train_one(13, "ppo_bh", total=32,
+                        out_dir=os.path.join(td, "y"))
+        sbh, rrec2 = rbh["stats"], rbh["record"]
+        cond("ppo_bh is the HIDDEN twin, not a rebrand: stage "
+             "rl_coord_e2h ONLY (pack NOT on the air), cand_extra "
+             "EMPTY with the BASE vector dim (bit-identical vector "
+             "law to ppo_v1 — the net is not merely ignoring a "
+             "channel, the channel does not EXIST there), the SAME "
+             "E2_DRAWS (the packs vary, but invisibly), the SAME "
+             "REWARD, origin says BATTERY-HIDDEN VERBATIM",
+             rrec2["train_stages"] == [rl_train.E2_HIDDEN_STAGE]
+             and sbh["cand_extra"] == []
+             and len(sbh["mean"]) == policy_mod.ppo_obs_dim()
+             and rrec2["battery_draws"] == rl_train.E2_DRAWS
+             and rrec2["reward_terms"] == dict(rl_train.REWARD)
+             and sbh["origin"].startswith("BATTERY-HIDDEN"))
+        rb1 = train_one(13, "ppo_bc", total=32,
+                        out_dir=os.path.join(td, "z"))
+        rb2 = train_one(13, "ppo_bc", total=32,
+                        out_dir=os.path.join(td, "w"))
+        d1 = [e["digest"] for e in rb1["episodes"]]
+        draws1 = [(e["battery_wh_a"], e["battery_wh_b"])
+                  for e in rb1["episodes"]]
+        draws_exp = [(rl_train.E2_DRAWS[i % 12]["rover_a"],
+                      rl_train.E2_DRAWS[i % 12]["rover_b"])
+                     for i in range(len(draws1))]
+        cond("training WITH the draw stays DETERMINISTIC and the "
+             "draw is a COUNTER function, not RNG: same seed twice "
+             "-> identical episode digest streams, and episodes.csv "
+             "carries the declared pair EXACTLY by episode index "
+             "(ep % 12) — the per-episode record of which packs "
+             "ever priced which fork, and the reason the sim's "
+             "zero-RNG law survived the crossover design",
+             d1 == [e["digest"] for e in rb2["episodes"]]
+             and len(draws1) >= 2 and draws1 == draws_exp)
+
     if bad:
         print("PPO_TRAIN_CHECK_FAILED")
         for m in bad:
@@ -1311,6 +1567,10 @@ def main() -> int:
                          "ppo_ra = entry-35 OBJECTIVE-only (REWARD_RA)"
                          "; ppo_ev = entry-35 OBSERVATION-only "
                          "(energy-visible ra_* stages + battery_wh "
+                         "channel); ppo_bc = entry-37 BATTERY-"
+                         "CROSSOVER (e2 + per-episode E2_DRAWS + "
+                         "battery_wh channel); ppo_bh = entry-37 "
+                         "BATTERY-HIDDEN twin (e2h, same draw, no "
                          "channel); ppo_init = no-learning control")
     ap.add_argument("--timesteps", type=int, default=TOTAL_TIMESTEPS,
                     help="total decisions (PPO timesteps)")

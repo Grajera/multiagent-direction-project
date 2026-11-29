@@ -100,12 +100,62 @@ arms (decision-engine labels ride EVERY artifact, honesty law):
                    changes behavior. STAGE GUARD: run_row REFUSES a
                    battery-demanding checkpoint on a stage that never
                    broadcasts (half-knob law, before the rollout).
+    ppo_bc:<k>     — entry 37 (DESIGN §12.9.15): the BATTERY-
+                   CROSSOVER PPO arm. Trained on rl_coord_e2 — the
+                   certified mandatory-push stage where EITHER hand
+                   can be the pack-risky one — with the rover packs
+                   drawn PER EPISODE from the declared 12-pair
+                   E2_DRAWS list (battery the ONLY mutated field,
+                   cycled by episode index: the sim stays zero-RNG
+                   by law) and the lawful battery_wh channel read
+                   (cand_extra). Objective, net, mask, budget and
+                   seam IDENTICAL to ppo_v1 — the entry-35 PRICING
+                   knob is NOT moved; the training DISTRIBUTION plus
+                   the channel are the entire treatment. Held-out
+                   battery PAIRS and the committed e1 pack grid
+                   NEVER saw a training episode. Label names the
+                   distribution honestly.
+    ppo_bh:<k>     — entry 37: the BATTERY-HIDDEN PPO control. The
+                   ppo_bc twin trained on rl_coord_e2h (hello_
+                   battery OFF — the pack genuinely NOT on the air,
+                   no battery field in the vector) under the SAME
+                   per-episode draw list: the packs vary, but
+                   INVISIBLY. Whatever ppo_bh does on the crossover
+                   grid is what a constant or a distance cue CAN do
+                   without the number — the pre-registered null arm.
+    fixed_a / fixed_b — hand-set FIXED-ROVER constants (NOT RL, NOT
+                   learned): always task rover_a (resp. rover_b) if
+                   legal, else wait. The brief's anti-shortcut test
+                   made concrete: an arm that always selects one
+                   rover must not be CREDITED with resource
+                   awareness, so it gets MEASURED on every pair.
+    feas           — hand-set BATTERY-FEASIBILITY heuristic (NOT RL):
+                   reads ONLY the lawfully visible candidate
+                   battery_wh, tasks a hand only when level > the
+                   declared bill (rl_train.FEAS_BILL = 85.0, the
+                   certified mandatory-push cost), nearest hand when
+                   both feasible, HOLD when none is. No battery key
+                   in the observation -> RAISES (never falls back to
+                   a constant). This is the bar the brief demands:
+                   does PPO beat a straightforward rule that just
+                   READS the number?
     PAIRING LAW (recorded so no row is read twice): ppo_ra vs ppo on
     the ORIGINAL stages isolates the objective; ppo_ev vs ppo on the
     ra_* stages isolates the observation. ppo_ev on a/b/c or ppo on
     ra_* as a "same-policy pair" would mix the broadcast's beacon-
     byte airtime into the comparison — the ra digests differ from
     their parents BY DESIGN, and the guard makes mixing LOUD.
+    Entry-37 pairing: ppo_bc vs ppo_bh isolates the OBSERVATION on
+    the crossover stage itself (e2 vs the e2h mirror: one knob, the
+    beacon, whose byte cost is measured separately); ppo_bc vs fixed_a
+    / fixed_b isolates CONDITIONING (a constant rover is right on
+    exactly half the pairs; a reader is right on all of them); and
+    ppo_bc vs feas asks the brief's real question — does LEARNING
+    beat the straightforward rule that READS the number? ppo_bc on
+    e2h (or ppo_bh on e2) is a GUARDED mismatch: a battery-reading
+    net on a battery-less stage raises BEFORE the rollout, and a
+    blind net on e2 is not a "same-policy pair" (the beacon bytes
+    differ BY DESIGN).
 
 metrics per row (DESIGN §12.9.6 — success, completion time, energy,
 communications, authority compliance):
@@ -148,10 +198,12 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "src"))
+sys.path.insert(0, HERE)                   # sibling trainers (constants)
 
 import run_mission                       # the loader; registers brains
 import check                             # the five gates, the law
 import policy as policy_mod              # identity: the arm's code sha
+import rl_train                          # entry-37 constants (FEAS_BILL)
 
 DEFAULT_ARMS = ["inline", "rule_based", "weights",
                 "random:0", "random:1", "random:2"]
@@ -190,9 +242,14 @@ TRAINED_FAMILIES = {"rl": "qlearn", "ctrl_shuf": "qlearn_shuf",
                     # entry 35 (§12.9.13): the resource-aware pair —
                     # ppo_ra moves ONLY the reward constants, ppo_ev
                     # ONLY the observation (stages + cand_extra)
-                    "ppo_ra": "ppo_ra", "ppo_ev": "ppo_ev"}
+                    "ppo_ra": "ppo_ra", "ppo_ev": "ppo_ev",
+                    # entry 37 (§12.9.15): the BATTERY-CROSSOVER pair
+                    # — ppo_bc trains on e2 with the per-episode pack
+                    # draw AND reads the battery channel; ppo_bh is
+                    # its hidden twin (e2h, same draw, no channel).
+                    "ppo_bc": "ppo_bc", "ppo_bh": "ppo_bh"}
 PPO_FAMILIES = ("ppo", "ppo_g99", "ppo_l100", "ppo_init",
-                "ppo_ra", "ppo_ev")
+                "ppo_ra", "ppo_ev", "ppo_bc", "ppo_bh")
 PPO_TRAINER = os.path.join(ROOT, "tools", "rl_ppo.py")
 
 ENGINE_LABELS = {
@@ -204,6 +261,28 @@ ENGINE_LABELS = {
                "weight vector — entry-34 WORDING fix: learning HAS since "
                "run in this repo, so the old unscoped parenthetical "
                "would read false next to the trained arms)",
+    # entry 37 (DESIGN §12.9.15 part 4): the hand-set control arms.
+    "fixed_a": "Fixed-Rover Constant (hand-set, NOT RL, entry 37 "
+               "§12.9.15): always tasks rover_a whenever the mask "
+               "offers it, else waits — the arm that measures "
+               "success-by-constant HEAD-ON: right exactly as often "
+               "as the named hand happens to be the feasible one, "
+               "and never more",
+    "fixed_b": "Fixed-Rover Constant (hand-set, NOT RL, entry 37 "
+               "§12.9.15): always tasks rover_b whenever the mask "
+               "offers it, else waits — the mirror constant "
+               "(entry 36's surviving PPO families were this arm in "
+               "disguise; now it is explicit and labeled)",
+    "feas": "Battery-Feasibility Heuristic (hand-set, NOT RL, entry "
+            "37 §12.9.15): names ONLY the hand whose lawfully "
+            "visible (beacon-stamped, fix-age-lawed) battery_wh "
+            "exceeds the DECLARED 85.0 Wh mandatory bill (rl_train."
+            "FEAS_BILL — the entry-36 measured bracket); nearest if "
+            "both clear it, the honest HOLD if neither does; "
+            "REFUSES a stage that never broadcast the number. This "
+            "arm is the comparison the research question needs: "
+            "does a LEARNED policy beat a rule that simply READS "
+            "the observable resource?",
 }
 def engine_label(arm):
     if arm in ENGINE_LABELS:
@@ -279,6 +358,33 @@ def engine_label(arm):
                     "never PRICING it; train stages ra_a/ra_b/ra_c "
                     "ONLY (held-out ra_h1/ra_h2 never); training "
                     f"seed {k}")
+        if fam == "ppo_bc":
+            return ("Trained RL — PPO, BATTERY-CROSSOVER DISTRIBUTION "
+                    "(entry 37 §12.9.15): trained on rl_coord_e2 — "
+                    "the certified mandatory-push stage where EITHER "
+                    "hand can be the pack-risky one — with the "
+                    "packs drawn PER EPISODE from the declared "
+                    "E2_DRAWS list (battery the ONLY mutated field, "
+                    "cycled by episode index; the sim stays zero-"
+                    "RNG) and the lawful battery_wh channel read; "
+                    "objective/net/mask/budget/seam IDENTICAL to "
+                    "ppo_v1 (the entry-35 PRICING is NOT moved — the "
+                    "distribution + channel are the whole "
+                    "treatment); held-out battery PAIRS (E37_HELDOUT_"
+                    "PAIRS) and the committed e1 grid NEVER trained "
+                    f"on; training seed {k}; checkpoint origin "
+                    "VERBATIM in the row)")
+        if fam == "ppo_bh":
+            return ("Trained RL — PPO, BATTERY-HIDDEN CONTROL "
+                    "(entry 37 §12.9.15): the ppo_bc twin with the "
+                    "resource genuinely ABSENT — trained on "
+                    "rl_coord_e2h (hello_battery OFF: the pack not "
+                    "on the air, no battery field in the vector) "
+                    "under the SAME per-episode draw list (the packs "
+                    "vary, but INVISIBLY); everything else identical "
+                    "to ppo_bc; this family cannot READ the fork, so "
+                    "whatever it does is what a constant or a cue "
+                    f"can do, measured; training seed {k})")
         if fam == "ctrl_shuf":
             return ("Learning CONTROL — masked Q-learning ran but the "
                     "terminal success/fail term was PERMUTED across "
@@ -355,6 +461,15 @@ def arm_spec(arm: str) -> dict | None:
         return {"name": "weights", "checkpoint": CKPT}
     if arm.startswith("random:"):
         return {"name": "random", "seed": int(arm.split(":", 1)[1])}
+    if arm in ("fixed_a", "fixed_b"):
+        # entry 37: hand-set constants (labels name them NOT RL)
+        return {"name": "fixed",
+                "rover": "rover_" + arm.split("_", 1)[1]}
+    if arm == "feas":
+        # entry 37: the feasibility heuristic; bill rides the DECLARED
+        # constant (single source: rl_train.FEAS_BILL, fixed in
+        # §12.9.15 before any row, never tuned after)
+        return {"name": "feas", "bill_wh": rl_train.FEAS_BILL}
     path = trained_ckpt_path(arm)
     if path is not None:
         if path.endswith(".zip"):
@@ -366,7 +481,9 @@ def arm_spec(arm: str) -> dict | None:
                      "ctrl_init:<seed>|rl_sarsa:<seed>|"
                      "ctrl_shuf_sarsa:<seed>|ctrl_init_sarsa:<seed>|"
                      "ppo:<seed>|ppo_g99:<seed>|ppo_l100:<seed>|"
-                     "ppo_init:<seed>|ppo_ra:<seed>|ppo_ev:<seed>)")
+                     "ppo_init:<seed>|ppo_ra:<seed>|ppo_ev:<seed>|"
+                     "ppo_bc:<seed>|ppo_bh:<seed>|fixed_a|fixed_b|"
+                     "feas)")
 
 
 def run_row(scenario_name, arm, out_root):
@@ -601,9 +718,18 @@ def experiment(scenarios, arms, seeds, out_root):
                     "VERBATIM: qlearn/sarsa/ppo/ppo_ra/ablations/"
                     "init trained on rl_coord_a/b/c ONLY; ppo_ev "
                     "(entry 35) trained on rl_coord_ra_a/b/c ONLY; "
+                    "ppo_bc (entry 37) trained on rl_coord_e2 ONLY "
+                    "with packs drawn per-episode from the declared "
+                    "E2_DRAWS list (battery the ONLY mutated field, "
+                    "cycled by episode index); ppo_bh trained on "
+                    "rl_coord_e2h ONLY under the SAME draw list; "
                     "EVERY family's held-out stages (h1/h2 or "
                     "ra_h1/ra_h2) plus the g_* generalization "
-                    "stages NEVER saw a training episode "
+                    "stages, entry 37's held-out battery PAIRS "
+                    "(E37_HELDOUT_PAIRS) and the committed e1 pack "
+                    "grid NEVER saw a training episode; fixed_a/"
+                    "fixed_b/feas are HAND-SET (no training, no "
+                    "checkpoint) "
                     "(entry 32 wording fix: the old note garbled "
                     "train vs held-out stage names; meta notes are "
                     "not digested, NO measured value moved)",
@@ -840,6 +966,58 @@ def _self_check() -> int:
              "battery-less stage BEFORE the rollout, naming the "
              "channel — the ppo_ev pairing law is STRUCTURAL (the "
              "guard), not prose", guard_raised)
+        # entry 37 pins (pure python: spec shape + label honesty;
+        # the guard itself is the SAME guard the ppo_ev pin executed,
+        # re-executed here on the ppo_bc family against e2h):
+        fa, fb = arm_spec("fixed_a"), arm_spec("fixed_b")
+        fsp = arm_spec("feas")
+        cond("entry-37 HAND-SET arms build without any checkpoint: "
+             "fixed_a/fixed_b carry the rover NAME (not a bare "
+             "letter — a spec typo would silently task nothing), "
+             "feas carries the declared bill read from rl_train."
+             "FEAS_BILL (ONE source for the number the design "
+             "pre-declared)",
+             fa == {"name": "fixed", "rover": "rover_a"}
+             and fb == {"name": "fixed", "rover": "rover_b"}
+             and fsp["name"] == "feas"
+             and fsp["bill_wh"] == rl_train.FEAS_BILL
+             and rl_train.FEAS_BILL == 85.0)
+        lbc, lbh = engine_label("ppo_bc:0"), engine_label("ppo_bh:0")
+        cond("entry-37 labels are honest about what was and was NOT "
+             "moved: ppo_bc names the e2 CROSSOVER distribution + "
+             "per-episode draw + that the entry-35 PRICING knob was "
+             "NOT touched; ppo_bh names itself the battery-HIDDEN "
+             "control trained on the e2h mirror; the fixed/feas "
+             "labels name themselves hand-set (NOT RL) and feas "
+             "names its ONE key number",
+             "CROSSOVER" in lbc and "PRICING" in lbc
+             and "HIDDEN" in lbh and "e2h" in lbh
+             and "Fixed-Rover Constant" in engine_label("fixed_a")
+             and "NOT RL" in engine_label("fixed_a")
+             and "85.0" in engine_label("feas")
+             and "READS" in engine_label("feas"))
+        with _tf.TemporaryDirectory() as tdd:
+            old_ck = CK_DIR
+            try:
+                globals()["CK_DIR"] = tdd
+                open(os.path.join(tdd, "ppo_bc_v1_s7.zip"),
+                     "w").write("x")
+                with open(os.path.join(tdd,
+                                       "ppo_bc_v1_s7.stats.json"),
+                          "w") as f:
+                    json.dump({"cand_extra": ["battery_wh"]}, f)
+                bc_guard = False
+                try:
+                    run_row("rl_coord_e2h", "ppo_bc:7",
+                            os.path.join(tdd, "runs"))
+                except ValueError as e:
+                    bc_guard = "battery_wh" in str(e)
+            finally:
+                globals()["CK_DIR"] = old_ck
+        cond("the ppo_bc checkpoint on the e2h MIRROR stage (a "
+             "battery-demanding net on a battery-less stage) is "
+             "REFUSED before the rollout — the entry-37 pairing law "
+             "rides the SAME structural guard, not prose", bc_guard)
     if bad:
         print("RL_EXPERIMENT_CHECK_FAILED")
         for m in bad:

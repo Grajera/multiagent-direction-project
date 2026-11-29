@@ -720,8 +720,13 @@ BY DESIGN — that is why it is an experimental CONDITION.
   at 120 W = 3.33 Wh + idle ≈ **83.4 Wh**; a pack BELOW that dies
   MID-PUSH (SHUTDOWN + node_down, capped draws top the ledger AT
   capacity), the SLAB STAYS (world_edits 0), the site is
-  unresolvable by ANYONE, the fix ages past the uav's 30 s tier,
-  and the retry chain (100 s + 40 s + 40 s) misses the 300 s clock
+  unresolvable by ANYONE, the fix ages past the uav's 30 s tier —
+  and the uav NEVER re-consults the dispatched site (entry-37
+  CORRECTION, pinned by test: the dispatch bookkeeping pops only
+  on an explicit REJECT or an answer timeout, set by NEITHER
+  e-family stage, so a doomed push ends in SILENCE, not in "the
+  retry to rover_b misses the clock" — the original wording was
+  inherited prediction; the OUTCOME facts above stand UNCHANGED)
   → a NEVER whose cause is in three ledgers (the dead arm spends
   FEWER Wh and LOSES — never mistakable for a saving).
   TWO lawful hands, BOTH EXACTLY 250 m from the site (site_dist
@@ -754,6 +759,62 @@ BY DESIGN — that is why it is an experimental CONDITION.
   digest-identical to ppo (ev_choice_tracks_pack == FALSE). The
   crossover is mandatory (world_edits 0 on every NEVER row) and
   the dead runs spend FEWER Wh (never a saving).
+
+- **e2 (entry 37, DESIGN §12.9.15 — the BATTERY-CROSSOVER stage;
+  the TRAINING stage for ppo_bc, evaluated on HELD-OUT pairs)** —
+  e1's CERTIFIED mechanism VERBATIM (same slab, same armed push
+  {secs:40, wh:80, lane_r_m:12}, both hands 250.0 m, rover_b at
+  the certified (-249.392, 17.445), hello_battery ON), with ONE
+  change: rover_b's NOMINAL pack is 150 Wh, not 600 — so the
+  unmutated e2 baseline (150,150) is the BOTH-SUFFICIENT control
+  (closes 200.0 s, ONE world edit, rule picks rover_a by the
+  recorded 312-vs-317 m fix asymmetry, 99.37 fleet Wh) and e2 is
+  NOT a byte-clone of e1. THE FACTOR: which hand is pack-RISKY
+  flips with the battery pair — a constant (rule, fixed rover,
+  blind net) is right on exactly HALF the pairs. e2 is where the
+  entry-36 line's §12.9.14b proposal becomes a stage: training
+  draws the pair per episode from a declared 12-pair list; the
+  four evaluated crossover pairs, the (150,150) control and the
+  (60,70) both-insufficient control are HELD-OUT (never drawn).
+  CERTIFIED BEFORE ANY GRID (out/e37_certify_20261128.log): the
+  SAME 85-ish bill kills EITHER hand (fixed_b: 86 ok with the pack
+  at 0.00 AT the latch, 85 NEVER); both polarities land (40,150):
+  rule -> rover_a -> SHUTDOWN + slab stays; fixed_b/feas ->
+  rover_b -> 200 s success; (150,40) mirrors; the feasibility arm
+  at (60,70) HOLDS — 0 task rows, 0 SHUTDOWN rows (the ledger
+  proves hold != task-then-die); the offered beacon levels UPDATE
+  downward and never exceed the drawn capacity; a doomed push
+  ends in SILENCE (the never-re-consult law, pinned by test —
+  see e1's CORRECTION above). MEASURED (§12.9.15b; every grid run
+  TWICE, digest identity, all five gates on every row): ppo_bc —
+  trained HERE on per-episode pair draws — names the feasible hand
+  on 4/4 held-out crossover pairs at every seed and FLIPS on every
+  mirrored exchange; EVERY other family, including the ppo_bh nets
+  trained on the e2h mirror, is a constant (2/4, flips 0/2). On
+  GRID-B (entry 36's UN-CHANGED e1 pack grid) fixed_a reproduces
+  the committed [86 ok .. 84 fail] cliff with a hand-set arm;
+  feas/fixed_b/ppo_bc/ppo_bh never fail there — SURVIVAL IS NOT
+  CREDIT; the discriminator is the CHOICE columns, not success.
+- **e2h (entry 37 — the BATTERY-HIDDEN mirror of e2)** — the e2
+  body with EXACTLY ONE code-line difference, `hello_battery:
+  false` (pinned by direct loaded-scenario comparison in the
+  test: any drift between a mirror pair is a REAL defect). The
+  loader pairs battery_watch OFF (no broadcast, no watch —
+  genuinely hidden, not watched-and-ignored); no candidate
+  carries battery_wh at any consult (pinned); the feasibility
+  arm on e2h RAISES by name (a rule that reads the number never
+  silently becomes a constant); the ppo_bc checkpoints on e2h
+  are REFUSED by the entry-35 pairing guard. e2 vs e2h is the
+  ACCESS half of entry 37: the measured comms-byte delta between
+  the mirrors is the beacon's PRICE (GRID-C / report), and the
+  ppo_bh family is trained HERE so "could it know?" and "did it
+  use it?" are separate measured facts. MEASURED: the ACCESS delta
+  between the mirrors prices the beacon at +7513.3..+7570.7 bytes
+  per matched (arm,pair) row pair — ALL of it HELLO bytes, sends
+  +0.0 — and ppo_bh, trained HERE, lands 51.7/48.8/49.2% training
+  success (a COIN FLIP on which hand to name) against ppo_bc's
+  90.2/89.5/90.1% on the SAME mechanism one observation key away:
+  the channel is CAUSALLY load-bearing for the learner.
 
 Budget SWEEP grids are NOT scenarios: the sweep mutates
 rover_b.battery_wh in a loaded dict in memory (disk files NEVER

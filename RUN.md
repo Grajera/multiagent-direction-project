@@ -621,8 +621,26 @@ python3 -I src/agent.py      # AGENT_CHECK_OK (44 items; 36->38 entry 17; 38->44
                              # and being-permitted stay SEPARATE: one trace can hold
                              # accept_task AND refused_work_ok and nothing shoves;
                              # double-run digest
-python3 -I src/policy.py     # REAL: gate — POLICY_CHECK_OK (25 items;
-                             # 15->21 ENTRY 34, 21->25 ENTRY 35 — the
+python3 -I src/policy.py     # REAL: gate — POLICY_CHECK_OK (31 items;
+                             # 15->21 ENTRY 34, 21->25 ENTRY 35,
+                             # 25->31 ENTRY 37 — the HAND-SET PAIR:
+                             # FIXED names ONLY its declared rover
+                             # (picks it EVEN when the nearer hand
+                             # sits right there; WAITS when the named
+                             # hand is not legal — NEVER falls back to
+                             # the rule; no spec.rover = ValueError, a
+                             # constant without a mechanism); FEAS
+                             # READS the declared bill_wh (the ONLY
+                             # feasible hand EVEN when farther; both
+                             # feasible -> the shipped strict-< near
+                             # tie, NOT a new preference; NONE feasible
+                             # -> WAIT, the honest hold — the LEDGER
+                             # difference vs task-then-die is the
+                             # report's, never a prose saving; a
+                             # battery-less candidate set RAISES and a
+                             # missing bill_wh RAISE — feasibility
+                             # without the number never silently
+                             # becomes the rule); the
                              # cand_extra channel: base vector BIT-
                              # IDENTICAL when the knob is off, extra
                              # channels land at the declared indices,
@@ -634,7 +652,12 @@ python3 -I src/policy.py     # REAL: gate — POLICY_CHECK_OK (25 items;
                              # + missing-file + no-spec refusals ALL execute
                              # BEFORE any torch import (system python, no
                              # sb3 installed, proves the import is never
-                             # reached); sha moved 7e55fe12faad->48d8730271b5;
+                             # reached); sha moved 7e55fe12faad->48d8730271b5
+                             # ->b672779dbede (entry 37 adds ONLY the two
+                             # hand-set classes + their gate items; entry-36's
+                             # committed sweeps re-digest BYTE-IDENTICALLY
+                             # through the changed file — proven this entry,
+                             # the 409fc93f642d/1e2f7f76ed9d pair);
                              # the pinned inline path stays ZERO-impact:
                              # 60/60 shared eval digests byte-identical);
                              # NEW ENTRY 30, DESIGN §12.9.2 — the REPLACEABLE
@@ -2771,6 +2794,231 @@ python3 -I tools/rl_budget_sweep.py [--budgets 80,60,40]
                                     # ffmpeg + the sb3-only module skip),
                                     # .venv-rl rl tests (ppo +
                                     # experiment) RE-RUN AT CLOSE: 25 passed.
+SINCE 2026-11-29 (entry 37 — DESIGN §12.9.15/15b) THE BATTERY-
+CROSSOVER TRAINING DISTRIBUTION RUNS AND THE DECISION PROTOCOL IS
+ANSWERED IN ORDER — (a) LEARNED, (b) the pre-existing families stay
+BLIND, (c) the READABLE RULE TIES. CPU-only; .venv-rl BARE with
+CUDA_VISIBLE_DEVICES="" BEFORE torch; NOTHING historical moved:
+entry 34/35/36 checkpoints, grids, figures ride VERBATIM; e1 and its
+committed pack grid are the UN-CHANGED evaluation target (GRID-B
+re-sweeps it with NEW arms only).
+python3 -I -m pytest tests/test_rl_e2.py tests/test_rl_experiment.py
+                                    # REAL: entry-37 pins — the e2/e2h
+                                    # MIRROR law (loaded scenarios
+                                    # differ by EXACTLY the
+                                    # hello_battery line; drift RAISES
+                                    # as a real defect); battery_watch
+                                    # pairs OFF with the broadcast
+                                    # (no half-knob); NO candidate
+                                    # carries battery_wh on e2h at
+                                    # ANY consult (pinned); the e1
+                                    # never-re-consult CORRECTION (a
+                                    # doomed push ends in SILENCE,
+                                    # not a retry); the CERTIFICATION
+                                    # five facts as tests (both-
+                                    # sufficient (150,150) baseline;
+                                    # the 85-ish bill kills EITHER
+                                    # hand — fixed_b 86 ok / 85
+                                    # NEVER; both polarities land;
+                                    # feas HOLDS at (60,70) with 0
+                                    # task + 0 SHUTDOWN rows; beacon
+                                    # levels update DOWN and never
+                                    # exceed capacity) + entry-37
+                                    # test_rl_experiment: HAND-SET
+                                    # spec shapes (fixed_a/fixed_b
+                                    # rover specs; feas bill ==
+                                    # rl_train.FEAS_BILL == 85.0,
+                                    # single source), label honesty
+                                    # ("CROSSOVER"/"PRICING … NOT
+                                    # moved"/"HIDDEN"/"e2h"/"Fixed-
+                                    # Rover Constant"/"NOT RL"/"85.0"/
+                                    # "READS"), and the ppo_bc-on-e2h
+                                    # guard REFUSAL (staged fake
+                                    # checkpoint; RAISES naming
+                                    # battery_wh BEFORE any rollout).
+CUDA_VISIBLE_DEVICES="" .venv-rl/bin/python3 tools/rl_ppo.py --self-check
+                                    # REAL: gate — PPO_TRAIN_CHECK_OK
+                                    # (16->20; NEW entry 37: the DRAW
+                                    # LAW is REAL and the ONLY factor
+                                    # (13 e2 resets: drawn packs ==
+                                    # E2_DRAWS[ep % 12], every NON-
+                                    # battery field byte-equal to the
+                                    # yaml, e2h candidates carry NO
+                                    # battery_wh); ppo_bc self-
+                                    # describes honestly (train e2
+                                    # ONLY, cand_extra ['battery_wh'],
+                                    # reward == entry-31 REWARD
+                                    # VERBATIM — PRICING NOT moved);
+                                    # ppo_bh is the HIDDEN TWIN not a
+                                    # rebrand (e2h ONLY, cand_extra
+                                    # EMPTY, base vector dim, SAME
+                                    # draws invisibly); the draw is a
+                                    # COUNTER not RNG — same seed
+                                    # twice -> identical digest
+                                    # streams, episodes.csv carries
+                                    # the pair by ep % 12).
+CUDA_VISIBLE_DEVICES="" .venv-rl/bin/python3 -u tools/rl_ppo.py --seed K --algo ppo_bc
+CUDA_VISIBLE_DEVICES="" .venv-rl/bin/python3 -u tools/rl_ppo.py --seed K --algo ppo_bh
+                                    # REAL: 3 seeds x 2 families ->
+                                    # tools/checkpoints/ppo_{bc,bh}_
+                                    # v1_sK.{zip,stats.json,diag-
+                                    # nostics.csv,episodes.csv}
+                                    # COMMITTED; logs out/
+                                    # e37_train_ppo_{bc,bh}_v1_sK.log.
+                                    # MEASURED: ALL six decisions_
+                                    # total 6144 (budget MATCHED to
+                                    # ppo_v1); bc 90.2/89.5/90.1%
+                                    # training success, last-20
+                                    # window 20/20 at every seed,
+                                    # approx_kl <= 0.0014; bh
+                                    # 51.7/48.8/49.2% — a COIN FLIP —
+                                    # last-20 12/7/7, approx_kl <=
+                                    # 0.0032; wall 3606.8/3647.3/
+                                    # 3616.3 s vs 2688.2/2688.3/
+                                    # 2600.5 s; DRAW LAW RE-VERIFIED
+                                    # from the committed episodes.csv
+                                    # over ALL 27,606 episodes (0
+                                    # mismatches; held-out pairs
+                                    # NEVER drawn).
+bash tools/run_grids_e37.sh
+                                    # REAL: GRIDS A/B/C each TWICE;
+                                    # run dirs pinned in out/
+                                    # e37_grid_dirs.txt. A = rl_coord
+                                    # _e2, 25 arms x 6 HELD-OUT PAIRS
+                                    # (150 cells x2); B = entry 36's
+                                    # COMMITTED e1 pack grid re-swept
+                                    # with the 9 NEW arms only (117
+                                    # x2 — the design's "7 arms/91
+                                    # rows" label was a TYPO, the
+                                    # ENUMERATED set ran, recorded in
+                                    # §12.9.15b); C = e2h mirror, 7
+                                    # arms x 3 pairs (21 x2, label
+                                    # 18->21 same handling). ALL 576
+                                    # rows pass ALL FIVE gates; ZERO
+                                    # authority failures; digest
+                                    # identity 150/117/21 per pair-
+                                    # run. The PAIR sweep is the
+                                    # entry-36 tool EXTENDED (--pairs
+                                    # "a_b,…" mutates BOTH packs as
+                                    # ONE grid value, pair recorded
+                                    # per row): RL_BUDGET_SWEEP_OK
+                                    # (4->5) — + PAIR MUTATION REAL
+                                    # AND RECORDED + BATTERY FIELDS
+                                    # OUTSIDE THE GRID EQUAL THE YAML
+                                    # (an un-swept battery touched by
+                                    # a pair run is LOUD). SINGLE-mode
+                                    # re-proven BYTE-IDENTICAL to
+                                    # entry 36's committed rows
+                                    # (409fc93f642d / 1e2f7f76ed9d)
+                                    # through the changed tool.
+CUDA_VISIBLE_DEVICES="" .venv-rl/bin/python3 tools/rl_e37_report.py --gridA <A1> <A2> --gridB <B1> <B2> --gridC <C1> <C2>
+                                    # (dirs exactly from e37_grid_dirs
+                                    # .txt; log out/e37_report_run.log;
+                                    # JSON rides inside run A1)
+                                    # REAL: gate — E37_REPORT_OK (7;
+                                    # READ-ONLY, expectations FROM
+                                    # committed rows): all-5-gates +
+                                    # AUTHORITY totals across 576
+                                    # rows; digest identity per grid
+                                    # WITH the recorded honesty note
+                                    # (cross-pair digest IDENTITY
+                                    # would prove the AIR never
+                                    # carried the pair — behavior
+                                    # rides CHOICES); DRAW LAW re-
+                                    # check; HOLD != DIE at (60,70).
+                                    # MEASURED: choice_tracks_pack
+                                    # feas 4/4 + ppo_bc 4/4 EVERY
+                                    # seed, ALL other 17 families
+                                    # exactly 2/4; swap-flip 2/2 for
+                                    # feas/bc vs 0/2 for every other;
+                                    # GRID-B fixed_a [86 ok .. 84
+                                    # fail] reproduces the committed
+                                    # cliff, feas/fixed_b/ppo_bc/
+                                    # ppo_bh never fail (SURVIVAL !=
+                                    # CREDIT); bc-vs-feas 13/18 with
+                                    # the (60,70) REFUSE case the
+                                    # trained nets miss; beacon price
+                                    # +7513.3..+7570.7 bytes ALL
+                                    # HELLO, sends +0.0; 66 dead rows
+                                    # / 42 cheaper-when-dead.
+bash tools/run_figs_e37.sh
+                                    # REAL: E37_FIGURES_OK (7 figures
+                                    # -> out/rl_e37_figs + deliverables/
+                                    # figures: GRID-B choice-vs-pack
+                                    # (new families in VALIDATED hues,
+                                    # entry-36 families gray-dashed
+                                    # READ from committed sweeps,
+                                    # dotted COMMITTED-bill line),
+                                    # GRID-A choice + success cells
+                                    # (NEVER hatched AND labeled),
+                                    # energy vs pair (dead rows
+                                    # hatched in BOTH panels), comms
+                                    # bytes+sends e2-vs-e2h, training
+                                    # curves bc-vs-bh, the two-pair
+                                    # DECISION TIMELINE) then
+                                    # E37_FIGCHECK_OK (47 items —
+                                    # rebuilds all seven from COMMITTED
+                                    # inputs, expectations DERIVED
+                                    # from rows: 117 markers vs 117
+                                    # rows, hatches 1/1 + 30/30 +
+                                    # 12/12, timeline 6/6 + 1/1 + 5/5,
+                                    # hues inside the validated set,
+                                    # zero text collisions, nothing
+                                    # off-figure). THE AUDITOR caught
+                                    # its OWN bugs again (marker paths
+                                    # stored at HALF canonical scale —
+                                    # probed; a 6-vs-3 curve expec-
+                                    # tation; its MIRROR of the footer
+                                    # placement drifted, now replaced
+                                    # by CALLING the figure module's
+                                    # own place_footer — one source of
+                                    # truth) and real FIGURE defects
+                                    # were fixed (measured footer band
+                                    # replacing a guessed one; a 139-
+                                    # char suptitle measured 933 px on
+                                    # an 860 px canvas -> wrapped).
+                                    # HONEST LIMIT UNCHANGED: a PNG
+                                    # Read attempt showed this session
+                                    # has NO image encoder either —
+                                    # the EYEBALL PASS on all 18
+                                    # figures stays OWED, restated
+                                    # never glossed.
+bash tools/run_gates_e37.sh       # out/gates_e37_20261129.log
+                                    # REAL: EVERY src gate UNCHANGED
+                                    # (WORLD 17 / COMMS 14 / ROLLOUT
+                                    # 19 / CAPABILITY 11 / AGENT 44 /
+                                    # UAV 57 / C2 27 / AUTHORITY 26 /
+                                    # RUN_MISSION 45 / OBSERVE 21 /
+                                    # CHECK 19) and POLICY 31 (25->31,
+                                    # menu line updated); RL thread:
+                                    # RL_EXPERIMENT 15->18, RL_TRAIN
+                                    # 16, RL_BPROBE 7; EVERY isaac
+                                    # CPU gate green UNCHANGED — the
+                                    # battery now runs --gfx-check
+                                    # with the pxr-only venv python
+                                    # (bare python has no pxr; the
+                                    # gate's OWN refusal was the first
+                                    # battery line's FAIL, script
+                                    # fixed, VIEW_GFX_CHECK_OK (10)
+                                    # this run). LOG NOTE recorded in
+                                    # the log ITSELF: the battery's
+                                    # venv PPO section and a mistake-
+                                    # launched DUPLICATE of the same
+                                    # cmd wrote CONCURRENTLY and
+                                    # interleaved (two verdict lines);
+                                    # the log was truncated at the
+                                    # section header and the section
+                                    # re-executed ONCE cleanly — no
+                                    # other gate affected, PPO_TRAIN
+                                    # _CHECK_OK (20) single.
+                                    # CLOSE BATTERIES: system pytest
+                                    # 294 passed, 6 skipped (5 ffmpeg
+                                    # + the honest sb3 importorskip);
+                                    # .venv-rl RL-thread tests (test_
+                                    # rl_ppo + test_rl_experiment +
+                                    # test_rl_e2 + test_rl_train — a
+                                    # superset of entry 36's 2-file
+                                    # pair at 25) 51 passed in 489 s.
 $V/bin/python isaac/visual_playback.py --gfx-check
                                     # REAL: gate — VIEW_GFX_CHECK_OK (10 items;
                                     # 9->10 ENTRY 23: it now CONSTRUCTS

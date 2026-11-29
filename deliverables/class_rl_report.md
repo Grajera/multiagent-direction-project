@@ -197,6 +197,13 @@ $ .venv-rl/bin/python3 tools/rl_budget_sweep.py --stages rl_coord_e1 --agent rov
 $ .venv-rl/bin/python3 tools/rl_e36_report.py --grid out/e36_grid4_run1 --sweeps <run1> <run2>   # E36_REPORT_OK (4)
 $ .venv-rl/bin/python3 tools/rl_e36_figures.py --grid out/e36_grid4_run1 --sweeps <run1> <run2> --pack 84 --pack-ok 90   # E36_FIGURES_OK (5)
 $ .venv-rl/bin/python3 tools/rl_e36_figcheck.py              # E36_FIGCHECK_OK (51) — audits ALL 11 figures
+# entry 37 (appendix §12):
+$ python3 -I -m pytest tests/test_rl_e2.py tests/test_rl_experiment.py  # e2/e2h CERTIFICATION + mirror/hand-set/guard law
+$ .venv-rl/bin/python3 tools/rl_ppo.py --self-check          # PPO_TRAIN_CHECK_OK (16 -> 20, entry 37)
+$ .venv-rl/bin/python3 -u tools/rl_ppo.py --seed K --algo ppo_bc   # (and --algo ppo_bh): 3 seeds each
+$ bash tools/run_grids_e37.sh                                # GRIDS A/B/C each run TWICE; dirs -> out/e37_grid_dirs.txt
+$ .venv-rl/bin/python3 tools/rl_e37_report.py --gridA <A1> <A2> --gridB <B1> <B2> --gridC <C1> <C2>  # E37_REPORT_OK (7)
+$ bash tools/run_figs_e37.sh                                 # E37_FIGURES_OK (7) + E37_FIGCHECK_OK (47)
 Full law/gate inventory: RUN.md STAGE-C block.
 
 ## 10. ENTRY 35 APPENDIX — audit, generalization, resource-awareness
@@ -368,3 +375,99 @@ e36_comms_vs_budget (sends AND bytes), e36_failure_timeline (the
 rule arm at packs 84 vs 90: task 12 s → work_start 113 s →
 SHUTDOWN 152.3 s carrying the pack; star = the world edit on the
 ok row only — the mechanism in ledger events).
+
+## 12. ENTRY 37 APPENDIX — DOES PPO LEARN RESOURCE-AWARE
+## SELECTION? THE ANSWER IS YES, AND IT TIES THE RULE THAT
+## READS THE NUMBER (pre-declared BEFORE the runs — DESIGN
+§12.9.15; the measured answer INCLUDING its negative half)
+
+### 12.1 The question, made answerable
+Entry 36 proved every existing policy is PACK-BLIND at e1's
+mandatory cliff, and pre-declared the one move that could convert
+that into capability: train where the battery DECIDES. Stage e2 is
+e1's CERTIFIED mechanism with rover_b's nominal pack at 150 Wh, so
+which hand is pack-risky FLIPS with the battery PAIR (a constant is
+right on exactly HALF the pairs); e2h is the ONE-knob mirror
+(`hello_battery: false`). ppo_bc trains ON e2 with the pair drawn
+per episode from a declared 12-pair list; ppo_bh trains on e2h with
+the SAME draws — the two families are ONE observation key apart on
+the same stage mechanism, class, reward and 6144-decision budget.
+SIX pairs are HELD-OUT (four crossovers with unseen values, the
+both-sufficient (150,150), the both-insufficient (60,70)) and NEVER
+drawn. Controls: the hand-set constants fixed_a/fixed_b, the
+feasibility heuristic feas (reads the lawfully visible pack against
+the single-source 85.0 Wh bill — "does PPO beat a straightforward
+rule that reads the number?" gets its own arm), and EVERY entry-
+34/35/36 family re-evaluated.
+
+### 12.2 Measured — the decision protocol, in order
+(A) LEARNED: on the four held-out crossover pairs, the first task
+names the hand whose stated pack clears the bill — feas 4/4, and
+ppo_bc 4/4 AT EVERY SEED; the mirrored-exchange counterfactual
+(55/135↔135/55, 72/110↔110/72) flips the choice 2/2 for feas and
+for every ppo_bc seed. EVERY other family — fixed constants, rule,
+weights, random, ppo/ppo_ra/ppo_ev/ppo_init and THE ppo_bh BLIND
+TWIN — sits at exactly 2/4 (half the crossovers, BY CONSTRUCTION of
+a constant) and flips 0/2. The blind twin lands 51.7/48.8/49.2%
+training success — a COIN FLIP on which hand to name — while ppo_bc
+lands 90.2/89.5/90.1% with last-20 windows 20/20: the battery
+channel is CAUSALLY load-bearing for the learner. Entry 35/36's
+"seeing changed behavior ZERO times" is now bounded, not retracted:
+it was true of policies that never NEEDED to read; make the number
+DECISIVE in training and it gets read at values never seen.
+(B) SURVIVAL IS NOT CREDIT: on entry 36's UN-CHANGED e1 pack grid,
+the new hand-set arm fixed_a reproduces the committed [86 ok .. 84
+fail] cliff exactly — while feas, fixed_b, ppo_bc AND the blind
+ppo_bh all "never fail" there, INCLUDING the constant that always
+picks the always-surviving rover. The discriminator is the CHOICE
+columns, never the success count — exactly the trap the design
+warned about, caught by construction.
+(C) LEARNING vs THE RULE THAT READS: NO WIN. feas (one rule, one
+READ) ties ppo_bc on 4/4, 2/2 flips and the cliff grid; agreement
+is 13/18 cells, and bc's only systematic divergence is the REFUSE
+case (60,70 — nobody can pay the 85 Wh bill): feas HOLDS (0 task
+rows, 0 SHUTDOWN rows), bc tasks anyway at two seeds. The honest
+answer to the brief's question is NO on this benchmark: the
+learned path costs ~3.6 k s of wall per seed plus a guarded
+observation channel, and buys a TIE with one line that READS the
+same number.
+(D) PRICE + TRAPS: the beacon channel costs +7513…+7571 bytes per
+matched (arm,pair) row pair, ALL of it HELLO bytes, sends +0;
+66 dead rows across the grids and 42 of them spent FEWER Wh than
+succeeding rows at the same pair — NEVER is never a saving, and
+HOLD (feas at (60,70)) != DIE (rule tasks-then-SHUTDOWN) reads in
+the ledgers, not in prose.
+
+### 12.3 Honesty rails that held
+DRAW LAW re-verified from the committed episode CSVs over ALL
+27,606 training episodes: every drawn pair equals the declared
+list at ep % 12 — ZERO mismatches — and no held-out pair ever
+appears in training. 576 grid rows (A 150×2, B 117×2, C 21×2): ALL
+FIVE gates OK on EVERY row, ZERO authority failures, digest
+identity per grid across each pair of runs (with the recorded note
+that on a battery grid cross-pair digest IDENTITY would prove the
+AIR never carried the pair — behavior rides CHOICES, not digests).
+Two GRID count-label typos in the committed design (B: 7→9 arms =
+117 rows; C: 18→21) ride §12.9.15b — the ENUMERATED arm sets are
+what ran; SCENARIOS.md's e1 line got a CORRECTION (the uav never
+re-consults a dispatched site: a doomed push ends in SILENCE).
+
+### 12.4 Figures (figures/e37_*.png) + the honest limit
+Seven figures: GRID-B choice-vs-pack (new families flip at the
+committed bill line; entry-36 families gray-dashed from committed
+sweeps), GRID-A choice and success cells (NEVER hatched AND
+labeled), energy vs pair with dead rows hatched in BOTH panels,
+comms bytes/sends e2-vs-e2h, training curves bc-vs-bh, and the
+two-pair DECISION TIMELINE showing the legitimate task-allocation
+change (rule vs feas vs ppo_bc from committed ledgers).
+E37_FIGCHECK_OK (47 items) re-derives every expectation from
+committed rows and caught its OWN bugs again (marker paths stored
+at half canonical scale; a 6-vs-3 curve expectation; the placement
+mirror replaced by CALLING the figure's own place_footer). HONEST
+LIMIT UNCHANGED: no image encoder in this session either — the
+EYEBALL PASS on all EIGHTEEN figures stays OWED to the author,
+stated never glossed.
+</parameter>
+</</parameter>
+</invoke>
+

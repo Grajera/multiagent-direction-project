@@ -304,3 +304,56 @@ def test_ppo_ev_pairing_guard_blocks_blind_stage(tmp_path):
         assert "battery_wh" in str(e.value)
     finally:
         rx.CK_DIR = old
+
+
+# ------------------------------------------------------------- entry 37
+# (DESIGN §12.9.15): the crossover PAIR — labels, the hand-set arm
+# SPECS (no checkpoints exist to stage: these arms ARE code), and
+# the ppo_bc arm meeting the SAME guard on the e2h mirror.
+
+def test_entry37_family_labels_and_hand_set_specs():
+    import rl_train
+    bc = rx.engine_label("ppo_bc:0")
+    bh = rx.engine_label("ppo_bh:0")
+    assert "BATTERY-CROSSOVER" in bc
+    assert "PRICING" in bc, ("the label says the entry-35 knob was "
+                             "NOT moved — the distribution + channel "
+                             "are the whole treatment")
+    assert "BATTERY-HIDDEN" in bh and "e2h" in bh
+    assert "ppo_bc" in rx.TRAINED_FAMILIES and "ppo_bh" in \
+        rx.TRAINED_FAMILIES
+    assert {"ppo_bc", "ppo_bh"} <= set(rx.PPO_FAMILIES)
+    # hand-set arms: SPECS are pure dicts, no checkpoint to refuse —
+    # the rover NAME rides (a bare letter would silently task no one)
+    assert rx.arm_spec("fixed_a") == {"name": "fixed",
+                                      "rover": "rover_a"}
+    assert rx.arm_spec("fixed_b") == {"name": "fixed",
+                                      "rover": "rover_b"}
+    fe = rx.engine_label("feas")
+    assert "Battery-Feasibility Heuristic" in fe and "NOT RL" in fe
+    assert rx.arm_spec("feas")["bill_wh"] == rl_train.FEAS_BILL
+    assert rl_train.FEAS_BILL == 85.0, ("the declared bill is ONE "
+                                        "constant (entry 36's "
+                                        "measured bracket), never "
+                                        "tuned per-grid")
+    assert "Fixed-Rover Constant" in rx.engine_label("fixed_a")
+    assert "NOT RL" in rx.engine_label("fixed_b")
+
+
+def test_entry37_bc_guard_blocks_hidden_mirror(tmp_path):
+    """the ppo_bc checkpoint on the e2h MIRROR (battery-demanding
+    net, battery-less stage) rides the SAME structural guard as
+    ppo_ev — the entry-37 pairing law is code, not prose."""
+    import pytest
+    (tmp_path / "ppo_bc_v1_s9.zip").write_text("x")
+    (tmp_path / "ppo_bc_v1_s9.stats.json").write_text(
+        json.dumps({"cand_extra": ["battery_wh"]}))
+    old = rx.CK_DIR
+    rx.CK_DIR = str(tmp_path)
+    try:
+        with pytest.raises(ValueError) as e:
+            rx.run_row("rl_coord_e2h", "ppo_bc:9",
+                       str(tmp_path / "runs"))
+        assert "battery_wh" in str(e.value)
+    finally:
+        rx.CK_DIR = old

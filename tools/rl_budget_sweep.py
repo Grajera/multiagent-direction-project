@@ -39,9 +39,20 @@ pins the new honesty: each agent's end-of-run wh_left equals its
 capacity minus its ledger spend (1e-6) — the remaining-battery
 column cannot be prose.
 
+ENTRY 37 (DESIGN §12.9.15) EXTENSION — the CROSSOVER needs TWO
+packs on the grid: --pairs "55_135,..." sweeps battery PAIRS
+(rover_a, rover_b per tuple, --pair-agents to rename); the pair is
+still ONE factor (the two packs are the grid's value; the stage text
+is frozen). Tags ride `__b{a}_{b}`; single-knob tags and CLI are
+byte-compatible with the entry-35/36 reproduction commands. A new
+gate item pins the ONE-FACTOR law both modes could always only
+imply: every fleet battery_wh NOT named by the grid equals the
+committed yaml value (the other pack is never silently swept).
+
 run (bare venv python — ppo arms import torch lazily):
   .venv-rl/bin/python3 tools/rl_budget_sweep.py
       [--stages rl_coord_e1] [--agent rover_a] [--budgets 80,60,...]
+      [--stages rl_coord_e2 --pairs 55_135,135_55,...]
 prints RL_BUDGET_SWEEP_OK and writes out/rl_budget_sweep_<stamp>/.
 """
 from __future__ import annotations
@@ -66,20 +77,44 @@ COLUMNS = [("rl_coord_g4", ["rule_based", "weights", "random:0",
            ("rl_coord_g4b", ["rule_based", "weights", "random:0",
                              "ppo:0", "ppo_ra:0", "ppo_ev:0"])]
 TARGET = "rover_b"
+PAIRS = None          # entry 37: [(a, b), ...]; None = single knob
 
 
-def sweep_row(base_name, arm, battery, out_root, target=None):
+def row_tag(r):
+    """the dump dir name for a row — ONE definition, used by the
+    row writer AND the scenario.json readback gate AND the summary
+    table (a tag built twice can drift; built once it cannot)."""
+    b = (f"b{r['battery_wh']}" if r["battery_wh"] is not None
+         else "b" + "_".join(str(int(v))
+                             for v in r["battery_pair_wh"]))
+    return f"{r['scenario']}__{r['arm'].replace(':', '_')}__{b}"
+
+
+def sweep_row(base_name, arm, battery, out_root, target=None,
+              batteries=None):
+    """battery: ONE mutated pack (entry 35/36 law, unchanged);
+    batteries: entry 37's PAIR mode — {agent: wh} mutated together
+    as ONE grid value (the crossover stage needs both packs on the
+    grid; battery_wh stays None on such rows and the pair rides
+    battery_pair_wh / knob_agents)."""
     target = target or TARGET
     src = run_mission.scenario_path(base_name)
     scen = run_mission.load_scenario(src)
-    scen["fleet"][target]["battery_wh"] = float(battery)
+    if batteries is not None:
+        for n, wh in batteries.items():
+            scen["fleet"][n]["battery_wh"] = float(wh)
+    else:
+        scen["fleet"][target]["battery_wh"] = float(battery)
     spec = rl_experiment.arm_spec(arm)
     if spec is not None and spec.get("name") == "ppo":
         with open(spec["stats"]) as f:
             wants = bool(json.load(f).get("cand_extra"))
         if wants and not bool(scen.get("hello_battery")):
+            bat = (f"b{battery}" if batteries is None
+                   else "b" + "_".join(str(int(v))
+                                       for v in batteries.values()))
             raise ValueError(
-                f"sweep row {base_name}/{arm}/b{battery}: "
+                f"sweep row {base_name}/{arm}/{bat}: "
                 "battery-demanding net on a non-broadcast stage — "
                 "pairing-law guard (same law as rl_experiment."
                 "run_row)")
@@ -88,7 +123,10 @@ def sweep_row(base_name, arm, battery, out_root, target=None):
     else:
         scen["fleet"]["uav"].pop("task_policy", None)
     ro = run_mission.Rollout(scen).run()
-    tag = f"{base_name}__{arm.replace(':', '_')}__b{battery}"
+    tag = (f"{base_name}__{arm.replace(':', '_')}__"
+           + (f"b{battery}" if batteries is None
+              else "b" + "_".join(str(int(v))
+                                  for v in batteries.values())))
     d = os.path.join(out_root, "runs", tag)
     ro.dump(d)
     with open(os.path.join(d, "scenario.json"), "w") as f:
@@ -115,8 +153,16 @@ def sweep_row(base_name, arm, battery, out_root, target=None):
     chosen = next((d["chosen"] for d in ro.decisions
                    if d["chosen"].startswith("task:")), None)
     return {
-        "scenario": base_name, "arm": arm, "battery_wh": battery,
-        "knob_agent": target,
+        "scenario": base_name, "arm": arm,
+        "battery_wh": (None if batteries is not None else battery),
+        "battery_pair_wh": (list(batteries.values())
+                            if batteries is not None else None),
+        "knob_agent": (None if batteries is not None else target),
+        "knob_agents": (list(batteries) if batteries is not None
+                        else [target]),
+        "knob_wh": ({n: float(w) for n, w in batteries.items()}
+                    if batteries is not None
+                    else {target: float(battery)}),
         "success": t is not None, "goal_met_agent": ag,
         "completion_s": t,
         "energy_wh": energy,
@@ -159,13 +205,15 @@ def sweep_row(base_name, arm, battery, out_root, target=None):
 
 def main() -> int:
     import argparse
-    global BUDGETS, COLUMNS, TARGET
+    global BUDGETS, COLUMNS, TARGET, PAIRS
     ap = argparse.ArgumentParser(
         description="success-vs-energy-budget sweep "
                     "(pre-declared primary grid; the §12.9.13 "
                     "addendum grid passes --budgets 80,60,40; "
                     "entry 36's §12.9.14 grid passes "
-                    "--stages rl_coord_e1 --agent rover_a)")
+                    "--stages rl_coord_e1 --agent rover_a; "
+                    "entry 37's §12.9.15 grids pass "
+                    "--pairs 55_135,135_55,...)")
     ap.add_argument("--budgets", default=",".join(str(b)
                                                   for b in BUDGETS))
     ap.add_argument("--stages", default=None,
@@ -174,21 +222,45 @@ def main() -> int:
     ap.add_argument("--agent", default=TARGET,
                     help="which fleet member's battery_wh is the ONE "
                          "knob (entry 36: rover_a)")
+    ap.add_argument("--pairs", default=None,
+                    help="entry 37: comma-separated a_b battery "
+                         "PAIRS (wh per --pair-agents, in order); "
+                         "setting it switches the sweep to PAIR mode "
+                         "(both packs mutate together as ONE grid "
+                         "value; battery_wh stays None per row, the "
+                         "pair rides battery_pair_wh)")
+    ap.add_argument("--pair-agents", default="rover_a,rover_b",
+                    help="fleet members the --pairs tuples mutate, "
+                         "in tuple order (default rover_a,rover_b)")
     ap.add_argument("--arms", default=None,
                     help="comma-separated arms for --stages columns "
                          "(default: the §12.9.13 column)")
     a = ap.parse_args()
     BUDGETS = [int(s) for s in a.budgets.split(",") if s != ""]
     TARGET = a.agent
+    pair_agents = [s.strip() for s in a.pair_agents.split(",")
+                   if s.strip()]
+    if a.pairs:
+        PAIRS = []
+        for s in a.pairs.split(","):
+            if s == "":
+                continue
+            parts = s.split("_")
+            if len(parts) != 2 or len(pair_agents) != 2:
+                raise SystemExit("--pairs entries are a_b pairs and "
+                                 "--pair-agents must name TWO "
+                                 "members")
+            PAIRS.append((int(parts[0]), int(parts[1])))
     if a.stages:
         arms = (a.arms or "rule_based,weights,random:0,ppo:0,ppo_ra:0"
                 ).split(",")
         COLUMNS = [(s.strip(), list(arms)) for s in a.stages.split(",")
                    if s.strip()]
     stamp = time.strftime("%Y%m%d_%H%M%S")
-    out_root = os.path.join(
-        ROOT, "out",
-        f"rl_budget_sweep_{'b' + '_'.join(map(str, BUDGETS))}_{stamp}")
+    grid = ("p" + "-".join(f"{x}_{y}" for x, y in PAIRS) if PAIRS
+            else "b" + "_".join(map(str, BUDGETS)))
+    out_root = os.path.join(ROOT, "out",
+                            f"rl_budget_sweep_{grid}_{stamp}")
     os.makedirs(out_root, exist_ok=True)
     ok, bad = [], []
 
@@ -198,9 +270,16 @@ def main() -> int:
     rows = []
     for base_name, arms in COLUMNS:
         for arm in arms:
-            for b in BUDGETS:
-                rows.append(sweep_row(base_name, arm, b, out_root,
-                                      target=TARGET))
+            if PAIRS:
+                for x, y in PAIRS:
+                    rows.append(sweep_row(
+                        base_name, arm, None, out_root,
+                        batteries={pair_agents[0]: float(x),
+                                   pair_agents[1]: float(y)}))
+            else:
+                for b in BUDGETS:
+                    rows.append(sweep_row(base_name, arm, b,
+                                          out_root, target=TARGET))
 
     failed = [f"{r['scenario']}/{r['arm']}/b{r['battery_wh']}"
               for r in rows if not r["gates_all_ok"]]
@@ -212,17 +291,27 @@ def main() -> int:
     # not from memory — the record must match the run).
     bad_batt = []
     for r in rows:
-        tag = (f"{r['scenario']}__{r['arm'].replace(':', '_')}"
-               f"__b{r['battery_wh']}")
+        tag = row_tag(r)
         sc = json.load(open(os.path.join(out_root, "runs", tag,
                                          "scenario.json")))
-        got = sc["scen"]["fleet"][TARGET]["battery_wh"]
-        if float(got) != float(r["battery_wh"]):
-            bad_batt.append(f"{tag} scenario.json says {got}")
-    cond("BUDGET MUTATION IS REAL AND RECORDED: every row's dumped "
-         f"scenario.json carries {TARGET}.battery_wh == the grid "
-         "value that ran (one factor; never implied)", not bad_batt)
-    expect = sum(len(arms) * len(BUDGETS) for _, arms in COLUMNS)
+        for n, want in r["knob_wh"].items():
+            got = sc["scen"]["fleet"][n]["battery_wh"]
+            if float(got) != float(want):
+                bad_batt.append(f"{tag}/{n}: scenario.json says "
+                                f"{got}, grid asked {want}")
+    if PAIRS:
+        cond("BATTERY-PAIR MUTATION IS REAL AND RECORDED: every "
+             "row's dumped scenario.json carries BOTH "
+             "battery_wh values == the grid pair that ran (the "
+             "crossover needs both packs on the grid; the pair is "
+             "ONE factor; never implied)", not bad_batt)
+    else:
+        cond("BUDGET MUTATION IS REAL AND RECORDED: every row's "
+             f"dumped scenario.json carries {TARGET}.battery_wh == "
+             "the grid value that ran (one factor; never implied)",
+             not bad_batt)
+    expect = sum(len(arms) * (len(PAIRS) if PAIRS else len(BUDGETS))
+                 for _, arms in COLUMNS)
     cond(f"grid count exact: {len(rows)} rows == the declared "
          f"grid ({expect})", len(rows) == expect)
     # entry 36 (brief §4): the REMAINING-BATTERY column is ledger
@@ -242,26 +331,64 @@ def main() -> int:
          "battery-carrying agent, capacity == ledger spend + "
          "wh_left at end (1e-2 accumulator band; ENERGY_HONEST is "
          "the strict gate)", not bad_acct)
+    # entry 37: the ONE-FACTOR law made a GATE — whatever the mode,
+    # every fleet battery the grid does NOT name must equal the
+    # committed yaml value (a silently-swept second pack would make
+    # the crossover grid measure two factors; on e2 especially, the
+    # untouched pack is part of the stage's identity).
+    yaml_batt = {}
+    for base_name, _ in COLUMNS:
+        yf = run_mission.load_scenario(
+            run_mission.scenario_path(base_name))["fleet"]
+        yaml_batt[base_name] = {
+            n: spec["battery_wh"] for n, spec in yf.items()
+            if isinstance(spec, dict) and "battery_wh" in spec}
+    bad_yaml = []
+    for r in rows:
+        sc = json.load(open(os.path.join(out_root, "runs",
+                                         row_tag(r),
+                                         "scenario.json")))
+        fl = sc["scen"]["fleet"]
+        for n, want in yaml_batt[r["scenario"]].items():
+            got = fl.get(n, {}).get("battery_wh")
+            if n in r["knob_wh"]:
+                continue
+            if got is None or float(got) != float(want):
+                bad_yaml.append(f"{row_tag(r)}/{n}: yaml says "
+                                f"{want}, dump says {got}")
+    cond("BATTERY FIELDS OUTSIDE THE GRID EQUAL THE YAML: per row, "
+         "every fleet battery_wh the grid does not mutate equals the "
+         "committed scenario value (the one-factor law, now a gate, "
+         "not an implication)", not bad_yaml)
 
     # informational (NOT a gate — the SHAPE is the answer): where
     # do shutdowns start?
-    lines = [f"budget sweep (knob {TARGET}): {len(rows)} rows -> "
+    knob_txt = ("PAIRS per " + "+".join(pair_agents)
+                if PAIRS else f"knob {TARGET}")
+    lines = [f"budget sweep ({knob_txt}): {len(rows)} rows -> "
              f"{out_root}",
              "",
-             f"{'stage':<14} {'arm':<12} {'batt':>5} {'succ':<5} "
-             f"{'done':>6} {'preWh':>6} {'Wh':>8} {'left_knob':>9} "
+             f"{'stage':<14} {'arm':<12} {'batt':>8} {'succ':<5} "
+             f"{'done':>6} {'preWh':>6} {'Wh':>8} "
+             f"{'left_knob':>11} "
              f"{'dead':>5} {'chose':>18} "
              f"{'gates':>6}  digest"]
     for r in rows:
         done = f"{r['completion_s']:.1f}" if r["success"] else "NEVER"
         pre = (f"{r['energy_pre_latch_wh']:>6.1f}"
                if r["energy_pre_latch_wh"] is not None else "   -  ")
+        batt = (str(r["battery_wh"]) if r["battery_wh"] is not None
+                else "_".join(str(int(v))
+                              for v in r["battery_pair_wh"]))
+        left = "/".join(
+            f"{r['battery_left_end_wh'].get(n, float('nan')):.1f}"
+            for n in r["knob_agents"])
         lines.append(
-            f"{r['scenario']:<14} {r['arm']:<12} {r['battery_wh']:>5} "
+            f"{r['scenario']:<14} {r['arm']:<12} {batt:>8} "
             f"{('YES' if r['success'] else 'NO'):<5} {done:>6} "
             f"{pre} "
             f"{r['energy_wh_total']:>8.2f} "
-            f"{r['battery_left_end_wh'].get(TARGET, float('nan')):>9.1f} "
+            f"{left:>11} "
             f"{','.join(r['shutdown_agents']) or '-':>5} "
             f"{(r['chosen_rover'] or '-'):>18} "
             f"{('OK' if r['gates_all_ok'] else 'FAIL'):>6}  "
