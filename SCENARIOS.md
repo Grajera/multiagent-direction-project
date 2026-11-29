@@ -700,6 +700,61 @@ BY DESIGN — that is why it is an experimental CONDITION.
   bytes (digests moved, completions matched the parents for
   rule/weights/random — measured in §12.9.13).
 
+- **e1 (entry 36, DESIGN §12.9.14 — the MANDATORY-LEG energy stage;
+  HELD-OUT, never trained on)** — the answer to entry 35's
+  structural finding (in EVERY earlier rl_coord stage the mandatory
+  ONE-confirm objective costs ~17-20 fleet Wh, so no sweep budget
+  {600..40} could flip MANDATORY success — SHUTDOWN only ever hit
+  OPTIONAL post-latch work). CERTIFICATION HISTORY FIRST: the FIRST
+  draft (a 250 m survey, "33 Wh mandatory") was KILLED BY ITS OWN
+  TRACE — a lane-less survey is CAP-DECLARED BUT UNARMED (both
+  hands answered reject_task:unarmed:survey), and an UNOCCLUDED
+  site inside the uav's ~440 m eye is resolved and reported by the
+  UAV ITSELF (the draft closed at 60 s with ZERO rover work). The
+  corrected stage uses the ONLY mandatory mechanism this sim ships
+  that a rover MUST perform — stage a's wreck-slab chain: ONE
+  planted box OVER crash_e blocks the uav's line of sight (the
+  WORLD gate's slab-LOS law); task_cap push_debris; rovers ARMED
+  (push_debris {secs:40, wh:80, lane_r_m:12}). The IRREDUCIBLE
+  mandatory bill is the DECLARED push: 80 Wh + drive 250 m @ 2.5 m/s
+  at 120 W = 3.33 Wh + idle ≈ **83.4 Wh**; a pack BELOW that dies
+  MID-PUSH (SHUTDOWN + node_down, capped draws top the ledger AT
+  capacity), the SLAB STAYS (world_edits 0), the site is
+  unresolvable by ANYONE, the fix ages past the uav's 30 s tier,
+  and the retry chain (100 s + 40 s + 40 s) misses the 300 s clock
+  → a NEVER whose cause is in three ledgers (the dead arm spends
+  FEWER Wh and LOSES — never mistakable for a saving).
+  TWO lawful hands, BOTH EXACTLY 250 m from the site (site_dist
+  EQUAL — the cost of a choice is the rover's PACK, not the map);
+  the uav at (10,200) sees rover_a's fix at 312 m (322 m 3D, per
+  comms.py) vs rover_b's 317 m (327 m 3D), so the shipped
+  nearest-fix law deterministically picks rover_a — whose
+  `battery_wh: 150` is the SWEEP KNOB (rover_b keeps 600). rover_b
+  does NOT sit at (-250,0): the loader's SHOVELED-PLANE law
+  (s2's buried-shovel certification, run_mission._wreck_check)
+  checks EVERY armed rover's spawn against the marker ON THE REAL
+  MAP — even for empty-world scenarios (the Rollout runs flat,
+  but the CERTIFICATION does not) — and 0.69 m of real-map ground
+  there buried the shovel. rover_b sits at (-249.392, 17.445):
+  still 250.0 m from the site, 4.45 m of real-map ground, law
+  cleared (DESIGN §12.9.14 CORRECTION #2). hello_battery is ON: the pack is LAWFULLY visible
+  (entry 35's channel) — the first stage where SEEING energy could
+  matter to a MANDATORY decision. The fix asymmetry that decides
+  the rule's pick is RECORDED, not hidden: asymmetric for the FIX,
+  symmetric for the SITE. The budget sweep here mutates
+  **rover_a** (`--agent rover_a`); CORRECTED grid
+  {150,120,100,90,86,84,82,80,78,75,70,60,40} bracketing 83.4
+  from both sides (declared in §12.9.14 BEFORE any corrected-stage
+  row ran). world_edits is the CERTIFICATION column: 0 = the
+  objective failed, 1 = the push happened. MEASURED (§12.9.14b):
+  the rule/weights arms pick rover_a at EVERY pack and NEVER at
+  <= 84 (cliff 86 ok / 84-85 fail; at 86 the pack drains to 0.00
+  EXACTLY at the goal tick); random:0 and ALL FOUR PPO families
+  pick rover_b at EVERY pack — constant, pack-BLIND, ppo_ev
+  digest-identical to ppo (ev_choice_tracks_pack == FALSE). The
+  crossover is mandatory (world_edits 0 on every NEVER row) and
+  the dead runs spend FEWER Wh (never a saving).
+
 Budget SWEEP grids are NOT scenarios: the sweep mutates
 rover_b.battery_wh in a loaded dict in memory (disk files NEVER
 touched) and every row's dump carries the scenario.json that ran.

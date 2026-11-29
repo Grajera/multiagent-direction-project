@@ -1244,6 +1244,53 @@ its OWN decision-engine stamp — the Rule-Based Baseline label never
 moves onto it, and the Adaptive Authority policy stays a separate
 axis from both.
 
+**entry 36 — THE FIGURES REVIEWED WITHOUT EYES, AND THE FIRST
+MANDATORY-LEG ENERGY CROSSOVER — WHICH EVERY EXISTING POLICY IS
+PACK-BLIND FOR (2026-11-28)**: DESIGN §12.9.14 pre-declared, then
+ran (DESIGN §12.9.14b MEASURED). FIGURE REVIEW first:
+`tools/rl_e36_figcheck.py` REBUILDS all eleven figures (six e35 +
+five new e36) from their COMMITTED inputs and measures RENDER
+GEOMETRY — text collisions, off-figure text, legend/marker
+distinctness, units, and honesty invariants DERIVED FROM THE DATA
+(the NEVER set, SHUTDOWN markers, pre/post-latch splits recomputed
+from committed rows). It caught 16 real e35 defects + 5 on the new
+set (fixed PRESENTATION-ONLY, zero values touched) + 1 auditor bug
+(honesty text in a panel TITLE — the audit followed the figure):
+E36_FIGCHECK_OK (51 items); the author's EYEBALL PASS remains
+OWED (no image encoder this session — stated, not assumed). THE
+EXPERIMENT: `scenarios/rl_coord_e1.yaml` — a wreck slab over the
+ONLY site blocks the uav's eye, and the ONLY way to open it is an
+ARMED 80 Wh push (`push_debris {secs:40, wh:80, lane_r_m:12}`);
+TWO lawful hands BOTH exactly 250 m from the site (the cost of a
+choice is the rover's PACK, not the map), rover_a's `battery_wh`
+the ONE knob, hello_battery ON so the pack is LAWFULLY visible.
+Certification caught TWO design errors (lane-less survey is
+UNARMED; an unoccluded site closes on the UAV's own eye) AND the
+loader's own law (the shoveled-plane check runs against the REAL
+map even for empty worlds — rover_b relocated, still 250.0 m;
+DESIGN CORRECTIONS #1/#2). tests/test_rl_e1.py 6/6. GRID-4 (e1 x
+16 arms x 2, all gates OK, pairs digest-identical): at pack 150
+EVERY arm closes 200.0 s — no discrimination needed. SWEEP-e1
+(rover_a pack {150..40} x 7 arms x 2 = 91 rows x 2, digest-
+identical, NEW gate item "REMAINING BATTERY IS LEDGER
+ARITHMETIC"): ENERGY NOW GATES THE MANDATORY OUTCOME — rule/
+weights pick rover_a at EVERY pack and NEVER at <=84 (certification
+cliff 86 ok / 85 fail; at 86 the pack drains to 0.00 AT the goal
+tick) — the death IS the objective (world_edits 0, slab stays,
+retry misses the clock; the doomed run spends FEWER Wh — never a
+saving). AND THE STRONGEST NULL YET: random:0 and ALL FOUR PPO
+families pick rover_b at EVERY pack, DIGEST-IDENTICAL per pack
+INCLUDING untrained ppo_init — survival by CONSTANT, not awareness;
+ppo_ev (battery-visible, mandatory decision) is digest-identical
+to ppo EVERYWHERE: ev_choice_tracks_pack == FALSE. PRICING moved a
+fork once (entry 35, n=3); SEEING moved this fork ZERO times.
+Decision protocol (brief §5) answered in order: crossover EXISTS,
+the battery-visible family does NOT track the pack, documented
+LIMITATION + a PRE-DECLARED pack-augmented training proposal (§
+12.9.14b) — NOT run, no tuning. Preserved results stand UNCHANGED;
+e1 strengthens the paper's instrument claim and adds a MANDATORY-
+LEG crossover + the pack-blindness of every existing policy at it.
+
 **entry 35 — THE PPO WIN AUDITED, STRESSED ON NEW FACTORS, AND
 PRICED: WHAT GENERALIZES AND WHAT DOESN'T (2026-11-28)**: DESIGN
 §12.9.13 pre-declared three measurements BEFORE any run, then they

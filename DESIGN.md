@@ -4646,6 +4646,348 @@ out/rl_energy_audit_20261128_115709:
   ra_*/g* yamls are NEW unpinned stages; NO isaac file touched,
   NO GPU, Strata untouched.
 
+12.9.14 ENTRY 36 — RESEARCH EVIDENCE REVIEW AND A MEANINGFUL
+RESOURCE CONSTRAINT: THE PRE-DECLARATION (2026-11-28, entry 36;
+written BEFORE rl_coord_e1 exists on disk and BEFORE any e1 run —
+the entry-32/35 law again)
+
+PART 1 — THE FIGURE REVIEW (brief section 1), HONEST METHOD FIRST:
+this session's image reader returns "no image encoder" (verified
+twice), so NO HUMAN-EYE pass is available from here and the entry
+NEVER claims one. What IS executed: `tools/rl_e36_figcheck.py`
+REBUILDS all six entry-35 figures from the SAME committed JSONs the
+shipping tool reads (save redirected — NO PNG rewritten, NO value
+touched) and audits the ACTUAL RENDER GEOMETRY: every text artist
+fitted (zero text-on-text collisions, zero off-figure text), legend
+present and naming EXACTLY the committed series, DISTINCT markers
+AND colors per series (identity never color-alone), every axis
+labeled WITH ITS UNIT, the NEVER set recomputed from results.json
+and DEMANDED as hatched+labelled stubs/cells (honest failure
+representation), SHUTDOWN markers equal to the committed shutdown
+rows, the success-stays-1.0 fact PRINTED on the budget figure, the
+per-agent bars carrying the pre-latch (solid) vs post-latch
+(hatched) SPLIT on EVERY group (the mandatory-vs-optional
+distinction as an encoding, not a caption), and the g5 timeline
+naming each policy row and marking the goal latch (interpretation
+matches data). Anything it catches is fixed as PRESENTATION ONLY —
+an experiment value is never edited to rescue a figure. The EYEBALL
+PASS REMAINS OWED to the author either way; figcheck is the
+mechanical half, not the whole of section 1.
+
+PART 2 — WHAT MUST NOT MOVE (brief section 2, carried as law):
+every entry-35 finding stands exactly as committed — the g3/g4 time
+transfer, g2's rule-NEVER-vs-PPO-200 reachability win, the g5
+POLARITY FAILURE, the ppo_ra g5 result as PRELIMINARY (n=3), the
+audit's "energy is dominated by OPTIONAL post-goal actions," and
+the flat budget-sweep success axis. Nothing suggestive is upgraded
+to a claim. entry 34/35 checkpoints, grids, figures and digests are
+PRESERVED; the audit re-verifies before any reuse.
+
+PART 3 — THE ONE NEW EXPERIMENT: rl_coord_e1, THE MANDATORY-LEG
+ENERGY STAGE. entry 35's finding is structural: in EVERY rl_coord
+stage so far the MANDATORY objective (ONE site-confirm, goal law
+need:one, accepted by c2) costs ~17-20 fleet Wh and NO sweep budget
+{600..40} could flip it — energy only ever billed OPTIONAL work
+(SHUTDOWN landed after the latch, success stayed 1.0). So the
+pre-declared question is: can the SAME simulator, agents and laws
+produce a stage where a resource budget flips the MANDATORY
+outcome BEFORE completion? The design answer is arithmetic on the
+COMMITTED draw model only — no new sim machinery, NO hardware
+fabrication (every Wh figure is the declared draw_w/work law, the
+same transparency as every existing stage):
+  * a rover's IRREDUCIBLE mandatory bill at a survey site is the
+    declared survey work = 30 Wh (work: survey {secs: 20, wh: 30},
+    the loader-derived draw); drive to a site 250 m away at 2.5 m/s
+    costs 120 W x 100 s = 3.33 Wh; idle-to-dispatch ~0.1 Wh. So the
+    MANDATORY leg costs ~33 Wh — a battery BELOW that cannot
+    complete the survey it was tasked to do. Every existing stage
+    kept batteries >= 600 Wh (60x that); e1 puts ONE rover's pack
+    INSIDE the mandatory cost band. This is the smallest realistic
+    knob that satisfies the brief's checklist, built ENTIRELY from
+    already-shipped laws (the SHUTDOWN/node_down law, the fix-age
+    tier, the retry law, the uav parking law, hello_battery/
+    battery_watch — entry 35's pairings — and the §12.9.3
+    observation).
+  * GEOMETRY (the yaml carries the reasoning): ONE belief (crash_e,
+    task_cap survey — a survey REPORT to the authority is the
+    explicit mandatory objective); TWO rovers, BOTH 250 m from the
+    site (site_dist_m EQUAL — the energy cost of a choice is set by
+    the battery, not the map), rover_a strictly NEAREST to the uav
+    (fix 312 m vs 328 m — the shipped nearest-fix law is therefore
+    DETERMINISTIC and picks rover_a, whose pack is the SWEEP
+    KNOB); rover_b carries a comfortable 600 Wh. The uav starts
+    200 m from the site (its eye resolves; it parks over the
+    dispatched site; 500 m rover radios keep the confirm REPORT
+    audible, per the entry-30 reason). Two lawful choices (the
+    mask = rover_a | rover_b | wait), different energy
+    consequences, and — lawfully — the blind observation CANNOT
+    separate them (§12.9.3: no battery field), while e1 sets
+    hello_battery so the battery_wh channel (entry 35) makes the
+    pack VISIBLE: the stage is the first where SEEING energy could
+    matter to a MANDATORY decision. The asymmetry that decides the
+    rule's pick (fix distance) is recorded, never hidden: geometry
+    is asymmetric for the FIX, symmetric for the SITE.
+  * PREDICTED (to be CERTIFIED by measurement, never asserted):
+    rover_a's death mid-survey leaves its fix to age past the uav's
+    30 s tier (~35 s after its last beacon), the uav re-tasks
+    rover_b, and recovery (100 s drive + 20 s survey + 40 s dwell)
+    lands PAST the 300 s clock — a NEVER whose CAUSE is a SHUTDOWN
+    row plus the chosen-rover decision row: a failure that CANNOT
+    be mistaken for an energy saving (the dead arm spends LESS Wh
+    and LOSES — the report and figures show exactly that trap).
+    At rover_a capacity ABOVE ~33 Wh the same choice succeeds.
+PART 4 — PRE-DECLARED PROTOCOL (evaluate EXISTING policies first —
+NO retraining in this entry; if the answer justifies training, a
+SEPARATE pre-declared experiment is PROPOSED, not run, and NO
+tuning happens here regardless):
+  GRID-4 (e1 baseline, capacity 80 Wh): {rl_coord_e1} x
+    [inline, rule_based, weights, random:0/1/2, ppo:0/1/2,
+     ppo_ra:0/1/2, ppo_ev:0/1/2, ppo_init:0] = 15 arms, run TWICE
+    (digest identity law).
+  SWEEP-e1: rover_a battery_wh {80,60,45,40,36,34,33,32,30,28,25,
+    20,15} x [rule_based, weights, random:0, ppo:0, ppo_ra:0,
+    ppo_ev:0, ppo_init:0] = 91 rows, run TWICE; battery is the
+    ONLY mutated field (the entry-35 sweep tool's law: in-memory,
+    dumped scenario.json pins it per row, five gates per row).
+    The grid BRACKETS the arithmetic ~33 Wh mandatory cost from
+    both sides, declared before any e1 row exists.
+  METRICS per row (brief section 4, all from ledgers/gates):
+    success; completion_s; energy BEFORE the confirmation (the
+    entry-35 audit decomposition up to GOAL_MET; for a NEVER:
+    energy up to the SHUTDOWN row and total); REMAINING BATTERY
+    per agent at the latch and at end (the energy ledger's
+    wh_left — a column entry 35 never needed); comms delivery +
+    sends + BYTES (non-HELLO split); AUTHORITY_OK per row (zero
+    violations expected, any failure is loud); failure CAUSE
+    (SHUTDOWN row + node_down fault + the uav's task row naming
+    the chosen rover); and the CHOSEN rover per mission (the first
+    task row) — the choice the sweep is about.
+  DECISION PROTOCOL for brief section 5 (declared NOW):
+    (a) if the a-picking arms flip NEVER below the crossover while
+        b-picking arms do not, the MANDATORY energy axis EXISTS and
+        its crossover is MEASURED — report it per family with n;
+    (b) if ppo_ev's CHOICE tracks the battery channel (picks b when
+        a's Wh is low) while blind nets do not, the OBSERVATION
+        matters for mandatory decisions — a TRAINING experiment is
+        then PROPOSED with a pre-declared reward (REWARD_RA or
+        base — CHOICE DECLARED IN THE PROPOSAL, not here) and
+        eval protocol, status NOT RUN;
+    (c) if NO arm distinguishes, the limitation is DOCUMENTED
+        (lawful observation + trained weights chose identically)
+        and NO hidden information is added, ever.
+WHAT MAY NOT MOVE: every pinned scenario/digest/threshold/evidence
+check; entry 35's grids, figures and sweep dirs; the §12.9.3 law
+(e1's ONLY added channel is the scenario-declared hello_battery
+pair, off everywhere else); no new agents, no LLMs, no isaac
+features (brief section 6's boundary — infrastructure stays put,
+experiments get the time); NO retraining, NO tuning.
+
+CERTIFICATION FINDING + CORRECTION (recorded 2026-11-28, entry 36,
+BEFORE any row of the CORRECTED stage runs — the entry-30 law: the
+first run CATCHES its own stage, and the auditor of a stage is
+fixed, never the world). The FIRST e1 draft (the arithmetic above:
+a 250 m survey task, irreducible bill ~33 Wh) was CERTIFIED DEAD by
+its own trace, and the trace NAMES the two errors in MY design,
+not in the sim:
+  (1) `work: {survey: {secs:20, wh:30}}` WITHOUT a lane is CAP-
+      DECLARED BUT UNARMED (exactly stage a's own comment —
+      rover_a's survey has "NO lane -> unarmed") — BOTH rovers
+      answered `reject_task:unarmed:survey:crash_e`; the uav's
+      retry law then found NO eligible hand (`none_eligible`).
+  (2) an UNOCCLUDED site inside the uav's OWN eye (~440 m) is
+      resolved and reported BY THE UAV ITSELF (the shipped
+      resolve+dwell law needs no rover at all) — the draft stage
+      CLOSED AT 60 s with ZERO rover work: the "mandatory energy
+      leg" never existed. (Both facts ride the shipped laws; the
+      test pins that demanded a mid-survey SHUTDOWN caught it in
+      seconds.)
+THE CORRECTED STAGE (same name, new law, declared NOW before any
+corrected-stage row runs): the mandatory objective becomes the
+EXACT mechanism stage a already ships and the entry-35 audit
+already describes — a wreck slab (ONE planted box, stage a's own
+shape [[-10,-10,0],[10,10,3]]) OVER the only site; task_cap
+push_debris; rovers ARMED with `push_debris: {secs:40, wh:80,
+lane_r_m:12.0}`. The slab BLOCKS the uav's LOS (the WORLD gate's
+own "slab LOS" law), so the site CANNOT be resolved until a rover
+REMOVES the slab — a world_edits row — and only then does the
+resolve + 40 s dwell latches the goal. The irreducible mandatory
+bill is now the DECLARED push: 80 Wh + drive 250 m (3.33 Wh) +
+idle ~0.1 = ~83.4 Wh — BELOW that the tasked rover dies MID-PUSH
+(the capped-draw law tops its ledger AT capacity), the slab
+STAYS, the site is NEVER resolvable by anyone, the fix ages past
+the 30 s tier, the retry to rover_b cannot finish 100 s drive + 40 s
+push + 40 s dwell inside the clock → NEVER. CORRECTED SWEEP GRID
+(declared before any corrected-stage row): rover_a battery_wh
+{150,120,100,90,86,84,82,80,78,75,70,60,40} x the SAME arms —
+bracketing ~83.4 from both sides; crossover PREDICTED (to be
+certified) at 84 ok / 82 fail. Survey drops out ENTIRELY (one
+factor: the PACK); world_edits becomes the CERTIFICATION column —
+0 edits means the objective failed, 1 edit means the push
+happened. The choice geometry (fix 312 vs 328 m, both hands 250 m
+from the site) is UNCHANGED. The tests were rewritten against the
+CORRECTED law (unarmed-reject trace, uav-self-close trace, and the
+new mandatory crossover), and this correction note rides the
+commit.
+
+CORRECTION #2 — THE LOADER REFUSED THE "CORRECTED" STAGE, and it
+was RIGHT (recorded 2026-11-28, before ANY corrected-stage grid
+row was READ; the stage-certification pytest and the crossover
+scan ran FIRST, as the entry-30 law demands). Two facts the first
+corrected layout had wrong:
+  (1) run_mission._wreck_check's SHOVELED-PLANE law (s2's buried-
+      shovel lesson: EVERY armed rover's SPAWN sensor plane must
+      clear the site marker by SHOVE_MAST_M = 1.0 m) runs against
+      the REAL terrain map EVEN FOR AN EMPTY-WORLD scenario —
+      run_mission.py:163 loads the real World whenever target_site
+      + an armed rover exist, while the Rollout separately runs on
+      World.empty() (rollout.py:289-290). rl_coord stages were
+      always subject to this: stage a passes only because its ONE
+      armed rover (rover_b; rover_a's lane-less push is UNARMED,
+      no work_action) happens to spawn on a real-map hill. My
+      rover_b at (-250, 0) sits where the real map is 0.69 m:
+      plane 2.69 m vs the 5.80 m floor -> REFUSED ("a BLIND
+      shovel"), correctly.
+  (2) my fix-distance arithmetic said 312 vs 328 m; comms.py:147
+      measures links in 3D. Re-measured: rover_a 312/322 (2D/3D),
+      rover_b 317/327 — the ORDER (rover_a nearer) is pure
+      horizontal geometry (equal z terms), so no antenna offset
+      flips it, but the margin is 5 m, and the RECORDED numbers
+      are these.
+FIX: rover_b -> (-249.392, 17.445): STILL 250.0 m from the site,
+real-map ground 4.45 m (clears the law by ~0.65 m). Nothing about
+the RUN geometry changes (empty-world distance/radio/LOS math is
+unchanged); this is a CERTIFICATION relocation. TESTS also
+corrected honestly: my "lane-less survey rejects" pin was written
+against stage a, but stage a NEVER TASKS that survey (the reject
+rows were in the DRAFT's own trace) — the pin now REBUILDS the
+dead draft in memory from e1 (no slab, lane-less survey hands) and
+shows it dies BOTH ways (reject_task:unarmed:survey rows AND the
+uav self-confirms the unoccluded site in < 100 s with zero rover
+work). tests/test_rl_e1.py: 6/6 PASS on the corrected stage
+(2026-11-28) — including the new pins that at pack 60 the goal
+NEVER latches (SHUTDOWN rover_a MID-PUSH with push-mode energy
+rows, capped draws, world_edits 0, node_down fault) while pack 150
+closes with world_edits 1, and that the doomed run spends FEWER
+Wh than the succeeding one (NEVER is never a saving).
+CROSSOVER MEASURED on the rule arm BEFORE the grid (pack scan,
+same date): ok at 86 (goal 200.0 s; the pack hits 0.00 EXACTLY at
+the latch tick) / NEVER at 85 (dies 152.8 s mid-push, world_edits
+0) — the PREDICTED ~83.4 Wh bill UNDERSHOT the true effective leg
+(~84.6 Wh: dispatch delay, idle+beacon tx, capped-draw rounding);
+the declared grid {..86..84..} still BRACKETS the measured
+crossover, so the grid stands UNCHANGED (no post-results tuning).
+Success ABOVE the crossover is FLAT (150/120/100/90 all goal
+200.0 s, 94.08 Wh pre-latch) — this is the entry-35 flatness with
+the polarity REVERSED: here the flat axis is the SAFE side of a
+REAL mandatory cliff, and the cliff is in three ledgers (goal,
+shutdowns, world_edits) at once.
+
+12.9.14b MEASURED (entry 36, 2026-11-28 — design committed FIRST;
+these rows exist only after it)
+
+FIGURE REVIEW (brief §1): the six e35 figures were re-rendered and
+audited PROGRAMMATICALLY (this session has no image encoder — the
+author EYEBALL PASS IS OWED, stated everywhere, not assumed done).
+tools/rl_e36_figcheck.py rebuilds every figure from its committed
+inputs (save() redirected; NO committed value touched) and measures
+TEXT GEOMETRY: collisions, off-figure text, legend/marker
+distinctness, unit labels, and HONESTY INVARIANTS derived FROM THE
+DATA (the NEVER set, SHUTDOWN marker counts, pre/post-latch splits
+are recomputed from the committed rows, never hand-counted). It
+CAUGHT 16 REAL DEFECTS in the e35 figures (NEVER labels colliding,
+budget death-markers stacking at identical points, annotations
+crossing panels, timeline labels and xlabel off-figure, crowded
+ticks); all fixed PRESENTATION-ONLY. Then extended to the FIVE new
+e36 figures it caught 5 MORE (same failure family: legend-on-xlabel
+x2, rotated NEVER needed, row-label gutter, tick crowding) — and
+ONE AUDITOR BUG (I demanded the no-saving text in a subtitle; the
+figure carries it in a panel title — the AUDIT followed the
+FIGURE). Final gate: E36_FIGCHECK_OK (51 items) over all 11
+figures, exit-0 = the presentation law is GATED, not narrated.
+
+GRID-4 (e1 x 16 arms x 2 runs, out/e36_grid4_run1/_run2): baseline
+is the YAML pack 150 Wh. ALL 32 rows: five gates OK, ZERO authority
+failures, PAIRS DIGEST-IDENTICAL. And the baseline says NOTHING
+discriminates at a sufficient pack: EVERY arm closes at 200.0 s,
+fleet 99.38 Wh total / 94.08 pre-latch, 459 sends. TWO digest
+groups split by the ONE decision: the rover_a-pickers {inline,
+rule_based, weights, random:1, random:2} = 53b3b5e59a69, and the
+rover_b-pickers {random:0, ppo:0/1/2, ppo_ra:0/1/2, ppo_ev:0/1/2,
+ppo_init:0} = e81753a05798; the 408-byte delta sits ENTIRELY in the
+HELLO payloads (the TASK/ANSWER sends are BYTE-for-BYTE equal
+across groups — same mid, same bytes, payload equal; non-HELLO
+bytes identical at 864): the beacon carries each rover's battery,
+and WHICH rover works flips the battery HISTORY — every send pairs
+across groups with the SAME mid and byte count EXCEPT the HELLOs
+(rover_b's HELLO at t=15.0: 89 bytes in the rover_a-pickers, 87 in
+the rover_b-pickers — only the battery NUMERALS inside differ in
+length), so the ledger's byte law bills the CHOICE. The paired
+TIME metric reads [0,0,0] vs rule —
+equal completion does NOT mean equal behavior (digests differ);
+recorded so nobody grades the tie as agreement.
+
+SWEEP-e1 (e1 x 7 arms x 13 packs x 2 = 182 rows,
+out/rl_budget_sweep_b150_..._181319 / _181556; new tool options
+--stages/--agent/--arms; NEW GATE ITEM "REMAINING BATTERY IS
+LEDGER ARITHMETIC" ok both runs, 91 rows each pair, ALL 91
+digest-IDENTICAL across the pair): THE HEADLINE ANSWER TO THE
+BRIEF — ENERGY NOW GATES THE MANDATORY OUTCOME.
+  (a) CROSSOVER EXISTS, for the pickers the LAW determines:
+      rule_based and weights pick rover_a at EVERY pack (the
+      nearest-fix law; the observation CANNOT see the pack — no
+      battery field in the blind hand) and NEVER at <= 84
+      (measured cliff 86 ok / 85-84 fail; at 86 the pack drains to
+      EXACTLY 0.00 at the goal tick — survival by 1 Wh). The death
+      IS the objective: goal None, world_edits 0 (the slab STAYS),
+      SHUTDOWN rover_a MID-PUSH carrying wh_capacity IN the ledger
+      row, fix ages out, the rover_b retry (100 s + 40 s + 40 s)
+      misses the 300 s clock. NEVER rows spend FEWER fleet Wh (94.17
+      at 84) than succeeding ones (96.82 at 86) — never a saving,
+      pinned by test AND figure.
+  (b) NO EXISTING POLICY CONDITIONS THE CHOICE ON THE PACK.
+      random:0 and ALL FOUR PPO families pick rover_b at EVERY
+      pack 150->40 — identical digests per pack ACROSS families,
+      INCLUDING ppo_init (untrained!) — so the surviving choice is
+      a CONSTANT, not awareness: at a 40 Wh knob they survive by
+      the same accident they show at 150. And ppo_ev — the
+      battery-VISIBLE family, running on an energy-visible stage
+      for the first time on a MANDATORY decision — is DIGEST-
+      IDENTICAL to ppo at every pack: ev_choice_tracks_pack ==
+      FALSE. Entry 35's null (seeing energy changed nothing) now
+      holds in its STRONGEST possible form: even where seeing the
+      pack COULD save the objective, the trained and untrained
+      nets make the same constant pick. PRICING (ppo_ra) moved a
+      g5 fork once at n=3 (entry 35, suggestive); SEEING moved
+      THIS fork ZERO times at n=13.
+  (c) DECISION: training is the open question, NOT a
+      justification-for-this-entry. The class CAN represent the
+      pack-conditioned pick (Q difference linear in the candidate
+      battery channel ppo_ev already carries — a threshold is a
+      half-plane), but NO trained family was ever trained with a
+      VARYING pack: the pack is scenario-CONSTANT, so no existing
+      checkpoint has ever seen the fork price change. PROPOSED
+      (pre-declared, NOT run this entry, entry 37 candidate):
+      train a NEW family on a pack-AUGMENTED e1-family where the
+      scenario pack is drawn per episode from the SAME grid
+      {40..150} (the ONE new factor; learner/reward/seam/checkpoint
+      law UNCHANGED, alarms from entry 32 RE-USED), then evaluate
+      on this EXACT committed e1 sweep grid UNCHANGED — the
+      measured brackets here are the PRE-DECLARED target: does the
+      NEW family's choice flip near ~85 where the OLD families'
+      choices are constant. NO tuning this entry (brief §5).
+
+WHAT e1 IS NOW, HONESTLY: the first stage in this line where a
+battery budget flips the MANDATORY objective (the brief's
+section-3 requirement, MET and CERTIFIED by tests + the bracket),
+AND the cleanest measurement yet that the existing policies are
+PACK-BLIND: two families die by determinism, five survive by
+determinism, and NOT ONE reads the number that decides it. This
+STRENGTHENS the entry-35 claim ("instrument + measured claims, no
+efficiency claim") — it does NOT weaken any preserved result: the
+-20 s PPO time transfer, g2's choice transfer, g5's polarity
+failure, and the ppo_ev null all STAND; e1 adds a MANDATORY-LEG
+crossover and the pack-blindness of every existing policy at it.
+
 ### 12.8 research roadmap — the six stages, in the author's order (DOC ONLY, entry 20; NOTHING here is implemented)
 
 the author's sequence (2026-11-23): (1) Isaac-in-the-loop

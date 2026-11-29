@@ -91,12 +91,15 @@ def save(fig, name, subtitle):
 
 def never_bar(ax, x, ytop, frac=0.06):
     """NEVER arms: a hatched stub at the axis, labeled, never a
-    missing bar (entry-34 honesty law)."""
+    missing bar (entry-34 honesty law). entry-36 figcheck caught
+    that the horizontal labels of ADJACENT stubs collide — the label
+    is now VERTICAL (rotation 90), which fits the 0.13-wide group
+    slot and keeps every stub honestly labeled."""
     ax.bar([x], [ytop * frac], color=NEVER_INK, hatch="///",
            edgecolor="white", linewidth=0.6, zorder=3)
-    ax.annotate("NEVER", (x, ytop * frac), xytext=(0, 3),
-                textcoords="offset points", ha="center", fontsize=7,
-                color=NEVER_INK)
+    ax.annotate("NEVER", (x, ytop * frac + 2), ha="center",
+                va="bottom", fontsize=6.5, color=NEVER_INK,
+                rotation=90)
 
 
 def fig_time_energy(rows):
@@ -177,8 +180,12 @@ def fig_generalization(rows, rows2):
                            "ppo_ra", "ppo_init"], "blind (§12.9.3 obs)"),
              (rows2, SCEN2, ["rule_based", "weights", "random", "ppo",
                              "ppo_ev"], "energy-visible (ra_*/g4b)")]
-    fig, axes = plt.subplots(1, 2, figsize=(11.4, 4.6),
+    fig, axes = plt.subplots(1, 2, figsize=(11.4, 5.2),
                              gridspec_kw={"width_ratios": [10, 6]})
+    # entry-36 figcheck caught rotated family labels running OFF the
+    # figure at the old bottom margin — real margins now.
+    fig.subplots_adjust(left=0.055, right=0.985, top=0.88,
+                        bottom=0.24)
     for ax, (rows_, scens, fams, ttl) in zip(axes, plans):
         M = np.full((len(scens), len(fams)), np.nan)
         ann = [["" for _ in fams] for _ in scens]
@@ -247,9 +254,13 @@ def fig_budget():
             "ppo:0": C1, "ppo_ra:0": C2, "ppo_ev:0": C3}
     marks = {"rule_based": "o", "weights": "D", "random:0": "v",
              "ppo:0": "s", "ppo_ra:0": "^", "ppo_ev:0": "P"}
-    fig, axes = plt.subplots(1, 2, figsize=(10.2, 4.4))
+    fig, axes = plt.subplots(1, 2, figsize=(10.2, 4.6))
     for ax, stage in zip(axes, ("rl_coord_g4", "rl_coord_g4b")):
-        for a in arms:
+        # entry-36 figcheck caught the death 'x' markers COLLIDING
+        # where several push-basin arms share an identical (battery,
+        # Wh) point — stacked per series instead of all at one spot;
+        # the VALUE does not move, only the label offset.
+        for si, a in enumerate(arms):
             pts = [r for r in rows if r["scenario"] == stage
                    and r["arm"] == a]
             if not pts:
@@ -262,8 +273,9 @@ def fig_budget():
                 if r["shutdown_rows"]:
                     ax.annotate("x", (r["battery_wh"],
                                       r["energy_wh_total"]),
-                                xytext=(0, -11), textcoords="offset "
-                                "points", ha="center", fontsize=9,
+                                xytext=(0, -8 - 9 * si),
+                                textcoords="offset points",
+                                ha="center", fontsize=9,
                                 color=NEVER_INK,
                                 annotation_clip=True)
         ax.invert_xaxis()
@@ -272,12 +284,24 @@ def fig_budget():
                         else "(battery broadcast)"), loc="left")
         ax.set_xlabel("rover_b battery_wh (budget)")
         ax.set_ylabel("fleet energy_wh (whole mission)")
-        ax.annotate("success = 1.0 for EVERY arm at EVERY budget "
-                    "(measured); 'x' = rover_b SHUTDOWN + node_down "
-                    "fault (lands AFTER the goal latch)",
-                    (0.02, 0.02), xycoords="axes fraction",
-                    fontsize=7, color=MUTED)
-    fig.legend(loc="lower center", ncol=6, fontsize=8)
+        # entry-36 figcheck caught this note OVERLAPPING its twin in
+        # the neighbouring panel and the tick labels: it now lives
+        # ONCE (left panel), shortened, with the rest carried in the
+        # figure's own subtitle line.
+        if stage == "rl_coord_g4":
+            ax.annotate("'x' = SHUTDOWN (lands after the latch)",
+                        (0.02, 0.03), xycoords="axes fraction",
+                        fontsize=7, color=NEVER_INK)
+            ax.annotate("success = 1.0 for EVERY arm at EVERY "
+                        "budget (measured)", (0.02, 0.09),
+                        xycoords="axes fraction", fontsize=7,
+                        color=MUTED)
+    # the legend goes BELOW the axes (it used to sit ON the tick
+    # labels) — figure-level anchor, no data moved.
+    fig.subplots_adjust(left=0.08, right=0.985, top=0.88,
+                        bottom=0.26)
+    fig.legend(loc="lower center", ncol=6, fontsize=8,
+               bbox_to_anchor=(0.5, 0.0))
     return save(fig, "e35_budget_success.png",
                 "Primary grid {600,300,200,140,100} + pre-declared "
                 "addendum {80,60,40} (§12.9.13); all 110 rows five "
@@ -293,7 +317,9 @@ def fig_per_agent():
     rows = {(r["scenario"], r["arm"]): r for r in aud["rows"]}
     plan = [("rl_coord_a", ["rule_based", "ppo:0"]),
             ("rl_coord_b", ["rule_based", "ppo:0"])]
-    fig, axes = plt.subplots(1, 2, figsize=(10.2, 4.2))
+    fig, axes = plt.subplots(1, 2, figsize=(10.2, 5.0))
+    fig.subplots_adjust(left=0.07, right=0.985, top=0.88,
+                        bottom=0.30)
     agents = ["uav", "rover_a", "rover_b"]
     ag_hue = {"uav": INK, "rover_a": C4, "rover_b": C3}
     for ax, (s, arms) in zip(axes, plan):
@@ -313,7 +339,11 @@ def fig_per_agent():
                 xs.append(f"{a}\n{ag}")
                 i += 1
         ax.set_xticks(range(i))
-        ax.set_xticklabels(xs, fontsize=7.5)
+        # entry-36 figcheck caught the two-line per-bar labels
+        # COLLIDING at 12 groups — rotated, ha=right, and the
+        # bottom margin raised; labels unchanged in CONTENT.
+        ax.set_xticklabels(xs, fontsize=7.5, rotation=35,
+                           ha="right")
         ax.set_title(f"{LBL[s]} — solid = energy UP TO the goal "
                      f"latch, hatched = AFTER (optional work)",
                      loc="left")
@@ -337,7 +367,13 @@ def fig_comms():
     arms = ["rule_based", "weights", "random:0", "ppo:0", "ppo_ev:0"]
     hues = {"rule_based": INK, "weights": C4, "random:0": C5,
             "ppo:0": C1, "ppo_ev:0": C3}
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(9.6, 5.6))
+    # entry-36 figcheck caught crowded y-tick labels (adjacent
+    # labels touching) — fewer bins + a taller figure; the BARS and
+    # their values are untouched.
+    from matplotlib.ticker import MaxNLocator
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(9.6, 6.2))
+    for ax in (ax1, ax2):
+        ax.yaxis.set_major_locator(MaxNLocator(nbins=5))
     xs0 = range(len(SCEN2))
     wdt = 0.15
     for i, a in enumerate(arms):
@@ -380,6 +416,10 @@ def fig_timelines():
             ("rl_coord_g5", "ppo_ra_0",
              "ppo_ra seed 0: DIVERTS — closes 60 s")]
     fig, ax = plt.subplots(figsize=(10.2, 3.6))
+    # entry-36 figcheck: the xlabel needed bottom room at these
+    # limits (the label gutter widened the axes).
+    fig.subplots_adjust(left=0.02, right=0.985, top=0.86,
+                        bottom=0.30)
     kinds = {"task": (C1, "o"), "confirmed": (C3, "s"),
              "goal": (NEVER_INK, "*"), "work": (C4, "D"),
              "hold": (MUTED, "_")}
@@ -408,16 +448,25 @@ def fig_timelines():
                 ax.axvline(t, lw=1.2, color=NEVER_INK, ls="--")
                 ax.annotate(f"GOAL {t:.0f}s", (t, yi + 0.28),
                             fontsize=7.5, color=NEVER_INK)
-        ax.text(-12, yi, lab, fontsize=8, va="center", ha="right")
+        # entry-36 figcheck caught these row labels drawn at x=-12
+        # landing OFF the figure (the old xlim started at 0) — the
+        # label gutter is now INSIDE the axes limits; the data axis
+        # still shows 0..300 and the event geometry is unchanged.
+        ax.text(-78, yi, lab, fontsize=7.5, va="center", ha="left")
     ax.set_yticks([])
-    ax.set_xlim(0, 300)
-    ax.set_xlabel("sim seconds (uav marker high, rover_a middle, "
-                  "rover_b low; *=goal latch, diamond=push started)")
+    ax.set_xlim(-85, 300)
+    ax.set_xticks([0, 50, 100, 150, 200, 250, 300])
+    # entry-36 figcheck caught the old long xlabel running off the
+    # figure edge at the wider (label-gutter) limits — the marker
+    # legend now lives in the figure SUBTITLE, kept off-plot.
+    ax.set_xlabel("sim seconds")
     ax.set_title("g5 decision timelines — the same stage, three "
                  "policies, three closes (rule 80 / ppo 270 / "
                  "ppo_ra 60)", loc="left")
     return save(fig, "e35_g5_timeline.png",
-                "events read from the committed grid1a run dirs "
+                "circle = task order, square = confirm, diamond = "
+                "work started, dashed vline = goal latch; events "
+                "read from the committed grid1a run dirs "
                 "(decisions.jsonl); stage g5 inverts b's polarity: "
                 "the b-trained HOLD habit is EXACTLY the 270 s loss; "
                 "energy-priced ppo_ra diverts 3/3 seeds (n=3 — "

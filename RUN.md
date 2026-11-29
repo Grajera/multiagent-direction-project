@@ -2503,6 +2503,159 @@ python3 -m venv --system-site-packages .venv-rl && .venv-rl/bin/pip install stab
                                     # has run)" -> scoped to THIS weight
                                     # vector (learning HAS run since 31 —
                                     # label text only, no measured value).
+SINCE 2026-11-28 (entry 36 — DESIGN §12.9.14) THE MANDATORY-LEG
+RESOURCE STAGE rl_coord_e1 AND THE ENTRY-36 FIGURE REVIEW RUN —
+CPU-only; NOTHING historical moved: entry-35 committed rows,
+figures, checkpoints ride VERBATIM (the figure auditor REBUILDS
+from committed JSONs and writes NO experiment value; figure fixes
+were PRESENTATION-ONLY).
+python3 -I -m pytest tests/test_rl_e1.py
+                                    # REAL: 6 pins, 6 PASS — the LOADER
+                                    # pairing (hello_battery arms
+                                    # battery_watch on e1); the CHOICE
+                                    # law (the shipped nearest-fix law
+                                    # picks rover_a at EVERY pack — a
+                                    # stage whose rule dodged the risk
+                                    # would measure nothing); the
+                                    # CROSSOVER law from the COMMITTED
+                                    # draw model (pack 60: goal NEVER
+                                    # + SHUTDOWN rover_a MID-PUSH with
+                                    # push-mode energy rows + capped
+                                    # draws + node_down + world_edits
+                                    # 0; pack 150: closes, world_edits
+                                    # 1); NEVER-is-not-a-saving (the
+                                    # doomed run spends FEWER Wh than
+                                    # the succeeding one); remaining
+                                    # battery == capacity - ledger
+                                    # spend (1e-4 band, STATED); and
+                                    # the DEAD DRAFT stays pinned,
+                                    # rebuilt in memory (unarmed-
+                                    # survey rejects + the uav self-
+                                    # confirms an unoccluded site in
+                                    # < 100 s). TWO CERTIFICATION
+                                    # FINDINGS ride DESIGN §12.9.14:
+                                    # the survey draft died on its own
+                                    # trace (lane-less survey UNARMED;
+                                    # unoccluded site closes on the
+                                    # UAV's own eye), and the loader
+                                    # REFUSED the "corrected" spawn:
+                                    # the shoveled-plane law checks
+                                    # armed rovers against the REAL
+                                    # map EVEN for empty-world
+                                    # scenarios (run_mission.py:163
+                                    # vs rollout.py:289-290) — rover_b
+                                    # moved to (-249.392, 17.445),
+                                    # STILL 250.0 m from the site.
+CUDA_VISIBLE_DEVICES="" .venv-rl/bin/python3 tools/rl_experiment.py --scenarios rl_coord_e1 --arms inline,rule_based,weights,random:0,random:1,random:2,ppo:0,ppo:1,ppo:2,ppo_ra:0,ppo_ra:1,ppo_ra:2,ppo_ev:0,ppo_ev:1,ppo_ev:2,ppo_init:0 --out out/e36_grid4_runK
+                                    # REAL: GRID-4 TWICE (out/
+                                    # e36_grid4_run1/_run2): 16 rows x
+                                    # 2, ALL FIVE GATES OK EVERY ROW,
+                                    # PAIRS DIGEST-IDENTICAL, ZERO
+                                    # authority failures. Baseline is
+                                    # the YAML pack 150: EVERY arm
+                                    # closes at 200.0 s; the ONE
+                                    # decision splits TWO digest
+                                    # groups — rover_a-pickers
+                                    # 53b3b5e59a69 {inline, rule,
+                                    # weights, random:1, random:2} vs
+                                    # rover_b-pickers e81753a05798
+                                    # {random:0, all PPO families};
+                                    # the 408-byte delta sits ENTIRELY
+                                    # in HELLO payloads (non-HELLO
+                                    # bytes identical at 864 both
+                                    # groups). The paired TIME metric
+                                    # reads [0,0,0] — equal time does
+                                    # NOT mean equal behavior.
+CUDA_VISIBLE_DEVICES="" .venv-rl/bin/python3 tools/rl_budget_sweep.py --stages rl_coord_e1 --agent rover_a --budgets 150,120,100,90,86,84,82,80,78,75,70,60,40 --arms rule_based,weights,random:0,ppo:0,ppo_ra:0,ppo_ev:0,ppo_init:0
+                                    # REAL: SWEEP-e1 TWICE (91 rows x
+                                    # 2, digest-IDENTICAL pairs; RL_
+                                    # BUDGET_SWEEP_OK 3->4 items: NEW
+                                    # "REMAINING BATTERY IS LEDGER
+                                    # ARITHMETIC" ok both runs —
+                                    # capacity == ledger spend + left
+                                    # per row per agent). MEASURED —
+                                    # ENERGY NOW GATES THE MANDATORY
+                                    # OUTCOME: rule/weights pick
+                                    # rover_a at EVERY pack and NEVER
+                                    # at <= 84 (certification cliff:
+                                    # 86 ok / 85 fail; at 86 the pack
+                                    # drains to 0.00 AT the goal tick)
+                                    # — the death IS the objective:
+                                    # world_edits 0, the slab STAYS,
+                                    # the retry misses the clock;
+                                    # NEVER rows spend FEWER Wh
+                                    # (94.17 at 84 vs 96.82 at 86) —
+                                    # never a saving. random:0 AND ALL
+                                    # FOUR PPO families pick rover_b
+                                    # at EVERY pack 150->40, DIGEST-
+                                    # IDENTICAL per pack across
+                                    # families INCLUDING untrained
+                                    # ppo_init: survival by CONSTANT,
+                                    # not awareness. ppo_ev — battery-
+                                    # VISIBLE on a MANDATORY decision
+                                    # — is digest-identical to ppo at
+                                    # every pack: ev_choice_tracks_
+                                    # pack == FALSE.
+CUDA_VISIBLE_DEVICES="" .venv-rl/bin/python3 tools/rl_e36_report.py --grid out/e36_grid4_run1 --sweeps <run1> <run2>
+                                    # REAL: gate — E36_REPORT_OK (4
+                                    # items -> e36_report.json,
+                                    # READ-ONLY roll-up): brackets
+                                    # rule/weights [86 ok .. 84 fail],
+                                    # flip-families exactly them,
+                                    # rover_a-choice fractions (1.00
+                                    # the law-pickers, 0.00 all six
+                                    # constant-rover_b arms),
+                                    # ev_choice_tracks_pack FALSE.
+                                    # §12.9.14 DECISION PROTOCOL
+                                    # answered IN ORDER: (a) the
+                                    # crossover EXISTS (for the law-
+                                    # determined pickers); (b) NO,
+                                    # the battery-visible family does
+                                    # NOT condition on the pack;
+                                    # (c) documented LIMITATION + a
+                                    # PRE-DECLARED, NOT-RUN training
+                                    # proposal (pack-AUGMENTED
+                                    # episodes, same class/reward/
+                                    # seam; §12.9.14b). NO training,
+                                    # NO tuning this entry.
+.venv-rl/bin/python3 tools/rl_e36_figures.py --grid out/e36_grid4_run1 --sweeps <run1> <run2> --pack 84 --pack-ok 90
+.venv-rl/bin/python3 tools/rl_e36_figcheck.py
+                                    # REAL: E36_FIGURES_OK (5 figures
+                                    # -> out/rl_e36_figs +
+                                    # deliverables/figures): success
+                                    # vs pack with the MEASURED
+                                    # bracket spans printed,
+                                    # completion_s with hatched LABELED
+                                    # NEVER stubs, MANDATORY (pre-
+                                    # latch) energy + REMAINING pack
+                                    # (zero-height survivor annotated,
+                                    # dead rows hatched in BOTH
+                                    # panels), comms sends AND bytes
+                                    # vs pack, and the rule-at-two-
+                                    # packs FAILURE TIMELINE read from
+                                    # decisions + shutdowns +
+                                    # world_edits.jsonl (the SHUTDOWN
+                                    # label carries the pack from the
+                                    # ledger row). Then the FIGURE
+                                    # AUDITOR over ALL ELEVEN figures
+                                    # (six e35 + five e36, inputs
+                                    # PINNED to the committed dirs):
+                                    # E36_FIGCHECK_OK (51 items) — it
+                                    # caught 16 REAL e35 presentation
+                                    # defects + 5 more on the e36 set
+                                    # (legend-on-xlabel x2, NEVER
+                                    # labels colliding, row-label
+                                    # gutter, tick crowding — all
+                                    # fixed PRESENTATION-ONLY, zero
+                                    # committed values touched) and
+                                    # ONE AUDITOR BUG (no-saving text
+                                    # lives in a panel TITLE, not the
+                                    # subtitle — the audit followed
+                                    # the figure). HONEST LIMIT
+                                    # unchanged: no image encoder in
+                                    # this session — the audit is
+                                    # GEOMETRIC; the EYEBALL PASS IS
+                                    # OWED to the author.
 SINCE 2026-11-28 (entry 35 — DESIGN §12.9.13) THE RESOURCE-AWARE
 PAIR + GENERALIZATION GRIDS RUN — CPU-only, the same .venv-rl,
 CUDA_VISIBLE_DEVICES="" BEFORE torch; NOTHING historical moved:
@@ -2576,7 +2729,9 @@ python3 -I tools/rl_energy_audit.py
                                     # retrained, no threshold moved.
 python3 -I tools/rl_budget_sweep.py [--budgets 80,60,40]
                                     # REAL: the resource axis MEASURED —
-                                    # RL_BUDGET_SWEEP_OK (3 items) per run;
+                                    # RL_BUDGET_SWEEP_OK (3 items; 3->4 SINCE
+                                    # entry 36: the REMAINING-BATTERY ledger-
+                                    # arithmetic item) per run;
                                     # battery is the ONLY changed field (in-
                                     # memory; dumped scenario.json pins it
                                     # per row). MEASURED: primary {600..100}

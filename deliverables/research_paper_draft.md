@@ -1,13 +1,15 @@
 # Research-paper foundation (NOT the class report)
 entry 34, DESIGN §12.9.12; UPDATED BY ENTRY 35, DESIGN §12.9.13
 (the audit, the generalization grids, the two resource-aware
-conditions, the budget sweep, the e35 figures — every number below
-is already in a committed out/ dir). This is a DRAFT + OUTLINE for
-the real manuscript; it makes no claim the committed evidence does
-not already support, and its honesty section is load-bearing, not
-decorative. TEN stages is still a small fixed benchmark, not a
-distribution — the manuscript says so, never a publication-
-readiness claim from n=5 families grown to n=10.
+conditions, the budget sweep, the e35 figures) AND BY ENTRY 36,
+DESIGN §12.9.14 (the figure-review gate, the e1 MANDATORY-leg
+crossover, the pack-blindness of every existing policy — every
+number below is already in a committed out/ dir). This is a DRAFT
++ OUTLINE for the real manuscript; it makes no claim the committed
+evidence does not already support, and its honesty section is
+load-bearing, not decorative. ELEVEN stages is still a small fixed
+benchmark, not a distribution — the manuscript says so, never a
+publication-readiness claim from n=5 families grown to n=11.
 
 ## Working title
 "A digest-pinned, law-bounded benchmark for learning task
@@ -148,6 +150,58 @@ labeled as such on every frame.
   / ppo-hold 270 / ppo_ra-divert 60 from the decisions ledgers).
   Every mark traces to a committed row; NEVER arms hatched.
 
+## 5c ENTRY 36 — THE MANDATORY-LEG CROSSOVER AND THE PACK-BLIND
+## CHOICE (all committed; DESIGN §12.9.14b)
+* THE STAGE e1 closes §7's owed item "resource pressure is NOT
+  flat": a wreck slab over the ONLY site blocks the UAV's eye, and
+  the ONLY open is an ARMED 80 Wh push — the MANDATORY leg itself
+  costs ~85 Wh (push 80 + drive 3.33 + idle/tx). TWO lawful hands
+  sit EXACTLY 250 m from the site: the cost of a choice is the
+  rover's PACK, not the map; rover_a's `battery_wh` is the ONE
+  swept knob; the pack is LAWFULLY visible (hello_battery ON).
+  Certification found TWO design errors AND one sim law the draft
+  violated (the loader checks armed rovers' sensor planes against
+  the REAL terrain map even for empty-world scenarios — the spawn
+  moved, still 250.0 m); all recorded in DESIGN, 6 pytest pins on
+  the corrected stage.
+* MEASURED (16-arm baseline × 2 runs + 7-arm × 13-pack sweep × 2,
+  every row five gates OK, pairs digest-identical, new gate "RE-
+  MAINING BATTERY IS LEDGER ARITHMETIC"): the rule/weights arms
+  pick rover_a at EVERY pack and NEVER at ≤ 84 — goal None,
+  world_edits 0 (the slab STAYS), SHUTDOWN mid-push carrying the
+  pack in its ledger row; the cliff 86 ok / 85 fail lands WHERE
+  the declared draw model puts it — hand arithmetic said ~83.4
+  Wh, the effective leg measures ~84.6 (dispatch delay, idle and
+  beacon tx, capped-draw rounding; the grid declared BEFORE the
+  run brackets both, so no post-results tuning). The death IS the objective, in three ledgers at once,
+  and the dead run spends FEWER Wh (94.17 vs 96.82) — failure and
+  savings are UN-mistakable by construction.
+* THE NULL THE PAPER MUST CARRY NEXT TO THE CLIFF: random:0 and
+  ALL FOUR PPO families pick rover_b at EVERY pack 150→40 with
+  DIGEST-IDENTICAL behavior per pack across families INCLUDING the
+  untrained ppo_init — the survival is a CONSTANT, not resource
+  awareness; ppo_ev, battery-visible for the first time on a
+  mandatory decision, is digest-identical to blind ppo everywhere
+  (ev_choice_tracks_pack FALSE). SEEING a resource that GATES the
+  objective changed behavior ZERO times. Combined with entry 35
+  (pricing moved one fork 3/3 vs 2/3, n=3) the dissociation
+  STANDS in its strongest form: visibility without a policy that
+  was ever forced to use it buys nothing — and NO existing
+  checkpoint has ever TRAINED with a varying pack. The pre-declared
+  follow-up (§12.9.14b, NOT run): pack-AUGMENTED episodes, same
+  class/reward/seam, evaluated on this EXACT committed grid — the
+  measured brackets are the target.
+* FIGURE REVIEW: tools/rl_e36_figcheck.py rebuilds all ELEVEN
+  figures from committed inputs and measures render geometry plus
+  honesty invariants DERIVED FROM THE DATA (NEVER sets, SHUTDOWN
+  marker counts, latch splits recomputed from committed rows). 21
+  real presentation defects caught and fixed across two generations
+  of figures (zero committed values touched) + one AUDITOR bug
+  (honesty text in a panel title, not the subtitle — the audit
+  followed the figure): E36_FIGCHECK_OK (51 items). HONEST LIMIT:
+  geometric audit only — no image encoder in the session; the
+  author eyeball pass is OWED.
+
 ## 6. Honest novelty assessment
 NOT novel: PPO, masks, GAE, potential-based-style shaping, the
 "same-sim-different-learner" comparison. NOVEL (and defensible):
@@ -161,7 +215,10 @@ DETERMINISM gate replays a trained policy byte-identically);
 (c) the negative/edge results reported at ledger granularity
 (divergence, stall-vs-divergence counters, saturated training
 success, b-trap persistence, the entry-35 SEEING-energy zero-
-effect at 18/18 digest identity);
+effect at 18/18 digest identity, and the entry-36 PACK-BLINDNESS
+result: every existing policy — trained, resource-priced,
+battery-seeing AND untrained — makes a CONSTANT pick at a
+mandatory cliff it could have seen, digest-proven per pack);
 (d) the entry-35 PAIRING DESIGN as a method: the objective (a
 reward constant) and the observation (a lawful beacon channel) are
 moved SEPARATELY against the SAME committed family, each with a
@@ -176,6 +233,13 @@ PAID by entry 35: more held-out families (g1-g5 + ra_*/g4b — ten
 stage families total, all gate-certified, grid pairs digest-
 identical); a named resource axis (two conditions + the budget
 sweep); the energy decomposition behind every Wh claim.
+PAID by entry 36: stage families where resource pressure is NOT
+flat — e1's MANDATORY cliff (86 ok / 84-85 NEVER, three-ledger
+failure, dead-runs-cheaper pinned by test AND figure); a figure-
+review gate that audits presentation WITHOUT touching values
+(21 defects caught across 11 figures); the pack-blindness
+measurement that makes the SEEING-null decisive (a constant pick
+at a cliff every existing policy could have seen).
 STILL OWED: seeds beyond n=3 per family — THE g5 POLARITY RESULT
 (ppo 2/3 divert vs ppo_ra 3/3) IS THE LIMITATION THE PAPER MUST
 LEAD WITH: at n=3 the pricing fix is SUGGESTIVE, NOT ESTABLISHED,
@@ -183,10 +247,14 @@ and the honest next experiment is the same fork with 10+ seeds and
 polarity swapped IN TRAINING (train on g5, test on b); a
 statistical protocol (uncertainty.json carries paired deltas with
 NEVERs unaveraged — a venue will want intervals, and the per-seed
-spread inside PPO's own g5 row shows why); stage families where
-resource pressure is NOT flat (the budget axis needs a stage whose
-MANDATORY leg costs energy — today the SHUTDOWN law only ever
-bills optional work); comparison against one external MARL
+spread inside PPO's own g5 row shows why); the pack-AUGMENTED
+training experiment whose target brackets e1 ALREADY MEASURED
+(§12.9.14b — would convert the pack-blindness finding into a
+capability claim IF a trained family's choice flips where the
+constants do; until then the honest word is BLIND, not SUBOPTIMAL);
+the author eyeball pass on all 11 figures (the mechanical audit is
+green at 51 items, but this session had no image encoder);
+comparison against one external MARL
 baseline if the multi-agent extension (ROADMAP §7) ships;
 GPU-pixel evidence stays Stage-B's separate axis, never mixed
 into Stage-C claims. THREATS TO VALIDITY the manuscript must
@@ -196,8 +264,15 @@ samples" means training seeds, not env stochasticity; the ra_*
 stages differ from their parents by beacon bytes (declared), so
 blind-vs-energy-visible comparisons ride the pairing law, never
 raw cross-family numbers; g2 is a two-factor stage (recorded);
-and PPO's headline gains are TIME + one transferred choice — never
-energy, whose honest story is optional-work accounting.
+e1's cliff is ONE deterministic stage — the bracket is a property
+of the declared draw model (predicted ~83.4, measured ~84.6,
+reported not smoothed), and "pack-blind" is a statement about the
+SIX checkpoint families plus the seeded randoms (digest-proven
+constants), not a theorem about learners; and PPO's headline
+gains are TIME + one transferred choice — never energy, whose
+honest story is optional-work accounting (entry 35) plus a
+mandatory leg no existing policy can yet price from seeing
+(entry 36).
 
 ## 8. Manuscript outline (target: an ICRA/IROS-style 6-pager)
 1 intro (coordination under hard information laws; the benchmark

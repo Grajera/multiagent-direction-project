@@ -1,0 +1,264 @@
+# rl_coord_e1 — THE MANDATORY-LEG ENERGY STAGE (DESIGN §12.9.14,
+# entry 36; NEW, unpinned, CERTIFIED BY MEASUREMENT before use).
+#
+# WHY THIS STAGE EXISTS (the one-sentence version of §12.9.14 part 3):
+# every rl_coord stage so far makes the MANDATORY objective (ONE
+# site-confirm, need: one, accepted by c2) cost ~17-20 fleet Wh, so
+# NO budget in the entry-35 sweep {600..40} could flip MANDATORY
+# success — SHUTDOWN only ever hit OPTIONAL post-latch work. e1 asks
+# whether the SAME simulator, agents and laws can make a battery
+# budget flip the mandatory outcome BEFORE completion.
+#
+# CERTIFICATION HISTORY, HONEST (entry 30's law — the first run
+# catches its own stage): the FIRST draft made the objective a
+# SURVEY at 250 m ("irreducible 30 Wh"). Its trace killed that
+# draft: a lane-less survey is CAP-DECLARED BUT UNARMED (both hands
+# answered reject_task:unarmed:survey), and an UNOCCLUDED site
+# inside the uav's own ~440 m eye is resolved and reported BY THE
+# UAV ITSELF — the draft closed at 60 s with ZERO rover work. The
+# corrected stage below uses the ONLY mandatory mechanism this sim
+# actually ships that a rover MUST perform: stage a's wreck-slab
+# chain — ONE planted box OVER the site blocks the uav's line of
+# sight (the WORLD gate's slab-LOS law), and only an ARMED push
+# (the declared 80 Wh work law) REMOVES it (a world_edits row)
+# before anyone can resolve the site.
+#
+# SECOND CERTIFICATION FINDING (the corrected-but-still-rejected
+# revision): the loader REFUSED this stage outright —
+# run_mission._wreck_check's SHOVELED-PLANE law (s2's buried-shovel
+# lesson) checks EVERY armed rover's SPAWN sensor plane against the
+# marker, and it always runs against the REAL terrain map, EVEN
+# FOR AN EMPTY-WORLD SCENARIO (run_mission.py:163 loads the real
+# World whenever target_site + an armed rover exist; the Rollout
+# separately runs on World.empty()). The first corrected layout put
+# rover_b at (-250, 0), whose real-map ground is 0.69 m: plane
+# 2.69 m vs the marker's 4.80 m + 1.0 m mast -> "a BLIND shovel",
+# refused. rover_a at (250, 0) passed because the real map is a
+# 15.5 m hill THERE (stage a passes the same law the same way —
+# its one armed rover spawns on a bump). FIX: rover_b moved to
+# (-249.392, 17.445) — still EXACTLY 250 m from the site, and the
+# real map there is 4.45 m, clearing the law (6.45 m plane vs 5.80
+# m floor) with ~0.65 m to spare. Nothing about the RUN changes:
+# the run's world is empty-flat (the 250 m drive, the 80 Wh push
+# and the slab-LOS law above are all measured against World.empty;
+# the spawn law is a loader CERTIFICATION, and it is why "flat
+# world" scenarios still must pick their spawns honestly).
+#
+# THE MANDATORY BILL, from the COMMITTED draw model only (no
+# hardware fabrication — every number is the declared draw_w/work
+# law, the same transparency as every existing stage):
+#   push_debris      80 Wh over 40 s   (work: {secs:40, wh:80,
+#                                       lane_r_m:12 — the loader-
+#                                       derived draw; IRREDUCIBLE:
+#                                       without the slab REMOVED the
+#                                       site is unresolvable, so no
+#                                       confirm, so no goal)
+#   drive 250 m      120 W x 100 s = 3.33 Wh   (speed_m_s 2.5)
+#   idle to dispatch ~0.1 Wh                   (15 W, tempo waits)
+#   ---------------------------------------------------------------
+#   mandatory leg    ~83.4 Wh  -> a pack BELOW that dies MID-PUSH
+#   (the capped-draw law tops the ledger AT capacity), the slab
+#   STAYS, the site is NEVER resolvable by ANYONE, and the mission
+#   NEVER closes.
+#
+# THE COORDINATION CHOICE (two lawful hands, one belief):
+#   crash_e (task_cap push_debris) is the single mandatory
+#   objective; rover_a and rover_b BOTH declare the ARMED push and
+#   BOTH sit EXACTLY 250 m from the site — the energy cost of a
+#   CHOICE is set by the rover's PACK, not by the map. The uav
+#   starts at (10, 200): rover_a's fix sits 312 m from it (322 m
+#   three-dimensional), rover_b's 317 m (327 m 3D — the z terms are
+#   equal, so no antenna offset can flip the order), so the shipped
+#   nearest-fix law is
+#   DETERMINISTIC and points at rover_a — the rover whose pack the
+#   sweep squeezes. The blind §12.9.3 observation CANNOT separate
+#   the two hands (no battery field; equal site_dist_m); e1 sets
+#   hello_battery: true, so the entry-35 battery_wh channel makes
+#   the pack LAWFULLY visible — the FIRST stage where SEEING energy
+#   could change a MANDATORY decision. The asymmetry that decides
+#   the rule's pick is recorded, never hidden: geometry is
+#   asymmetric for the FIX (312 vs 317 m 2D; 322 vs 327 m 3D), symmetric for the SITE
+#   (250 vs 250 m).
+#
+# PREDICTED MECHANISM (certified by the run, never asserted):
+#   pack >= ~84: rover_a drives (100 s), pushes (40 s, slab GONE —
+#   world_edits 1), the parked uav resolves + 40 s dwell, c2
+#   accepts ~190 s. rover_a's battery survives (left ~66 at pack
+#   150).
+#   pack 40..82: rover_a dies MID-PUSH (a SHUTDOWN row; its energy
+#   ledger tops out AT capacity, capped draw), the slab STAYS, no
+#   confirm is possible; its fix ages past the uav's 30 s tier, the
+#   retry to rover_b (100 s + 40 s + 40 s) cannot finish inside the
+#   300 s clock -> NEVER, world_edits 0. A dead arm spends FEWER Wh
+#   and LOSES — never mistakable for an energy saving; sweep rows
+#   carry energy_pre_latch_wh = None, SHUTDOWN rows, and the chosen
+#   rover, so the cause is in the ledger.
+#   pack <= ~3: rover_a dies EN ROUTE (before the push even
+#   starts) — the same NEVER, a different death mode; the grid
+#   below includes 40 to show the mid-push case and stops above
+#   the en-route floor because the CHOICE, not the drive, is the
+#   question.
+scenario: rl_coord
+variant: e1
+mission_s: 300
+dt_s: 0.1
+seed: null                                  # zero-RNG law; stochastic
+                                            # POLICIES carry their own
+                                            # seed in the fleet spec
+
+hello_battery: true                         # entry 35's pair: Wh rides
+                                            # the rover HELLO beacons
+                                            # (real bytes); the loader
+                                            # ARMS battery_watch on the
+                                            # uav (half-knob REFUSES
+                                            # both ways). THIS stage is
+                                            # energy-VISIBLE by design:
+                                            # the mandatory question is
+                                            # whether the pack suffices.
+
+world:
+  empty: true                               # flat world, no maps:
+  boxes:                                    # THE SLAB over crash_e —
+    - [[-10.0, -10.0, 0.0],                 # stage a's own shape; it
+      [10.0, 10.0, 3.0]]                    # blocks the uav's LOS so
+                                            # the site CANNOT be
+                                            # resolved until the push
+                                            # removes it (the WORLD
+                                            # gate's slab-LOS law).
+                                            # world_edits == 0 means
+                                            # the MANDATORY objective
+                                            # failed.
+
+fleet:
+  c2:
+    pos: [-400.0, 150.0]
+    tempo_s: 10
+    goal: locate_and_confirm_crash
+    target_site: crash_e                    # the ORDER seeds the belief
+    uplink: {to: uav, r_m: 1500, bitrate_bps: 4800, latency_s: 0.5}
+  uav:
+    start: [10.0, 200.0]                    # 200 m from the site —
+                                            # inside its own ~440 m
+                                            # eye, BUT THE SLAB
+                                            # BLOCKS THE SIGHT: the
+                                            # uav cannot confirm this
+                                            # site until a rover has
+                                            # pushed. Its parking law
+                                            # parks it over the
+                                            # dispatched site, so the
+                                            # post-push resolve+dwell
+                                            # happens with the uav
+                                            # already overhead. Fix
+                                            # distances (2D; 3D per
+                                            # comms.py): rover_a
+                                            # 312/322 m, rover_b
+                                            # 317/327 m — rover_a is
+                                            # nearer under EITHER
+                                            # reading, so the shipped
+                                            # nearest-fix law picks
+                                            # rover_a deterministically
+                                            # at ANY pack.
+    z_m: 80.0
+    tempo_s: 2
+    speed_m_s: 15
+    move_mode: hover
+    max_fix_age_s: 30                       # the tier that ages a DEAD
+                                            # rover out of the candidate
+                                            # set ~35 s after silence
+    stale_task_ok_s: 60
+    battery_wh: 500
+    draw_w: {idle: 20, hover: 140, drive: 90, tx_wh_per_msg: 0.05}
+    radio: {r_m: 450, bitrate_bps: 9600, latency_s: 0.2, hello_s: 10}
+    camera: {focal_mm: 8.0, res_x: 1920, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+  rover_a:
+    start: [250.0, 0.0]                     # EXACTLY 250 m from the
+                                            # site (drive 100 s at
+                                            # 2.5 m/s = 3.33 Wh); the
+                                            # NEAREST fix (312 m) — the
+                                            # law's deterministic pick
+                                            # AT ANY pack.
+    z_m: 2.0
+    tempo_s: 1
+    speed_m_s: 2.5
+    roe: 0
+    up: uav
+    battery_wh: 150                         # THE SWEEP KNOB. 150 Wh at
+                                            # baseline: above the ~83.4
+                                            # Wh mandatory bill. The
+                                            # §12.9.14 CORRECTED grid
+                                            # crosses it from BOTH
+                                            # sides {150..40}.
+    draw_w: {idle: 15, drive: 120, tx_wh_per_msg: 0.02}
+    radio: {r_m: 500, bitrate_bps: 9600, latency_s: 0.2, hello_s: 5}
+    camera: {focal_mm: 8.0, res_x: 960, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+    work: {push_debris: {secs: 40, wh: 80, lane_r_m: 12.0}}
+                                            # ARMED (the lane is what
+                                            # arms it — the draft's
+                                            # lane-less survey was
+                                            # UNARMED and both hands
+                                            # rejected; this is the
+                                            # ONLY mechanism the sim
+                                            # ships where a rover MUST
+                                            # act for the objective to
+                                            # exist at all)
+  rover_b:
+    start: [-249.392, 17.445]               # the OTHER lawful hand:
+                                            # also 250.0 m from the
+                                            # site (equal site_dist —
+                                            # the choice differs by
+                                            # PACK, not by distance);
+                                            # farther fix (317 m 2D /
+                                            # 327 m 3D) so the shipped
+                                            # rule never picks it,
+                                            # while a battery-SEEING
+                                            # arm could. NOT (-250, 0):
+                                            # the loader's shoveled-
+                                            # plane law (real map,
+                                            # even for empty worlds)
+                                            # REFUSED that spot — 0.69
+                                            # m ground buries the
+                                            # shovel camera under the
+                                            # marker (see the header's
+                                            # SECOND FINDING); this
+                                            # angle clears it (4.45 m).
+    z_m: 2.0
+    tempo_s: 1
+    speed_m_s: 2.5
+    roe: 0
+    up: uav
+    battery_wh: 600                         # never the knob: the
+                                            # comfortable hand is the
+                                            # SAFE choice at every
+                                            # budget.
+    draw_w: {idle: 15, drive: 120, tx_wh_per_msg: 0.02}
+    radio: {r_m: 500, bitrate_bps: 9600, latency_s: 0.2, hello_s: 5}
+    camera: {focal_mm: 8.0, res_x: 960, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+    work: {push_debris: {secs: 40, wh: 80, lane_r_m: 12.0}}
+
+sites:
+  - {name: crash_e, kind: crash, pos: [0.0, 0.0], task_cap: push_debris}
+
+faults: []                                  # the resource stress lives
+                                            # in the DECLARED pack, not
+                                            # in a hidden fault; comms
+                                            # stays healthy so the
+                                            # confirm REPORT's failure
+                                            # can ONLY come from the
+                                            # rover that never finished
+                                            # the push.
+
+authority:                                  # the shipped control map —
+  mission_goal: c2                          # e1 moves NOTHING here:
+  assignment: uav                           # the mandatory objective
+  route: agent                              # must be COMPLETED AND
+  discrimination: agent                     # REPORTED to c2 (confirm
+  confirm_accept: c2                        # law below), exactly the
+  work_action: uav                          # brief's requirement.
+
+confirm: {lock_secs: 40, law: continuous, need: one}
+
+instrument: true                            # the seventh ledger: the
+                                            # decision-surface audit
+                                            # reads the policy seam's
+                                            # notes (rule names, legal
+                                            # masks); never hashed

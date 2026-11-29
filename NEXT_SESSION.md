@@ -1,6 +1,78 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-28 (latest) — ENTRY 35: THE PPO WIN AUDITED (REAL WORK;
+## 2026-11-28 (latest) — ENTRY 36: ALL ELEVEN FIGURES REVIEWED
+WITHOUT EYES (the geometry auditor caught 21 REAL presentation
+defects across two figure generations + 1 BUG IN THE AUDITOR —
+E36_FIGCHECK_OK 51), AND THE LINE'S FIRST MANDATORY-LEG ENERGY
+CROSSOVER BUILT, CERTIFIED AND MEASURED — WHERE EVERY EXISTING
+POLICY IS PACK-BLIND (DESIGN §12.9.14 PRE-DECLARATION + CORRECTIONS
+#1/#2 + §12.9.14b MEASURED, the law: design committed BEFORE any
+row). (A) FIGURE REVIEW — `tools/rl_e36_figcheck.py` REBUILDS every
+figure from COMMITTED inputs (save() redirected; zero values
+touched) and MEASURES render geometry + honesty invariants DERIVED
+FROM THE DATA (NEVER sets / SHUTDOWN markers / latch splits
+recomputed from rows, never hand-counted): 16 e35 defects + 5 e36
+defects fixed PRESENTATION-ONLY (label collisions, legend-on-
+xlabel, gutter overflow, tick crowding), and the auditor's OWN bug
+(no-saving text in a panel TITLE, not the subtitle — the audit
+followed the figure). The EYEBALL PASS IS STILL OWED (no image
+encoder — said everywhere). (B) THE STAGE `scenarios/rl_coord_e1`
+— wreck slab over the ONLY site blocks the uav's eye; ONLY open =
+ARMED push {secs:40, wh:80, lane_r_m:12} → MANDATORY bill ~85 Wh;
+TWO lawful hands EXACTLY 250 m from the site (cost of a CHOICE =
+the rover's PACK, not the map); rover_a battery the ONE knob;
+hello_battery ON (pack LAWFULLY visible). CERTIFICATION killed TWO
+design errors (lane-less survey UNARMED; unoccluded site closes on
+the UAV's OWN eye) AND caught a sim law: the loader's shoveled-
+plane check runs against the REAL terrain map even for EMPTY-world
+scenarios (run_mission.py:163 vs rollout.py:289) — rover_b moved to
+(-249.392, 17.445), STILL 250.0 m; fixes 312/317 2D (322/327 3D).
+tests/test_rl_e1.py 6/6 incl. the DEAD DRAFT rebuilt in memory.
+(C) GRID-4 (e1 × 16 arms × 2 runs) + SWEEP-e1 (13 packs × 7 arms
+× 2 = 182 rows; RL_BUDGET_SWEEP_OK 3→4: NEW ledger-arithmetic gate
+ok ×2; pairs DIGEST-IDENTICAL; five gates OK EVERY row; ZERO
+authority failures): at pack 150 NO discrimination (every arm
+closes 200.0 s; two digest groups by the ONE decision; the 408-
+byte delta rides HELLO battery numerals — non-HELLO bytes
+identical; paired TIME delta [0,0,0] ≠ equal behavior). BELOW THE
+CLIFF: rule/weights pick rover_a EVERYWHERE and NEVER at ≤84
+(certification: 86 ok / 85 fail; at 86 the pack drains to 0.00 AT
+the goal tick) — goal None + world_edits 0 (slab STAYS) + SHUTDOWN
+mid-push CARRYING the pack; doomed run spends FEWER Wh (94.17 vs
+96.82) — failure UN-mistakable for saving. THE HEADLINE NULL:
+random:0 + ALL FOUR PPO families pick rover_b at EVERY pack,
+DIGEST-IDENTICAL per pack INCLUDING untrained ppo_init — survival
+by CONSTANT; ppo_ev (battery-visible, mandatory decision)
+digest-identical to ppo EVERYWHERE: ev_choice_tracks_pack FALSE.
+(D) PROTOCOL answered in order (brief §5): crossover EXISTS;
+existing policies do NOT condition on the visible pack →
+documented limitation + PRE-DECLARED pack-AUGMENTED training
+proposal (§12.9.14b: pack drawn per episode {40..150}, same class/
+reward/seam, eval on this EXACT committed grid, brackets as target)
+— NOT run, NO tuning. REGRESSIONS: all src/isaac CPU gates
+re-measured (no src file touched this entry — counts UNCHANGED:
+COMMS 14 / POLICY 25 / UAV 57 / RUN_MISSION 45 / …; every isaac
+digest byte-identical); RL_BUDGET_SWEEP items now 4; pytest
+(see PROGRESS for close counts); NOTHING historical moved — entry
+35's rows/figures/checkpoints ride VERBATIM; CPU-only, GPU NEVER
+touched, Strata untouched. lesson (the guard series gains its
+TWENTIETH rhyme — … 33 the VEIL, 34 the RESOLVE, 35 the INVOICE,
+36 the CLIFF): a null only becomes DECISIVE when the stage makes
+the resource DECIDE the objective — SEEING energy changed NOTHING
+even where seeing could have SAVED the mission, and the surviving
+arms' safety was a CONSTANT the untrained net also makes: SAFETY
+BY CONSTANT is not RESOURCE AWARENESS, so the honest word is
+BLIND, not SUBOPTIMAL; and an auditor that MEASURES the render
+finds real defects WITHOUT EYES — but it can also be wrong about
+where honesty lives (panel title vs subtitle), so the audit's
+expectations must be DERIVED from the data, never from memory;
+an author's glance remains OWED either way. Start here: run the
+e36 figure EYEBALL PASS (fixes are mechanical, eyes are not),
+then decide whether the pack-augmented training proposal runs —
+it is the ONLY experiment that converts BLIND into CAPABILITY,
+and its brackets are ALREADY committed.
+
+## 2026-11-28 — ENTRY 35: THE PPO WIN AUDITED (REAL WORK;
 THE Wh GAP IS OPTIONAL POST-GOAL WORK), STRESSED ON FIVE NEW
 FACTORS (g2: rule NEVER vs PPO 200 ×3 — THE STRONGEST TRANSFER;
 g5: THE POLARITY FAILURE — ppo seed 0 pays 270 s), AND PRICED

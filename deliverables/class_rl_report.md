@@ -186,10 +186,17 @@ $ .venv-rl/bin/python3 tools/rl_ppo.py --seed K [--algo ppo_g99|ppo_l100|ppo_ini
 $ .venv-rl/bin/python3 tools/rl_experiment.py --arms …(§5) --seeds 0,1,2
 $ .venv-rl/bin/python3 viz/ppo_charts.py --eval out/<dir>
 $ .venv-rl/bin/python3 tools/ppo_demo.py --eval out/<dir>
-# entry 35 (appendix below):
+# entry 35 (appendix §10):
 $ python3 -I tools/rl_energy_audit.py                        # RL_ENERGY_AUDIT_OK (5)
-$ python3 -I tools/rl_budget_sweep.py [--budgets 80,60,40]   # RL_BUDGET_SWEEP_OK (3)
+$ python3 -I tools/rl_budget_sweep.py [--budgets 80,60,40]   # RL_BUDGET_SWEEP_OK (3; 4 since entry 36)
 $ .venv-rl/bin/python3 tools/rl_e35_figures.py               # E35_FIGURES_OK (6)
+# entry 36 (appendix §11):
+$ python3 -I -m pytest tests/test_rl_e1.py                   # the e1 stage CERTIFICATION (6)
+$ .venv-rl/bin/python3 tools/rl_experiment.py --scenarios rl_coord_e1 --arms inline,rule_based,weights,random:0,random:1,random:2,ppo:0,ppo:1,ppo:2,ppo_ra:0,ppo_ra:1,ppo_ra:2,ppo_ev:0,ppo_ev:1,ppo_ev:2,ppo_init:0 --out out/e36_grid4_runK
+$ .venv-rl/bin/python3 tools/rl_budget_sweep.py --stages rl_coord_e1 --agent rover_a --budgets 150,120,100,90,86,84,82,80,78,75,70,60,40 --arms rule_based,weights,random:0,ppo:0,ppo_ra:0,ppo_ev:0,ppo_init:0
+$ .venv-rl/bin/python3 tools/rl_e36_report.py --grid out/e36_grid4_run1 --sweeps <run1> <run2>   # E36_REPORT_OK (4)
+$ .venv-rl/bin/python3 tools/rl_e36_figures.py --grid out/e36_grid4_run1 --sweeps <run1> <run2> --pack 84 --pack-ok 90   # E36_FIGURES_OK (5)
+$ .venv-rl/bin/python3 tools/rl_e36_figcheck.py              # E36_FIGCHECK_OK (51) — audits ALL 11 figures
 Full law/gate inventory: RUN.md STAGE-C block.
 
 ## 10. ENTRY 35 APPENDIX — audit, generalization, resource-awareness
@@ -284,3 +291,80 @@ e35_per_agent_energy (per-agent Wh SPLIT AT THE GOAL LATCH — the
 audit made visual), e35_comms (messages AND bytes — the battery
 beacon costs ~+12% bytes), e35_g5_timeline (rule 80 / ppo:0 hold
 270 / ppo_ra:0 divert 60). See figures/e35_*.png.
+
+## 11. ENTRY 36 APPENDIX — the figures REVIEWED, and the first
+MANDATORY-LEG energy crossover (pre-declared DESIGN §12.9.14;
+measured answer §12.9.14b — the corrections the design went through
+are part of it, not footnotes)
+
+### 11.1 Were the figures correct? (audited geometrically — no eyes)
+`tools/rl_e36_figcheck.py` REBUILDS all eleven figures (six §10 +
+five new) from their committed inputs and MEASURES the render: text
+collisions, off-figure text, legend/marker/color distinctness, unit
+labels, and honesty invariants DERIVED FROM THE DATA (the NEVER set,
+SHUTDOWN marker counts, pre/post-latch segments recomputed from the
+committed rows — never hand-counted). It caught 16 real defects in
+the §10 figures (colliding NEVER labels, death markers stacked at
+identical points, annotations crossing panels, timeline labels and
+xlabel off-figure, crowded ticks) and 5 more on the new set (legend
+landing on xlabels ×2, NEVER labels colliding, row-label gutter,
+tick crowding) — all fixed PRESENTATION-ONLY, ZERO committed values
+touched. It also caught ONE BUG IN THE AUDITOR ITSELF (it demanded
+the no-saving text in a subtitle; the figure carries it in a panel
+title — the audit followed the figure). E36_FIGCHECK_OK (51 items),
+exit-gated. HONEST LIMIT: this session has no image encoder — the
+audit is GEOMETRIC; the author's eyeball pass remains OWED.
+
+### 11.2 Does energy EVER gate the mandatory outcome? YES — now measured
+Stage `rl_coord_e1`: a wreck slab over the ONLY site blocks the
+UAV's eye; the ONLY way to open it is an ARMED push — `push_debris
+{secs:40, wh:80, lane_r_m:12}` — so the mandatory leg's bill is the
+push itself: ~85 Wh (80 push + 3.33 drive + idle/tx). TWO lawful
+hands sit EXACTLY 250 m from the site (the cost of a choice is the
+rover's PACK, not the map); rover_a's `battery_wh` is the ONE knob;
+hello_battery is ON, so the pack is LAWFULLY visible. The
+certification history is honest and LOUD (DESIGN §12.9.14): a
+lane-less survey is UNARMED (rejects), an unoccluded site closes on
+the UAV's OWN eye, and the loader's shoveled-plane law REFUSED the
+spawn — it runs against the REAL terrain map even for empty-world
+scenarios (rover_b relocated, still 250.0 m). tests/test_rl_e1.py:
+6/6. MEASURED (GRID-4 16 arms × 2 runs + SWEEP 13 packs × 7 arms ×
+2 runs, ALL FIVE GATES OK EVERY ROW, PAIRS DIGEST-IDENTICAL, NEW
+gate item "REMAINING BATTERY IS LEDGER ARITHMETIC"):
+* the rule/weights arms pick rover_a at EVERY pack and NEVER at
+  ≤ 84 — the cliff 86 ok / 85 fail is in THREE LEDGERS AT ONCE
+  (goal None, world_edits 0 — the slab STAYS, SHUTDOWN rover_a
+  mid-push whose row CARRIES the pack capacity); at 86 the pack
+  drains to 0.00 EXACTLY at the goal tick. The death IS the
+  objective — the entry-35 finding (budget only ever billed
+  OPTIONAL work) is REVERSED on a stage built for it.
+* the doomed run spends FEWER Wh than the succeeding one (94.17 vs
+  96.82) — pinned by test and figure, so a low-Wh failure can
+  NEVER be misread as efficiency.
+* THE STRONGEST NULL: random:0 AND ALL FOUR PPO families pick
+  rover_b at EVERY pack 150→40, DIGEST-IDENTICAL per pack across
+  families INCLUDING the untrained ppo_init — survival by CONSTANT,
+  not by awareness; and ppo_ev (battery-VISIBLE on a MANDATORY
+  decision) is digest-identical to blind ppo at every pack:
+  ev_choice_tracks_pack == FALSE. PRICING energy moved a fork once
+  (§10.3, n=3 suggestive); SEEING it moves this fork ZERO times.
+* the decision protocol (§12.9.14) answered IN ORDER: (a) crossover
+  EXISTS; (b) NO existing policy conditions on the pack; (c) →
+  documented limitation + a PRE-DECLARED pack-augmented training
+  proposal (§12.9.14b) — NOT run this entry, no tuning.
+VERDICT UPDATE for §10.5: beyond the original five stages the
+instrument now measures a MANDATORY resource cliff; NOTHING here
+supports a superiority claim — the surviving arms survive by a
+constant pick the untrained checkpoint also makes. What generalizes
+further: pack-blindness of every existing policy at the cliff
+(n=2 families die, n=6 survive — ALL constant).
+
+### 11.3 Figures (see figures/e36_*.png)
+e36_success_vs_budget (MEASURED bracket spans printed per family,
+never smoothed), e36_completion_vs_budget (NEVER = hatched LABELED
+stubs), e36_mandatory_energy (pre-latch Wh + REMAINING pack; dead
+rows hatched in BOTH panels; the 0.00-survivor annotated),
+e36_comms_vs_budget (sends AND bytes), e36_failure_timeline (the
+rule arm at packs 84 vs 90: task 12 s → work_start 113 s →
+SHUTDOWN 152.3 s carrying the pack; star = the world edit on the
+ok row only — the mechanism in ledger events).
