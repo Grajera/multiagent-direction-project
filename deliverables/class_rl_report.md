@@ -184,11 +184,20 @@ comparison stands next to them, not over an edited baseline.
 $ .venv-rl/bin/python3 tools/rl_ppo.py --self-check          # PPO_TRAIN_CHECK_OK (11 -> 16, entry 35)
 $ .venv-rl/bin/python3 tools/rl_ppo.py --seed K [--algo ppo_g99|ppo_l100|ppo_init|ppo_ra|ppo_ev]
 $ .venv-rl/bin/python3 tools/rl_experiment.py --arms …(§5) --seeds 0,1,2
+# HOW THE TRAINED MODELS LOAD: the ppo:0/1/2 arms name the committed
+# checkpoints tools/checkpoints/ppo_v1_s{0,1,2}.zip + .stats.json
+# sidecars (norm stats as plain JSON arithmetic + identity/hyper-
+# parameters); src/policy.py loads them and REFUSES loudly, BEFORE
+# any torch import, if the zip or sidecar is missing or mismatched
+# (pinned). Running that one command IS the loading instruction.
 $ .venv-rl/bin/python3 viz/ppo_charts.py --eval out/<dir>
 $ .venv-rl/bin/python3 tools/ppo_demo.py --eval out/<dir>
 # entry 35 (appendix §10):
-$ python3 -I tools/rl_energy_audit.py                        # RL_ENERGY_AUDIT_OK (5)
-$ python3 -I tools/rl_budget_sweep.py [--budgets 80,60,40]   # RL_BUDGET_SWEEP_OK (3; 4 since entry 36)
+# (entry-38 audit CORRECTION: these two replay the ppo arms, so they
+# need the BARE VENV — bare python REFUSES with ImportError; the
+# tools' own docstrings always said so; the printed lines were wrong)
+$ .venv-rl/bin/python3 tools/rl_energy_audit.py              # RL_ENERGY_AUDIT_OK (5)
+$ .venv-rl/bin/python3 tools/rl_budget_sweep.py [--budgets 80,60,40]   # RL_BUDGET_SWEEP_OK (3; 4 since entry 36)
 $ .venv-rl/bin/python3 tools/rl_e35_figures.py               # E35_FIGURES_OK (6)
 # entry 36 (appendix §11):
 $ python3 -I -m pytest tests/test_rl_e1.py                   # the e1 stage CERTIFICATION (6)
@@ -467,7 +476,12 @@ mirror replaced by CALLING the figure's own place_footer). HONEST
 LIMIT UNCHANGED: no image encoder in this session either — the
 EYEBALL PASS on all EIGHTEEN figures stays OWED to the author,
 stated never glossed.
-</parameter>
-</</parameter>
-</invoke>
 
+### 12.5 ERRATUM, recorded 2026-11-29 (entry 38 audit)
+The ENTRY-37 WRITE of this file left THREE JUNK LINES at the tail —
+`</parameter>`, `</</parameter>`, `</invoke>` — tool-tag residue from
+the writing session, INSIDE the submitted document. The figure
+auditors could never catch it (they audit PNG renders, not the
+report text). Removed at entry 38 audit; the entry-37 MEASUREMENT
+ABOVE is UNCHANGED. No other repo file carries the residue (repo-
+wide tag scan, entry 38 audit).

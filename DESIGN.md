@@ -5404,6 +5404,148 @@ gates never affected by the incident).
 tools/checkpoints/ppo_{bc,bh}_v1_s{0,1,2}
 .{zip,stats.json,diagnostics.csv,episodes.csv} COMMITTED.
 
+12.9.16 ENTRY 38 — THE CLASS SUBMISSION FINALIZED (AUDITED AGAINST
+THE BRIEF, ONE REAL DEFECT FOUND AND FIXED), THE RESULTS
+CONSOLIDATED, AND THE NEXT PHASE PROPOSED — NOTHING BUILT
+(2026-11-29; there is no experiment to pre-declare: this entry
+runs ZERO training, adds ZERO scenarios, moves ZERO laws)
+
+THE QUESTION (the author's brief): audit the EIGHT submission
+requirements against the ACTUAL deliverables; consolidate entries
+30–37 honestly; propose (NOT build) the minimum viable cooperative
+discovery experiment. NO retraining (no submission-blocking problem
+was found — see the defects: both were DOCUMENTS, not models).
+
+WHAT THE AUDIT MEASURED (deliverables/submission_audit.md carries
+the per-item evidence; the findings here are the ones that CHANGED
+something):
+* ALL EIGHT requirements stand on committed evidence. Requirement
+  3 verified at the SOURCE: the committed .diagnostics.csv carries
+  train/approx_kl, train/clip_fraction, train/entropy_loss (and
+  rollout/ep_rew_mean), and viz/ppo_charts.py fig_diagnostics plots
+  the six-panel set + fig_reward the episode-reward panel — so the
+  KL/clip/entropy/reward GRAPHS exist FROM COMMITTED CSVs, not from
+  a retrain. Requirement 2: 29 checkpoint FAMILIES committed (116
+  tracked files under tools/checkpoints/); sidecars carry the FULL
+  hyper/origin/training record; the load path (rl_experiment
+  --arms ppo:<k> -> policy.py spec {checkpoint,stats}) REFUSES
+  loudly BEFORE any torch import — the §9 reproduce block now says
+  so EXPLICITLY (addition only; body untouched).
+* THE REAL DEFECT — INSIDE THE SUBMITTED DOCUMENT: class_rl_report
+  .md's tail carried THREE JUNK TAG LINES (bytes </parameter>,
+  </</parameter>, </invoke>) — residue of the ENTRY-37 file WRITE.
+  Every figure auditor (51 + 47 items) passed because they audit
+  PNG RENDERS, not the report TEXT; only READING the file's tail
+  could find it. Removed; an ERRATUM §12.5 records it WITH the
+  measurement (the entry-37 numbers are UNCHANGED); a repo-wide
+  scan for the tag sequences found NO other file affected.
+* THE SECOND REAL DEFECT — IN THE BATTERY ITSELF:
+  run_gates_e37.sh invokes rl_energy_audit with --self-check, a
+  flag the tool NEVER had (usage: --evidence/--out); the committed
+  gates_e37 log carries the usage ERROR at lines 375-377 — never
+  surfaced because the battery's verdict grep greps UPPER-case
+  "Error". Entry 38 re-ran the battery FAITHFULLY (same lines),
+  then re-ran the audit CORRECTLY as its DEFAULT run —
+  RL_ENERGY_AUDIT_OK (5), which RE-RUNS entry 34's 100 rows
+  BYTE-IDENTICAL (log appended to gates_e38_20261129.log with an
+  IN-LOG CORRECTION NOTE); the e38 script is corrected for future
+  runs.
+* THE VIDEO, MECHANICALLY (NO EYES — restated, never glossed):
+  full decode CLEAN via the bundled imageio-ffmpeg (n9.0.2); H.264
+  High yuv420p 1100x560 @30 fps, 20.03 s (~601 frames); 5 sampled
+  frames NON-BLANK (luma std ~20, 226-230 distinct values;
+  out/e38_frames/ for the author); the per-frame REPLAY-label law
+  verified in tools/ppo_demo.py. THIS session's Read has NO image
+  encoder either — the submission_audit lists EXACTLY which 24
+  figures + the mp4 + the rendered report need EXTERNAL human
+  inspection, with a per-item review CHECKLIST. The eyeball pass
+  stays OWED, now with a procedure instead of a wish.
+* PAGE COUNT, MEASURED NOT GUESSED: body §1-§9 = 2,029 words;
+  weasyprint render sweep: 5 pages at <=10pt/0.9in, 6 at
+  10.5pt/1.0in, 7 at 12pt — the body is BORDERLINE at standard
+  settings. The trim decision is the AUTHOR'S (the submitted body
+  is not quietly cut); appendices §10-12 add ~6 more pages —
+  whether appendices count toward the 3-5 page limit is the
+  author's reading of the brief.
+* DEPENDENCIES PINNED (measured at close, RUN.md): stable-
+  baselines3/sb3-contrib 2.9.2, gymnasium 1.4.0, torch 2.14.0
+  (system site — the venv runs BARE; -I kills site-packages and
+  torch DISAPPEARS), numpy 2.5.3, matplotlib 3.11.2, imageio-
+  ffmpeg 0.8.2, Python 3.14.
+
+CLOSE BATTERY (RE-PROOF nothing moved — entry 38 changed NO src/
+isaac/tools code; its code additions are the new run_gates_e38.sh
+and the corrected audit call): gates_e38_20261129.log — EVERY src
+gate UNCHANGED (WORLD 17 / COMMS 14 / ROLLOUT 19 / CAPABILITY 11 /
+AGENT 44 / UAV 57 / C2 27 / AUTHORITY 26 / RUN_MISSION 45 / POLICY
+31 / OBSERVE 21 / CHECK 19); RL_EXPERIMENT 18 / RL_TRAIN 16 /
+RL_BPROBE 7 + the corrected RL_ENERGY_AUDIT_OK (5); EVERY isaac
+CPU gate UNCHANGED with the DOCUMENTED honest states riding as
+they always did (cam2_blind_u's unconverged capture still prints
+its honest FAILED line — the Stage-B GPU debt is NEVER hidden;
+batch_check still prints its documented BATCH_CHECK FAILED);
+PPO_TRAIN_CHECK_OK (20) — the class-critical gate RE-RUN this
+entry. Pytest close: SYSTEM suite 294 passed / 6 skipped in
+625.4 s — IDENTICAL counts to entry 37's 294/6; the .venv-rl RL-
+thread 4-file pair 51 passed in 559.8 s (out/e38_pytest_system.log,
+out/e38_pytest_rl.log). CORRECTED audit gate: RL_ENERGY_AUDIT_OK
+(5) at the re-executed section (log line 869; 100 rows byte-
+identical a THIRD time; evidence dir
+out/rl_energy_audit_20261129_104849). CHAIN INCIDENT recorded,
+never silent: TWO of this entry's background command chains
+MISFIRED — one heredoc lacked its terminator and the shell
+swallowed the chain whole; an && short-circuit silently SKIPPED
+the system-pytest step when the audit attempt died — NO reported
+gate/pytest result rides an interrupted run: everything was RE-
+EXECUTED from SCRIPT files (tools/run_gates_e38.sh, tools/
+fix_e38_battery.sh) and only exit-0 completions are quoted.
+
+WHAT LANDED (docs + deliverables ONLY): deliverables/
+submission_audit.md (the 8-item audit + external-inspection list +
+review checklist); deliverables/research_results.md (entries 30-37
+sorted ESTABLISHED / NEGATIVE / LIMITED-SUGGESTIVE / UNRESOLVED /
+THREATS / EVIDENCE-FOR-PUBLICATION + the experiment-by-experiment
+TABLE with arms, baselines, eval, seeds, size-limited
+conclusions); deliverables/next_phase_proposal.md (cooperative
+discovery under authority: ONE RQ + H1-H3; roles c2/uav/rover_v
+(+rover_w OUT for MVA-1); authority/COMMS model with ALREADY
+(EXECUTED this entry: x1 authority block byte-diff-pinned by
+tests/test_x1; ROE rungs + QUERY/ANSWER + answer_timeout mirror
+law; need:two auto-PAIRS relay_provenance at the loader;
+CONFIRM_LAW replays dwell from GEOMETRY; the comms-triggered
+grant refusal is EXECUTED by the AUTHORITY gate — "the comms law
+forbids the hook itself") vs OWED author-law-decisions
+(fault-reactive delegation, mesh next-hop, VOTE class, decoy
+law — all pinned Not implemented); 3 maps x 3 faults + controls
+~24 rows, five gates per row, CERTIFICATION tests FIRST; metrics
+ALL ledger columns (time-to-confirmed/accepted, bytes-by-kind,
+Wh with the accept-row split, basis distribution, divergence
+rows); baselines = the SAME hand laws + random null; honesty:
+MVA-1 makes NO learning claim; the candidate contribution is
+AUTHORITY STRUCTURE + VERIFICATION LAW as treatments on the
+digest-pinned instrument, novelty OWED a literature pass; figures
++ side-by-side demo plan WITH the eyeball-pass PROTOCOL written
+in); class_rl_report.md erratum §12.5 + the §9 load-path lines;
+RUN.md (versions pinned, entry-38 battery block); ROADMAP/README/
+PROGRESS/NEXT_SESSION by role; NO pinned scenario/digest/
+threshold/evidence-check moved; GPU NEVER touched; Strata
+untouched.
+
+LESSON (the guard series gains its TWENTY-SECOND rhyme — ... 34
+the PAUSE, 35 the INVOICE, 36 the CLIFF, 37 the KEY, 38 the
+AUDIT): an AUDITOR sees the RENDER, not the READER — entry 37's
+figure audits measured 47 items green while the same write left
+JUNK TAGS inside the submitted REPORT; a submitted document is
+READ END TO END, not only measured; and a battery is only as
+honest as its GREP — one tool's usage error rode TWO committed
+logs because the summary grep looked for the capital E. And a
+finalization entry must ADD nothing to the science: the eight
+requirements were met by committed evidence, every remaining gap
+(page-count boundary, eyeball pass, n=3 seeds) was named as a
+NUMBER and a PROCEDURE, and the next phase was PROPOSED with its
+ALREADY-vs-OWED boundary EXECUTED at gate level — before a single
+scenario is written.
+
 ### 12.8 research roadmap — the six stages, in the author's order (DOC ONLY, entry 20; NOTHING here is implemented)
 
 the author's sequence (2026-11-23): (1) Isaac-in-the-loop

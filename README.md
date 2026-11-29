@@ -1244,6 +1244,61 @@ its OWN decision-engine stamp — the Rule-Based Baseline label never
 moves onto it, and the Adaptive Authority policy stays a separate
 axis from both.
 
+**entry 38 — CLASS SUBMISSION FINALIZED (8/8 AUDITED, TWO REAL
+DEFECTS FOUND AND RECORDED), RESULTS CONSOLIDATED (30–37), NEXT
+PHASE PROPOSED — NOTHING BUILT (2026-11-29)**: a finalization
+entry — ZERO training, ZERO scenarios, ZERO laws moved. THE AUDIT
+(deliverables/submission_audit.md, item-by-item evidence): all
+EIGHT brief requirements stand on committed evidence — episode
+reward + approx KL + clip fraction + entropy-loss GRAPHS exist
+from the committed .diagnostics.csv columns (train/approx_kl,
+train/clip_fraction, train/entropy_loss) via viz/ppo_charts.py
+(no retrain needed or done); 29 checkpoint families committed
+with full-hyper sidecars and a load path that REFUSES loudly
+before any torch import (§9 now states the load instruction
+explicitly); the demo mp4 decodes CLEAN as H.264 1100x560@30,
+20.03 s ≈ 601 frames, sampled frames non-blank — MECHANICAL only:
+THIS session's Read has no image encoder either, so the audit
+lists EXACTLY the 24 figures + mp4 + rendered report that need
+EXTERNAL eyes, with a review checklist (the eyeball pass, owed
+since entry 36, now has a PROCEDURE). TWO REAL DEFECTS found —
+both DOCUMENTS, not models: (1) class_rl_report.md's tail carried
+THREE JUNK TAG LINES from the entry-37 file write (inside the
+SUBMITTED report — every figure auditor passed because it measures
+PNG renders, not report text; removed; erratum §12.5 added; repo-
+wide tag scan: no other file affected); (2) the committed gate
+battery invokes rl_energy_audit with a --self-check flag the tool
+NEVER had — the usage error rode TWO committed logs because the
+verdict grep greps capital-E "Error"; e38 re-ran faithfully, then
+re-ran the audit CORRECTLY (default run = RL_ENERGY_AUDIT_OK (5),
+entry 34's 100 rows byte-identical again) and corrected the script.
+PAGE COUNT MEASURED: body §1–§9 = 2,029 words; 5 pages at ≤10pt/
+0.9in, 6 at ≥10.5pt/1.0in — BORDERLINE vs the 3–5-page bound; the
+trim (or the appendix-counting) call is the AUTHOR'S. Dependencies
+pinned in RUN.md (sb3/sb3-contrib 2.9.2, gymnasium 1.4.0, torch
+2.14.0, numpy 2.5.3, matplotlib 3.11.2, imageio-ffmpeg 0.8.2,
+py3.14). CONSOLIDATION (deliverables/research_results.md): entries
+30–37 sorted ESTABLISHED / NEGATIVE / LIMITED / UNRESOLVED /
+THREATS / EVIDENCE-FOR-PUBLICATION, plus the experiment TABLE
+(arms, baselines, eval, seeds, size-limited conclusions). PROPOSAL
+(deliverables/next_phase_proposal.md): the minimum viable
+COOPERATIVE DISCOVERY experiment — an accepted two-agent-verified
+crash confirm under uplink cuts, with the x1 AUTHORITY block as
+the ONLY treatment (centralized/delegated/adaptive, ROE rungs,
+answer-timeout, need:two + auto-paired relay_provenance ALL
+verified as EXISTING this entry; comms-triggered delegation /
+mesh routing / VOTE / decoy law named as OWED author decisions —
+their refusals are EXECUTED by the gates); 3 maps × 3 faults +
+controls ≈ 24 rows, five gates each, certification tests FIRST;
+NO learning claim (MVA-1 hand laws; the seam waits). Close
+battery: every src gate + every isaac CPU gate UNCHANGED (the
+documented cam2_blind_u honest-FAILED line and BATCH_CHECK FAILED
+ride as always — Stage-B GPU debt never hidden), PPO_TRAIN_CHECK_OK
+(20) re-run (class-critical), RL gates green + the corrected audit;
+pytest pair verdicts in out/e38_pytest_system.log +
+out/e38_pytest_rl.log. No pinned scenario/digest/threshold moved;
+GPU never touched; Strata untouched.
+
 **entry 37 — DOES PPO LEARN RESOURCE-AWARE SELECTION? YES — AND IT
 TIES THE RULE THAT READS THE NUMBER (2026-11-29)**: DESIGN §12.9.15
 pre-declared, then ran (§12.9.15b MEASURED). THE STAGE: e2 is e1's

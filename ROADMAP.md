@@ -18,7 +18,8 @@ to every step below exactly as they apply to what is committed.
   NEVER complete) stand as baseline facts. The one GPU debt
   (cam2_blind_u, ONE capture) is documented, owed to an author
   window.
-* **Stage C (coordination LEARNING, CPU-only, entries 30–34):**
+* **Stage C (coordination LEARNING, CPU-only, entries 30–37 —
+  CLOSED as the paper foundation by entry 38):**
   five unpinned rl_coord stages (a/b/c train, h1/h2 held-out); one
   policy seam (src/policy.py) with the mask enforced at the seam;
   the §12.9.3 observation (field-exact, lawful-channels-only —
@@ -27,7 +28,16 @@ to every step below exactly as they apply to what is committed.
   Q-learning (31), SARSA (32), and the PPO family (34, an MLP:
   learner AND representation move together); the entry-33 audit
   that separates OBSERVATION from REPRESENTATION from CREDIT
-  ASSIGNMENT before any new machinery is built.
+  ASSIGNMENT before any new machinery is built; the energy audit +
+  generalization grids + the PRICING-vs-SEEING pair (35); the
+  first MANDATORY-LEG energy cliff, with EVERY existing policy
+  digest-proven BLIND at it (36); and the first POSITIVE
+  resource-awareness result — a battery-crossover distribution
+  makes the learned net READ the held-out pack (4/4 × 3 seeds,
+  flips 6/6) while a one-line rule that READS the same number
+  TIES it (37). The consolidated read, sorted by evidence
+  strength, is deliverables/research_results.md; the class
+  submission's final audit is deliverables/submission_audit.md.
 * **The findings that shape what comes next:** the off-policy max
   at gamma=1 was the divergence amplifier (32); a stalling policy
   manufactures its own training data (31); stability does not buy
@@ -47,6 +57,12 @@ LADDER itself is the treatment (same fleet, same faults, grant
 structure varied), scored by the same five gates. The RL arm never
 moves the engine label; an authority-treatment arm must name its
 ladder in every row the way the policy arms name their checkpoint.
+NOW WITH A NAMED PROPOSAL (entry 38, deliverables/
+next_phase_proposal.md): the cooperative-VERIFICATION matrix reuses
+the x1 authority block VERBATIM (zero new laws for MVA-1); fault-
+reactive delegation stays an author-law decision — the AUTHORITY
+gate EXECUTES "grant with a comms/fault TRIGGER key ->
+NotImplementedError (the comms law forbids the hook itself)".
 
 ## 3. Specialized units
 
@@ -86,6 +102,8 @@ FORWARDING choices; forwarding rows already exist in the comms
 ledger, so measurement is cheap once a law for who-may-forward is
 declared. This is SIM-LAW work: it needs the author's approval, and
 every pinned digest that touches comms re-verifies with it.
+(Entry 38's proposal DEFERS mesh next-hop routing to MVA-2 — named
+OWED there; MVA-1 runs on static relay_to wiring only.)
 
 ## 6. Resource-aware decisions
 
@@ -132,5 +150,17 @@ treatments — plus the finding that a stable learner still
 faithfully re-lears the hand-written law's holes. What is still
 owed before "coordination learning improves missions" can be
 claimed: held-out generalization across MORE stage families than
-these five, seeds beyond n=3 per family, and a statistical protocol
-the uncertainty.json format can actually support.
+these five (the count is THIRTEEN hand-built families now — still
+not a distribution), seeds beyond n=3 per family, and a statistical
+protocol the uncertainty.json format can actually support.
+PAID by entry 38 (finalization, NOT research): the class submission
+AUDITED against the brief — 8/8 requirements met on committed
+evidence, TWO real defects found and RECORDED (three junk tag
+lines inside the submitted report; the gate battery invoking
+rl_energy_audit with a flag it never had, the usage error riding
+TWO committed logs unnoticed); the CONSOLIDATED results + the
+experiment TABLE (deliverables/research_results.md); the NEXT-PHASE
+PROPOSAL (deliverables/next_phase_proposal.md). A proposal is a
+PROPOSAL: nothing in it is built until a future entry commits its
+DESIGN section FIRST (entry-32 law) and the author rules on its
+named law decisions.

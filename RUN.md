@@ -2401,6 +2401,17 @@ SINCE 2026-11-27 (entry 34 — DESIGN §12.9.12) THE PPO COORDINATION
 EXPERIMENT IS REAL — the FIRST MLP learner in this repo (LEARNER AND
 REPRESENTATION move TOGETHER; the entry says so wherever it can):
 python3 -m venv --system-site-packages .venv-rl && .venv-rl/bin/pip install stable-baselines3 sb3-contrib gymnasium matplotlib imageio-ffmpeg
+                                    # PINNED for reproduce (entry-38
+                                    # audit; these are the versions
+                                    # that produced EVERY committed
+                                    # checkpoint): stable-baselines3
+                                    # ==2.9.2, sb3-contrib==2.9.2,
+                                    # gymnasium==1.4.0, numpy==2.5.3,
+                                    # matplotlib==3.11.2, imageio-
+                                    # ffmpeg==0.8.2, Python 3.14;
+                                    # torch==2.14.0 lives in the
+                                    # SYSTEM site (which is exactly
+                                    # why the venv runs BARE below).
                                     # the CPU venv (repo precedent: isaac
                                     # keeps its OWN venv). EVERY .venv-rl
                                     # command runs BARE (NO -I: -I kills
@@ -2737,7 +2748,22 @@ python3 -I tools/rl_experiment.py --arms rule_based,weights,random,ppo:0,ppo:1,p
                                     # DIGEST-IDENTICAL to blind ppo on the
                                     # energy-VISIBLE stages — SEEING energy
                                     # changed behavior ZERO times.
-python3 -I tools/rl_energy_audit.py
+.venv-rl/bin/python3 tools/rl_energy_audit.py
+                                    # ENTRY-38 AUDIT CORRECTION (3rd
+                                    # same-family defect, recorded not
+                                    # silent): this line was written
+                                    # "python3 -I ..." — BARE python
+                                    # CANNOT replay the ppo arms (no
+                                    # sb3/torch; ImportError PROVEN in
+                                    # gates_e38_20261129.log). The
+                                    # tool's OWN docstring (line 47)
+                                    # always said .venv-rl BARE; the
+                                    # historical entry-35 runs used
+                                    # the venv (its evidence logs
+                                    # carry the OK gate — the printed
+                                    # invocation line was simply
+                                    # wrong). Same fix on the sweep
+                                    # line below; report §9 corrected.
                                     # REAL: gate — RL_ENERGY_AUDIT_OK (5
                                     # items; NEW entry 35): entry 34's 100
                                     # rows re-run BYTE-IDENTICAL, then the
@@ -2750,7 +2776,12 @@ python3 -I tools/rl_energy_audit.py
                                     # post -83.9), partition pinned to the
                                     # RAW ledger at 1e-9. Read-only: NOTHING
                                     # retrained, no threshold moved.
-python3 -I tools/rl_budget_sweep.py [--budgets 80,60,40]
+.venv-rl/bin/python3 tools/rl_budget_sweep.py [--budgets 80,60,40]
+                                    # (entry-38 correction: the sweep's
+                                    # arm lists replay ppo/ppo_ra/ppo_ev
+                                    # rows, so it needs the BARE VENV
+                                    # too — its docstring line 52 said
+                                    # so all along)
                                     # REAL: the resource axis MEASURED —
                                     # RL_BUDGET_SWEEP_OK (3 items; 3->4 SINCE
                                     # entry 36: the REMAINING-BATTERY ledger-
@@ -3019,6 +3050,64 @@ bash tools/run_gates_e37.sh       # out/gates_e37_20261129.log
                                     # test_rl_e2 + test_rl_train — a
                                     # superset of entry 36's 2-file
                                     # pair at 25) 51 passed in 489 s.
+bash tools/run_gates_e38.sh       # out/gates_e38_20261129.log
+                                    # entry 38 (CLASS SUBMISSION
+                                    # FINALIZATION — zero training,
+                                    # zero code paths moved): a RE-
+                                    # PROOF battery. EVERY src gate
+                                    # UNCHANGED (WORLD 17 / COMMS 14
+                                    # / ROLLOUT 19 / CAPABILITY 11 /
+                                    # AGENT 44 / UAV 57 / C2 27 /
+                                    # AUTHORITY 26 / RUN_MISSION 45
+                                    # / POLICY 31 / OBSERVE 21 /
+                                    # CHECK 19); RL_EXPERIMENT 18 /
+                                    # RL_TRAIN 16 / RL_BPROBE 7;
+                                    # EVERY isaac CPU gate green with
+                                    # its DOCUMENTED honest states
+                                    # riding (cam2_blind_u's uncon-
+                                    # verged capture prints its
+                                    # honest FAILED line + the
+                                    # render_unconverged REFUSE row;
+                                    # batch_check prints its
+                                    # documented BATCH_CHECK FAILED —
+                                    # Stage-B GPU debt, never
+                                    # hidden); PPO_TRAIN_CHECK_OK
+                                    # (20) RE-RUN (the class-
+                                    # critical gate). AUDIT FINDING
+                                    # recorded IN the log: the
+                                    # e37 script invoked
+                                    # rl_energy_audit with a
+                                    # --self-check flag the tool
+                                    # never had — the usage error
+                                    # rode gates_e37 (lines 375-377)
+                                    # AND this battery until caught,
+                                    # because the verdict grep
+                                    # greps capital-E "Error"; the
+                                    # audit's REAL gate is its
+                                    # DEFAULT run — RL_ENERGY_
+                                    # AUDIT_OK (5), entry 34's 100
+                                    # rows byte-identical AGAIN
+                                    # (3rd time; evidence dir
+                                    # rl_energy_audit_20261129_
+                                    # 104849) — the failed attempt
+                                    # section TRUNCATED at its
+                                    # header and RE-EXECUTED ONCE
+                                    # (entry-37 precedent), the
+                                    # incident recorded IN the log;
+                                    # the script fixed. Close:
+                                    # system pytest 294 passed /
+                                    # 6 skipped (identical to entry
+                                    # 37) in 625.4 s; .venv-rl RL
+                                    # pair 51 passed in 559.8 s
+                                    # (out/e38_pytest_system.log,
+                                    # out/e38_pytest_rl.log).
+                                    # CHAIN NOTE: two command
+                                    # chains misfired (unterminated
+                                    # heredoc; an && short-circuit
+                                    # hid a skipped step) — nothing
+                                    # quoted rides an interrupted
+                                    # run; re-executed via tools/
+                                    # fix_e38_battery.sh.
 $V/bin/python isaac/visual_playback.py --gfx-check
                                     # REAL: gate — VIEW_GFX_CHECK_OK (10 items;
                                     # 9->10 ENTRY 23: it now CONSTRUCTS

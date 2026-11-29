@@ -1,6 +1,61 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-29 (latest) — ENTRY 37: DOES PPO LEARN RESOURCE-AWARE
+## 2026-11-29 (latest) — ENTRY 38: CLASS SUBMISSION FINALIZED —
+AUDITED 8/8 AGAINST THE BRIEF (TWO REAL DEFECTS FOUND AND RECORDED,
+NO MODELS RETRAINED), RESULTS 30–37 CONSOLIDATED, NEXT PHASE
+PROPOSED AND NOT BUILT (DESIGN §12.9.16). WHAT THE AUDIT FOUND:
+all eight submission requirements stand on committed evidence
+(KL/clipfrac/entropy/episode-reward figures exist from committed
+.diagnostics.csv via viz/ppo_charts.py — no retrain); THREE JUNK
+TAG LINES were inside the SUBMITTED report's tail (entry-37 write
+residue — the figure auditors could not see report TEXT; removed,
+erratum §12.5; only file affected repo-wide); the committed gate
+battery runs rl_energy_audit with a flag it never had (usage error
+rode gates_e37 + e38 logs; e38 script corrected; real gate
+re-run: RL_ENERGY_AUDIT_OK (5), 100 rows byte-identical again);
+video decodes CLEAN (H.264 1100x560@30, 20.03 s) — MECHANICALLY
+only, this session's Read had NO image encoder AGAIN; body §1–§9
+measured 2,029 words = 5–6 pages (BORDERLINE vs the 3–5 bound —
+trim/appendix call = author); RUN.md now carries the pinned
+versions (sb3 2.9.2 / gymnasium 1.4.0 / torch 2.14.0 / …).
+WHAT LANDED (docs only): deliverables/submission_audit.md (item-
+by-item + EXTERNAL-inspection list + review checklist — the eyeball
+pass now has a PROCEDURE), deliverables/research_results.md (the
+30–37 consolidation + experiment table), deliverables/
+next_phase_proposal.md (cooperative discovery under authority:
+RQ + H1–H3, roles, authority/comm model with ALREADY-vs-OWED
+EXECUTED at gate level, 3 maps × 3 faults ≈ 24-row matrix,
+metrics/baselines, honest feasibility/novelty, figures + demo +
+eyeball-pass protocol), class-report erratum + §9 load lines,
+RUN.md pins + e38 battery, ROADMAP/PROGRESS/README pointers.
+BATTERY: every src gate + every isaac CPU gate UNCHANGED (the
+honest cam2_blind_u FAILED line + BATCH_CHECK FAILED ride as
+always — GPU debt never hidden); PPO_TRAIN_CHECK_OK (20); RL gates
+green; pytest verdicts in out/e38_pytest_system.log +
+out/e38_pytest_rl.log.
+
+NEXT (the author's decision points — NOT pre-committed):
+1. THE EYEBALL PASS, NOW WITH A PROCEDURE: work through
+   deliverables/submission_audit.md's file list + checklist (24
+   PNGs, ppo_b_hold_divert.mp4, the rendered report) in any
+   environment that HAS eyes, and record the verdict line at the
+   audit's bottom.
+2. THE 3–5 PAGE CALL: body §1–§9 renders 5–6 pages by settings —
+   decide trim vs. keep (the submitted body is only cut by the
+   author), and whether appendices §10–12 count toward the limit.
+3. SUBMISSION PACKAGING: out/ dirs are gitignored — decide what
+   evidence archive accompanies the submission.
+4. NEXT-PHASE GO/NO-GO (deliverables/next_phase_proposal.md §10):
+   MVA-1 scope; rule on the FOUR owed law decisions (fault-
+   reactive grant, mesh next-hop, VOTE, decoy) — recommendation:
+   run MVA-1 with the x1 block verbatim (ZERO new laws) and
+   decide from the first grid; commit its DESIGN section BEFORE
+   any run (entry-32 law).
+5. Carried: seeds beyond n=3 + intervals; the g5 POLARITY
+   experiment; the REFUSE-case gap; the Stage-B GPU debt
+   (cam2_blind_u ONE capture) — all unchanged, none started.
+
+## 2026-11-29 — ENTRY 37: DOES PPO LEARN RESOURCE-AWARE
 SELECTION? YES — AND IT TIES THE RULE THAT READS THE NUMBER
 (DESIGN §12.9.15 PRE-DECLARATION + §12.9.15b MEASURED; the §12.9.14b
 pack-AUGMENTED proposal EXECUTED — the RL thread's FIRST POSITIVE
