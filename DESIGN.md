@@ -5546,6 +5546,86 @@ NUMBER and a PROCEDURE, and the next phase was PROPOSED with its
 ALREADY-vs-OWED boundary EXECUTED at gate level — before a single
 scenario is written.
 
+12.9.17 ENTRY 39 — THE SUBMITTED REPORT'S Q-LEARNING TABLE WAS
+MALFORMED, FOUND AND FIXED (numbers VERBATIM from the committed
+evaluation summary), THE 3–5 pp PACKAGING CALL EXECUTED (body =
+submission at a MEASURED 5 pages; appendices split to their own
+file), AND THE SUBMISSION PACKAGE BUILT — NOTHING LEARNED
+(2026-11-30; ZERO training, ZERO scenarios, ZERO laws moved)
+
+THE DEFECT (the SECOND found inside the submitted report itself):
+§5's qlearn rows rendered MALFORMED since entry-34 authoring — a
+"NEVER×…" shorthand cell plus TWO label-less continuation rows —
+so the grid READ like an all-NEVER baseline. The committed shape is
+BIMODAL: seed 0 = 1/5 (stage b only, 260 s), seed 1 = 0/5, seed 2
+= 5/5 at 60/60/120/60/60, stage-sum 360 — EXACTLY ppo's. The
+numbers were VERIFIED against the committed evaluation summary
+BEFORE the edit; the fix RESTATES them as three proper rows. WHY
+IT MATTERS: the malformed shape OVERSTATED PPO vs the linear
+baseline — the honest claim is CROSS-SEED CONSISTENCY (3/3 at 360,
+digest-stable), never the PEAK (qlearn:2 ties 360 once, the same
+point the random-null bullet already made about 60 s at b).
+Carried WITH the measurement, never silent: §5 erratum note + new
+qlearn headline bullet, §8 updated to the full spread, appendices
+file §13, this section. Entry 38's lesson ("a submitted document
+is READ END TO END") gains its receipt: entry 38 read the TAIL and
+found junk tags; entry 39 read the TABLE and found a malformed row
+family — a checker that greps VALUES passes a broken SHAPE forever.
+
+WHAT EXECUTED (the author-delegated calls entry 38 left open):
+* THE 3–5 pp CALL: body §1–§9 IS the submission. A compact
+  entries-35–37 stress-test paragraph was ADDED to §5 so the 5-pp
+  body carries the headline research answers; §9's
+  entry-35/36/37 reproduce menus MOVED to the appendices file
+  (§9A, lines verbatim, entry-38 interpreter corrections included);
+  §9's command block is now a CODE FENCE (unfenced "$"/"#" lines
+  squash into one paragraph and the "#" lines render as HEADINGS —
+  invisible in raw markdown, visible in any real renderer: the
+  same render-vs-source gap as the junk-tag defect).
+* MEASURED, not estimated: tools/e39_render_report.py (weasyprint
+  70 — entry 38's renderer; system python) ASSERTS the 3–5 bound
+  and counts pages with TWO independent counters (weasyprint +
+  poppler pdfinfo). THE TOOL'S FIRST VERSION WAS WRONG ITSELF: a
+  raw-byte "/Type /Page" regex counts ZERO pages in weasyprint 70's
+  object-stream PDFs — caught by its own exit code on its first
+  run, fixed to pdfinfo (the auditor catching its own bug, a
+  fourth time). FINAL RENDER: 5 pages @ 11pt/1.0in letter (also
+  fits 10.5/1.0 and 10/0.9). The PDF's TEXT LAYER was READ BACK
+  (pdftotext): the three corrected qlearn rows + the erratum
+  RENDER, not just exist in source.
+* APPENDICES §10–§12 moved VERBATIM to deliverables/
+  class_rl_report_appendices.md — numbering PRESERVED (the §12.5
+  erratum and DESIGN/commit records cite these section numbers);
+  its §13 records this entry; §14 carries entry 38's open debts.
+* THE PACKAGE: submission/ — rendered PDF + report source + the
+  six class figures + the demo mp4 + the three ppo_v1 checkpoints
+  (.zip+.stats, the models §5's headline arms name) + REPRODUCE.md
+  + CHECKLIST.md + CHECKSUMS.sha256; ~2 MB total. It DUPLICATES
+  ONLY graded artifacts — every copy byte-checked (cmp) against the
+  committed repo file; the 12 MB 29-family checkpoint tree, the 18
+  research figures and the out/ evidence dirs are CITED by repo
+  path, never copied.
+
+CLOSE CHECKS (lightweight by design — this entry moves NO code path
+any gate guards; nothing to re-sweep beyond the class-critical
+gate): PPO_TRAIN_CHECK_OK (20) RE-RUN standalone
+(out/e39_ppo_selfcheck.log); e1/e2 stage-CERTIFICATION tests
+re-run green; tag-residue scan over every file this entry wrote
+(the §12.5 quoted tags are the only INTENDED hits); the page bound
+asserted at every render. FULL batteries ride entry 38's committed
+logs; this entry added ONE tool (the renderer) and ZERO src/isaac
+changes; GPU NEVER touched; Strata untouched.
+
+LESSON (the guard series gains its TWENTY-THIRD rhyme — ... 37 the
+KEY, 38 the AUDIT, 39 the TABLE): MALFORMED ≠ WRONG — the qlearn
+row carried the RIGHT numbers in a SHAPE that told a FALSE STORY
+(an all-NEVER baseline that made PPO look stronger than the grid
+measures); a table is READ BY ITS SHAPE, so grepping VALUES can
+pass a broken RENDERING forever; and a packaging call deferred to
+the author ("trim/appendix") closes only with a MEASURED page
+count — one renderer, an ASSERTED bound, two counters, and the
+call becomes arithmetic.
+
 ### 12.8 research roadmap — the six stages, in the author's order (DOC ONLY, entry 20; NOTHING here is implemented)
 
 the author's sequence (2026-11-23): (1) Isaac-in-the-loop

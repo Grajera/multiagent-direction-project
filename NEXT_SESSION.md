@@ -1,6 +1,40 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-29 (latest) — ENTRY 38: CLASS SUBMISSION FINALIZED —
+## 2026-11-30 (latest) — ENTRY 39: THE SUBMITTED REPORT'S Q-
+LEARNING TABLE WAS MALFORMED — FIXED WITH THE COMMITTED NUMBERS —
+AND THE 3–5 pp SUBMISSION IS PACKAGED: PDF RENDERED, PAGE COUNT
+MEASURED AT 5 (DESIGN §12.9.17). FOUND: §5's qlearn rows rendered
+as a "NEVER×…" shorthand + two label-less rows SINCE ENTRY-34
+AUTHORING; the committed shape is BIMODAL (seed 0: 1/5, only b at
+260 s; seed 1: 0/5; seed 2: 5/5 at 60/60/120/60/60 = 360 s —
+PPO's EXACT sum): the shape OVERSTATED PPO vs qlearn — honest edge
+= CROSS-SEED CONSISTENCY, never the PEAK. Carried never silent: §5
+erratum + new bullet, §8 updated, appendices §13. EXECUTED (calls
+entry 38 left to the author): body §1–§9 = the submission at 5 pp
+@ 11pt/1.0in MEASURED (tools/e39_render_report.py asserts the 3–5
+bound; weasyprint count == pdfinfo count; the tool caught its own
+first bug — a raw-byte page regex sees 0 pages in weasyprint-70
+object streams); appendices §10–§12 split VERBATIM to deliverables/
+class_rl_report_appendices.md (+§9A moved reproduce menus, +§13
+entry-39 record); submission/ = PDF + source + six class figures +
+mp4 + the three ppo_v1 checkpoints + REPRODUCE/CHECKLIST +
+CHECKSUMS — only graded artifacts duplicated (cmp-verified), the
+rest cited by repo path. ZERO training, ZERO scenarios, ZERO laws.
+CHECKS: PPO gate 20/20 re-run (out/e39_ppo_selfcheck.log); e1/e2
+certification green; PDF text layer read back — corrected rows +
+erratum RENDER.
+
+NEXT (the author's decision points — NOT pre-committed):
+1. THE EYEBALL PASS + author verdict: submission/CHECKLIST.md §4 +
+   deliverables/submission_audit.md §5 (the PDF, six figures, the
+   mp4) — eyes, no retrain.
+2. NEXT-PHASE GO/NO-GO (deliverables/next_phase_proposal.md;
+   DESIGN committed BEFORE any run — entry-32 law).
+3. Carried: seeds>n=3 + intervals; g5 POLARITY; the REFUSE-case
+   gap; Stage-B GPU debt; the 18 research figures IF appendices
+   are ever submitted.
+
+## 2026-11-29 — ENTRY 38: CLASS SUBMISSION FINALIZED —
 AUDITED 8/8 AGAINST THE BRIEF (TWO REAL DEFECTS FOUND AND RECORDED,
 NO MODELS RETRAINED), RESULTS 30–37 CONSOLIDATED, NEXT PHASE
 PROPOSED AND NOT BUILT (DESIGN §12.9.16). WHAT THE AUDIT FOUND:
