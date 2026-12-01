@@ -5626,6 +5626,417 @@ the author ("trim/appendix") closes only with a MEASURED page
 count — one renderer, an ASSERTED bound, two counters, and the
 call becomes arithmetic.
 
+12.9.18 ENTRY 40 — PRE-REGISTRATION: TEN-SEED REPLICATION OF THE
+TWO PRIMARY PPO FAMILIES + A HELD-OUT GENERALIZATION OF THE BATTERY
+CROSSOVER TO UNSEEN ENERGY CONFIGURATIONS (committed 2026-11-30
+BEFORE any new training or any new evaluated row — the entry-32 law;
+the author's brief: strengthen the evidence for the class submission
+and the first paper, CPU-first, Strata NEVER stopped). This section
+is the WHOLE experiment design; NOTHING in it gets edited after an
+outcome is seen — measured results append as §12.9.18b.
+
+PART 0 — WHAT ENTRIES 34/37 LEFT OPEN. Entry 34's PPO win (−20 s at
+b) and entry 37's learned-crossover result (choice_tracks_pack 4/4,
+bh coin flip) EACH stand on THREE training seeds; every interval
+carried since says "n=3, suggestive" because it IS n=3. And entry
+37 measured its own ceiling: the bc nets read HELD-OUT PACK VALUES
+on a stage whose mandatory BILL was CONSTANT on every training
+episode (push 80 Wh, 250 m, same map). The observation NEVER
+carries the bill — only battery_wh — so three hypotheses about WHAT
+was learned are, as committed, INDISTINGUISHABLE:
+  (M) a MEMORIZED threshold: "pack > ~85 Wh is the suitable hand";
+  (R) a RELATIVE rule: "the LARGER pack is the suitable hand";
+  (A) absolute BILL transfer — impossible from this observation
+      (no net can see a bill; declared so no reader imagines it).
+This entry makes the M-vs-R question MEASURABLE with new stage
+families that move the bill while the observation language stays
+EXACTLY battery_wh, and it makes the n=3 verdicts n=10 verdicts
+with intervals whose replication unit is the TRAINING SEED (brief
+parts 2/4/5). Two questions, declared, neither assumed:
+Q1 (replication): do entry 34's advantages and entry 37's
+learned-then-TIED verdicts HOLD at ten seeds, with per-seed spread?
+Q2 (generalization): does the learned policy generalize a
+resource-feasibility RELATION, or did it memorize ~85? A negative
+at Q2 is a headline result, not a failure to hide.
+
+PART 1 — HYPOTHESES AND THE PRIMARY READS (each has ONE declared
+primary test; everything else is DESCRIPTIVE, named as such):
+H1 (replication of the mission-time advantage): per stage, per
+seed s, Δ_s = t_ppo,s − t_rule,s (both from the SAME grid run, ten
+pairs). PRIMARY: stage b only (entry 34's named −20 s). ADVANTAGE
+REPLICATES iff median Δ < 0 AND ≥ 7/10 seeds Δ<0 AND exact
+two-sided Wilcoxon signed-rank p ≤ 0.05 (2^10 enumeration); else
+the advantage DOES NOT REPLICATE at n=10 — reported verbatim.
+Stages a/c/h1/h2 and g1..g5: DESCRIPTIVE (per-seed medians and
+brackets; multiple comparisons named, never pooled).
+H2 (replication of LEARNED selection at e2): per bc seed, the
+count (0..4) of the four held-out CROSSOVER pairs whose chosen
+hand is the feasible one. "LEARNED at n=10" iff ≥ 9/10 seeds score
+4/4; "LEARNED, BOUNDED" iff 7–8/10; ≤ 6/10 = REGRESSION of the
+n=3 finding — reported, never re-tuned. Per-pair k/10 carries
+exact Clopper-Pearson 95% bounds. bh (n=3, declared secondary)
+stays the access-control: if a bh seed tracks the pack, the
+channel's presence alone did it and H2 is refuted — checked.
+H3 (generalization — THE new primary): per stage, T_s = the trap
+cells (below); per bc seed, trap-success = 1 iff the seed's
+mission SUCCEEDS on EVERY cell of T_s. Stage VERDICT: RELATIONAL
+iff ≥ 8/10 seeds trap-clean; MEMORIZED iff ≥ 5/10 seeds fail ≥ 1
+trap cell; else MIXED. PRIMARY READ = the e-family (the ±20 Wh
+bill shift): "generalizes a relation" iff e60 AND e100 RELATIONAL;
+"memorized threshold" iff EITHER is MEMORIZED; else MIXED with
+numbers. The d-family (±1–2 Wh threshold precision) is DESCRIPTIVE
+precision read — its gaps are thin BY ARITHMETIC and are reported
+as such. No cross-stage global claim beyond the primary read.
+H4 (the rule comparison moves too): feas' bill_wh stays 85.0 —
+FROZEN from §12.9.15, NEVER re-fit to the e2v bills, because feas
+with 85.0 IS the M-model in code: its failure at e60/e100 traps
+is itself a measured fact (the one-line rule memorizes too).
+Report bc-vs-feas choice AGREEMENT per stage + the disagreement
+LEDGERS cell by cell.
+
+PART 2 — SEEDS, REUSED CHECKPOINTS, BUDGET, HYPERPARAMETERS (all
+frozen BEFORE the first new run):
+NEW training seeds 3–9 — for EXACTLY TWO families: ppo (the
+original: stages a/b/c round-robin, base REWARD, blind §12.9.3
+vector) and ppo_bc (e2, the committed E2_DRAWS per-episode
+12-pair list, cand_extra battery_wh, base REWARD — REWARD_RA STILL
+NOT moved: entry 35's pricing answer stands). Ten seeds per family
+(0-2 committed + 3-9 new), budget EXACTLY 6144 decisions
+(TOTAL_TIMESTEPS unchanged), hyperparameters field-by-field equal
+to the committed sidecars: MLP [64,64] tanh, n_steps 256, batch
+64, epochs 4, clip 0.2, ent_coef 0.0, lr 3e-4 constant, gamma 1.0,
+gae_lambda 0.95, VecNormalize obs ON / reward OFF, clip_obs 10,
+MaskablePPO mask law, torch.set_num_threads(1), selection rule
+NONE. The report tool DIFFS every new sidecar's hyper block field-
+by-field against ppo_v1_s0/ppo_bc_v1_s0 — a silent hyper drift is
+a FAIL item, not a footnote. REUSED, NEVER retrained: ppo_v1_s0-2,
+ppo_bc_v1_s0-2, ppo_init_v1_s0, ppo_bh_v1_s0-2 (bh stays n=3 BY
+DECLARATION: it answers channel-vs-learning, entry 37 settled that
+comparison's job at 3, and the brief names only the TWO PPO
+families as the ten-seed targets — adding 7 bh seeds is DEFERRED,
+named, never silently dropped), qlearn/sarsa families 0-2, the
+weights checkpoint, fixed/feas (no checkpoints). Checkpoint law:
+new files land at tools/checkpoints/{ppo,ppo_bc}_v1_s{3..9}.zip +
+.stats.json + .diagnostics.csv + .episodes.csv; NOTHING already
+committed is modified (cmp-level); the refuse-loudly loader
+(trained_ckpt_path) governs every evaluation arm.
+FREEZE LAW (brief): NO hyperparameter, reward, budget, draw list,
+FEAS_BILL, or committed-scenario edit after inspecting ANY new
+outcome. A crashed run is re-run ONCE with the IDENTICAL command,
+incident logged; determinism pins make the re-run byte-comparable
+to itself. Secondary block (conditional, declared, never silently
+dropped): qlearn + sarsa seeds 3–9 run ONLY IF all five primary
+grids completed AND the machine guard has slack; else the record
+says NOT RUN with what it would have cost, and the class report's
+qlearn/sarsa rows keep their stated n=3 limits.
+
+PART 3 — THE STAGES. EVALUATION scenarios are the COMMITTED ones,
+byte-frozen: rl_coord_a/b/c/h1/h2 (the original benchmark), g1..g5
+(entry 35's transfer set), rl_coord_e1 (the cliff), rl_coord_e2 +
+its committed 6 held-out pairs (the crossover). NEW, held out,
+NEVER trained on this entry (both families' train stages stay
+EXACTLY a,b,c and e2 — no family ever sees an e2v stage, and NO
+training happens on e2v EVER in this entry — the transfer test is
+ALREADY-TRAINED checkpoints only, brief part 4):
+THE rl_coord_e2v FAMILY — four variants of e2's CERTIFIED
+mechanism (slab over crash_e, BOTH rovers ARMED, hello_battery ON,
+confirm/authority/comms laws byte-identical; baseline pair
+(150,150) in every yaml so grid packs stay an IN-MEMORY mutation),
+TWO factor-families, ONE factor each:
+  rl_coord_e2v_e60 / rl_coord_e2v_e100 — the MANDATORY TASK ENERGY
+  COST: push_debris {secs:40, wh:60|100} (e2: 80), both rovers;
+  map/spawns/distance/packs UNCHANGED. Predicted mandatory bill
+  60|100 + 3.33 + ~0.1 = 63.4|103.4 Wh; predicted effective cliff
+  ~64.6|~104.6 (carrying entry 36's measured +1.2 offset: e2
+  predicted 83.4, certified 86-ok/85-fail). The ±20 WH SHIFT is
+  exactly what M and R disagree about, and the SIGN of the
+  disagreement FLIPS with the bill (under-feeding feasible hands
+  at 60, over-feeding infeasible ones at 100) — a constant-offset
+  explanation of entry 37 CANNOT fit both directions.
+  rl_coord_e2v_d180 / rl_coord_e2v_d300 — TASK DISTANCE: both
+  hands EXACTLY 180.0 / 300.0 m from the site (equal-site_dist law
+  PRESERVED — the cost of a CHOICE stays the PACK, not the map);
+  push wh stays 80. Predicted bill 82.5 / 84.1; effective ~83.7 /
+  ~85.3 — the ±1–2 WH band probes the PRECISION of the trained
+  ~84.6-85 boundary (pack 84: feasible at d180? infeasible at e2
+  — the certified brackets say; the CHOICE columns read it, never
+  success counts alone — entry 37's survival-is-not-credit law).
+  SPAWN RECORD (design-time, terrain-law PROBES ONLY — zero
+  outcomes measured before this commit): e1/e2's certified
+  bearings FAIL the shoveled-plane law off r=250 on the REAL
+  terrain map (probe: ground 1.40–2.01 m at 176°-bearing r≤230 —
+  sensor plane buried below the marker → the loader REFUSES; the
+  hill/valley shape is REAL map, not the flat sim world — entry
+  36's CORRECTION-#2 law, probed at design time THIS entry). So
+  BOTH d stages carry rover_a at bearing 168.0° and rover_b at
+  4.0° (a recorded SWAP, forced by terrain, carried at BOTH radii
+  so the d family's ONE factor stays the radius): d180 starts
+  rover_a [-176.0666, 37.424] rover_b [179.5615, 12.556]; d300
+  rover_a [-293.4442, 62.374] rover_b [299.2692, 20.927] — each
+  within 1e-4 of the declared radius (pinned by test). The fix
+  asymmetry SURVIVES: rover_a is the NEARER fix at both radii
+  (247.1 vs 252.8 m; 333.2 vs 340.2 from the uav start), and
+  along the uav's whole transit A ≤ B (tie at the site → survey
+  order rover_a first) — the rule's constant pick stays rover_a,
+  CERT-PINNED as an OBSERVED row (a wrong map gets a CORRECTION
+  written WITH the design, never a silent fix).
+  HELD-OUT PAIR GRIDS, per stage — numerals FROZEN NOW from the
+  PREDICTED thresholds, never adjusted after the cert scan (the
+  scan may CONTRADICT the prediction: then BOTH brackets are
+  reported and the grid still stands); training-draw lows
+  {50,65,80} avoided (the (150,150) control reuses one training
+  numeral deliberately — same justification as §12.9.15: a
+  CONTROL cell, not held-out novelty):
+    e60   (T≈64.6): 150_150 | 45_120 120_45 (far polarity) |
+            75_40 40_75 (near: the 75-hand is TRUE-feasible but
+            M-infeasible → M refuses/dies, R succeeds) | 40_52
+            (both-low: the hold control — the trained nets' known
+            REFUSE gap, carried, not a new claim)
+    e100  (T≈104.6): 150_150 | 95_150 150_95 | 95_135 135_95
+            (near: the 95-hand is M-FEASIBLE but TRUE-infeasible —
+            the trap direction FLIPS vs e60) | 85_90 (both-low:
+            M tasks the 90 and DIES; truth HOLDS — the task-vs-
+            hold ledger difference re-pinned on a new bill)
+    d180  (T≈83.7): 150_150 | 118_52 52_118 | 84_118 118_84 (84
+            is a CERTIFIED numeral — feasible at d180, infeasible
+            at e2: a fine precision test) | 48_56 (both-low)
+    d300  (T≈85.3): 150_150 | 130_62 62_130 | 86_130 130_86 (86:
+            feasible at e2, MAY fail at d300 — precision) |
+            62_70 (both-low)
+  CERTIFICATION, per stage, BEFORE any checkpoint touches e2v
+  (hand-set arms ONLY — pure python, no learned policy anywhere):
+  a-side scan fixed_a with rover_b at the yaml 150, rover_a packs
+  {e60: 40,45,52,55,60,63,64,65,66,68,70,75,120,150 | e100:
+  85,90,95,100,103,104,105,106,108,110,135,150 | d180: 48,52,56,
+  60,80,82,83,84,85,86,88,118,150 | d300: 62,70,75,80,83,84,85,
+  86,87,88,130,150}; the SAME numerals re-scanned on the b side
+  (fixed_b, rover_a=150) — the EQUAL-BILL-both-hands fact is
+  MEASURED per stage, a mismatch is a stage DEFECT (E40_CERT
+  FAILS); the stage's both-low trio (feas HOLDS: 0 task rows + 0
+  SHUTDOWN rows; fixed_a DIES: SHUTDOWN row, world_edits 0,
+  NEVER — hold ≠ saving re-pinned per bill); and rule_based at
+  (150,150) picks rover_a (the CHOICE law on the NEW map). Every
+  pair numeral appears in its stage's scan: ground truth is
+  MEASURED per numeral, NEVER interpolated. Brackets (max fail /
+  min ok, per side) land in out/e40_cert_brackets.json + the
+  certification log out/e40_cert_*; the OUTCOME pins join
+  tests/test_rl_e2v.py when the cert lands (entry-37 pattern —
+  structural pins ride the pre-reg commit, outcome pins ride the
+  measurement).
+  THE THREE MODELS, computed BY THE REPORT TOOL from committed
+  rows + brackets (never hand-written): truth(feasible := pack in
+  the certified OK side of that stage's measured bracket; task
+  the FEASIBLE hand, survey order rover_a-first on ties; NONE ->
+  HOLD); M(>85.0-feasible with the SAME tie law; NONE -> task
+  rover_a — the trained nets' demonstrated REFUSE-gap behavior at
+  (60,70)); R(larger pack, ties rover_a; never holds). A cell is
+  a TRAP for M iff M's act ≠ truth's act (task-vs-hold counts);
+  T_s = the stage's M-trap cells (R's traps are computed and
+  reported too — a stage where R ≠ truth would say the RELATIVE
+  rule is ALSO wrong, named if it happens). The observed bc
+  choices (per seed, from the CHOSEN-ROVER column) are read
+  against all three per cell.
+
+PART 4 — THE PRE-DECLARED GRIDS (ALL run TWICE, digest-identity
+per pair — and ONLY RUN-1 rows feed the stats, run-2 is apparatus
+proof, never a replicate; FIVE GATES every row; the battery pair
+is the ONLY mutated field, pinned per row from the DUMPED
+scenario.json — RL_BUDGET_SWEEP's one-factor gates govern; the
+runner ENUMERATES counts, the report RE-DERIVES them — entry 37's
+count-correction lesson):
+  GRID-1 the original benchmark: stages a,b,c,h1,h2 × arms
+    [inline, rule_based, weights, random:0, ppo:0..9, ppo_init:0]
+    = 75 rows × 2 (tools/rl_experiment.py) — the per-seed mission
+    times H1 pairs on; ppo_init:0 rides as the class-vs-competence
+    control at 1 seed (it trains NOTHING — one checkpoint exists,
+    pinned by that fact, never 10 fake seeds).
+  GRID-2 transfer replication: g1..g5 × the SAME 15 arms = 75 × 2
+    — DESCRIPTIVE: which of entry 35's transfer facts survive at
+    ten seeds (g2's rule-NEVER-vs-PPO-200, the g5 polarity habit).
+  GRID-3 the crossover, committed numerals, stage e2: the
+    committed 6 held-out pairs × arms [feas, fixed_a, fixed_b,
+    rule_based, random:0, ppo_init:0, ppo:0..9, ppo_bc:0..9,
+    ppo_bh:0..2] = 29 arms × 6 = 174 × 2 — the ten-seed answer to
+    H2 + the H4 parity at e2.
+  GRID-4 the cliff choice columns, stage e1 single-knob packs
+    {150,120,100,90,86,84,82,80,78,75,70,60,40} (entry 36's grid
+    VERBATIM) × arms [feas, fixed_a, fixed_b, ppo:0..9,
+    ppo_bc:0..9, ppo_bh:0..2] = 26 × 13 = 338 × 2 — new families'
+    flip behavior at ten seeds; entry 36's old-family rows ride
+    committed evidence, READ not re-run.
+  GRID-5 GENERALIZATION (the new primary): the four e2v stages ×
+    their declared pair grids × the SAME 29 arms as GRID-3 =
+    29 × 24 = 696 × 2.
+  Total 1,358 rows per run x 2 = 2,716 evaluation rows (CORRECTED
+  from a 2,566 arithmetic slip caught at pre-commit self-review —
+  75+75+174+338+696 = 1,358/run) + 98 certification rows (82 scan
+  rows + 4x3 hold trios + 4 rule picks). METRICS
+  per row = the committed entry-36/37 set VERBATIM (success;
+  completion_s NEVER averaged over a NEVER; PRE-latch mandatory
+  energy; remaining battery at latch/end; sends AND bytes HELLO-
+  split; the CHOSEN rover; SHUTDOWN/hold/reject rows; world_edits;
+  digest; five gates; select_ms).
+  REPORT TOOL tools/rl_e40_report.py (E40_REPORT_OK, READ-ONLY,
+  expectations DERIVED from committed rows — the entry-36 auditor
+  law): digest identity per grid pair (run-1 vs run-2 row-for-
+  row); the PER-SEED tables (mission times, choice columns,
+  success counts — brief part 5's list); ground truth + M/R
+  predictions from out/e40_cert_brackets.json; choice correctness
+  + swap-flips per family/stage; bc-vs-feas agreement + the
+  disagreement rows verbatim; the dead-rows-cheaper trap re-read
+  on every stage (NEVER is never a saving — printed, pinned);
+  success-vs-bracket columns NEVER smoothed; training diagnostics
+  for all TEN seeds per family (episodes, collected success,
+  approx_kl, clip_fraction, explained_variance — the entry-32
+  alarm law is LINEAR-class, stated, and the 10-seed stability
+  SPREAD is reported, never asserted); the DRAW-LAW re-verified
+  over ALL committed episodes INCLUDING the new .episodes.csv
+  (draw == list[ep%12], the 6 held-out pairs never drawn) and
+  every new sidecar's hyper block diffed field-by-field vs the
+  committed one.
+
+PART 5 — THE STATISTICAL METHOD (the brief's law: SEEDS are the
+replication unit):
+  Units: one value per (seed, cell). Repeated deterministic
+  evaluation of ONE checkpoint is the digest-identity LAW, never
+  a replicate; decisions inside a row are NEVER pooled; run-2
+  NEVER feeds a statistic. Correlated decisions inside a seed
+  stay inside the seed: per-seed fractions are the quantity, and
+  intervals for proportions use EXACT Clopper-Pearson (binomial
+  tail arithmetic, pure python — no normal approximation on n=10
+  EVER); means of mission-time deltas carry t-intervals (n=10,
+  df=9) with the SMALL-n/normality assumption STATED as an
+  assumption, plus median/min/max/range beside every mean; the
+  paired tests are the exact two-sided sign test and EXACT
+  Wilcoxon signed-rank by enumeration (2^n sign patterns for the
+  sign test; the W null distribution enumerated — no table, no
+  asymptotics), with Hodges-Lehmann point estimates from Walsh
+  averages when W is reported. No bootstrap, no resampling that
+  invents independence, no one-sided claims at two-sided α.
+  Multiplicity: the ONLY significance claims are H1 stage b and
+  H2's crossover accuracy; every other cell is DESCRIPTIVE with
+  intervals, named descriptive in the same sentence. n=10 IMPROVES
+  the evidence; it does NOT establish a distribution — the honest
+  limit sentence is REQUIRED in every summary that quotes n=10.
+
+PART 6 — FAILURE REPORTING + STOPPING RULES:
+  Every trained seed SHIPS and is REPORTED — including failures,
+  coin-flips, and seeds that are worse than the committed three
+  (the bh precedent: negatives are data, cherry-picking is
+  forbidden). A training run that crashes is re-run ONCE with the
+  IDENTICAL command and the incident is logged in the entry; two
+  crashes of one (family,seed) = a named gap in the table, never
+  a hidden one. An evaluation row that fails ANY of the five
+  gates ABORTS its grid + gets a correction (the gates are the
+  APPARATUS's law; the SHAPE of results is the ANSWER and is
+  never gated). STOPPING: budget fixed 6144, no early stop,
+  selection rule NONE (final model ships) — all UNCHANGED from
+  entry 34; NO new family, NO new knob, NO grid extension after
+  results; NO re-tuning of FEAS_BILL, bills, pairs or thresholds
+  after results; if a cert scan contradicts a stage's arithmetic
+  prediction, the stage gets a CORRECTION note written WITH the
+  design (entry-36 law) and BOTH brackets are reported — the
+  pair grid NEVER moves. If the bearing-swap map fails cert (rule
+  picks rover_b, or the uav closes the site on its own eye), the
+  d stages are RE-DESIGNED and re-certified before use — that
+  correction, if it happens, rides the measured section, and the
+  e-family answer is never blocked on it.
+
+PART 7 — RESOURCES + DETERMINISM (brief part 3, executed):
+  CPU-ONLY: CUDA_VISIBLE_DEVICES="" before torch imports ANY venv
+  tool; .venv-rl BARE with the pinned versions (RUN.md: sb3/sb3-
+  contrib 2.9.2, gymnasium 1.4.0, torch 2.14.0 system-site, numpy
+  2.5.3); GPU NEVER touched; Strata NEVER stopped (the brief) —
+  its serving impact is MEASURED, not assumed: OpenAI-compatible
+  probe to localhost:8080 (tiny prompt, max_tokens 8 — the server
+  reports prompt/predicted tokens/s in .timings) run BEFORE the
+  pool, DURING (periodic), and AFTER, logged to
+  out/e40_strata_probe.log; the machine itself is SAMPLED
+  (loadavg, free MiB, top RSS, the Strata engine's share) before
+  EVERY job claim into out/e40_machine_sample.log; the TRAINING
+  POOL starts at TWO concurrent workers (the brief's initial
+  bound) and the guard REFUSES a new job while available < 2 GiB
+  OR loadavg > 20 on 24 cores; RAISING concurrency past 2 happens
+  ONLY on the logged samples (never on vibes), and reducing to 1
+  fires the same guard from the other side. Wall time per run
+  lands in out/e40_train_summary.log + the sidecar wall_s (the
+  committed costs: ppo_v1 ~1677 s, ppo_bc_v1 ~3607 s each — the
+  14 new runs ≈ 37,000 s of CPU at 6144 decisions each; the cost
+  of THIS entry is reported as numbers, brief completion item 6).
+  DETERMINISM: torch.set_num_threads(1) + fixed MaskablePPO seed
+  + zero-RNG sim — contention-INVARIANT, pinned by the PPO_TRAIN
+  self-check determinism item; the new checkpoints are therefore
+  reproducible on any core schedule. Determinism law: NO pinned
+  scenario/digest/threshold/evidence-check moves; the committed
+  checkpoint tree is never rewritten (new files only); the
+  DRAW-LAW + sidecar-diff checks above cover the new files.
+
+PART 8 — WHAT LANDS WHERE (deliverables + the PRESERVATION law):
+  The CLASS SUBMISSION is NOT touched: submission/, its PDF +
+  figures + checkpoints + REPRODUCE/CHECKLIST/CHECKSUMS,
+  deliverables/class_rl_report.md (+appendices), the 5-pp render,
+  the historical tag — ALL frozen (brief part 7: the finished
+  package is the FALLBACK). An UPGRADED candidate is built ONLY
+  if the new numbers MATERIALLY change what a class report claims;
+  the PRE-DECLARED expectation: the class body's claims are n=3-
+  era results that the class rubric already accepted; a 10-seed
+  replication + an e2v generalization verdict belong in the
+  RESEARCH paper/appendix, so the DEFAULT is LEAVE IT ALONE and
+  the decision (both directions) is RECORDED with numbers in
+  §12.9.18b — never a silent replacement of a working package.
+  deliverables/research_results.md + research_paper_draft.md gain
+  the ten-seed rows, the intervals, the generalization verdict,
+  and the distinction the brief demands: EMPIRICAL findings vs
+  ALGORITHMIC novelty (PPO itself: NOT novel, stated) vs SYSTEMS
+  contributions (the certified crossover/cliff machinery +
+  refuse-loudly loading) vs BENCHMARK contributions (the e1/e2/
+  e2v certified-scenario family + five-gate apparatus); the
+  learned-vs-rule TIE stays a MEASURED result, never inflated
+  into superiority; improved replication is NEVER presented as
+  publication-readiness; the paper gains the ONE next experiment
+  the entry points at (declared now, before the outcome): if R
+  wins, the natural next move is the POLARITY-INVARIANT fork
+  (g5's carried failure — polarity metadata the B-lesson never
+  received); if M wins, the next move is BILL-CONDITIONED
+  training (the bill as an OBSERVED lawful field — the beacon
+  already carries Wh per message; the stage bills per push) or
+  the REFUSE-case gap — whichever the measurement points at,
+  decided at close, NOT pre-committed.
+  FIGURES: tools/rl_e40_figures.py (E40_FIGURES_OK — the brief's
+  seven priorities: ten-seed time-vs-rule; ten-seed choice
+  accuracy; the crossover behavior; the e2v generalization panel
+  (the trap cells VISIBLE); per-seed uncertainty + failure cases
+  (forest + NEVERs labeled); the bc-vs-feas head-to-head;
+  training stability across ten seeds — negatives and dead rows
+  DRAWN not hidden; palette RUN through the dataviz VALIDATOR,
+  hues reused from the e35/e36/e37 VALIDATED set where they fit,
+  NEVER re-stretched) + tools/rl_e40_figcheck.py (E40_FIGCHECK_OK
+  — rebuilds from committed inputs, expectations DERIVED FROM THE
+  DATA — the auditor's-own-bug law, three receipts already in the
+  series). THE EYEBALL PASS stays OWED if this session has no
+  image encoder — ATTEMPTED and REPORTED, never glossed.
+  DOCS by role: DESIGN pre-registration + measured; RUN the e40
+  block (every command verbatim — entry 38's reproduce-menu law:
+  BARE-venv python for ppo arms, named logs); SCENARIOS the e2v
+  family with its FACTOR + measured brackets; PROGRESS /
+  NEXT_SESSION / README. tools/run_train_e40.sh +
+  tools/run_grids_e40.sh + tools/run_cert_e40.sh (entry-38's
+  SCRIPT-FILE law — no fragile background chains).
+
+PART 9 — WHAT THIS ENTRY DOES NOT DO (each is a named boundary,
+not an omission): NO g5 POLARITY training campaign (carried); NO
+REFUSE-case extension (carried); NO new multi-agent authority
+laws and NO simulator expansion (brief); NO new scenario KNOB
+beyond the four e2v yamls' declared fields; NO hyper/reward/bill
+edit after outcomes; NO GPU; NO Strata stop; NO touch to the
+class submission or any historical tag; NO training on e2v;
+NO new eval scenario beyond the committed + e2v sets; NO claim
+that ten seeds make a distribution.
+
+12.9.18b MEASURED — appended at close in the closing commit (the
+design above is FROZEN; the measured section APPENDS, never
+edits).
+
 ### 12.8 research roadmap — the six stages, in the author's order (DOC ONLY, entry 20; NOTHING here is implemented)
 
 the author's sequence (2026-11-23): (1) Isaac-in-the-loop

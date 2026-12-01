@@ -827,6 +827,56 @@ push-basin arm loses rover_b to SHUTDOWN + node_down, yet STILL
 completes — the death lands AFTER the goal latch. See DESIGN
 §12.9.13 for the measured tables.
 
+## rl_coord_e2v — the GENERALIZATION family (entry 40,
+DESIGN §12.9.18 PART 3; CPU-ONLY; HELD OUT — no trained family
+ever trains on these stages; ONE recorded factor per family)
+
+Four variants of rl_coord_e2's CERTIFIED battery-crossover
+mechanism (slab over crash_e, BOTH rovers armed, hello_battery ON,
+same confirm/authority/comms laws, baseline pair (150,150) in
+every yaml so grid packs stay an in-memory mutation). The purpose:
+entry 37's bc nets read held-out PACK VALUES on a stage whose
+mandatory BILL was constant — the observation carries no bill —
+so MEMORIZED ~85 Wh vs a RELATIVE "bigger pack" rule were
+indistinguishable. These stages move the bill while the
+observation language stays exactly battery_wh, so the two models
+pick different hands and the pick decides the mission.
+
+- `rl_coord_e2v_e60.yaml` / `rl_coord_e2v_e100.yaml` — ENERGY
+  factor: push_debris {secs:40, wh:60|100} (e2: 80), both rovers;
+  map/spawns/distance/packs verbatim e2. Predicted mandatory bill
+  63.4 / 103.4 Wh (predicted effective cliff ~64.6 / ~104.6,
+  carrying entry 36's measured +1.2 offset); the SIGN of a
+  memorized-85 error FLIPS between the two — what makes M-vs-R
+  measurable.
+- `rl_coord_e2v_d180.yaml` / `rl_coord_e2v_d300.yaml` — GEOMETRY
+  factor: both hands EXACTLY 180.0 / 300.0 m from the site (equal
+  site_dist law kept: the cost of a choice stays the pack, not the
+  map), push 80 UNMOVED. Predicted bill 82.5 / 84.1 (effective
+  ~83.7 / ~85.3) — a ±1-2 Wh threshold-precision read (packs 84 /
+  86 sit bracket-adjacent: feasible at one radius, maybe not the
+  other). Spawn record: e1/e2's certified bearings FAIL the
+  shoveled-plane law on the REAL terrain map off r=250 (ground
+  1.40-2.01 m at 176° for r<=230 — a buried sensor plane; the
+  loader REFUSES), so BOTH d stages park rover_a at bearing 168°
+  and rover_b at 4° — a RECORDED swap, applied at both radii so
+  the d family's one factor is the radius; rover_a stays the
+  nearer fix (247.1/252.8; 333.2/340.2 m) and the rule's
+  deterministic pick rover_a is CERT-PINNED as an observed row.
+- Held-out pair grids are FROZEN at the pre-registration commit
+  (numbers in DESIGN §12.9.18 PART 3 + the registry in
+  tools/rl_e40_cert.py): each stage carries a (150,150) control,
+  two far-polarity pairs, two near-threshold TRAP pairs (M≠truth
+  by construction), and a both-low hold control (the trained
+  nets' known REFUSE gap — carried as a limitation).
+- CERTIFICATION (hand-set arms only — fixed_a/fixed_b scans over
+  EVERY pair numeral both hands, the both-low hold/die trio, and
+  the rule's observed pick): run BEFORE any checkpoint row,
+  logged at out/e40_cert_*; the measured brackets + a/b equality +
+  the outcome pins land in DESIGN §12.9.18b and
+  tests/test_rl_e2v.py with the measurement — never before.
+  [cert numbers PENDING at the pre-registration commit]
+
 ---
 
 ## cross-scenario honesty
