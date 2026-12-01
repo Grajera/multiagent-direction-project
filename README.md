@@ -1290,6 +1290,52 @@ SUBMISSION + historical tags UNTOUCHED, keep-vs-upgrade decision
 recorded BOTH ways (§12.9.18b). Class submission UNCHANGED — see
 PROGRESS.md for the four scientific answers in one-liner form.
 
+**entry 41b — THE VISUAL CORRECTION: A CAMERA LAW, A QUIETER HUD,
+SHORTER CARDS — AND THE GPU TRIGGER STAYS THE AUTHOR'S (2026-12-01,
+DESIGN §12.9.19c)**: the author WATCHED the entry-41-era v2_cut mp4s
+and rejected them — technically honest, not watchable: fixed far-
+overhead camera (robots are pixels), 4-line yellow burned text over
+the scene, no visual follow of assignment/movement/debris-clearing/
+discovery, cards longer than the footage. The fix is CPU law, not a
+new simulator: isaac/cine_law.py (CINE_LAW_SELFCHECK_OK 37) derives an
+EDIT PLAN from the run's own key_events — wide at authority edges and
+the mission end, FOLLOW the hand each order NAMED (the camera stays on
+the DEAD rover_a while the controller keeps tasking it: the tasking
+failure is watchable, not narrated away), sticky SITE shot through the
+debris work, sub-5-s cuts refused (the crossed row still rides the HUD
+band); --cine in visual_playback (VISUAL_PLAYBACK_CHECK 51->58) drives
+ONE added camera per segment and swaps spheres for COMPOUND readable
+bodies (quadrotor uav; rover with a forward BLADE naming the push
+specialist; c2 mast), name tags projected through a cam_basis whose
+agreement with render_playback.look_at_orient is EXECUTED in --gfx-
+check (10->13) on the installed pxr. THE CAMERA MOVES; THE ROBOTS DO
+NOT — poses only from pose_at rows, every cut cites its ledger row,
+the whole plan rides meta.json. The HUD: the enormous burned caption
+becomes 3 slim rows + an event band on translucent strips, and the
+AUDIT CHAIN DID NOT MOVE — the 4-line technical caption still rides
+every sidecar row (re-confirmed HUD_AUDIT_OK (366, era law) and (198)
+on the reviewed 12-01 recording itself, 2/198 stated rounding nudges);
+the new text is an ADDED hud_burned field; PLAYBACK+engine is HUD row
+1. --compact-cards trims the cards to cited lines (2 s each; an
+EXECUTED encode on a COPY: 22.8 s vs the old ~2.5 min). One test was
+itself the bug (test_experiment_package hardcoded ONE recording stamp
+while the packager indexes every section — a workflow SUCCESS looked
+like phantom files); fixed per-section, teeth kept. pytest 315/8
+(627.52 s). BATCH-CHECK INVESTIGATED, SUPPRESSED NOTHING: the 12-01
+batch's two FAILED rows (d0 + cam2_blind_u) share ONE victim capture
+(rover_b/crash_w_t00243.00.png) and ONE frozen feed hash — the entry-
+29 render-product flakiness class, now 2/173 and the "one remaining
+failure" docs are STALE on it; v2_cut itself is clean (23/23 AGREE);
+the validators refusing is the documented honest state; the A/B probe
+is scripted into the window (writes only out/render_probe_*). GPU
+NEVER touched, no GPU claim, Strata NEVER stopped; the whole session
+is ONE author-side command (E41B_AUTHOR_WINDOW=yes
+tools/e41b_cine_window.sh) — preflights before any kill, trap-guarded
+strata restore, ONE targeted --cine recording, encode --fps 12.5
+--compact-cards, hud audit. EYEBALL PASS still OWED, now on the cine
+reel too. NO pinned digest/ledger/frame/mp4 moved; class submission
+and checkpoints untouched.
+
 **entry 41 — THE SYSTEM BECOMES VISIBLE, AND THE HUD IS AUDITED
 AGAINST ITS OWN LEDGERS (2026-12-01)**: the author's visualization
 brief, executed on CPU WITHOUT touching the pinned evidence — the ONE

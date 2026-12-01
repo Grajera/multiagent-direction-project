@@ -128,7 +128,7 @@ say "offline batch --only x1_adaptive_live"
 # ---- 4. the D2 story recordings, OFFSCREEN (no display needed)
 for d in x1_adaptive_base_20261122_134046 x1_adaptive_live_v2_cut x1_adaptive_live_v2_blind_r; do
     say "offscreen recording: $d"
-    ./isaac/visual.sh "out/$d" --offscreen --record --speed 40 \
+    ./isaac/visual.sh "out/$d" --offscreen --record --speed 10 \
         2>&1 | tee "$LOGD/visual_$d.log" || say "visual session for $d exited non-zero — the meta.json clean_exit law will tell whether it ended or was cut"
 done
 

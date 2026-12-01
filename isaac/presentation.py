@@ -715,6 +715,56 @@ def _wrap(draw_lines, font, maxw):
     return rows
 
 
+def compact_cards(run_dir, rec_dir=None, frame_rows=None):
+    """entry 41b SHORT cards (--compact-cards): the author's brief on
+    the 2026-12-01 watch — "avoid oversized title cards, long black
+    screens of text". These are the SAME builders' SAME cited lines,
+    FILTERED to the handful that orient a viewer: header, CARD_NOTE,
+    run/scenario/mission on the intro, outcome/time on the closing,
+    plus the engine + PLAYBACK attribution rows on BOTH (attribution
+    may be SHORT, it may never be absent). Nothing new is stated: a
+    line that intro_lines/summary_lines did not already cite simply
+    does not exist here. The full research cards stay exactly as they
+    were for --present without the flag — documentation and demo are
+    different artifacts, and neither one may drift from the ledgers."""
+    intro = intro_lines(run_dir, rec_dir)
+    outro = summary_lines(run_dir, frame_rows)
+
+    def keep(L, prefixes, cap):
+        out = L[:2]                       # header + CARD_NOTE (the
+        for ln in L[2:]:                  # PRESENT-1 note must stay at
+            if any(ln.startswith(p) for p in prefixes):   # index 1 —
+                out.append(ln)            # render_card reads the grey
+                if len(out) >= 2 + cap:   # note row exactly there
+                    break
+        return out
+    scen = scenario_of(run_dir) or {}
+    # the engine row: scenario.json stamps per-agent model identities
+    # ONLY for the stamped-LLM arms; a SHORT card may summarize the
+    # rule-based truth (one line, the repo law) but may NEVER
+    # paraphrase a stamped model identity — that one defers to the
+    # full closing card rather than compressing it into a guess.
+    if scen.get("decision_engines"):
+        eng = ("engine   : scenario-STAMPED decision_engines (model "
+               "rows live in scenario.json) — a short card refuses to "
+               "paraphrase a model identity: read the FULL closing "
+               "card (--present WITHOUT --compact-cards)")
+    else:
+        eng = f"engine   : {ENGINE_LABEL}"
+    playback = ("playback : isaac-rendered REPLAY of RECORDED headless "
+                "decisions — NOT live control; NOT RL/LLM deciding in "
+                "isaac")
+    # prefixes EXACTLY as intro_lines writes them (the aligned label
+    # columns are part of the cited line — a filter that half-matches
+    # silently drops the run name, which is what just happened here)
+    i = keep(intro, ("run       :", "scenario  :", "mission   :"), 3)
+    i += [eng, playback]
+    o = keep(outro, ("outcome   :", "recorded  :", "key events:",
+                     "baselines :"), 4)
+    o += [eng, playback]
+    return {"intro": i, "outro": o}
+
+
 def render_card(lines, size, out_path):
     """ONE card: black canvas at the video's OWN canvas size, text
     sized to it (the entry-23 readability law: never a fixed tiny

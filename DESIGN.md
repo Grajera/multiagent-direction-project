@@ -6703,3 +6703,174 @@ WHAT DID NOT MOVE: any pinned digest/ledger/frame — the review copy's
 raw frames sha-verified identical; class submission, checkpoints,
 bills, hyperparams untouched; NO new training (brief law); Strata
 NEVER stopped this entry.
+
+12.9.19c — ENTRY 41b (2026-12-01, same day): THE VISUAL CORRECTION —
+"NOT ACCEPTABLE AS A HUMAN-UNDERSTANDABLE SAR DEMONSTRATION", SAID THE
+AUTHOR WHO WATCHED THE mp4s; THE FIX IS A CAMERA LAW + A QUIETER HUD,
+NOT A NEW SIMULATOR, AND THE GPU RUN STAYS THE AUTHOR'S TRIGGER.
+
+(the brief, verbatim where it stings: "the camera is fixed far
+overhead… robots are tiny markers… enormous yellow debug text
+obscuring the scene… we cannot visually follow rover assignment,
+movement, debris clearing, discovery, or confirmation… Do not
+generate false robot movement or fake work… Do not stop Strata from
+the current Claude session… Provide an exact GPU-window execution
+procedure." The recordings reviewed were the author's 2026-12-01
+--offscreen sessions in out/x1_adaptive_live_v2_cut/isaac/
+visual_recording/20261201_140127 (150 frames, ALL _overhead, burned
+4-line technical caption at width//40 px, encoded at the encoder's
+1 fps floor = ~2.5 min of near-still wide shot + 4 s dense cards).
+Every one of those facts was TECHNICALLY honest; none of them was
+watchable. Honest review is necessary; it is not sufficient.)
+
+WHAT LANDED (CPU-side law + wiring; zero pixels burned by this entry):
+(1) isaac/cine_law.py — THE REVIEW-CAMERA LAW, CPU, --self-checkable
+    (CINE_LAW_SELFCHECK_OK, 37 items incl. a pass over the REAL
+    v2_cut key-event ledger and a PIXEL pass): segment_plan derives an
+    edit plan from observe.key_events — first authority_change and
+    mission_complete -> wide (angled aerial, 25 deg elevation over the
+    ledger's own action fit, not the 1000 m stage bounds); task rows ->
+    follow the HAND the order was GIVEN TO (a task aimed at the DEAD
+    node rover_a keeps the camera ON the dead node: the tasking
+    failure is watchable, not narrated away); work_started /
+    debris_cleared / discovery / confirmed -> the SITE (the manifest's
+    own marker position) and SITE SHOTS ARE STICKY (the t=235
+    authority edge and the same-hand re-task at 240 do NOT yank the
+    view off the debris-clearing shot); comms rows -> follow a cam
+    agent among the row's endpoints, preferring whoever is already in
+    shot. Zero-width same-instant shots are refused (mission-start
+    bookkeeping rows narrate, they do not cut); candidate shots under
+    5 s are dropped (comms-flap rows must not strobe the edit) and the
+    previous shot persists — while EVERY crossed row still rides the
+    bottom HUD band + events.jsonl. THE CAMERA MOVES; THE ROBOTS DO
+    NOT: positions come ONLY from pose_at rows (nearest-row law, no
+    interpolation) and marker positions; every cut's `why` names its
+    ledger row; the whole plan rides meta.json — the edit is auditable.
+(2) --cine in isaac/visual_playback.py (additive; WITHOUT the flag the
+    file behaves byte-law-identically to the entry-41 recordings):
+    one extra camera /PlaybackCams/cine driven per frame from the
+    plan; COMPOUND geometric bodies (uav = quadrotor: body + crossing
+    arms + 4 rotor discs; rover = chassis + cabin + forward BLADE (the
+    push_debris specialist recognizable BY its tool) + skirts; c2 =
+    post + mast) on ONE heading Xform (visible heading on the derived-
+    yaw law; hiding the body prim covers its subtree, so the eye-black
+    law survives compound shapes); name tags PROJECTED through
+    cine_law.cam_basis — which MIRRORS render_playback.look_at_orient,
+    and --gfx-check item 7 EXECUTES that agreement (quaternion -Z/+Y/
+    +X vs the pure basis) to 1e-4 on the installed pxr, strata up,
+    zero Isaac. Recording cadence becomes a stated SIM cadence
+    (--cine-dt 0.5 nominal; wall capture times still ride every row).
+(3) THE HUD, as the brief asked: the enormous 4-line technical caption
+    is REPLACED IN THE PIXELS by a minimal mission HUD (3 slim top
+    rows: PLAYBACK+engine / mission+t+objective / task+net; bottom
+    band: newest recorded events + outcome-when-it-exists), on slim
+    TRANSLUCENT strips (the solid black band was half the obscuring),
+    edges-only by law. THE AUDIT CHAIN DID NOT MOVE: the 4-line
+    technical caption law still rides EVERY events.jsonl row under
+    "caption" (the entry-41 auditor's byte target — HUD_AUDIT_OK (198)
+    re-executed on the reviewed recording after this change), the
+    burned text rides beside it as "hud_burned", and the PLAYBACK
+    line is HUD ROW 1 — smaller, never absent (the pixel test READS
+    BACK the amber row; PRESENT-1's class pinned on the new burn).
+(4) --compact-cards (encode_video/presentation): the SAME cited
+    lines from intro_lines/summary_lines, FILTERED to a handful
+    (+engine +playback rows; a stamped-model scenario defers rather
+    than paraphrase), CARD_NOTE kept at index 1 with a pair-render
+    must-differ-bytes pin. EXECUTED on a COPY of the reviewed
+    recording (out/e41b_probe_rec; pinned dir untouched): 16+150+16
+    frame presented copy, 2 s cards, 22.8 s total — compare the old
+    dense 4 s cards.
+(5) tests/test_e41b_cine.py (9): the plan on the REAL v2_cut ledger
+    matches the brief's beat list (wide -> uav at the comm cut ->
+    rover_a through the tasking failure -> rover_b reassignment ->
+    site from work_started through confirmed -> wide at goal_met),
+    every cut cites a row, tiling exact; camera math from recorded
+    rows only; HUD on the real run carries PLAYBACK + Rule-Based;
+    pixels in/out tests; sidecar readers tolerate the new keys while
+    "caption" stays verbatim; compact-card cited-line + note-row +
+    byte-pair laws. PYTEST (system python) 315 passed / 8 skipped in
+    627.52 s (entry 41: 306+8; +9 here). VISUAL_PLAYBACK_CHECK now
+    58 items; VIEW_GFX_CHECK 13 (executed with the venv python,
+    strata UP); --ui-check 20. The ffmpeg/encode skips EXECUTED with
+    the venv python on REAL bytes (the copy encode above). The venv-
+    RL pair NOT re-run: no RL file moved.
+
+THE BATCH-CHECK / OBSERVATION "FAILURES" — INVESTIGATED SEPARATELY,
+SUPPRESSED BY NOTHING, VERIFIED FROM THE LEDGERS IN-SESSION:
+(A) BATCH_CHECK FAILED (out/isaac_batch_20261201_135643/
+    batch_report.json, verified by re-reading it): all_ok=false from
+    EXACTLY two entries — out/x1_adaptive_live_d0 and out/
+    x1_adaptive_live_cam2_blind_u, each fails=1, each
+    unconverged=[rover_b/crash_w_t00243.00.png] — the SAME capture,
+    the SAME frozen feed hash (771fa16b… present in both dirs'
+    render_convergence.jsonl, and identical to the 2026-11-26
+    defect per entry 29: bytes that match across sessions are bytes
+    never written). NEW FACT, and the docs were stale on it: entry
+    30-era DESIGN said "THE ONE REMAINING FAILURE (cam2_blind_u)";
+    this batch d0 joined it (2/173 captures, same victim index —
+    step right before the t=245 world edit, random victim dirs =
+    entry 29's "cross-run GPU flakiness, not content" reading,
+    strengthened). The capture itself is a declared NEGATIVE CONTROL
+    (sim never resolved crash_w for rover_b before 245) and re-
+    renders CLEAN in the targeted probe (out/render_probe_x1_adaptive_
+    live_cam2_d0/warm_probe.jsonl: converged:true, 3 fresh hashes).
+    So: (a) real render-pipeline flakiness, guarded not eliminated;
+    (b) the validators are RIGHT — pixel_audit refuses from the
+    ledger BEFORE pixels, isaac_observations keeps the frame out of
+    brackets/candidates and FAILS LOUD (entry-27 author law executing
+    as specified). NO threshold, law, pin or FAILED line was touched.
+(B) "observation-validation failures" in the same window = the SAME
+    two rows surfacing as ISAAC_DETECTIONS_FAILED (1/22 in d0, 1/11
+    in cam2_blind_u; counted by re-grepping the jsonls: d0 21 AGREE+1
+    RENDER_UNCONVERGED, blind_u 10+1). out/x1_adaptive_live_v2_cut —
+    the dir the video is made from — is CLEAN: 23/23 AGREE, no
+    unconverged ledger row (verified directly).
+(C) A NEW one this session FOUND AND FIXED HONESTLY (not a sim bug):
+    tests/test_experiment_package.py::test_presentation_layer_answers_
+    and_agrees failed after the author's window — the packager now
+    indexes EVERY recording dir a run carries (its md has one section
+    per stamp, headers name them) while the test hardcoded the ONE
+    pinned stamp 20261123_221210 for BOTH the sidecar consistency and
+    the every-still-exists loop, so the 12-01 recording's real stills
+    looked like phantoms. Fixed by parsing each section's stamp and
+    running the teeth per-section (sidecar check on sections that
+    HAVE a sidecar — asserted at least one; existence check against
+    the dir THAT section indexed). A test that fails on a workflow
+    SUCCESS (a new recording landed) was the bug; the packager and
+    the index were right. 7/7 green after; full suite above.
+OPEN follow-ups this investigation LEAVES STATED, not quiet: the
+targeted A/B probe for BOTH this batch's casualties is now scripted
+into tools/e41b_cine_window.sh step 2 (probe both dirs; writes only
+out/render_probe_*); a full stage-B re-render (all ten dirs, ONE
+render generation) remains the author-window decision (it would
+legitimately flip d0/blind_u green only if flakiness does not recur —
+and if it DOES recur at the same step, the prim-hide swap at t=245
+becomes the prime suspect and gets its own probe); DESIGN's older
+"one remaining failure" sentences should be read as of batch 11-26,
+this section is the 12-01 state.
+
+GPU — NOT TOUCHED, AGAIN BY LAW: tools/e41b_cine_window.sh (NEW,
+author-side, E41B_AUTHOR_WINDOW=yes guard — the same lesson as the
+41b predecessor: a health preflight PASSES in exactly the wrong
+place, the agent session IS the healthy requester, so the flag is the
+guard) does, in one trap-guarded run: CPU preflights of the NEW code
+(cine self-check, 58-pin window gate, ui-check, venv gfx-check)
+BEFORE any kill; the two-dir A/B probe; then the ONE targeted
+recording ./isaac/visual.sh out/x1_adaptive_live_v2_cut --offscreen
+--cine --speed 8 --cine-dt 0.5 (~800 frames ~10-13 min at the
+measured ~0.7 s/frame); strata BACK + verified; then CPU encode
+"$VENV/bin/python isaac/encode_video.py <newdir> --fps 12.5 --present
+--compact-cards --card-seconds 2" (= ~64 s of demo for the 400 s
+mission, a STATED ~6.2x presentation acceleration, frame->sim-t rides
+the sidecar) and tools/e41_hud_audit.py on the fresh rows (HUD_AUDIT_OK
+expected — if the presentation HUD drifted the audit chain the entry
+is NOT done). NO --cine pixels exist until the author runs it; no
+GPU claim is made here. EYEBALL PASS STILL OWED (no image encoder
+in-session) — it now covers the cine reel when it exists.
+WHAT DID NOT MOVE: every pinned digest/ledger/frame/mp4 (the reviewed
+recording untouched; the encode executed on a COPY at out/e41b_probe_
+rec); class submission + checkpoints + bills/hyperparams; the 4-line
+caption law; the validators and their FAILED lines. tools/e41_gpu_
+window.sh's --speed 40->10 line (the author's, uncommitted at session
+start) rides this commit — it is the parameter the reviewed
+recordings actually rode.

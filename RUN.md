@@ -1212,8 +1212,33 @@ python3 -I -m pytest tests/ -q      # REAL (252 tests; +10 ENTRY 31 —
                                     # 2 ffmpeg bodies skip cleanly AND ran
                                     # FOR REAL through the isaacsim venv
                                     # on real bytes (panel ink 6860 colors
-                                    # on the 1920x720 review copy); 8
-                                    # skips = entry-40's 6 + these 2:
+                                    # on the 1920x720 review copy).
+                                    # 306/8 -> 315/8 ENTRY 41b (+9, NEW
+                                    # tests/test_e41b_cine.py: the --cine
+                                    # PLAN on the REAL v2_cut ledger
+                                    # matches the brief's beats (wide ->
+                                    # uav at the comm cut -> rover_a
+                                    # through the tasking failure ->
+                                    # rover_b reassignment -> SITE from
+                                    # work_started through confirmed ->
+                                    # wide at goal_met); EVERY cut cites
+                                    # its row; tiling exact; camera math
+                                    # = RECORDED rows only; HUD on the
+                                    # real run carries PLAYBACK + Rule-
+                                    # Based; pixels in/out; the sidecar
+                                    # "caption" stays the audit target
+                                    # while "hud_burned" rides beside;
+                                    # compact-card cited-line + note-row
+                                    # + byte-pair laws. ALSO a test FIX,
+                                    # honest not quiet: test_experiment_
+                                    # package hardcoded the ONE pinned
+                                    # recording stamp while the packager
+                                    # indexes EVERY dir (one section per
+                                    # stamp) — the author's fresh 12-01
+                                    # recording's REAL stills looked
+                                    # like phantoms; teeth now run PER
+                                    # SECTION) — 8 skips unchanged, same
+                                    # list:
                                     # world LOS/camera law,
                                     # comms laws, rollout laws (capped energy,
                                     # death = frozen+silent, relay chain,
@@ -1660,9 +1685,58 @@ python3 -I isaac/replay_law.py      # REAL: gate — REPLAY_LAW_CHECK_OK (30 ite
                                     # seat named is the run's OWN dumped map's map_at(t); faults,
                                     # edits, goal, mode+wh ride their own rows; HUD text
                                     # deterministic; the PLAYBACK honesty line rides every render.
+python3 -I isaac/cine_law.py --self-check
+                                    # REAL: gate — CINE_LAW_SELFCHECK_OK (37
+                                    # items) ENTRY 41b NEW — the REVIEW-
+                                    # CAMERA law (DESIGN 12.9.19c): the
+                                    # edit plan comes ONLY from the run's
+                                    # key_events (wide at the FIRST
+                                    # authority_change/mission_complete,
+                                    # FOLLOW the hand an order NAMED —
+                                    # even the dead one, so the tasking
+                                    # FAILURE is watchable; SITE shot at
+                                    # work_started/debris_cleared/discovery/
+                                    # confirmed, STICKY through edges that
+                                    # would yank the view off the work;
+                                    # comms rows follow a cam agent among
+                                    # the endpoints, preferring whoever is
+                                    # already in shot; <5 s candidates
+                                    # refused, the shot PERSISTS — the
+                                    # crossed row still rides the HUD band
+                                    # + events.jsonl); fit_wide over the
+                                    # LEDGER's action fit, not stage
+                                    # bounds; cam_basis/project MIRROR
+                                    # render_playback.look_at_orient (the
+                                    # --gfx-check EXECUTES the mirror);
+                                    # hud_texts = 3 slim rows + event
+                                    # band, PLAYBACK+engine is ROW 1;
+                                    # a PIXEL pass (center untouched,
+                                    # amber honesty ink, tag ink in/out);
+                                    # the REAL v2_cut-ledger beats pinned
 python3 isaac/visual_playback.py --self-check
                                     # REAL: gate — VISUAL_PLAYBACK_CHECK_OK (48
-                                    # items; 48->51 ENTRY 41 — --offscreen:
+                                    # items; 51->58 ENTRY 41b — --cine:
+                                    # ONE added camera /PlaybackCams/cine
+                                    # driven per segment (THE CAMERA
+                                    # MOVES; THE ROBOTS DO NOT — poses
+                                    # ONLY from pose_at rows, every cut's
+                                    # why cites its row, the whole plan
+                                    # rides meta.json); COMPOUND bodies
+                                    # (uav quadrotor; rover chassis+
+                                    # cabin+forward BLADE = the push
+                                    # specialist recognizable by its
+                                    # tool; c2 post+mast) on ONE heading
+                                    # Xform, subtree-hide law kept;
+                                    # projected name tags; stated SIM
+                                    # cadence --cine-dt; "hud_burned"+
+                                    # "seg" sidecar keys while "caption"
+                                    # stays the 4x110 audit target; meta
+                                    # "cine" block; WITHOUT --cine the
+                                    # byte law is UNMOVED — plus two
+                                    # WHITESPACE-PIN FIXES (a pin that
+                                    # breaks on INDENTATION tests the
+                                    # formatter, not the law);
+                                    # 48->51 ENTRY 41 — --offscreen:
                                     # headless SimulationApp for REVIEW
                                     # recordings with NO display (this box
                                     # has none — GDM greeter only); the
@@ -2262,6 +2336,88 @@ E41_AUTHOR_WINDOW=yes tools/e41_gpu_window.sh
                                     # probe: "pre-e41-gpu-window: wall
                                     # 0.73s predicted 104.8 tok/s"
                                     # (out/e40_strata_probe.log)
+
+ENTRY 41b (2026-12-01, DESIGN §12.9.19c) — the VISUAL CORRECTION menu,
+ALL CPU (the author WATCHED the v2_cut mp4s and rejected them as
+unwatchable — honest but tiny robots, enormous yellow text, no follow;
+this adds the review-camera law + minimal HUD + short cards; the ONE
+GPU session stays the author's trigger):
+python3 -I isaac/cine_law.py            # prints the EDIT PLAN for the
+                                    # v2_cut ledgers to stdout — every cut
+                                    # citing its key_events row; READ the
+                                    # edit before burning a GPU minute
+                                    # (the plan is deterministic: same
+                                    # ledgers, same plan, every time)
+python3 -I isaac/cine_law.py --self-check   # CINE_LAW_SELFCHECK_OK (37)
+python3 isaac/visual_playback.py --self-check  # 51->58 (gate menu above)
+python3 isaac/visual_playback.py --ui-check    # UI_COMPAT_CHECK_OK (20)
+$VENV/bin/python isaac/visual_playback.py --gfx-check
+                                    # VIEW_GFX_CHECK_OK (13) — EXECUTED
+                                    # with strata UP: compound bodies +
+                                    # cine cam + the executed cam_basis
+                                    # mirror — an API typo is not worth
+                                    # a GPU minute
+"$VENV/bin/python" isaac/encode_video.py <recording dir> --fps 12.5 \
+    --present --compact-cards --card-seconds 2
+                                    # --compact-cards (presentation.
+                                    # compact_cards): the SAME cited
+                                    # intro/summary lines FILTERED to a
+                                    # handful + engine + playback rows;
+                                    # a stamped-model scenario DEFERS to
+                                    # the full closing card rather than
+                                    # paraphrase a model identity; CARD_
+                                    # NOTE kept with pair-render must-
+                                    # differ-bytes teeth. REAL 2026-12-01
+                                    # on a COPY of the reviewed 12-01
+                                    # recording (out/e41b_probe_rec; the
+                                    # pinned dir untouched): 16 title +
+                                    # 150 footage + 16 closing = 22.8 s
+                                    # at 2 s cards (the OLD dense cards
+                                    # were 4 s each at the 1 fps floor:
+                                    # ~2.5 min of near-still wide shot)
+python3 -I tools/e41_hud_audit.py out/x1_adaptive_live_v2_cut/isaac/visual_recording/20261201_140127
+                                    # REAL re-confirmed 2026-12-01 AFTER
+                                    # all 41b changes: HUD_AUDIT_OK (198)
+                                    # — the reviewed recording's own
+                                    # captions byte-clean vs the CURRENT
+                                    # law (2/198 needed the stated
+                                    # +/-0.0006 s rounding nudge,
+                                    # printed); the pinned 20261123 dir
+                                    # re-audited vs the ERA law:
+                                    # HUD_AUDIT_OK (366). --cine does NOT
+                                    # move this chain: the 4x110 caption
+                                    # still rides every sidecar row; the
+                                    # minimal HUD is an ADDED "hud_burned"
+                                    # field — if a --cine run ever FAILS
+                                    # this audit, the entry is NOT done
+E41B_AUTHOR_WINDOW=yes tools/e41b_cine_window.sh
+                                    # AUTHOR-SIDE ONLY (same lesson as
+                                    # e41_gpu_window.sh: a healthy-server
+                                    # preflight PASSES inside an agent
+                                    # session — the agent IS the
+                                    # requester — so the guard is the
+                                    # flag; the brief says "Do not stop
+                                    # Strata from the current Claude
+                                    # session"). ONE trap-guarded run:
+                                    # CPU preflights of the NEW code
+                                    # BEFORE any kill; strata kill + TRAP
+                                    # re-start+verify on ANY abort; the
+                                    # render-product A/B probe for BOTH
+                                    # 12-01 batch casualties (rover_b/
+                                    # crash_w_t00243.00.png in
+                                    # cam2_blind_u + d0 — writes ONLY
+                                    # out/render_probe_*, discharges the
+                                    # entry-29 owed probe); THEN the one
+                                    # recording: ./isaac/visual.sh
+                                    # out/x1_adaptive_live_v2_cut
+                                    # --offscreen --cine --speed 8
+                                    # --cine-dt 0.5 (~800 frames, budget
+                                    # 10-13 min at the measured ~0.7 s/
+                                    # frame); strata BACK verified; CPU
+                                    # encode + hud audit + frame/t
+                                    # accounting. NO --cine pixels exist
+                                    # until the author runs it; NO GPU
+                                    # claim is made from this session.
 
 SINCE 2026-11-27 (entry 30 — DESIGN §12.9) STAGE C IS OPEN — the FIRST
 RL COORDINATION EXPERIMENT, ENTIRELY CPU (no isaac, no GPU, no
@@ -3370,7 +3526,19 @@ python3 -I -m pytest tests/ -q    # entry-40 close pair: system
   test_rl_e2.py tests/test_rl_    # in the close commit message.
   e1.py tests/test_rl_e2v.py
 $V/bin/python isaac/visual_playback.py --gfx-check
-                                    # REAL: gate — VIEW_GFX_CHECK_OK (10 items;
+                                    # REAL: gate — VIEW_GFX_CHECK_OK (13 items;
+                                    # 10->13 ENTRY 41b: section 7 now
+                                    # CONSTRUCTS the COMPOUND cine body
+                                    # (unit-cube parts + [Scale,Translate]
+                                    # ops per the law_world lesson) + the
+                                    # cine camera ops on the in-memory
+                                    # stage AND EXECUTES the mirror law —
+                                    # Gf.Rotation(cq) turns -Z/+Y/+X the
+                                    # same way cine_law.cam_basis does,
+                                    # agreement < 1e-4 on the INSTALLED
+                                    # pxr, strata UP, zero Isaac — so the
+                                    # projected name tags cannot silently
+                                    # point at empty sky;
                                     # 9->10 ENTRY 23: it now CONSTRUCTS
                                     # UsdLux.DomeLight.Define + an intensity
                                     # round-trip on the in-memory stage — the

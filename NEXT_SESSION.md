@@ -4568,3 +4568,50 @@ before (g5 polarity at n=10; REFUSE-gap fork ready; qlearn/sarsa
 3..9 not run, ~9,600 s recorded). NO new training was started this
 entry (brief law); pinned evidence UNTOUCHED (review copy additive,
 shas prove it).
+
+## ENTRY 41b CLOSE (2026-12-01) — the VISUAL CORRECTION: camera law,
+## quieter HUD, shorter cards; the GPU trigger stays the author's
+## (DESIGN §12.9.19c)
+
+STATE at close: the author's rejection of the v2_cut mp4s was CORRECT
+and is now answered in LAW (not pixels — no GPU touched, no --cine
+frame exists yet): isaac/cine_law.py CINE_LAW_SELFCHECK_OK (37)
+derives the edit plan from the run's OWN key_events (wide at
+authority edges/mission end; FOLLOW the hand each order NAMED, dead
+included; sticky SITE through the debris work; <5 s cuts refused, the
+crossed row still rides the HUD band; every cut cites its row; the
+plan rides meta.json). --cine in visual_playback: ONE extra camera +
+COMPOUND bodies (quadrotor uav / rover+BLADE / c2 mast) + projected
+tags; VISUAL_PLAYBACK_CHECK 58; --gfx-check 13 EXECUTED on the
+installed pxr (compound construction + the cam_basis<->look_at_orient
+MIRROR executed to 1e-4, strata UP, zero Isaac). HUD: 3 slim rows +
+event band replaces the giant caption IN PIXELS ONLY; the 4x110
+caption law rides every sidecar row unchanged — re-confirmed
+HUD_AUDIT_OK (366, pinned vs era law) + (198) on the reviewed 2026-
+12-01 recording vs the CURRENT law (2/198 stated nudges).
+--compact-cards EXECUTED on a COPY (out/e41b_probe_rec): 22.8 s vs
+the old ~2.5 min. TESTED: pytest 315/8 in 627.52 s (+9 NEW
+tests/test_e41b_cine.py; the test_experiment_package FIX: hardcoded
+ONE stamp vs the packager's per-section indexing — a workflow SUCCESS
+looked like phantom files; the TEST was the bug). WHITESPACE-PIN
+lesson: two source pins broke on INDENTATION, not law — re-spelled
+with the reason in-comment.
+BATCH INVESTIGATION (separate, per the brief, nothing suppressed):
+12-01 batch isaac_batch_20261201_135643 FAILED on exactly d0 +
+cam2_blind_u, same victim rover_b/crash_w_t00243.00.png, same frozen
+hash 771fa16b (entry-29 render-product class; 1/173 is now 2/173 —
+DESIGN's "one remaining failure (cam2_blind_u)" sentence is STALE,
+amended in 12.9.19c); v2_cut 23/23 AGREE clean; the warm probe
+renders the victim CLEAN (out/render_probe_*); the A/B for BOTH dirs
+is scripted into the window step 2. NO validator/threshold/FAILED-
+line touched.
+NEXT (author's hands): (1) E41B_AUTHOR_WINDOW=yes
+tools/e41b_cine_window.sh in their OWN terminal — A/B probe + the ONE
+--cine recording + CPU encode --fps 12.5 --compact-cards + hud audit
+(HUD_AUDIT_OK expected; a FAIL means the presentation HUD drifted the
+audit chain and the entry is NOT done); (2) THEN the eyeball pass on
+video_presented.mp4 (owed since entry 35, now covers the cine reel);
+(3) e41_gpu_window.sh (stage-B re-render + 3 D2 sessions) stays open;
+(4) RL fork decisions unchanged (g5 polarity n=10; REFUSE-gap fork
+ready; qlearn/sarsa 3..9 ~9,600 s recorded NOT RUN). NO Entry 42
+started (brief law).

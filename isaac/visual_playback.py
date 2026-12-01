@@ -264,6 +264,10 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "isaac"))
+import cine_law                        # noqa: E402  entry 41b CPU law:
+                                        # review-camera segments + the
+                                        # minimal mission HUD + tag
+                                        # projection (stdlib+PIL only)
 import presentation                    # noqa: E402  entry 24 text laws:
                                         # event_callout only for the shot
                                         # band (PIL+stdlib, venv-safe)
@@ -530,31 +534,172 @@ def _session(app, mission, args) -> int:
     kinds = {n: mission.scen["fleet"][n].get("kind", "scripted")
              for n in mission.scen["fleet"]}
     colors = agent_colors(mission)
-    for a in mission.agents():
-        col = colors[a][0]
-        mat = rpmod.preview_material(UsdShade, Sdf, Gf, stage,
-                                     f"/PlaybackAgents/Mat_{a}", col)
-        sph = UsdGeom.Sphere.Define(stage, f"/PlaybackAgents/{a}")
-        sph.GetRadiusAttr().Set(2.0 if kinds.get(a) != "c2" else 4.0)
-        UsdShade.MaterialBindingAPI.Apply(sph.GetPrim()).Bind(mat)
-        ops[a] = UsdGeom.Xformable(sph).AddTranslateOp()
-        cone = UsdGeom.Cone.Define(stage, f"/PlaybackAgents/{a}_cone")
-        cone.GetRadiusAttr().Set(1.1)
-        cone.GetHeightAttr().Set(5.0)
-        UsdShade.MaterialBindingAPI.Apply(cone.GetPrim()).Bind(mat)
-        cxf = UsdGeom.Xformable(cone)
-        ctr, orn = cxf.AddTranslateOp(), cxf.AddOrientOp()
+
+    def ground_ring(a, mat, UsdGeom, Gf):
+        """the overhead-readable ring, OUTSIDE the heading Xform (a ring
+        does not yaw) — shared by both body laws."""
         ring = UsdGeom.Cylinder.Define(stage, f"/PlaybackAgents/{a}_ring")
         ring.GetRadiusAttr().Set(4.5)
         ring.GetHeightAttr().Set(0.4)
         UsdShade.MaterialBindingAPI.Apply(ring.GetPrim()).Bind(mat)
-        rtr = UsdGeom.Xformable(ring).AddTranslateOp()
-        mops[a] = (ctr, orn, rtr)
-        marker_prims[a] = [sph.GetPrim(), cone.GetPrim(), ring.GetPrim()]
-    print("agents: " + "   ".join(f"{a}={colors[a][1]}"
-                                  for a in mission.agents())
-          + "   (cone = derived heading, ring reads from overhead)",
-          flush=True)
+        return ring.GetPrim(), UsdGeom.Xformable(ring).AddTranslateOp()
+
+    if args.cine:
+        # ---- entry 41b RECOGNIZABLE BODIES (--cine): the author's
+        # complaint was literal — "the agents are spheres/markers
+        # rather than recognizable robot representations". no asset
+        # download, no robotics modeling: simple GEOMETRIC robots at
+        # real scale (a rover is ~3.6 m long, a small quadrotor ~3 m
+        # tip-to-tip, a c2 post a few metres), each on ONE heading
+        # Xform so the shape turns with the derived yaw the eye cams
+        # already ride (visible heading), plus the existing ring for
+        # overhead reads and the name tag burned by the projection law.
+        # still PAINT only: positions.jsonl drives every part; physics,
+        # the ledgers and the evidence path never see them (the
+        # window-side law from entry 12 stays whole).
+        dark = rpmod.preview_material(UsdShade, Sdf, Gf, stage,
+                                      "/PlaybackAgents/Mat_rotors",
+                                      (0.15, 0.15, 0.17))
+
+        def part(geom_cls, path, **dims):
+            g = geom_cls.Define(stage, path)
+            for at, v in dims.items():
+                getattr(g, f"Get{at}Attr")().Set(float(v))
+            return g
+
+        def box_part(path, sx, sy, sz, ox, oy, oz):
+            # UNIT cube + [scale, translate] ops — the law_world lesson
+            # (a non-unit cube SCALED in place lands center x size off):
+            # define the unit, scale, then move. ops listed outer->inner,
+            # so a local point is scaled first, then offset — the box
+            # lands at (ox,oy,oz) in the BODY's local frame (the parent
+            # Xform's heading rotates the whole robot, blade included).
+            c = UsdGeom.Cube.Define(stage, path)
+            c.GetSizeAttr().Set(1.0)
+            xf = UsdGeom.Xformable(c)
+            xf.AddScaleOp().Set(Gf.Vec3f(sx, sy, sz))
+            xf.AddTranslateOp().Set(Gf.Vec3f(ox, oy, oz))
+            return c.GetPrim()
+
+        for a in mission.agents():
+            col = colors[a][0]
+            mat = rpmod.preview_material(UsdShade, Sdf, Gf, stage,
+                                         f"/PlaybackAgents/Mat_{a}", col)
+            body = UsdGeom.Xform.Define(stage, f"/PlaybackAgents/{a}")
+            btr, bor = body.AddTranslateOp(), body.AddOrientOp()
+            k = kinds.get(a)
+            prims = []
+            if k == "uav":
+                # quadrotor silhouette: central body + two crossing
+                # arms + four rotor discs (a drone reads as a drone
+                # even mid-air against terrain)
+                prims.append(part(UsdGeom.Cylinder,
+                                  f"/PlaybackAgents/{a}/body",
+                                  Radius=0.9, Height=1.0).GetPrim())
+                prims.append(box_part(f"/PlaybackAgents/{a}/arm_x",
+                                      3.2, 0.4, 0.25, 0, 0, 0))
+                prims.append(box_part(f"/PlaybackAgents/{a}/arm_y",
+                                      0.4, 3.2, 0.25, 0, 0, 0))
+                for sx in (-1.6, 1.6):
+                    for sy in (-1.6, 1.6):
+                        rp = part(UsdGeom.Cylinder,
+                                  f"/PlaybackAgents/{a}/rotor_{sx}_{sy}",
+                                  Radius=1.05, Height=0.12)
+                        UsdGeom.Xformable(rp).AddTranslateOp().Set(
+                            Gf.Vec3f(sx, sy, 0.45))
+                        UsdShade.MaterialBindingAPI.Apply(
+                            rp.GetPrim()).Bind(dark)
+                        prims.append(rp.GetPrim())
+                UsdShade.MaterialBindingAPI.Apply(
+                    stage.GetPrimAtPath(f"/PlaybackAgents/{a}/body")
+                ).Bind(mat)
+                for nm in ("arm_x", "arm_y"):
+                    UsdShade.MaterialBindingAPI.Apply(
+                        stage.GetPrimAtPath(f"/PlaybackAgents/{a}/{nm}"
+                                            )).Bind(mat)
+                cone = part(UsdGeom.Cone, f"/PlaybackAgents/{a}/nose",
+                            Radius=0.7, Height=2.4)
+                UsdGeom.Xformable(cone).AddTranslateOp().Set(
+                    Gf.Vec3f(1.6, 0.0, 0.0))   # nose ALONG local +X =
+                prims.append(cone.GetPrim())   # heading (body yaw ops
+                UsdShade.MaterialBindingAPI.Apply(  # carry it)
+                    cone.GetPrim()).Bind(mat)
+            elif k == "c2":
+                # a command POST: a low shelter + mast (fixed node —
+                # the camera never needs to follow it, but the frame
+                # must say which marker is C2)
+                prims.append(box_part(f"/PlaybackAgents/{a}/shelter",
+                                      6.0, 6.0, 2.6, 0, 0, 1.3))
+                prims.append(part(UsdGeom.Cylinder,
+                                  f"/PlaybackAgents/{a}/mast",
+                                  Radius=0.25, Height=7.0).GetPrim())
+                UsdGeom.Xformable(stage.GetPrimAtPath(
+                    f"/PlaybackAgents/{a}/mast")).AddTranslateOp().Set(
+                    Gf.Vec3f(2.2, 2.2, 4.0))
+                UsdShade.MaterialBindingAPI.Apply(
+                    stage.GetPrimAtPath(f"/PlaybackAgents/{a}/shelter")
+                ).Bind(mat)
+                UsdShade.MaterialBindingAPI.Apply(
+                    stage.GetPrimAtPath(f"/PlaybackAgents/{a}/mast")
+                ).Bind(mat)
+            else:
+                # GROUND ROVER: chassis + cabin + a forward BLADE (the
+                # push_debris specialist is recognizable BY its tool)
+                # + heading; wheels read as skirt boxes at this scale.
+                prims.append(box_part(f"/PlaybackAgents/{a}/chassis",
+                                      3.6, 2.6, 1.4, 0, 0, 0.8))
+                prims.append(box_part(f"/PlaybackAgents/{a}/cabin",
+                                      1.8, 1.6, 1.1, -0.4, 0, 2.0))
+                prims.append(box_part(f"/PlaybackAgents/{a}/blade",
+                                      0.5, 2.4, 1.2, 2.2, 0, 0.7))
+                prims.append(box_part(f"/PlaybackAgents/{a}/skirt_l",
+                                      3.0, 0.5, 0.9, 0, 1.4, 0.5))
+                prims.append(box_part(f"/PlaybackAgents/{a}/skirt_r",
+                                      3.0, 0.5, 0.9, 0, -1.4, 0.5))
+                for pth in ("chassis", "cabin", "blade", "skirt_l",
+                            "skirt_r"):
+                    UsdShade.MaterialBindingAPI.Apply(
+                        stage.GetPrimAtPath(
+                            f"/PlaybackAgents/{a}/{pth}")).Bind(mat)
+            ring_pr, ring_tr = ground_ring(a, mat, UsdGeom, Gf)
+            ops[a] = (btr, bor)
+            mops[a] = (None, None, ring_tr)
+            # hiding the BODY Xform hides its whole subtree (UsdGeom
+            # imageable inheritance) — the eye-black law keeps working
+            # for compound bodies without naming every screw
+            marker_prims[a] = [body.GetPrim(), ring_pr]
+        print("agents: CINE bodies — uav=quadrotor (arms+rotors), "
+              "rovers=chassis+cabin+blade, c2=post+mast; scale ~real "
+              "metres, heading on the derived-yaw law, name tags "
+              "burned by the projection law", flush=True)
+    else:
+        for a in mission.agents():
+            col = colors[a][0]
+            mat = rpmod.preview_material(UsdShade, Sdf, Gf, stage,
+                                         f"/PlaybackAgents/Mat_{a}", col)
+            sph = UsdGeom.Sphere.Define(stage, f"/PlaybackAgents/{a}")
+            sph.GetRadiusAttr().Set(2.0 if kinds.get(a) != "c2" else 4.0)
+            UsdShade.MaterialBindingAPI.Apply(sph.GetPrim()).Bind(mat)
+            ops[a] = UsdGeom.Xformable(sph).AddTranslateOp()
+            cone = UsdGeom.Cone.Define(stage, f"/PlaybackAgents/{a}_cone")
+            cone.GetRadiusAttr().Set(1.1)
+            cone.GetHeightAttr().Set(5.0)
+            UsdShade.MaterialBindingAPI.Apply(cone.GetPrim()).Bind(mat)
+            cxf = UsdGeom.Xformable(cone)
+            ctr, orn = cxf.AddTranslateOp(), cxf.AddOrientOp()
+            ring = UsdGeom.Cylinder.Define(stage,
+                                           f"/PlaybackAgents/{a}_ring")
+            ring.GetRadiusAttr().Set(4.5)
+            ring.GetHeightAttr().Set(0.4)
+            UsdShade.MaterialBindingAPI.Apply(ring.GetPrim()).Bind(mat)
+            rtr = UsdGeom.Xformable(ring).AddTranslateOp()
+            mops[a] = (ctr, orn, rtr)
+            marker_prims[a] = [sph.GetPrim(), cone.GetPrim(),
+                               ring.GetPrim()]
+        print("agents: " + "   ".join(f"{a}={colors[a][1]}"
+                                      for a in mission.agents())
+              + "   (cone = derived heading, ring reads from overhead)",
+              flush=True)
 
     # ---- cameras: overhead rig + one per EYE agent, same rig math as
     # the evidence cams (focal/aperture from the manifest — the sensing
@@ -608,6 +753,47 @@ def _session(app, mission, args) -> int:
         xf = UsdGeom.Xformable(cam)
         cops[a] = (xf.AddTranslateOp(), xf.AddOrientOp())
         cams[f"eye:{a}"] = f"/PlaybackCams/{a}"
+
+    # ---- entry 41b CINEMATIC REVIEW CAM (--cine). one extra camera,
+    # driven per frame by isaac/cine_law from RECORDED poses + the
+    # key-event index: an angled aerial establishing fit, closer
+    # rover/uav-level follows behind the derived heading, and a closer
+    # shot of the task site through the clearing/discovery/confirm
+    # beats. THE CAMERA MOVES; THE ROBOTS DO NOT — every position comes
+    # from pose_at() rows (nearest-row law, no invented interpolation)
+    # and every cut starts at a key_event time the meta names. the
+    # overhead/eye laws above are UNTOUCHED — without --cine this file
+    # behaves exactly as the entry-41 recordings saw it.
+    cine_res = (int(args.cine_res), int(round(args.cine_res * 9 / 16)))
+    cine_plan, cine_ops, cine_prim = [], None, None
+    WIDE = None
+    if args.cine:
+        cam = UsdGeom.Camera.Define(stage, "/PlaybackCams/cine")
+        cam.GetFocalLengthAttr().Set(cine_law.WIDE_FOCAL)
+        cam.GetHorizontalApertureAttr().Set(cine_law.WIDE_APW_H)
+        cam.GetVerticalApertureAttr().Set(
+            cine_law.apw_v(cine_law.WIDE_APW_H, cine_res))
+        cam.GetClippingRangeAttr().Set(Gf.Vec2f(0.5, 2.0e4))
+        xf = UsdGeom.Xformable(cam)
+        cine_ops = (xf.AddTranslateOp(), xf.AddOrientOp())
+        cams["cine"] = "/PlaybackCams/cine"
+        cine_prim = cam
+        mpts = [(m["pos"][0], m["pos"][1]) for m in mission.man["markers"]]
+        wc, wr = cine_law.fit_wide(list(zip(ax, ay)) + mpts)
+        tgt_z = (min(az) + max(az)) / 2
+        WIDE = cine_law.wide_cam(wc, wr, tgt_z)
+        cine_plan = cine_law.segment_plan(mission.key_events(),
+                                          mission.cam_agents(),
+                                          mission.t0, mission.t_end)
+        print(f"CINE: {len(cine_plan)} event-derived shots over "
+              f"{mission.t_end - mission.t0:.0f} sim s "
+              f"(cadence {args.cine_dt:g} SIM s/frame — uniform by "
+              "construction; the honest WALL capture times still ride "
+              "events.jsonl):", flush=True)
+        for s2 in cine_plan:
+            print(f"  [{s2['t0']:6.1f} .. {s2['t1']:6.1f}] "
+                  f"{s2['mode']:<6} {str(s2['subject'] or ''):<8} "
+                  f"because: {s2['why']}", flush=True)
 
     # ---- task-site BEACONS: 90 m emissive-green columns at the sites
     # the scenario ITSELF tasks at (task_cap) — crash_w on x1. The
@@ -664,6 +850,9 @@ def _session(app, mission, args) -> int:
     follows = [None] + mission.agents()            # F cycles these
 
     views = list(cams)                             # overhead first
+    if "cine" in cams:                             # --cine: the
+        views = ["cine"] + [v for v in views       # recording rides
+                            if v != "cine"]        # views[v_i] → cine
     if args.view:
         key = f"eye:{args.view}"
         if key not in cams:
@@ -769,6 +958,9 @@ def _session(app, mission, args) -> int:
              # back does NOT re-narrate or re-shoot a crossed moment.
              "research": False, "key_ev": mission.key_events(),
              "ev_i": 0, "ev_shots": 0,
+             # entry 41b --cine: the SIM-cadence recorder and the live
+             # cine-camera state (name-tag projection reads it).
+             "last_rec_t": -1e9, "cine_state": None, "cine_seg_id": None,
              "rec_caps": []}          # per-frame caption rows for the
                                       # recording events sidecar
     if state["stream_wait"]:
@@ -1064,9 +1256,11 @@ def _session(app, mission, args) -> int:
     def ensure_rp(view_key):
         if view_key in rps:
             return
-        res = (1280, 720) if view_key == "overhead" else (
-            min(int(mission.man["agents"][view_key.split(":")[1]]
-                    ["rig"]["res_x"]), args.rec_res),) * 2
+        res = (cine_res if view_key == "cine" else
+               (1280, 720) if view_key == "overhead" else
+               (min(int(mission.man["agents"][
+                        view_key.split(":")[1]]
+                        ["rig"]["res_x"]), args.rec_res),) * 2)
         rps[view_key] = rep.create.render_product(cams[view_key], res)
         ann = rep.AnnotatorRegistry.get_annotator("rgb")
         ann.attach([rps[view_key]])
@@ -1086,7 +1280,19 @@ def _session(app, mission, args) -> int:
             arr = np.clip(arr, 0, 255).astype(np.uint8)
         im = Image.fromarray(np.ascontiguousarray(arr[..., :3]))
         cap = _caption(mission.hud_lines(state["t"]))
-        _burn_caption(im, cap)      # ONE readable rendering law, BOTH
+        hud = _cine_hud(state["t"]) if args.cine else None
+        if hud is not None:
+            # --cine burns the MINIMAL mission HUD (edges only, slim
+            # translucent strips) instead of the 4-line technical
+            # caption — but `cap` above STILL rides every sidecar row
+            # (the entry-41 auditor re-derives it at the stored t and
+            # compares byte-for-byte: the complete technical audit
+            # stays in the LOGS, exactly as the author's brief demands;
+            # the honesty line stays IN the pixels, in row 1).
+            cine_law.burn_hud(im, hud)
+            cine_law.draw_tags(im, _cine_tags(state["t"]))
+        else:
+            _burn_caption(im, cap)  # ONE readable rendering law, BOTH
                                     # capture paths (self-check counts 2)
         name = f"frame_{state['rec_n']:05d}_{vkey.replace(':', '_')}.png"
         im.save(rec_dir / name)
@@ -1098,9 +1304,20 @@ def _session(app, mission, args) -> int:
         # 2026-11-24 — the encoder's honest evidence that frames ride
         # the viewer's tempo: at --speed 40 one frame is ~8 sim s apart,
         # at --speed 5 ~1 s; pause/seek spacing all measurable from wall)
-        state["rec_caps"].append({"frame": name, "t": round(state["t"], 3),
-                                  "wall": round(time.time(), 3),
-                                  "view": vkey, "caption": cap})
+        row = {"frame": name, "t": round(state["t"], 3),
+               "wall": round(time.time(), 3),
+               "view": vkey, "caption": cap}
+        if hud is not None:
+            # the BURNED presentation text rides the row too (named
+            # separately — the auditor compares "caption", the
+            # technical law; nothing it reads moved):
+            row["hud_burned"] = hud
+            _cs = state.get("cine_state")
+            if _cs:
+                row["seg"] = {"mode": _cs[3]["mode"],
+                              "subject": _cs[3]["subject"],
+                              "why": _cs[3]["why"]}
+        state["rec_caps"].append(row)
         state["rec_n"] += 1
 
     def _view_agent(vkey):
@@ -1163,13 +1380,22 @@ def _session(app, mission, args) -> int:
             arr = np.clip(arr, 0, 255).astype(np.uint8)
         im = Image.fromarray(np.ascontiguousarray(arr[..., :3]))
         cap = _caption(mission.hud_lines(state["t"]))
-        _burn_caption(im, cap)      # ONE readable rendering law, BOTH
+        if args.cine:
+            # --cine: the minimal HUD rides the still too; the bottom
+            # HUD BAND already carries these crossed rows verbatim, so
+            # the separate callout band would paint the SAME words
+            # twice at the same edge — no second band.
+            hud = _cine_hud(state["t"])
+            cine_law.burn_hud(im, hud)
+        else:
+            _burn_caption(im, cap)  # ONE readable rendering law, BOTH
                                     # capture paths (self-check counts 2)
-        _burn_callout(im,
-                      [presentation.event_callout(e) for e in batch[:2]]
-                      + ([f"+ {len(batch) - 2} more recorded events "
-                         "share this instant — see the sidecar rows"]
-                         if len(batch) > 2 else []))
+            _burn_callout(im,
+                          [presentation.event_callout(e)
+                           for e in batch[:2]]
+                          + ([f"+ {len(batch) - 2} more recorded events "
+                             "share this instant — see the sidecar rows"]
+                             if len(batch) > 2 else []))
         evdir = rec_dir / "events"
         evdir.mkdir(parents=True, exist_ok=True)
         base = (f"event_{_safe(prim['kind'])}_t{prim['t']:08.1f}_"
@@ -1189,6 +1415,8 @@ def _session(app, mission, args) -> int:
                    "event_agent": evd["agent"],
                    "event_text": evd["text"],
                    "caption": cap}
+            if args.cine:
+                row["hud_burned"] = hud
             if j:
                 row["shares_shot"] = True   # same instant, same picture,
             state["rec_caps"].append(row)   # its own LEDGER row
@@ -1207,6 +1435,15 @@ def _session(app, mission, args) -> int:
         for a in mission.agents():
             p = mission.pose_at(a, t)
             if p:
+                if args.cine:
+                    # compound body: ONE heading Xform carries every
+                    # part (the blade/arms/nose turn with the derived
+                    # yaw — visible heading is part of the brief)
+                    btr, bor = ops[a]
+                    btr.Set(Gf.Vec3f(p[0], p[1], p[2]))
+                    bor.Set(cone_orient(p[3], Gf))
+                    mops[a][2].Set(Gf.Vec3f(p[0], p[1], p[2] - 2.1))
+                    continue
                 ops[a].Set(Gf.Vec3f(p[0], p[1], p[2]))
                 ctr, orn, rtr = mops[a]
                 ctr.Set(Gf.Vec3f(p[0], p[1], p[2]))
@@ -1228,6 +1465,75 @@ def _session(app, mission, args) -> int:
                 orn.Set(rpmod.look_at_orient(            # orient (pxr
                     math.cos(yaw), math.sin(yaw), 0.0,   # composes ops in
                     Gf))                                 # listed order)
+        if args.cine and cine_ops is not None and cine_plan:
+            # the review cam rides the plan: pose_at rows (agents) and
+            # the manifest's OWN marker position (sites) — no invented
+            # pose, no re-aimed look. a missing pose/site falls back to
+            # the WIDE fit honestly (the shot degrades, it never lies).
+            seg = cine_law.segment_at(cine_plan, t)
+            if seg["mode"] == "follow":
+                p = mission.pose_at(seg["subject"], t)
+                if p:
+                    kind = ("air" if kinds.get(seg["subject"]) == "uav"
+                            else "ground")
+                    pos, look, (foc, aph) = cine_law.follow_cam(p, kind)
+                else:
+                    pos, look, (foc, aph) = WIDE
+            elif seg["mode"] == "site" and seg["subject"] in mpos:
+                pos, look, (foc, aph) = cine_law.site_cam(
+                    mpos[seg["subject"]])
+            else:
+                pos, look, (foc, aph) = WIDE
+            if state["cine_seg_id"] != id(seg):   # optics move ONLY at
+                state["cine_seg_id"] = id(seg)    # a cut (attr churn
+                cine_prim.GetFocalLengthAttr().Set(float(foc))   # stays
+                cine_prim.GetHorizontalApertureAttr().Set(float(aph))
+                cine_prim.GetVerticalApertureAttr().Set(
+                    cine_law.apw_v(aph, cine_res))              # per-cut)
+            cine_ops[0].Set(Gf.Vec3f(pos[0], pos[1], pos[2]))
+            cine_ops[1].Set(rpmod.look_at_orient(look[0] - pos[0],
+                                                 look[1] - pos[1],
+                                                 look[2] - pos[2], Gf))
+            state["cine_state"] = (pos, look,
+                                   (foc, aph, cine_law.apw_v(aph,
+                                                             cine_res)),
+                                   seg)
+
+    def _cine_hud(t):
+        """the minimal mission HUD, harvested ENTIRELY from replay_law's
+        own cited strings (engine_note / objective_line / status_line /
+        net_line / state_at tasks / the crossed key-event rows). the
+        window adds NO fact of its own; cine_law only LAYS OUT what the
+        ledgers already say."""
+        st = mission.state_at(t)
+        evs = [e for e in state["key_ev"] if e["t"] <= t][-2:]
+        return cine_law.hud_texts(
+            t, mission.t_end, Path(args.out_dir).name,
+            mission.engine_note(), mission.objective_line(),
+            mission.status_line(st), mission.net_line(t),
+            st["tasks"], evs)
+
+    def _cine_tags(t):
+        """agent name tags at the SAME camera basis the USD orient
+        quaternion was built from (cine_law.cam_basis mirrors
+        look_at_orient) — a tag that disagrees with the rendered pixels
+        by a convention slip is exactly the PRESENT-1 class."""
+        cs = state.get("cine_state")
+        if not cs:
+            return []
+        pos, look, opt, _seg = cs
+        out = []
+        for a in mission.agents():
+            p = mission.pose_at(a, t)
+            if not p:
+                continue
+            lift = 3.4 if kinds.get(a) == "uav" else 3.2
+            q = cine_law.project((p[0], p[1], p[2] + lift), pos, look,
+                                 opt, cine_res)
+            if q and (cine_res[0] * 0.02 < q[0] < cine_res[0] * 0.98
+                      and cine_res[1] * 0.04 < q[1] < cine_res[1] * 0.93):
+                out.append((q[0], q[1], a, colors[a][0]))
+        return out
 
     clean = False
     t_start = time.monotonic()
@@ -1308,9 +1614,19 @@ def _session(app, mission, args) -> int:
                          else mission.hud_lines(state["t"]))
                 for i, lab in enumerate(labels):
                     lab.text = lines[i] if i < len(lines) else ""
+            # entry 41b --cine: the recorder advances on a UNIFORM SIM
+            # cadence (--cine-dt), not on a wall clock — a review video
+            # needs predictable frame spacing (the encoder's honest
+            # law: sidecar frame->sim-t is the map; --fps picks the
+            # watch speed), while WALL capture times still ride every
+            # row exactly as before (the frames ride the RENDERER's
+            # tempo, and that stays measurable).
+            due = (state["t"] - state["last_rec_t"] >= args.cine_dt
+                   if args.cine else now - state["last_rec"] > 0.2)
             if (state["rec"] and rec_dir is not None and state["playing"]
-                    and now - state["last_rec"] > 0.2):
+                    and due):
                 state["last_rec"] = now
+                state["last_rec_t"] = state["t"]
                 rec_step()
             # progress proof (request of the second real window): one compact
             # line every 10 SIM s while playing — the viewer can see the
@@ -1418,6 +1734,44 @@ def _session(app, mission, args) -> int:
                                "Bold sized to the frame and WRAPPED so "
                                "no honesty line can run off-edge",
                 "stage_lighting": light_note,
+                # entry 41b: the cinematic law rides the recording, in
+                # full — every cut, its window, and the LEDGER ROW that
+                # started it. the edit itself must be auditable.
+                "cine": ({
+                    "law": "THE CAMERA MOVES; THE ROBOTS DO NOT — the "
+                           "review cam cuts between event-derived "
+                           "segments (wide/follow/site) positioned ONLY "
+                           "from positions.jsonl rows (pose_at nearest-"
+                           "row law, no interpolation) and the "
+                           "manifest's own marker positions; every cut "
+                           "starts at a key_event time named in `plan`",
+                    "cadence_s_sim_nominal": args.cine_dt,
+                    "res": list(cine_res),
+                    "plan": [{k: s[k] for k in
+                              ("t0", "t1", "mode", "subject", "why")}
+                             for s in cine_plan],
+                    "hud_law": "MINIMAL mission HUD burned at the frame "
+                               "edges (row 1 = PLAYBACK + engine, never "
+                               "absent); the FULL 4-line technical "
+                               "caption law still rides every "
+                               "events.jsonl row under 'caption' — the "
+                               "auditor's byte target is UNCHANGED, and "
+                               "the burned text rides beside it as "
+                               "'hud_burned'",
+                    "tag_law": "agent name tags projected with the SAME "
+                               "basis look_at_orient builds (cine_law."
+                               "cam_basis mirrors it) — tags agree with "
+                               "the pixels or they are wrong loudly",
+                    "bodies": "geometric robot shapes at ~real scale "
+                              "(uav quadrotor / rover chassis+cabin+"
+                              "blade / c2 post+mast) on a heading "
+                              "Xform driven by the derived-yaw law; "
+                              "PAINT only — positions.jsonl drives "
+                              "them, physics and the evidence path "
+                              "never see them",
+                } if args.cine else {"mode": "OFF — fixed overhead fit "
+                                  "+ 4-line technical caption "
+                                  "(entry-41 law, unchanged)"}),
                 "encode": "python3 -I isaac/encode_video.py "
                           f"{rec_dir}   # CPU-side H.264 mp4 + frame->"
                           "sim-time sidecar (no GPU session needed)",
@@ -1517,7 +1871,36 @@ def main() -> int:
                     "the final frame (nobody is at a keyboard to press "
                     "Q); REVIEW footage only — evidence stays the "
                     "pinned offline batch (DESIGN 12.9.19)")
+    ap.add_argument("--cine", action="store_true",
+                    help="entry 41b CINEMATIC REVIEW mode (the author's "
+                    "final visual correction): an event-derived review "
+                    "cam (angled aerial establishing / closer rover-"
+                    "level and uav-level follows / closer task-site "
+                    "shot) driven ONLY by recorded poses + key_events; "
+                    "recognizable geometric robot bodies with heading "
+                    "and projected name tags; and the MINIMAL mission "
+                    "HUD burned at the frame edges INSTEAD of the "
+                    "enormous 4-line technical caption — the technical "
+                    "caption keeps riding every events.jsonl row "
+                    "unchanged (the auditor's target), and the honesty "
+                    "line stays in pixels as HUD row 1. Implies "
+                    "--record; pairs with --offscreen for the GPU "
+                    "window.")
+    ap.add_argument("--cine-dt", type=float, default=0.5,
+                    help="nominal SIM seconds between recorded frames "
+                    "in --cine mode (uniform by design, not by the wall "
+                    "clock: a 400 s mission at 0.5 s = ~800 frames; "
+                    "encode --fps then sets the watch speed — 800 "
+                    "frames at 12.5 fps = 64 s of video showing the "
+                    "400 s mission at ~6.2x, a STATED presentation "
+                    "acceleration; every frame's real sim t rides the "
+                    "sidecar either way)")
+    ap.add_argument("--cine-res", type=int, default=1280,
+                    help="--cine render width (16:9)")
     args = ap.parse_args()
+    if args.cine:
+        args.record = True      # --cine exists to RECORD; R still
+                                # toggles inside a live window
     if args.offscreen:
         # no window means no omni.ui overlay, decided ONCE here so the
         # session code never guesses (the try/except around the overlay
@@ -1559,6 +1942,15 @@ def main() -> int:
     else:
         print("viewport is a normal isaac viewport: drag orbit, "
               "wheel zoom.")
+    if args.cine:
+        print("CINE review mode: the review cam CUTS between event-"
+              "derived shots (wide/follow/site — every cut names its "
+              "ledger row in meta), bodies are geometric robots with "
+              "projected name tags, and the burned text is the MINIMAL "
+              "mission HUD (the full technical caption still rides "
+              "events.jsonl — the auditor's byte target does not "
+              "move). Frames record on a SIM cadence "
+              f"(--cine-dt {args.cine_dt:g} s), not the wall clock.")
     span = mission.t_end - mission.t0
     print(f"at {args.speed:g}x the {span:.0f} sim s of mission finish in "
           f"~{span / args.speed:.1f} REAL s — and at the end "
@@ -1857,7 +2249,13 @@ def _self_check() -> int:
     # can read (2026-11-24 GPU session: dark frame, tiny caption, no
     # mp4, twins in events/, key_event index rows unlabeled).
     say(lit("def _burn_caption", "(") in src
-        and src.count(lit("\n        _burn_caption(im, c", "ap)")) == 2,
+        and src.count(lit("_burn_caption(im, c", "ap")) == 3,
+        # 3 = the def + EXACTLY two call sites. entry 41b --cine moved
+        # both calls into an else (the minimal HUD replaces this burn
+        # IN THE PIXELS there; the technical caption still rides every
+        # sidecar row) — the count law is def+2 calls, not a whitespace
+        # assumption (a pin that breaks on INDENTATION is testing the
+        # formatter, not the law).
         "the burned caption is ONE helper called EXACTLY TWICE — sized "
         "to the frame (width//40), DejaVu-Bold, WRAPPED so the 108-char "
         "PLAYBACK line can never run off the edge (the author saw 'tiny "
@@ -1941,7 +2339,12 @@ def _self_check() -> int:
         "meaning and the sectioned card (observe law) is what the "
         "larger text organizes")
     say(lit("def _burn_", "callout") in src
-        and src.count(lit("\n        _burn_callout(", "im,")) == 1,
+        and src.count(lit("_burn_callout(", "im,")) == 2,
+        # def + ONE call site (entry 41b: the call now sits in the
+        # non-cine else — in --cine mode the bottom HUD BAND already
+        # carries the SAME crossed rows, and painting the same words
+        # twice at the same edge is not information. whitespace is not
+        # the law; def+1 call is.)
         "every event STILL burns a bottom callout band carrying the "
         "RECORDED event text (presentation.event_callout — key_events "
         "law): the screenshot explains itself — event, ledger t, "
@@ -1986,6 +2389,46 @@ def _self_check() -> int:
         "true, frames counted), and a Strata stop-window never idles "
         "on a loop nobody can quit. The banner says REVIEW-only: the "
         "pinned offline batch remains the ONLY evidence maker")
+    # ---- entry 41b --cine: the presentation may CHANGE; the AUDIT
+    # chain may not. these pins hold the line the author's own brief
+    # drew ("keep the complete technical audit information in logs",
+    # "events faithfully match the original recorded simulation").
+    say(lit("import cine_", "law") in src,
+        "the cinematic/HUD/tag law lives in isaac/cine_law.py — a CPU "
+        "module with its own --self-check — not inline where only a "
+        "GPU session could read it")
+    say(lit("cine_law.segment_plan(", "mission.key_events()") in src
+        and lit("cine_law.segment_at(", "cine_plan") in src,
+        "--cine cuts are DERIVED from the key-event index (the same "
+        "observe.key_events law the event screenshots ride) — no "
+        "hand-placed camera moments")
+    say(lit('pose_at(seg["subject"]', ", t)") in src
+        and lit("cine_law.site_cam(", "\n") in src
+        and lit("THE CAMERA MOVES; THE ROBOTS DO NOT") in src,
+        "the review cam is positioned ONLY from recorded pose rows and "
+        "manifest marker positions, and the meta SAYS the law next to "
+        "the plan it rode")
+    say(src.count(lit('cine_law.burn_hud(', "im")) == 2
+        and lit('"hud_burned"') in src
+        and lit('"view": vkey, "caption": cap') in src,
+        "the MINIMAL HUD burns at the frame edges in BOTH capture "
+        "paths, its text rides the sidecar as hud_burned — and the "
+        "technical 'caption' field the entry-41 auditor compares byte-"
+        "for-byte is UNMOVED in the same rows")
+    say(lit("row[\"hud_burned\"] = hud") in src,
+        "event stills in --cine carry the burned HUD rows too (a shot "
+        "whose text no row records is an unanchored claim)")
+    say(lit("state[\"t\"] - state[\"last_rec_t\"] >= args.cine_dt") in src
+        and lit('"cadence_s_sim_nominal"') in src,
+        "--cine records on a stated SIM cadence (presentation-regular) "
+        "while every row keeps its REAL wall capture time — the "
+        "acceleration is named, never smuggled")
+    say(lit("cine_law.draw_tags(", "im") in src
+        and lit("cine_law.project(", "(p[0]") in src,
+        "name tags are PROJECTED from the same camera basis the USD "
+        "orient quaternion was built from — a tag that disagrees with "
+        "the pixels is the PRESENT-1 class, and this is where it would "
+        "live")
     print(f"VISUAL_PLAYBACK_CHECK_OK ({len(ok)} items)")
     return 0
 
@@ -2342,6 +2785,74 @@ def _gfx_check() -> int:
         say(False, "pxr UsdLux importable in this venv (the window "
                    "imports it in _session — if THIS fails the window "
                    "dies too; construct, don't trust)")
+
+    # 7. entry 41b --cine: the COMPOUND bodies (a heading Xform whose
+    #    children scale/move in the local frame), the cine camera's
+    #    per-cut optics + ops, and — the load-bearing one — the MIRROR
+    #    law between the USD orient quaternion (what the PIXELS obey)
+    #    and cine_law.cam_basis (what the name TAGS obey). a tag placed
+    #    by one math while the pixels obey the other is the PRESENT-1
+    #    class ("claimed in code, absent from pixels"), so this probe
+    #    EXECUTES both against the INSTALLED bindings at a real
+    #    v2_cut site pose, it does not trust either from memory.
+    body = UsdGeom.Xform.Define(stage, "/GfxCheck/robot")
+    btr, bor = body.AddTranslateOp(), body.AddOrientOp()
+    chassis = UsdGeom.Cube.Define(stage, "/GfxCheck/robot/chassis")
+    chassis.GetSizeAttr().Set(1.0)                  # UNIT cube + ops —
+    cxf = UsdGeom.Xformable(chassis)                # the law_world
+    cxf.AddScaleOp().Set(Gf.Vec3f(3.6, 2.6, 1.4))   # lesson holds even
+    cxf.AddTranslateOp().Set(Gf.Vec3f(0, 0, 0.8))   # for body children
+    rotor = UsdGeom.Cylinder.Define(stage, "/GfxCheck/robot/rotor")
+    rotor.GetRadiusAttr().Set(1.05)
+    rotor.GetHeightAttr().Set(0.12)
+    UsdGeom.Xformable(rotor).AddTranslateOp().Set(Gf.Vec3f(1.6, 1.6, 0.45))
+    btr.Set(Gf.Vec3f(75.0, 253.0, 40.0))
+    bor.Set(cone_orient(116.6, Gf))                 # rover_b's derived
+    cops_l = UsdGeom.Xformable(chassis).GetOrderedXformOps()
+    say(len(cops_l) == 2
+        and abs(UsdGeom.Xformable(body).GetOrderedXformOps()[0].Get()[1]
+                - 253.0) < 1e-6
+        and UsdGeom.Imageable(body.GetPrim()).GetVisibilityAttr().Get()
+        == "inherited",
+        "compound robot bodies construct: heading Xform + child "
+        "scale/translate ops hold their values, and hiding the BODY "
+        "prim covers its subtree (the eye-black law survives compound "
+        "shapes without naming every part)")
+
+    import cine_law
+    ccam = UsdGeom.Camera.Define(stage, "/GfxCheck/cine")
+    cpos, clock, (cfoc, capw) = cine_law.site_cam((75.0, 275.0, 32.36))
+    ccam.GetFocalLengthAttr().Set(float(cfoc))
+    ccam.GetHorizontalApertureAttr().Set(float(capw))
+    ccam.GetVerticalApertureAttr().Set(
+        cine_law.apw_v(capw, (1280, 720)))
+    ccam.GetClippingRangeAttr().Set(Gf.Vec2f(0.5, 2.0e4))
+    ctxf = UsdGeom.Xformable(ccam)
+    cctr, corn = ctxf.AddTranslateOp(), ctxf.AddOrientOp()
+    cctr.Set(Gf.Vec3f(cpos[0], cpos[1], cpos[2]))
+    cq = rpmod.look_at_orient(clock[0] - cpos[0], clock[1] - cpos[1],
+                              clock[2] - cpos[2], Gf)
+    corn.Set(cq)
+    rotq = Gf.Rotation(cq)
+    bx, by, bz = cine_law.cam_basis(cpos, clock)
+    d = lambda u, v: max(abs(a - b) for a, b in zip(u, v))
+    err_f = d(rotq.TransformDir(Gf.Vec3f(0, 0, -1)),
+              (-bz[0], -bz[1], -bz[2]))
+    err_u = d(rotq.TransformDir(Gf.Vec3f(0, 1, 0)), (by[0], by[1], by[2]))
+    err_r = d(rotq.TransformDir(Gf.Vec3f(1, 0, 0)), (bx[0], bx[1], bx[2]))
+    say(max(err_f, err_u, err_r) < 1e-4,
+        f"THE MIRROR LAW EXECUTED on the installed build: the USD "
+        f"orient quaternion's -Z/+Y/+X axes agree with "
+        f"cine_law.cam_basis to {max(err_f, err_u, err_r):.1e} — the "
+        "burned name tags are projected through the SAME basis the "
+        "pixels render through (a convention slip would mis-attach "
+        "every label: PRESENT-1 territory, caught CPU-side, strata up)")
+    say(abs(corn.Get().GetReal() - cq.GetReal()) < 1e-9
+        and abs(ccam.GetVerticalApertureAttr().Get()
+                - capw * 720 / 1280) < 1e-6,
+        "the cine camera's per-cut optics (aspect-matched apertures — "
+        "NOT the square rig aperture on a 16:9 product, which would "
+        "stretch the image) and ops round-trip through the build")
 
     print(f"VIEW_GFX_CHECK_OK ({len(ok)} items)")
     return 0

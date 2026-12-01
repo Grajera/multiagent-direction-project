@@ -225,29 +225,57 @@ def test_presentation_layer_answers_and_agrees(tmp_path):
     s = (pkg / "summary.txt").read_text()
     assert "model id    : unknown (not in ledger)" in s
     assert "support schema, NOT a model integration" in s
-    rec = ADAPTIVE / "isaac/visual_recording/20261123_221210"
-    if not (rec / "events.jsonl").exists():
-        assert "index      : UNKNOWN" in s
+    # which recording did the packager index? It picks a stamp by its
+    # OWN law — and a run dir can legitimately hold SEVERAL (the
+    # author's 2026-12-01 window added a fresh one beside the pinned
+    # 20261123_221210). Hardcoding ONE stamp here made this test fail
+    # on a WORKFLOW success (a new recording landed): the fix is to
+    # read the stamp the index HEADER names and check the sidecar and
+    # the screenshot paths against THAT dir — the teeth (sidecar
+    # agreement, every named still EXISTS) are unchanged, only the
+    # dir they point at now follows the index instead of memory.
+    if "index      : UNKNOWN" in s:
         return
     assert "index      : package/evidence_index.md" in s
     md = (pkg / "evidence_index.md").read_text()
     assert "| suggested caption |" in md
     assert "goal_met decision row" in md       # the mission_complete row
-    # CONSISTENCY: the mission_complete row's video time equals the
-    # ENCODER'S own sidecar value for the same chapter frame:
-    side = [json.loads(l) for l in (rec / "video_sidecar.jsonl")
-            .read_text().splitlines()]
-    vrows = [x for x in side if x.get("kind") == "video_frame"]
-    idx = next(i for i, x in enumerate(vrows)
-               if float(x["t"]) >= 290 - 1e-9)
-    vrow = vrows[idx]
-    vt = (vrow.get("video_t_presented")
-          if vrow.get("video_t_presented") is not None
-          else vrow["video_t"])
-    assert f"| {vt:.1f} | 290 | mission_complete |" in md
-    # every screenshot path the index names EXISTS on disk:
-    for shot in re.findall(r"\| (events/event_[^\s|]+\.png)", md):
-        assert (rec / shot).is_file(), shot
+    # ONE SECTION PER RECORDING (the packager indexes every recording
+    # dir a run carries — a run can hold several: the author's
+    # 2026-12-01 window added one beside the pinned 20261123_221210).
+    # Each section names ITS stamp in its header; the teeth now run
+    # per-section — the sidecar consistency against a section that
+    # HAS a sidecar, the screenshot existence against the dir THAT
+    # section indexed (a path from one recording checked in another
+    # was the stale assumption, not a phantom file).
+    secs = re.split(r"^# EVIDENCE INDEX — ", md, flags=re.M)[1:]
+    assert secs, "the index header must NAME each recording it indexes"
+    checked_sidecar = 0
+    for sec in secs:
+        head = sec.splitlines()[0]
+        m = re.search(r"/ recording (\S+)", head)
+        assert m, sec[:80]
+        rec = ADAPTIVE / "isaac/visual_recording" / m.group(1)
+        assert (rec / "events.jsonl").exists(), \
+            f"index section claims {m.group(1)} but no events.jsonl"
+        for shot in re.findall(r"\| (events/event_[^\s|]+\.png)", sec):
+            assert (rec / shot.split(" (")[0]).is_file(), (m.group(1),
+                                                           shot)
+        if (rec / "video_sidecar.jsonl").exists():
+            checked_sidecar += 1
+            side = [json.loads(l)
+                    for l in (rec / "video_sidecar.jsonl")
+                    .read_text().splitlines()]
+            vrows = [x for x in side if x.get("kind") == "video_frame"]
+            idx = next(i for i, x in enumerate(vrows)
+                       if float(x["t"]) >= 290 - 1e-9)
+            vrow = vrows[idx]
+            vt = (vrow.get("video_t_presented")
+                  if vrow.get("video_t_presented") is not None
+                  else vrow["video_t"])
+            assert f"| {vt:.1f} | 290 | mission_complete |" in sec
+    assert checked_sidecar, "at least one indexed recording must carry " \
+                            "the encoder sidecar the index quotes"
     # determinism (same law as events.jsonl): re-run -> byte-identical
     r2 = _run(ADAPTIVE, "--into", tmp_path / "again")
     assert r2.returncode == 0

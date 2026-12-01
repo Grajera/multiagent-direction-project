@@ -350,7 +350,7 @@ def letterbox(im, canvas):
 
 def build_presentation(ffmpeg, rec, tmp, canvas, frames, paths, key_ev,
                        fps, card_seconds, out, cards=True, hud=False,
-                       panel_w=0):
+                       panel_w=0, compact=False):
     """--present: paint the two cards (presentation.intro_lines /
     summary_lines — scenario+ledger text, UNKNOWN honest, NEVER
     invented), write them to the recording's cards/ dir, and encode
@@ -386,8 +386,16 @@ def build_presentation(ffmpeg, rec, tmp, canvas, frames, paths, key_ev,
     n = max(1, round(card_seconds * fps)) if cards else 0
     cards_dir = rec / "cards"
     if cards:
-        intro = presentation.intro_lines(run_dir, rec)
-        outro = presentation.summary_lines(run_dir, frames)
+        if compact:
+            # entry 41b --compact-cards: the SAME cited lines, few of
+            # them (the author's watch: no "long black screens of
+            # text"); the full research cards remain for the flag-off
+            # path — the two are different artifacts, both ledger-bound
+            cc = presentation.compact_cards(run_dir, rec, frames)
+            intro, outro = cc["intro"], cc["outro"]
+        else:
+            intro = presentation.intro_lines(run_dir, rec)
+            outro = presentation.summary_lines(run_dir, frames)
         # a HUD copy re-renders the cards at ITS canvas — into card
         # files of their OWN: overwriting cards/intro.png would leave
         # the evidence index pointing at a PNG that is not the frame
@@ -586,6 +594,14 @@ def main() -> int:
     ap.add_argument("--card-seconds", type=float, default=4.0,
                     help="--present: hold each card this many VIDEO "
                          "seconds")
+    ap.add_argument("--compact-cards", action="store_true",
+                    help="--present: SHORT cards (presentation."
+                         "compact_cards — the same cited lines, few of "
+                         "them, engine + PLAYBACK attribution kept) "
+                         "instead of the full research preview/"
+                         "results cards: the entry-41b brief's 'no long "
+                         "black screens of text' for the demo copy; "
+                         "pairs naturally with --card-seconds 2")
     ap.add_argument("--hud", action="store_true",
                     help="ALSO write the MISSION-HUD review copy: each "
                          "footage frame gets a side PANEL whose text "
@@ -666,7 +682,8 @@ def main() -> int:
                 Path(out_base).stem + "_presented.mp4"))
             lead_in, outro = build_presentation(
                 ffmpeg, rec, tmp, canvas, frames, paths, key_ev,
-                args.fps, args.card_seconds, presented_out)
+                args.fps, args.card_seconds, presented_out,
+                compact=args.compact_cards)
         hud_out = hud_lead = hud_outro = None
         if args.hud:
             panel_w = args.hud_width or max(360, canvas[0] // 2)
@@ -675,7 +692,8 @@ def main() -> int:
             got = build_presentation(
                 ffmpeg, rec, tmp, canvas, frames, paths, key_ev,
                 args.fps, args.card_seconds, hud_cand,
-                cards=args.present, hud=True, panel_w=panel_w)
+                cards=args.present, hud=True, panel_w=panel_w,
+                compact=args.compact_cards)
             if got:
                 hud_out, hud_lead, hud_outro = hud_cand, got[0], got[1]
         write_sidecar(str(rec / "video_sidecar.jsonl"),
