@@ -43,6 +43,12 @@
 # every pair numeral appears in the scan (ground truth MEASURED per
 # numeral, never interpolated); a/b-side brackets must MATCH
 # (equal-bill-both-hands law — E40_CERT checks it).
+# MEASURED (E40_CERT 2026-11-30): bracket 83-fail/84-ok BOTH hands;
+# midpoint 83.5 (-0.2 vs predicted): the SHORTER leg drains less on
+# the mandatory drive — the geometry factor moved the cliff as
+# designed. Rule at (150,150): task:rover_a + world_edits 1
+# OBSERVED (bearing-swap map licensed by observation, not argument).
+# Both-low (48,56): feas HOLDS, fixed arms DIE.
 #
 # HELD-OUT PAIR GRID (frozen before the scan, never adjusted after):
 # (150,150) control | (118,52) (52,118) far polarity | (84,118)

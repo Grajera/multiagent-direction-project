@@ -25,6 +25,11 @@
 # out/e40_cert_brackets.json + the test's outcome pins — measured by
 # hand-set arms (fixed_a/fixed_b scans, numerals = EVERY pair value
 # below + the bracket band) BEFORE any checkpoint row (entry-30 law).
+# MEASURED (E40_CERT 2026-11-30): bracket 65-fail/66-ok BOTH hands
+# (equal-bill law held by MEASUREMENT); midpoint 65.5 = e2's 85.5
+# MINUS the declared 20 Wh — the energy factor moved the MEASURED
+# cliff by EXACTLY the declared push delta. Both-low (40,52): feas
+# HOLDS, fixed_a/fixed_b DIE (hold != die re-pinned at this bill).
 #
 # HELD-OUT PAIR GRID (DESIGN §12.9.18 PART 3; numerals frozen before
 # the scan, never adjusted after): (150,150) control | (45,120)

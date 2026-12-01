@@ -875,7 +875,21 @@ pick different hands and the pick decides the mission.
   logged at out/e40_cert_*; the measured brackets + a/b equality +
   the outcome pins land in DESIGN §12.9.18b and
   tests/test_rl_e2v.py with the measurement — never before.
-  [cert numbers PENDING at the pre-registration commit]
+  MEASURED (E40_CERT_OK 25, 2026-11-30, out/e40_cert_*.log):
+  brackets a-side == b-side AT EVERY STAGE — e60 65-fail/66-ok,
+  e100 105-fail/106-ok, d180 83-fail/84-ok, d300 86-fail/87-ok.
+  The e-family cliffs sit EXACTLY +/-20 Wh off e2's committed
+  85/86 — the energy factor moved the MEASURED cliff by exactly
+  the declared push Wh; d180/d300 moved -2.0/+1.0 as the
+  shorter/longer legs imply. Rule pick at (150,150) OBSERVED
+  task:rover_a + world_edits 1 on all four (bearing-swap geometry
+  licensed by OBSERVATION). Both-low hold!=die re-pinned at every
+  UNSEEN bill — EXCEPT e100's (85,90), where the frozen 85.0 bill
+  made even M's believed-safer hand (rover_b, 90 Wh) task a DOOMED
+  push (true bill ~106): SHUTDOWN 1, edits 0, NEVER — the
+  pre-declared H4 M-death, CONFIRMED at cert time before any
+  checkpoint touched e2v (CORRECTION CERT-1 in DESIGN §12.9.18;
+  the cell stays in G5 as the measured M-death demo).
 
 ---
 

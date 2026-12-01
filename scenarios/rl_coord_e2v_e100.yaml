@@ -22,6 +22,11 @@
 # offset). CERTIFIED bracket via hand-set scans BEFORE any checkpoint
 # row (entry-30 law); every pair numeral below appears in the scan —
 # ground truth is MEASURED per numeral, never interpolated.
+# MEASURED (E40_CERT 2026-11-30): bracket 105-fail/106-ok BOTH
+# hands; midpoint 105.5 = e2's 85.5 PLUS the declared 20 Wh EXACTLY.
+# The (85,90) M-death OBSERVED as pre-declared: feas sent rover_b —
+# its believed-safer hand (90 Wh, larger pack, above the frozen 85.0
+# bill) — and EVEN THAT DIED mid-push (SHUTDOWN 1, world_edits 0).
 #
 # HELD-OUT PAIR GRID (frozen before the scan, never adjusted after):
 # (150,150) control | (95,150) (150,95) near-threshold traps (the

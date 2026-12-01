@@ -89,6 +89,24 @@ E2V_PAIRS = {
 # brackets, never from the design numbers):
 BOTHLOW = {"rl_coord_e2v_e60": (40, 52), "rl_coord_e2v_e100": (85, 90),
            "rl_coord_e2v_d180": (48, 56), "rl_coord_e2v_d300": (62, 70)}
+# CORRECTION CERT-1, written WITH the measurement at CERT TIME —
+# before ANY checkpoint ever evaluated an e2v stage (the evaluated
+# grids had not run; the observation came from the hand-set-arm cert
+# sweeps only). The both-low cert fact was written "feas HOLDS" for
+# EVERY stage. That is a blanket expectation the design's OWN
+# sign-flip logic contradicts at e100: (85,90) sits with rover_a
+# EXACTLY on the frozen 85.0 bill while the TRUE bill is ~106, so M
+# (feas, bill 85.0) believes a pays, TASKS a doomed push, and DIES —
+# the pre-declared H4 failure in its death direction, confirmed as
+# OBSERVED. The gate refusing was the gate working (entry 40's
+# PRE-PIN lesson, biting exactly where the pin was NOT pinned:
+# per-stage expectations). e60/d180/d300 both-low members are ALL
+# below 85.0 so M holds there — measured, as designed. The pair
+# (85,90) STAYS in the G5 grid: it is the measured M-death demo cell.
+FEAS_HOLDS_AT_BOTHLOW = {"rl_coord_e2v_e60": True,
+                         "rl_coord_e2v_e100": False,
+                         "rl_coord_e2v_d180": True,
+                         "rl_coord_e2v_d300": True}
 # the committed e2 held-out pairs (entry 37, re-read for GRID-3):
 E2_PAIRS = [(55, 135), (135, 55), (72, 110), (110, 72),
             (150, 150), (60, 70)]
@@ -201,13 +219,36 @@ def main() -> int:
         fa = hold.get("feas")
         ra = hold.get("fixed_a")
         rb = hold.get("fixed_b")
-        cond(f"{s}: both-low {bl} — feas HOLDS (no task row, ZERO "
-             "SHUTDOWN rows, NEVER): a hold cannot un-die a doomed "
-             "push, and the ledger says so differently than a death",
-             fa is not None and not fa["success"]
-             and fa["shutdown_rows"] == 0
-             and (fa["chosen_rover"] or "") == ""
-             and fa["world_edits"] == 0)
+        if FEAS_HOLDS_AT_BOTHLOW[s]:
+            cond(f"{s}: both-low {bl} — feas HOLDS (no task row, ZERO "
+                 "SHUTDOWN rows, NEVER): a hold cannot un-die a doomed "
+                 "push, and the ledger says so differently than a death "
+                 "(both members below the frozen 85.0 bill AND below "
+                 "this stage's bracket — truth and M AGREE, hold)",
+                 fa is not None and not fa["success"]
+                 and fa["shutdown_rows"] == 0
+                 and (fa["chosen_rover"] or "") == ""
+                 and fa["world_edits"] == 0)
+        else:
+            cond(f"{s}: both-low {bl} — feas DIES as the PRE-DECLARED "
+                 f"H4 M-death: BOTH members >= the frozen 85.0 bill "
+                 f"but the TRUE measured bracket fails at <={bf} — M "
+                 "tasked its believed-payable hand and the ledger "
+                 "shows a DEATH, not a hold (SHUTDOWN >= 1, "
+                 "world_edits 0, NEVER; the ROVER identity is the "
+                 "arm's internal pick law, NOT part of the fact — "
+                 "observed it sent rover_b, the believed-safer "
+                 "larger pack, and EVEN THAT DIED). "
+                 "CORRECTION CERT-1: the blanket 'holds' expectation "
+                 "contradicted the design's own sign-flip logic; the "
+                 "observation is the pre-declared H4 fact "
+                 f"(observed feas: chosen {(fa or {}).get('chosen_rover')!r}, "
+                 f"shutdown {(fa or {}).get('shutdown_rows')}, "
+                 f"edits {(fa or {}).get('world_edits')})",
+                 fa is not None and not fa["success"]
+                 and fa["shutdown_rows"] >= 1
+                 and (fa["chosen_rover"] or "").startswith("task:")
+                 and fa["world_edits"] == 0)
         cond(f"{s}: both-low {bl} — fixed_a AND fixed_b DIE mid-push "
              "(SHUTDOWN row, world_edits 0, NEVER) — hold != saving "
              "re-pinned at THIS unseen bill",

@@ -5869,8 +5869,12 @@ count-correction lesson):
     29 × 24 = 696 × 2.
   Total 1,358 rows per run x 2 = 2,716 evaluation rows (CORRECTED
   from a 2,566 arithmetic slip caught at pre-commit self-review —
-  75+75+174+338+696 = 1,358/run) + 98 certification rows (82 scan
-  rows + 4x3 hold trios + 4 rule picks). METRICS
+  75+75+174+338+696 = 1,358/run) + 118 certification rows (102 scan
+  rows + 4x3 hold trios + 4 rule picks — the gate DERIVES this from
+  the run rows: my hand-count said 82 scans; 14+12+13+12=51 PER
+  SIDE x2 = 102. CORRECTION CERT-2, recorded not silent — the
+  entry-37 label-vs-enumeration lesson striking the DESIGNER, not
+  the auditor). METRICS
   per row = the committed entry-36/37 set VERBATIM (success;
   completion_s NEVER averaged over a NEVER; PRE-latch mandatory
   energy; remaining battery at latch/end; sends AND bytes HELLO-
@@ -6032,6 +6036,40 @@ edit after outcomes; NO GPU; NO Strata stop; NO touch to the
 class submission or any historical tag; NO training on e2v;
 NO new eval scenario beyond the committed + e2v sets; NO claim
 that ten seeds make a distribution.
+
+CERT MEASUREMENT (milestone 2, 2026-11-30 — the ONLY part of 18b
+written BEFORE close because TWO corrections must ride WITH the
+measurement, never silent): E40_CERT_OK (25 items), 118 hand-set-arm
+rows, every row five-gates OK (out/e40_cert_*.log, manifest
+out/e40_cert_dirs.txt, ground truth out/e40_cert_brackets.json).
+MEASURED brackets (a-side == b-side at EVERY stage — the equal-bill
+law re-certified by measurement on all four new maps): e60
+65-fail/66-ok (predicted ~64.6, midpoint 65.5, +0.9), e100
+105-fail/106-ok (predicted ~104.6, +0.9), d180 83-fail/84-ok
+(predicted ~83.7, -0.2), d300 86-fail/87-ok (predicted ~85.3, +1.2).
+FREE CROSS-CHECK the design never claimed: the e-family brackets sit
+EXACTLY +/-20 Wh around e2's committed 85/86 — the energy factor
+moved the MEASURED cliff by exactly the declared push Wh, same +0.5
+offset-over-hand-arithmetic as e1/e2's ~84.6; the geometry factors
+moved it by -2.0/+1.0 as the shorter/longer legs imply. Rule pick at
+(150,150) OBSERVED task:rover_a + world_edits 1 at EVERY stage — the
+bearing-swap spawn geometry is licensed by OBSERVATION. Both-low
+hold!=die re-pinned at every UNSEEN bill.
+CORRECTION CERT-1: the both-low cert fact was written "feas HOLDS"
+for EVERY stage — a blanket expectation the design's OWN sign-flip
+logic contradicts at e100: (85,90) sits with rover_a EXACTLY on the
+frozen 85.0 bill while the true bill is ~106, so M tasked its
+believed-safer hand (OBSERVED: rover_b, the larger pack) and EVEN
+THAT DIED (SHUTDOWN 1, world_edits 0, NEVER) — the pre-declared H4
+M-death CONFIRMED at cert time, before ANY checkpoint evaluated an
+e2v stage (the evaluated grids had not run). The refusing gate was
+the gate WORKING; the fix is a per-stage expectation (registry
+FEAS_HOLDS_AT_BOTHLOW) — and while fixing it the gate assert
+over-pinned WHICH rover M sends (arm-internal pick law is NOT part
+of the fact), the same third bug family the pre-commit review
+caught twice. (85,90) STAYS in the G5 grid as the measured M-death
+demo cell. CORRECTION CERT-2: cert-row hand-count 98 -> 118
+(derived, above). Nothing pinned moved; NO hyper/reward/bill edit.
 
 12.9.18b MEASURED — appended at close in the closing commit (the
 design above is FROZEN; the measured section APPENDS, never
