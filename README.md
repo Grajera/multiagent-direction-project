@@ -1290,6 +1290,41 @@ SUBMISSION + historical tags UNTOUCHED, keep-vs-upgrade decision
 recorded BOTH ways (§12.9.18b). Class submission UNCHANGED — see
 PROGRESS.md for the four scientific answers in one-liner form.
 
+**entry 41 — THE SYSTEM BECOMES VISIBLE, AND THE HUD IS AUDITED
+AGAINST ITS OWN LEDGERS (2026-12-01)**: the author's visualization
+brief, executed on CPU WITHOUT touching the pinned evidence — the ONE
+HUD law (isaac/replay_law, now 44 items: scenario/objective/STATUS/
+net/verify/timeline/engine tiers/agent pos+cap+SHUTDOWN) now feeds
+FOUR renderers (in-window overlay, console ticker, burned caption,
+NEW side PANEL via presentation.render_hud_panel + encode_video
+--hud, side-by-side, never an overlay, REFUSED for un-PREPPED runs).
+THE NEW AUDITOR (tools/e41_hud_audit.py) compares every recorded
+caption BYTE-FOR-BYTE against what the ledgers imply at that frame's
+sim t: HUD_AUDIT_OK (366) on the shipped 2026-11-23 isaac recording —
+audited against THE LAW OF ITS ERA (git 80eee2b via --law-module;
+today's layout evolved at line 2, so auditing old captions against it
+would convict footage for a law change); one row needed the stated
++/-0.0006 s rounding nudge (printed); one-character caption edits are
+caught to the differing line. PRESENT-1: the auditor's live pair-
+render teeth FOUND a real entry-25 bug — the card NOT-footage
+disclaimer was never DRAWN (a static-only gate missed it for six
+entries); fixed with pixel-difference pins. Demos D1/D2/D3 (2-D
+ledger replays via tools/ppo_demo.py, extended with honest arm labels,
+GROUND fault bands, SHUTDOWN X marks) + isaac 3-D HUD review clip
+(real captured frames, raw shas verified identical, panel ink proven
+by decoding — NO eyeball claim, none possible in-session) + combined
+~2.1-min reel + source_manifest.json where EVERY outcome fact is
+RE-DERIVED from rows at build time (the tool caught my own mistyped
+stage-b pointer — DEMO-1). The GPU window is NOT run here and no GPU
+execution is claimed: Strata SERVES this conversation (killing it
+would interrupt an active request — the agent's own) and the
+launchers name the author's hands; the whole window is handed over as
+ONE trap-guarded command (tools/e41_gpu_window.sh: preflight before
+any kill, strata RE-STARTED + probe-verified on any abort, owed
+targeted probe first, stage-B re-render, THREE --offscreen --record
+D2 sessions). NO training, NO scenario/digest moved; eyeball pass
+still OWED and now covers the new clips/stills too.
+
 **entry 38 — CLASS SUBMISSION FINALIZED (8/8 AUDITED, TWO REAL
 DEFECTS FOUND AND RECORDED), RESULTS CONSOLIDATED (30–37), NEXT
 PHASE PROPOSED — NOTHING BUILT (2026-11-29)**: a finalization

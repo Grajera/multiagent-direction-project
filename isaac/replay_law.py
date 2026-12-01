@@ -286,25 +286,212 @@ class Mission:
                 "per_agent": per_agent, "faults": faults,
                 "edits_cleared": [e["t"] for e in self.edits if e["t"] <= t]}
 
+    # ------------------------------------------------- mission-control facts
+    # entry 41 (DESIGN 12.9.19): every field below cites a record the run
+    # ALREADY ledged; where no record exists the line says NONE/absent —
+    # inventing a thought, capability or link is the one unforgivable move.
+
+    def _c2_fleet(self) -> dict:
+        for f in (self.scen.get("fleet") or {}).values():
+            if f.get("kind") == "c2":
+                return f
+        return {}
+
+    def scenario_line(self) -> str:
+        """scenario id + variant + the run's own horizon — scenario.json."""
+        sc = self.scen
+        bits = [f"scenario: {sc.get('scenario', '?')}"
+                + (f" variant {sc['variant']}" if sc.get("variant") else "")]
+        if sc.get("mission_s"):
+            bits.append(f"horizon {sc['mission_s']:g} s")
+        return " | ".join(bits)
+
+    def engine_note(self) -> str:
+        """WHO decided, from records in order: (1) a scenario
+        decision_engines block (verbatim); (2) the PARENT grid's
+        results.json row for THIS run dir (the grid tool's own stamp —
+        cited as a grid record, not a ledger law); (3) otherwise the
+        presentation default label. Never a guess about a model."""
+        if getattr(self, "_engine_note_c", None) is not None:
+            return self._engine_note_c
+        import presentation
+        de = self.scen.get("decision_engines")
+        if de:
+            e = next(iter(de.values()), {})
+            self._engine_note_c = ("engine (scenario block, verbatim): "
+                                   + str(e.get("engine_label")
+                                         or e.get("engine_type") or "?"))
+            return self._engine_note_c
+        d = self.dir
+        grid = d.parent.parent if d.parent.name == "runs" else d.parent
+        rp = grid / "results.json"
+        if rp.exists():
+            try:
+                rows = json.loads(rp.read_text())
+            except Exception:
+                rows = []
+            for row in (rows if isinstance(rows, list) else []):
+                arm_safe = str(row.get("arm", "")).replace(":", "_")
+                if not arm_safe:
+                    continue
+                parts = d.name.split("__")
+                if (len(parts) >= 2 and parts[1] == arm_safe
+                        and parts[0].startswith(str(row.get("scenario")))) \
+                        or (d.name == arm_safe and d.parent.name
+                            == str(row.get("scenario"))):
+                    self._engine_note_c = (
+                        f"engine (grid row '{row.get('arm')}'): "
+                        + str(row.get("decision_engine", "?"))[:110])
+                    return self._engine_note_c
+        if "__" in d.name:
+            self._engine_note_c = (
+                f"engine: run-dir name '{d.name}' (the grid tool's arm "
+                "stamp; this run's OWN ledgers carry no decision_engines "
+                "block — never dress an arm label as a ledger law)")
+        else:
+            self._engine_note_c = ("engine: "
+                                   + presentation.ENGINE_LABEL)
+        return self._engine_note_c
+
+    def objective_line(self) -> str:
+        """what the mission is: the c2 fleet row's goal/target_site +
+        the verification policy the RUN declared (scenario.json)."""
+        c2 = self._c2_fleet()
+        if c2.get("goal"):
+            line = (f"objective: {c2['goal']}"
+                    + (f" at {c2['target_site']}"
+                       if c2.get("target_site") else ""))
+            if c2.get("confirm_required"):
+                line += (f" | confirm_required={c2['confirm_required']} "
+                         "(verification POLICY the run uses)")
+            return line
+        sc = self.scen
+        return (f"objective: {sc.get('scenario', '?')}"
+                f"{sc.get('variant', '')} — no c2 goal row on record")
+
+    def status_line(self, st: dict) -> str:
+        """RUNNING / SUCCESS / FAILED (a SHUTDOWN row) / NEVER-ENDED —
+        the blind_both and v2_blind_r law SHOWN, not hidden."""
+        dead = [s for s in self.shutdowns if s["t"] <= st["t"]]
+        if st["goal"] is not None:
+            return f"status: SUCCESS (goal_met @ {st['goal']:.1f} s)"
+        if dead:
+            return ("status: FAILED — " + "; ".join(
+                f"{s['name']} SHUTDOWN @ {s['t']:.1f}"
+                + (f" ({s['wh_capacity']:g} Wh pack)"
+                   if s.get("wh_capacity") is not None else "")
+                for s in dead))
+        if st["t"] >= self.t_end:
+            return ("status: NEVER-ENDED — no goal_met row EXISTS in "
+                    "this run (not 'pending': the mission never closed)")
+        return f"status: running at t={st['t']:.1f} of {self.t_end:.1f}"
+
+    def net_line(self, t: float) -> str:
+        """comms state from the run's OWN net rows (link_up/link_down —
+        never geometry, never a re-derivation) + last non-HELLO landing."""
+        live = sorted("-".join(sorted(p)) for p in self.trace().links_at(t))
+        last = max((d for d in self.delivers
+                    if d["t"] <= t and d.get("kind") != "HELLO"),
+                   key=lambda d: d["t"], default=None)
+        line = "net: links " + (", ".join(live) if live else
+                                "NONE on record at t")
+        if last is not None:
+            line += (f" | last msg: {last.get('kind')} "
+                     f"{last.get('frm')}->{last.get('to')} @ {last['t']:.1f}")
+        else:
+            line += " | last msg: none (non-HELLO) by t"
+        return line
+
+    def verify_lines(self, t: float) -> list[str]:
+        """evidence-verification progress for each site the run LEDGED:
+        the brain's own saw/confirmed rows, REPORT/confirm sends and
+        deliveries — with the confirm_required N the run declared."""
+        n_req = self._c2_fleet().get("confirm_required")
+        out = []
+        for s in (self.scen.get("sites") or []):
+            site = s["name"]
+            seen = [f"{d['agent']} {d['chosen'].split(':')[0]}@{d['t']:.1f}"
+                    for d in self.dec
+                    if d["chosen"].split(":")[0] in ("saw", "confirmed")
+                    and d["chosen"].split(":")[-1] == site
+                    and d["t"] <= t]
+            reps = []
+            for e in self.sends:
+                p = e.get("payload") or {}
+                if (e["kind"] == "REPORT" and p.get("site") == site
+                        and e["t_sent"] <= t):
+                    reps.append(f"{e['frm']} report({p.get('note')}) "
+                                f"sent@{e['t_sent']:.1f}")
+            for e in self.delivers:
+                p = e.get("payload") or {}
+                if (e["kind"] == "REPORT" and p.get("site") == site
+                        and e["t"] <= t):
+                    reps.append(f"{e['frm']}->{e['to']} "
+                                f"delivered@{e['t']:.1f}")
+            if seen or reps:
+                ln = f"  verify {site}: " + (
+                    "; ".join((seen[-2:] + reps[-3:])[:5]) or "none yet")
+                if n_req:
+                    ln += f" | required {n_req}"
+                out.append(ln)
+        return out
+
+    def timeline_line(self, t: float, win: int = 3) -> str:
+        """the decision-event TIMELINE (observe.key_events — the SAME
+        index the event screenshots and chapters ride): the last few
+        crossings and the next few ahead. The index never fires for a
+        moment the ledgers do not hold."""
+        ev = self.key_events()
+        past = [e for e in ev if e["t"] <= t]
+        nxt = [e for e in ev if e["t"] > t]
+
+        def fmt(e):
+            return (f"{e['kind']}@{e['t']:.0f}"
+                    + (f"({e['agent']})" if e.get("agent") else ""))
+        bits = []
+        if past:
+            bits.append("crossed: " + " <- ".join(fmt(e) for e in past[-win:]))
+        if nxt:
+            bits.append("ahead: " + " -> ".join(fmt(e) for e in nxt[:win]))
+        if not bits:
+            return "events: none on record in this run"
+        return "events: " + " | ".join(bits)
+
     # --------------------------------------------------------------- HUD
     def hud_lines(self, t: float) -> list[str]:
         """the HUD TEXT. visual_playback burns it into recorded frames,
         puts it in the overlay and mirrors it to the console — all from
-        THIS function, so what you see is literally what was ledged."""
+        THIS function, so what you see is literally what was ledged.
+        entry 41 (DESIGN 12.9.19): mission-control fields — scenario,
+        objective, engine, status, net, per-agent pos/task/capability,
+        verification progress, event timeline — each citing a row."""
         st = self.state_at(t)
         lines = [f"t={t:7.1f}/{self.t_end:6.1f}  policy={st['policy']}   "
                  "*** PLAYBACK — decisions were made headless BEFORE this "
                  "window; these agents are NOT deciding in isaac ***",
+                 self.scenario_line() + " | " + self.engine_note(),
+                 self.objective_line(),
+                 self.status_line(st),
                  "map: " + "  ".join(f"{k}@{v}" for k, v in
-                                    sorted(st["map"].items()))]
+                                    sorted(st["map"].items())),
+                 self.net_line(t)]
         if st["faults"]:
             lines.append("faults: " + " | ".join(st["faults"]))
+        fleet = self.scen.get("fleet") or {}
+        dead_t = {s["name"]: s["t"] for s in self.shutdowns
+                  if s["t"] <= t}
         for a in self.agents():
             p = self.pose_at(a, t)
             if p is None:
                 continue
-            line = f"  {a:<8} {str(p[4]):<12}"
+            line = (f"  {a:<8} {str(p[4]):<12}"
+                    f" pos=({p[0]:.0f},{p[1]:.0f})")
             line += (f" wh={p[5]:7.1f}" if p[5] is not None else "     (unpowered)")
+            caps = sorted((fleet.get(a) or {}).get("work") or {})
+            line += " cap=" + (",".join(caps) if caps
+                               else str((fleet.get(a) or {}).get("kind", "?")))
+            if a in dead_t:
+                line += "  ** SHUTDOWN **"
             d = st["per_agent"].get(a)
             if d:
                 line += f"   last: {d['last']} @ {d['t']:.1f}"
@@ -343,6 +530,8 @@ class Mission:
                      + "   |   goal: " + (f"MET @ {st['goal']}"
                                           if st["goal"] is not None
                                           else "not met"))
+        lines.extend(self.verify_lines(t))
+        lines.append(self.timeline_line(t))
         return lines
 
     def event_lines(self, t: float) -> list[str]:
@@ -389,8 +578,11 @@ class Mission:
         """entry 20: the event INDEX (observe.key_events — one law).
         The window's automatic event screenshots and the package's
         events.jsonl ride THIS; replay_law never invents a moment the
-        ledgers do not have."""
-        return self.trace().key_events()
+        ledgers do not have. entry 41: cached per Mission — the dir
+        never changes under us, and the HUD timeline asks often."""
+        if getattr(self, "_kev", None) is None:
+            self._kev = self.trace().key_events()
+        return self._kev
 
     def feed_lines(self, t_hi: float | None = None) -> list:
         """the merged timestamped feed (decisions, non-HELLO sends,
@@ -434,10 +626,17 @@ sites:
         od = td / "out"
         od.mkdir()
         scen = {"scen": {
+            "scenario": "mini_test", "variant": "z", "mission_s": 220.0,
+            "fleet": {"c2": {"kind": "c2", "goal": "locate_and_confirm_crash",
+                             "target_site": "crash_w",
+                             "confirm_required": 2},
+                      "rover_b": {"kind": "rover",
+                                  "work": {"push_debris": {}}}},
             "authority": {"assignment": "c2", "confirm_accept": "c2",
                           "discrimination": "agent", "mission_goal": "c2",
                           "route": "agent", "work_action": "c2"},
             "authority_policy": "centralized", "authority_grants": [],
+            "sites": [{"name": "crash_w", "kind": "crash"}],
             "faults": [{"kind": "uplink_cut", "pair": ["c2", "uav"],
                         "at_s": 10.0, "until_s": 90.0},
                        {"kind": "node_down", "radio": "rover_a",
@@ -480,6 +679,11 @@ sites:
             {"agent": "c2", "klass": "assignment", "decided_by": "c2",
              "chosen": "task_accepted:rover_b:crash_w", "t": 30.0,
              "enabled_by": ["m000021"]},
+            {"agent": "rover_b", "klass": "local_distinction",
+             "decided_by": "rover_b", "chosen": "saw:crash_w", "t": 110.0},
+            {"agent": "rover_b", "klass": "local_distinction",
+             "decided_by": "rover_b", "chosen": "confirmed:crash_w",
+             "t": 115.0},
             {"agent": "rover_b", "klass": "work", "decided_by": "rover_b",
              "chosen": "work_start:push_debris:crash_w", "t": 100.0,
              "enabled_by": ["m000020"]},
@@ -500,9 +704,22 @@ sites:
             {"ev": "deliver", "frm": "rover_b", "to": "c2", "kind": "ANSWER",
              "mid": "m000021", "t": 21.3,
              "payload": {"q_mid": "m000020", "yes": True}},
+            {"ev": "link_up", "pair": ["c2", "rover_b"], "t": 5.0},
+            {"ev": "link_down", "pair": ["c2", "rover_b"], "t": 30.0},
+            {"ev": "link_up", "pair": ["c2", "rover_b"], "t": 105.0},
+            {"ev": "send", "frm": "rover_b", "to": "c2", "kind": "REPORT",
+             "mid": "m000110", "t_sent": 111.0,
+             "payload": {"site": "crash_w", "note": "contact",
+                         "stamped_s": 110.5}},
+            {"ev": "deliver", "frm": "rover_b", "to": "c2", "kind": "REPORT",
+             "mid": "m000110", "t": 111.6,
+             "payload": {"site": "crash_w", "note": "contact"}},
         ]
         (od / "comms.jsonl").write_text("\n".join(
             json.dumps(c) for c in comms))
+        (od / "shutdowns.jsonl").write_text(json.dumps(
+            {"ev": "SHUTDOWN", "name": "rover_x", "t": 150.0,
+             "wh_capacity": 70.0}))
         (od / "isaac_manifest.json").write_text(
             json.dumps(imod.build(od)))
 
@@ -663,6 +880,112 @@ sites:
             == Mission(od).card_lines("rover_b", 120.0, cam="overhead"),
             "the research card is DETERMINISTIC across fresh loads, "
             "exactly like the HUD and the panel it hangs beside")
+
+        # ---------------- entry 41 (DESIGN 12.9.19): mission-control HUD
+        # law. ONE pin per new field class; each field cites a record,
+        # and where the record is absent the field says NONE — never a
+        # guess about a model, a thought or a link.
+        hud = m.hud_lines(120.0)
+        say("mini_test" in hud[1] and "variant z" in hud[1]
+            and "horizon 220" in hud[1],
+            "scenario line: id + variant + the run's OWN horizon row")
+        say(any("locate_and_confirm_crash at crash_w" in ln
+                and "confirm_required=2" in ln for ln in hud),
+            "objective line: the c2 fleet row's goal/target_site + the "
+            "verification policy count the run DECLARES")
+        say(any("engine: Rule-Based Baseline" in ln for ln in hud)
+            and "decision_engines" not in json.dumps(m.scen),
+            "engine line, tier 3: no scenario block and no grid row -> "
+            "the presentation DEFAULT label, honestly — never a guess")
+        say(any("status: running at t=120" in ln for ln in hud)
+            and any("rover_x SHUTDOWN @ 150.0" in ln
+                    and "status: FAILED" in ln
+                    for ln in m.hud_lines(155.0))
+            and any("status: SUCCESS (goal_met @ 165" in ln
+                    for ln in m.hud_lines(170.0)),
+            "status line follows the ledger's OWN truth order: running, "
+            "FAILED (SHUTDOWN row cited with its t), SUCCESS (goal row)")
+        st_ne = [json.loads(l) for l in
+                 (od / "decisions.jsonl").read_text().splitlines() if l.strip()]
+        sh_keep = (od / "shutdowns.jsonl").read_text()
+        (od / "decisions.jsonl").write_text("\n".join(json.dumps(d) for d in
+                                 st_ne if d["chosen"] != "goal_met"))
+        (od / "shutdowns.jsonl").write_text("")   # no SHUTDOWN either
+        mm = Mission(od)
+        say("NEVER-ENDED" in mm.status_line(mm.state_at(210.0)),
+            "a run with NO goal_met row AND no SHUTDOWN row says "
+            "NEVER-ENDED — the blind_both/v2_blind_r law SHOWN, not "
+            "hidden as 'pending' (a SHUTDOWN outranks it: FAILED first)")
+        (od / "decisions.jsonl").write_text("\n".join(
+            json.dumps(d) for d in st_ne))          # restore
+        (od / "shutdowns.jsonl").write_text(sh_keep)
+        say("links c2-rover_b" in m.net_line(20.0)
+            and "links NONE" in m.net_line(40.0)
+            and "REPORT rover_b->c2 @ 111.6" in m.net_line(120.0),
+            "net line replays the run's OWN link_up/link_down rows "
+            "(gone at 40 when the down row says so) and names the last "
+            "non-HELLO landing — never geometry, never a re-derivation")
+        say(any("pos=(" in ln for ln in m.hud_lines(120.0))
+            and any("cap=push_debris" in ln for ln in m.hud_lines(120.0)),
+            "per-agent line carries the RECORDED position and the "
+            "declared capability (work block), not an invented role")
+        say(any("verify crash_w:" in ln and "saw@110.0" in ln
+                and "report(contact) sent@111.0" in ln
+                and "required 2" in ln for ln in m.hud_lines(120.0)),
+            "verification progress cites the brain's own saw/confirmed "
+            "rows + REPORT sends/deliveries + the declared required N — "
+            "every part a row")
+        say(not any("verify crash_w" in ln for ln in m.hud_lines(105.0)),
+            "before any belief/REPORT row exists the verify line simply "
+            "is not there — the HUD shows nothing it has no row for")
+        tl = m.timeline_line(120.0)
+        say("crossed:" in tl and "sight@110(rover_b)" in tl
+            and "ahead:" in tl and "work_done@130(rover_b)" in tl,
+            "the timeline line prints the key_events index around t — "
+            "the SAME index the event screenshots and chapters ride")
+        say(not any(e["kind"] not in ("order", "task_issued",
+                                      "task_accepted", "task_retry",
+                                      "task_timed_out", "sight",
+                                      "confirmed", "work_started",
+                                      "work_done", "mission_complete",
+                                      "fault", "authority_change",
+                                      "task_rejected", "task_released",
+                                      "work_refused", "discovery",
+                                      "comms_cut", "comms_restore",
+                                      "partition", "shutdown",
+                                      "debris_cleared")
+                    for e in m.key_events()),
+            "the timeline can never invent a moment: every tick is a "
+            "key_events kind the index law itself emits")
+        say(all("PLAYBACK" in ln for ln in hud[:1])
+            and any("PLAYBACK" in ln for ln in hud[:4])
+            and hud[0] == m.hud_lines(120.0)[0],
+            "the PLAYBACK honesty line stays HUD LINE ONE — the burned "
+            "4-line caption keeps it (and the HUD is deterministic)")
+        scen["scen"]["decision_engines"] = {
+            "rover_b": {"engine_label": "PPO ppo_bc seed 0 (v1 checkpoint)"}}
+        (od / "scenario.json").write_text(json.dumps(scen))
+        m4 = Mission(od)
+        say("PPO ppo_bc seed 0" in m4.engine_note(),
+            "engine line, tier 1: a scenario decision_engines block "
+            "rides VERBATIM — the stamp beats any derived label")
+        gd = od / "runs" / "mini_test__ppo_bc_0__b60_70"
+        gd.mkdir(parents=True)
+        for f in ("positions.jsonl", "decisions.jsonl", "comms.jsonl"):
+            (gd / f).write_text((od / f).read_text())
+        (gd / "scenario.json").write_text(json.dumps(
+            {"scen": dict(scen["scen"], decision_engines=None),
+             "source_path": str(yc)}))
+        (gd / "isaac_manifest.json").write_text(
+            json.dumps(imod.build(gd)))
+        (od / "results.json").write_text(json.dumps(
+            [{"arm": "ppo_bc:0", "scenario": "mini_test",
+              "decision_engine": "PPO via the shared policy seam; "
+                                 "checkpoint ppo_bc_v1_s0.zip"}]))
+        say("grid row 'ppo_bc:0'" in Mission(gd).engine_note(),
+            "engine line, tier 2: a run dir under a grid parent gets "
+            "the grid's OWN results.json row quoted (cited as a grid "
+            "record — the ledgers themselves never claim an engine)")
     print(f"REPLAY_LAW_CHECK_OK ({len(ok)} items)")
     return 0
 

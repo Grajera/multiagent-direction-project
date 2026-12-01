@@ -1194,6 +1194,26 @@ python3 -I -m pytest tests/ -q      # REAL (252 tests; +10 ENTRY 31 —
                                     # EVERY field but the task_policy knob, five
                                     # gates per arm, seed law, NOT-RUN honesty
                                     # for runs without trained arms)):
+                                    # 302/6 -> 306/8 ENTRY 41 (+6, NEW
+                                    # tests/test_e41_hud.py: the four
+                                    # HUD gates green; the caption-law
+                                    # COPY cannot drift (audit cap_law
+                                    # vs visual_playback._caption pinned
+                                    # BOTH by source text and behavior);
+                                    # audit fixture 3 rows clean incl. a
+                                    # GENUINE rounding-nudge row and a
+                                    # one-char caption EDIT CAUGHT;
+                                    # un-PREPPED audit REFUSED; encode
+                                    # --hud REFUSED copy never on disk +
+                                    # sidecar maps nothing refused; --hud
+                                    # copy ADDED (raw PNGs byte-identical)
+                                    # + decoded-frame side-by-side/ink
+                                    # check) — 4 run on system python, the
+                                    # 2 ffmpeg bodies skip cleanly AND ran
+                                    # FOR REAL through the isaacsim venv
+                                    # on real bytes (panel ink 6860 colors
+                                    # on the 1920x720 review copy); 8
+                                    # skips = entry-40's 6 + these 2:
                                     # world LOS/camera law,
                                     # comms laws, rollout laws (capped energy,
                                     # death = frozen+silent, relay chain,
@@ -1599,6 +1619,26 @@ $V/bin/python isaac/render_playback.py --law-check
                                     # without the venv; an always-on op-ORDER
                                     # pin holds TRANSLATE listed before SCALE).
 python3 -I isaac/replay_law.py      # REAL: gate — REPLAY_LAW_CHECK_OK (30 items;
+                                    # 30->44 ENTRY 41 — the FULL mission-
+                                    # control HUD law (DESIGN 12.9.19):
+                                    # scenario line (id/variant/horizon),
+                                    # objective + the run's declared
+                                    # confirm_required, STATUS (SUCCESS /
+                                    # FAILED w/ SHUTDOWN t+Wh / NEVER-ENDED
+                                    # / running — precedence pinned),
+                                    # net line (links_at + last non-HELLO
+                                    # deliver), verify lines (saw/confirmed
+                                    # rows + REPORT sends + required N per
+                                    # site), timeline (key_events "crossed:"
+                                    # / "ahead:"), per-agent lines now
+                                    # carry pos=(x,y) + cap + a SHUTDOWN
+                                    # marker; engine_note THREE sourced tiers
+                                    # (scenario block verbatim / PARENT
+                                    # GRID results.json row / run-dir name,
+                                    # NEVER a guess about a model) — the
+                                    # REAL-dir pins: x1_adaptive_base@250,
+                                    # v2_cut@310 SUCCESS required 2,
+                                    # v2_blind_r@400 NEVER-ENDED)
                                     # 21->25 on the KNOWLEDGE view, entry 14;
                                     # 25->30 entry 20 — card_lines + key_events
                                     # through the Mission (the window's M overlay
@@ -1622,7 +1662,15 @@ python3 -I isaac/replay_law.py      # REAL: gate — REPLAY_LAW_CHECK_OK (30 ite
                                     # deterministic; the PLAYBACK honesty line rides every render.
 python3 isaac/visual_playback.py --self-check
                                     # REAL: gate — VISUAL_PLAYBACK_CHECK_OK (48
-                                    # items; 47->48 ENTRY 26 — every
+                                    # items; 48->51 ENTRY 41 — --offscreen:
+                                    # headless SimulationApp for REVIEW
+                                    # recordings with NO display (this box
+                                    # has none — GDM greeter only); the
+                                    # unattended END law (offscreen session
+                                    # ENDS on its own, meta clean_exit true,
+                                    # frames counted) + single-app + no_hud-
+                                    # decided-once pins;
+                                    # 47->48 ENTRY 26 — every
                                     # recording's meta.json now NAMES its
                                     # DECISION ENGINE (presentation.
                                     # ENGINE_LABEL + per-agent engine_fields
@@ -1754,6 +1802,24 @@ python3 isaac/visual_playback.py --self-check
                                     # event record in the ledgers' own words).
 python3 -I isaac/encode_video.py --self-check
                                     # REAL: gate — ENCODE_CHECK_OK (13 items; 9->13
+                                    # 13->18 ENTRY 41 — --hud: the MISSION-
+                                    # HUD review copy video_hud.mp4 = per-
+                                    # frame SIDE PANEL (presentation.
+                                    # render_hud_panel/compose_hud_copy —
+                                    # side-by-side, never an overlay; equal-
+                                    # height refusal) whose text replay_law
+                                    # re-derives at EACH frame's recorded
+                                    # sim t; REFUSED when the run dir was
+                                    # never PREPPED (no isaac_manifest) —
+                                    # never a panel of invented fields;
+                                    # sidecar gains hud_out + video_t_hud
+                                    # + per-copy card rows (intro_hud.png
+                                    # etc — a shared cards/intro.png would
+                                    # orphan the other copy's index row);
+                                    # separate pres/pres_hud tmp dirs
+                                    # (--present AND --hud run the builder
+                                    # TWICE — the real first run crashed
+                                    # the shared makedirs)
                                     # ENTRY 25: --present writes cards/ +
                                     # video_presented.mp4 as an ADDED copy — the
                                     # raw mp4, the PNGs and events.jsonl stay
@@ -2118,6 +2184,84 @@ python3 -I isaac/live_seam.py       # REAL: gate (no args) — LIVE_SEAM_CHECK_O
                                     #       the cards alone via presentation —
                                     #       the stamped research makes the
                                     #       title card state the question)
+
+ENTRY 41 (2026-12-01, DESIGN 12.9.19/19b) — the VISIBILITY + AUDIT menu,
+ALL CPU (Strata UP throughout; NO Isaac launched by this entry):
+python3 -I tools/e41_hud_audit.py <recording dir...>
+                                    # REAL (V2 verification): re-derives
+                                    # hud_lines from the run's OWN ledgers
+                                    # at each recorded frame's t and
+                                    # compares BYTE-FOR-BYTE with the
+                                    # caption the recording claims was
+                                    # burned; rounding window +/-0.0006 s,
+                                    # PRINTED when used; --law-module
+                                    # audits against a HISTORICAL law
+                                    # (out/e41_era/replay_law_entry40.py
+                                    # = git 80eee2b, the law that burned
+                                    # the 20261123 captions). MEASURED
+                                    # 2026-12-01: HUD_AUDIT_OK (366) on
+                                    # the only real recording (the two
+                                    # other visual_recording dirs are
+                                    # EMPTY aborted sessions -> honest
+                                    # refusal); 1/366 needed the rounding
+                                    # nudge; gate HUD_AUDIT_SELFCHECK_OK
+                                    # (5) incl. the fixture pre-SHUTDOWN
+                                    # boundary row + one-char-edit caught
+python3 -I tools/e41_hud_audit.py --self-check   # the fixture gate
+$VENV/bin/python isaac/encode_video.py out/e41_d2_x1_adaptive_base/isaac/visual_recording/20261123_221210 --present --hud
+                                    # REAL 2026-12-01 on COPIED real
+                                    # footage (pinned dir untouched — every
+                                    # raw frame sha-verified identical):
+                                    # video_hud.mp4 41.1 s, side panel per
+                                    # frame, sidecar hud_out + video_t_hud
+                                    # (+4.0 s = card lead-in); decoded
+                                    # frame: panel ink 6860 colors, footage
+                                    # half untouched (pixels checked, NO
+                                    # eyeball claim)
+python3 -I tools/e41_demo_manifest.py --build    # E41_DEMO_MANIFEST_OK
+python3 -I tools/e41_demo_manifest.py --verify   # E41_DEMO_MANIFEST_VERIFIED
+                                    # (re-hashes every artifact + linked
+                                    # ledger + still AND re-derives every
+                                    # outcome fact from rows — the tool
+                                    # caught DEMO-1, my mistyped stage-b
+                                    # pointer; deliverables/entry41_demo/)
+$VENV/bin/python tools/ppo_demo.py --rule <dirA> --ppo <dirB> [--label-left L --label-right R] --out deliverables/entry41_demo/<clip>.mp4
+                                    # the 2-D ledger-replay demos; ENTRY
+                                    # 41 added honest labels (an arm is
+                                    # named AS the grid row says — a feas
+                                    # heuristic is not "the rule-based
+                                    # baseline"), optional world boxes,
+                                    # GROUND-labeled fault bands, and
+                                    # SHUTDOWN X marks at the dead hand's
+                                    # last recorded pose (t + capacity
+                                    # cited from shutdowns.jsonl)
+E41_AUTHOR_WINDOW=yes tools/e41_gpu_window.sh
+                                    # AUTHOR-SIDE ONLY, needs the
+                                    # deliberate opt-in env (a healthy-
+                                    # server preflight PASSES inside an
+                                    # agent session — the agent IS the
+                                    # requester — so the guard is the
+                                    # flag; header names why:
+                                    # Strata SERVES this conversation —
+                                    # killing it in-session interrupts an
+                                    # active request, namely the agent's
+                                    # own). The whole GPU window as ONE
+                                    # command: preflight BEFORE any kill,
+                                    # TRAP restarts+verifies strata on any
+                                    # abort, owed targeted probe (entry 29
+                                    # debt) -> offline_batch --only
+                                    # x1_adaptive_live -> THREE --offscreen
+                                    # --record D2 sessions (RAW default;
+                                    # --present-light N is the labeled
+                                    # ambient aid when a dark map needs
+                                    # it — the review-light law, never
+                                    # silent) -> strata back
+                                    # + probe-verified -> CPU aftermath
+                                    # (batch_check, observations x10,
+                                    # packages x10). Pre-window baseline
+                                    # probe: "pre-e41-gpu-window: wall
+                                    # 0.73s predicted 104.8 tok/s"
+                                    # (out/e40_strata_probe.log)
 
 SINCE 2026-11-27 (entry 30 — DESIGN §12.9) STAGE C IS OPEN — the FIRST
 RL COORDINATION EXPERIMENT, ENTIRELY CPU (no isaac, no GPU, no

@@ -67,6 +67,8 @@ def _load_run(run_dir):
                              "reads ONLY committed run dirs")
     pos = _rows(os.path.join(run_dir, "positions.jsonl"))
     dec = _rows(os.path.join(run_dir, "decisions.jsonl"))
+    deaths = _rows(os.path.join(run_dir, "shutdowns.jsonl")) \
+        if os.path.exists(os.path.join(run_dir, "shutdowns.jsonl")) else []
     scen = json.load(open(os.path.join(run_dir, "scenario.json")))["scen"]
     edits = _rows(os.path.join(run_dir, "world_edits.jsonl")) \
         if os.path.exists(os.path.join(run_dir, "world_edits.jsonl")) else []
@@ -81,7 +83,7 @@ def _load_run(run_dir):
     for p in pos:
         posmap.setdefault(p["name"], []).append((p["t"], p["x"], p["y"]))
     return dict(dir=run_dir, pos=pos, posmap=posmap, dec=dec, scen=scen,
-                edits=edits, label=label)
+                edits=edits, deaths=deaths, label=label)
 
 
 def _policy_events(dec):
@@ -111,7 +113,10 @@ class Panel:
         ax.set_axisbelow(True)
         for s in ("top", "right"):
             ax.spines[s].set_visible(False)
-        for b in run["scen"]["world"]["boxes"]:
+        # entry 41: boxes are optional decor — the live_seam/x1 worlds
+        # carry terrain, not boxes; drawing nothing there is honest,
+        # crashing on an absent decorative layer is not.
+        for b in run["scen"]["world"].get("boxes", []):
             (bx0, by0, _), (bx1, by1, _) = b
             ax.add_patch(plt.Rectangle((bx0, by0), bx1 - bx0, by1 - by0,
                                        facecolor="#e8e6e1",
@@ -133,6 +138,42 @@ class Panel:
                                mec=C2 if k == "hold" else C1,
                                mew=1.6, zorder=3)[0]
                     for k, v in (("hold", "o"), ("task", ">"))}
+        # entry 41: SHUTDOWN ledger rows get VISIBLE — an X at the
+        # dead hand's LAST recorded pose with its t and declared pack
+        # capacity cited; a demo of a policy failure that cannot show
+        # the failure is a demo of the wrong thing. Positions are the
+        # posmap rows (never invented); absent file -> zero marks.
+        self.death_marks = []
+        for sh in run.get("deaths", []):
+            rows = run["posmap"].get(sh["name"], [])
+            prev = [(x, y) for (tt, x, y) in rows if tt <= float(sh["t"])]
+            if not prev:
+                continue
+            mk = ax.plot([prev[-1][0]], [prev[-1][1]], marker="x", ls="",
+                         ms=13, color="#a12622", mew=2.4, zorder=5)[0]
+            tx = ax.text(prev[-1][0] + 6, prev[-1][1] - 14,
+                         f"SHUTDOWN {sh['name']} t={float(sh['t']):.1f} "
+                         f"cap {float(sh.get('wh_capacity', 0)):.0f} Wh",
+                         fontsize=7, color="#a12622")
+            mk.set_alpha(0.0)
+            tx.set_alpha(0.0)
+            self.death_marks.append((float(sh["t"]), mk, tx))
+        # faults ride the SCENARIO's own declared rows: labeled
+        # GROUND TRUTH (the world changed), never as an agent decision
+        # (observe.key_events law, same split the timeline HUD prints).
+        self.fault_lines = []
+        for i, f in enumerate(run["scen"].get("faults", [])):
+            kind = f.get("kind")
+            who = (f"{f['pair'][0]}<->{f['pair'][1]}" if "pair" in f
+                   else f.get("radio", "?"))
+            at = float(f.get("at_s", 0.0))
+            until = f"{float(f['until_s']):.1f}" if f.get("until_s") else "PERMANENT"
+            tx = ax.text(x0 + 30, y1 - 20 * (1 + len(run.get("edits", [])) + i),
+                         f"{kind} {who} at t={at:.1f} until {until} "
+                         "(scenario-declared GROUND TRUTH)",
+                         fontsize=7.5, color="#8a5a00")
+            tx.set_visible(False)
+            self.fault_lines.append((at, tx))
         self.latches = [ax.text(x0 + 30, y1 - 20 * (1 + i),
                                 f"world edit (goal latch) at t="
                                 f"{float(e['t']):.1f} s",
@@ -162,6 +203,12 @@ class Panel:
             self.evs[kind].set_data(ex[kind], ey[kind])
         for lt, e in zip(self.latches, self.run["edits"]):
             lt.set_visible(float(e.get("t", 1e12)) <= t)
+        for at, tx in self.fault_lines:
+            tx.set_visible(at <= t)
+        for te, mk, tx in self.death_marks:
+            a = 1.0 if te <= t else 0.0
+            mk.set_alpha(a)
+            tx.set_alpha(a)
         n_h = sum(1 for e in self.ev if e[0] <= t and e[1] == "hold")
         n_t = sum(1 for e in self.ev if e[0] <= t and e[1] == "task")
         return n_t, n_h
@@ -181,6 +228,14 @@ def main() -> int:
     ap.add_argument("--fps", type=int, default=30)
     ap.add_argument("--out", default=os.path.join(ROOT, "deliverables",
                                                   "ppo_b_hold_divert.mp4"))
+    ap.add_argument("--label-left", default=None,
+                    help="entry 41: honest arm title for the LEFT panel "
+                         "(default keeps the classic 'rule-based "
+                         "baseline' — but a feasibility-heuristic or "
+                         "refuse-cell row must be NAMED as what the "
+                         "grid row says it is, never relabeled as the "
+                         "baseline it is not)")
+    ap.add_argument("--label-right", default=None)
     a = ap.parse_args()
     if not (a.rule and a.ppo):
         if not a.eval:
@@ -205,10 +260,12 @@ def main() -> int:
 
     fig, (axL, axR) = plt.subplots(1, 2, figsize=(11.0, 5.6))
     pL, pR = Panel(axL, L, x0, x1, y0, y1), Panel(axR, R, x0, x1, y0, y1)
-    axL.set_title("rule-based baseline — row " + os.path.basename(a.rule))
-    axR.set_title("trained PPO arm — row " + os.path.basename(a.ppo)
+    labL = a.label_left or "rule-based baseline"
+    labR = a.label_right or "trained PPO arm"
+    axL.set_title(f"{labL} — row " + os.path.basename(a.rule))
+    axR.set_title(f"{labR} — row " + os.path.basename(a.ppo)
                   + (f"  [{R['label']}]" if R["label"] else ""))
-    fig.suptitle(f"{scen['scenario']}: rule-based (left) vs trained PPO "
+    fig.suptitle(f"{scen['scenario']}: {labL} (left) vs {labR} "
                  f"(right) — the hold-or-divert fork, replayed from the "
                  f"sim's own ledgers", fontsize=11)
     fig.text(0.5, 0.012, "REPLAY of SIMULATOR LEDGERS (positions.jsonl / "

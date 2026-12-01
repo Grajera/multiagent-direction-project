@@ -234,12 +234,18 @@ def dt_stats(frames):
 
 
 def write_sidecar(path, law, fps, frames, stats, mode, lead_in=None,
-                  outro=None, presented=None):
-    """ONE map, BOTH mappings: video_t is the raw video's time (frame
-    i at i/fps); when --present ran, lead_in_frames/outro_frames and
-    video_t_presented = (lead_in + i)/fps describe the PRESENTED copy —
-    the evidence index reads THESE numbers, never a wall clock, so
-    video metadata, screenshot rows and the index can never drift."""
+                  outro=None, presented=None, hud=None, hud_lead=None,
+                  hud_outro=None):
+    """ONE map, ALL copies' mappings: video_t is the raw video's time
+    (frame i at i/fps); when --present ran, lead_in_frames/outro_frames
+    and video_t_presented = (lead_in + i)/fps describe the PRESENTED
+    copy; when --hud built its copy (entry 41, DESIGN 12.9.19), hud_out
+    + video_t_hud = (hud_lead + i)/fps describe THAT one (hud_lead 0
+    when the HUD copy carries no cards) — the evidence index reads
+    THESE numbers, never a wall clock, so video metadata, screenshot
+    rows and the index can never drift. A REFUSED hud (unprepped run)
+    writes no hud fields: absent honest, never a mapping to a file
+    that was refused."""
     with open(path, "w") as f:
         hdr = {"kind": "video", "law": law, "mode": mode,
                "video_fps": fps, "frames": len(frames),
@@ -248,6 +254,8 @@ def write_sidecar(path, law, fps, frames, stats, mode, lead_in=None,
             hdr["lead_in_frames"] = lead_in
             hdr["outro_frames"] = outro
             hdr["presented"] = presented
+        if hud is not None:
+            hdr["hud_out"] = hud
         f.write(json.dumps(hdr, sort_keys=True) + "\n")
         for i, r in enumerate(frames):
             row = {"kind": "video_frame", "idx": i, "frame": r["frame"],
@@ -255,16 +263,21 @@ def write_sidecar(path, law, fps, frames, stats, mode, lead_in=None,
                    "video_t": round(i / fps, 3)}
             if lead_in is not None:
                 row["video_t_presented"] = round((lead_in + i) / fps, 3)
+            if hud_lead is not None:
+                row["video_t_hud"] = round((hud_lead + i) / fps, 3)
             if "wall" in r:
                 row["wall_s"] = r["wall"]      # real-capture stamps the
             f.write(json.dumps(row, sort_keys=True) + "\n")
-        if lead_in is not None:
+        for ln, suff, li, ot in ((lead_in, "", lead_in, outro),
+                                 (hud_lead, "_hud", hud_lead, hud_outro)):
+            if ln is None or not ln:
+                continue
             for card, fr, lo, hi in (
-                    ("intro", "cards/intro.png", 0.0,
-                     round(lead_in / fps, 3)),
-                    ("outro", "cards/outro.png",
-                     round((lead_in + len(frames)) / fps, 3),
-                     round((lead_in + len(frames) + outro) / fps, 3))):
+                    ("intro", f"cards/intro{suff}.png", 0.0,
+                     round(ln / fps, 3)),
+                    ("outro", f"cards/outro{suff}.png",
+                     round((ln + len(frames)) / fps, 3),
+                     round((ln + len(frames) + ot) / fps, 3))):
                 f.write(json.dumps(
                     {"kind": "video_card", "card": card, "frame": fr,
                      "video_t_start": lo, "video_t_end": hi,
@@ -336,7 +349,8 @@ def letterbox(im, canvas):
 
 
 def build_presentation(ffmpeg, rec, tmp, canvas, frames, paths, key_ev,
-                       fps, card_seconds, out):
+                       fps, card_seconds, out, cards=True, hud=False,
+                       panel_w=0):
     """--present: paint the two cards (presentation.intro_lines /
     summary_lines — scenario+ledger text, UNKNOWN honest, NEVER
     invented), write them to the recording's cards/ dir, and encode
@@ -344,50 +358,117 @@ def build_presentation(ffmpeg, rec, tmp, canvas, frames, paths, key_ev,
     video_presented.mp4 with shifted callout chapters. The raw
     video.mp4 and its rows were already written and are never touched
     — a presentation copy is an ADDED artifact, never a mutation of
-    evidence."""
+    evidence.
+
+    --hud (entry 41, DESIGN 12.9.19): footage frames carry the mission
+    HUD as a SIDE PANEL (presentation.render_hud_panel +
+    compose_hud_copy — never an overlay on the pixels): the panel text
+    is replay_law.Mission.hud_lines at THAT frame's recorded sim t —
+    the same law the in-window overlay prints. The copy is named
+    video_hud.mp4 and is a labeled REVIEW artifact. REFUSED when the
+    run dir was never PREPPED (no isaac_manifest.json): a panel of
+    invented fields is the one thing this layer may never show; the
+    raw + presented copies are unaffected. Returns (lead_in, outro),
+    or None when the HUD was refused."""
     run_dir = presentation.find_run_dir(rec)
-    intro = presentation.intro_lines(run_dir, rec)
-    outro = presentation.summary_lines(run_dir, frames)
-    cards = rec / "cards"
-    ci = presentation.render_card(intro, canvas, cards / "intro.png")
-    co = presentation.render_card(outro, canvas, cards / "outro.png")
-    n = max(1, round(card_seconds * fps))
-    pres = os.path.join(tmp, "pres")
+    mission = None
+    if hud:
+        if not (run_dir / "isaac_manifest.json").exists():
+            print(f"HUD COPY REFUSED: {run_dir} has no isaac_manifest"
+                  ".json — this run was never PREPPED, so NO field set "
+                  "backs a HUD panel, and this layer never shows "
+                  "invented fields (raw video.mp4 + any presented copy "
+                  "above are complete and unaffected)")
+            return None
+        import replay_law          # CPU ledger law; only loaded for --hud
+        mission = replay_law.Mission(run_dir)
+    out_canvas = (canvas[0] + panel_w, canvas[1]) if hud else canvas
+    n = max(1, round(card_seconds * fps)) if cards else 0
+    cards_dir = rec / "cards"
+    if cards:
+        intro = presentation.intro_lines(run_dir, rec)
+        outro = presentation.summary_lines(run_dir, frames)
+        # a HUD copy re-renders the cards at ITS canvas — into card
+        # files of their OWN: overwriting cards/intro.png would leave
+        # the evidence index pointing at a PNG that is not the frame
+        # already encoded into video_presented.mp4.
+        suff = "_hud" if hud else ""
+        ci = presentation.render_card(intro, out_canvas,
+                                      cards_dir / f"intro{suff}.png")
+        co = presentation.render_card(outro, out_canvas,
+                                      cards_dir / f"outro{suff}.png")
+    # separate frame dirs per copy: with --present AND --hud this
+    # function runs TWICE in one tmp dir — sharing "pres" crashed the
+    # second makedirs (and would mix the two encode sequences).
+    pres = os.path.join(tmp, "pres_hud" if hud else "pres")
     os.makedirs(pres)
 
     def put(img, k):
         img.save(os.path.join(pres, f"f_{k:05d}.jpg"), quality=95)
 
+    def footage(src, t, k):
+        # letterboxed footage at its own canvas; with --hud the frame
+        # gets the panel APPENDED to the right (pixels untouched) —
+        # panel text re-derived from the ledgers at THIS row's t.
+        foot = letterbox(Image.open(src).convert("RGB"), canvas)
+        if mission is None:
+            put(foot, k)
+            return
+        pn = os.path.join(pres, f"p_{k:05d}.png")
+        presentation.render_hud_panel(mission.hud_lines(t),
+                                      (panel_w, canvas[1]), pn)
+        presentation.compose_hud_copy(foot, Image.open(pn),
+                                      os.path.join(pres,
+                                                   f"f_{k:05d}.jpg"))
+
     k = 0
-    card1 = letterbox(Image.open(ci).convert("RGB"), canvas)
-    for _ in range(n):
-        put(card1, k)
+    if cards:
+        card1 = letterbox(Image.open(ci).convert("RGB"), out_canvas)
+        for _ in range(n):
+            put(card1, k)
+            k += 1
+    for src, r in zip(paths, frames):
+        footage(src, r["t"], k)
         k += 1
-    for src in paths:
-        put(letterbox(Image.open(src).convert("RGB"), canvas), k)
-        k += 1
-    card2 = letterbox(Image.open(co).convert("RGB"), canvas)
-    for _ in range(n):
-        put(card2, k)
-        k += 1
+    if cards:
+        card2 = letterbox(Image.open(co).convert("RGB"), out_canvas)
+        for _ in range(n):
+            put(card2, k)
+            k += 1
     chap_p = chapters_meta(frames, key_ev, fps, tmp, lead_in=n,
                            total=2 * n + len(frames),
-                           name="chapters_presented.txt")
+                           name=("chapters_hud.txt" if hud else
+                                 "chapters_presented.txt"))
     encode_sequence(
-        ffmpeg, os.path.join(pres, "f_%05d.jpg"), fps, out,
-        "PRESENTATION COPY — title + closing cards are PREVIEW CARD "
-        "artifacts generated from scenario.json + ledger rows (NOT "
-        "footage); the raw evidence sequence rides video.mp4 beside "
-        "it; frame->sim-time map = video_sidecar.jsonl, column "
-        "video_t_presented", chapters=chap_p)
+        ffmpeg, os.path.join(pres, f"f_%05d.jpg"), fps, out,
+        ("MISSION-HUD COPY — footage frames carry a side PANEL whose "
+         "text isaac/replay_law re-derived from the run's OWN ledgers "
+         "at each frame's recorded sim t (VIEWER AID, PLAYBACK, not "
+         "footage text, not live control); the panel never overlays "
+         "the pixels; the raw evidence sequence rides video.mp4 "
+         "beside it; frame->sim-time map = video_sidecar.jsonl"
+         if hud else
+         "PRESENTATION COPY — title + closing cards are PREVIEW CARD "
+         "artifacts generated from scenario.json + ledger rows (NOT "
+         "footage); the raw evidence sequence rides video.mp4 beside "
+         "it; frame->sim-time map = video_sidecar.jsonl, column "
+         "video_t_presented"), chapters=chap_p)
     if chap_p is None and key_ev:
         print("CHAPTERS SKIPPED (presented copy): sim t is not "
               "monotonic — same law as the raw copy; a chapter list "
               "that lies about time is worse than none")
-    print(f"PRESENTED: {out}  {n} title + {len(frames)} footage + "
-          f"{n} closing frames = {(2*n + len(frames))/fps:.1f} s "
-          f"(cards lead in {card_seconds:g} s each; raw video.mp4 "
-          "UNCHANGED)")
+    if hud:
+        lead = (f"cards lead in {card_seconds:g} s each; " if n
+                else "no cards — add --present for them; ")
+        print(f"HUD COPY: {out}  {n} title + {len(frames)} footage + "
+              f"{n} closing frames = {(2*n + len(frames))/fps:.1f} s "
+              f"({lead}raw video.mp4 UNCHANGED, side panel appended "
+              "per frame)")
+    else:
+        print(f"PRESENTED: {out}  {n} title + {len(frames)} footage + "
+              f"{n} closing frames = {(2*n + len(frames))/fps:.1f} s "
+              f"(cards lead in {card_seconds:g} s each; raw video.mp4 "
+              "UNCHANGED)")
     return n, n
 
 
@@ -505,6 +586,18 @@ def main() -> int:
     ap.add_argument("--card-seconds", type=float, default=4.0,
                     help="--present: hold each card this many VIDEO "
                          "seconds")
+    ap.add_argument("--hud", action="store_true",
+                    help="ALSO write the MISSION-HUD review copy: each "
+                         "footage frame gets a side PANEL whose text "
+                         "isaac/replay_law re-derives from the run's "
+                         "OWN ledgers at that frame's sim t (DESIGN "
+                         "12.9.19) -> video_hud.mp4; REFUSED unless the "
+                         "run dir is PREPPED (isaac_manifest.json); the "
+                         "panel never overlays footage; raw stays "
+                         "byte-identical (capture-order mode only)")
+    ap.add_argument("--hud-width", type=int, default=None,
+                    help="--hud: panel width in px (default half the "
+                         "footage canvas, min 360)")
     args = ap.parse_args()
 
     rec = Path(args.rec_dir)
@@ -541,11 +634,11 @@ def main() -> int:
                 return 1
             if canvas[0] % 2 or canvas[1] % 2:
                 canvas = (canvas[0] + canvas[0] % 2, canvas[1] + canvas[1] % 2)
-            if args.present:
-                print("NOTE: --present rides the capture-order mode "
-                      "(cards are PREVIEW frames, not sim-paced); "
-                      "encoding raw sim-paced only — rerun without "
-                      "--sim-paced for the presentation copy")
+            if args.present or args.hud:
+                print("NOTE: --present/--hud ride the capture-order mode "
+                      "(cards/HUD panel are review frames, not sim-"
+                      "paced); encoding raw sim-paced only — rerun "
+                      "without --sim-paced for those copies")
             seg_rep = []
             outs = encode_paced(ffmpeg, frames, rec, tmp, canvas,
                                 args.fps_quant, out_base, comment, seg_rep)
@@ -574,6 +667,17 @@ def main() -> int:
             lead_in, outro = build_presentation(
                 ffmpeg, rec, tmp, canvas, frames, paths, key_ev,
                 args.fps, args.card_seconds, presented_out)
+        hud_out = hud_lead = hud_outro = None
+        if args.hud:
+            panel_w = args.hud_width or max(360, canvas[0] // 2)
+            hud_cand = str(Path(out_base).with_name(
+                Path(out_base).stem + "_hud.mp4"))
+            got = build_presentation(
+                ffmpeg, rec, tmp, canvas, frames, paths, key_ev,
+                args.fps, args.card_seconds, hud_cand,
+                cards=args.present, hud=True, panel_w=panel_w)
+            if got:
+                hud_out, hud_lead, hud_outro = hud_cand, got[0], got[1]
         write_sidecar(str(rec / "video_sidecar.jsonl"),
                       ("capture-order constant VIDEO fps (the viewer's "
                        "watch: speed changes, pauses and seeks stay "
@@ -582,7 +686,9 @@ def main() -> int:
                        "frame's exact sim t is its own video_frame row"),
                       args.fps, frames, stats, "capture-order",
                       lead_in=lead_in, outro=outro,
-                      presented=presented_out)
+                      presented=presented_out,
+                      hud=hud_out, hud_lead=hud_lead,
+                      hud_outro=hud_outro)
         size = os.path.getsize(out)
         if size <= 0:
             print("FAIL: ffmpeg wrote an empty file — the encode failed "
@@ -688,6 +794,35 @@ def _self_check() -> int:
         "presented chapters SHIFT by the card lead-in and gain TITLE/"
         "CLOSING entries — pausing at an event chapter lands on the "
         "SAME ledger-frame in both copies (event-to-frame alignment)")
+    say(lit('"--hu', 'd"') in src and lit("video_", "hud") in src
+        and lit("presentation.render_hud_p", "anel") in src,
+        "entry 41 --hud: the MISSION-HUD review copy (video_hud.mp4) is "
+        "built by the SHARED panel laws (presentation.render_hud_panel / "
+        "compose_hud_copy — no local pixel code in the encoder) and is "
+        "an ADDED file; the raw video.mp4 law is unchanged by it")
+    say(lit("mission.hud_", "lines(t)") in src
+        and lit("replay_l", "aw") in src,
+        "the panel's text is re-derived from the run's OWN ledgers at "
+        "EACH frame's recorded sim t through replay_law — the SAME law "
+        "the in-window overlay prints (one HUD law, four renderers); "
+        "the encoder invents no field and rewords none")
+    say(lit("HUD COPY REFU", "SED") in src
+        and lit("isaac_man", "ifest.json") in src,
+        "the HUD copy is REFUSED when the run dir was never PREPPED: "
+        "no run ledger backs a panel field, so no panel is painted — "
+        "absent-honest, and the raw + presented copies above the "
+        "refusal stay complete")
+    say(lit('pres_hud" if hud else ', '"pres') in src,
+        "the two presentation builds use SEPARATE tmp frame dirs: with "
+        "--present AND --hud build_presentation runs twice per encode "
+        "and shared one dir — the real first run crashed on the second "
+        "makedirs (the first-real-run law bites the new tool too); the "
+        "raw + presented encodes still finish first, HUD copy after")
+    say(lit('"hud_', 'out"') in src and lit('"video_t_', 'hud"') in src,
+        "the HUD copy rides the SAME sidecar join: hud_out in the "
+        "header, video_t_hud per frame row, card rows only for the "
+        "copy that HAS cards — every copy's clock is one column of "
+        "ONE map, index/video/screenshots can never drift apart")
     print(f"ENCODE_CHECK_OK ({len(ok)} items)")
     return 0
 

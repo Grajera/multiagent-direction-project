@@ -1326,6 +1326,19 @@ def _session(app, mission, args) -> int:
             if (state["t"] >= mission.t_end and not state["ended_printed"]):
                 state["ended_printed"] = True
                 state["playing"] = False
+                if args.offscreen:
+                    # unattended law (entry 41): with no human at a
+                    # keyboard, the loop ENDS at the final rendered
+                    # frame — main() owns the ONE close call, the
+                    # finally writes the recording meta (clean_exit),
+                    # and a Strata stop-window never idles on a live
+                    # loop that can never be Q'd.
+                    print(f"PLAYBACK_ENDED — mission complete at the "
+                          f"last row (t={mission.t_end:.1f}, wall "
+                          f"{now - t_start:.1f} s); OFFSCREEN session "
+                          "ends now (frames recorded, meta clean_exit "
+                          "true, frames counted truthfully).", flush=True)
+                    break
                 print(f"PLAYBACK_ENDED — mission complete at the last row "
                       f"(t={mission.t_end:.1f}, wall {now - t_start:.1f} s). "
                       "The window STAYS OPEN at the final frame: orbit "
@@ -1494,7 +1507,22 @@ def main() -> int:
     ap.add_argument("--stream-nowait", action="store_true",
                     help="play immediately instead of starting paused "
                          "until a streaming client connects")
+    ap.add_argument("--offscreen", action="store_true",
+                    help="headless boot (headless:True): NO display is "
+                    "needed — the overlay is skipped (its omni.ui "
+                    "widgets have no window to live in) and the "
+                    "recorder rides rep render products + "
+                    "rep.orchestrator.step, the SAME fill law "
+                    "render_playback proved. The session AUTO-EXITS at "
+                    "the final frame (nobody is at a keyboard to press "
+                    "Q); REVIEW footage only — evidence stays the "
+                    "pinned offline batch (DESIGN 12.9.19)")
     args = ap.parse_args()
+    if args.offscreen:
+        # no window means no omni.ui overlay, decided ONCE here so the
+        # session code never guesses (the try/except around the overlay
+        # stays as the belt; this is the suspenders).
+        args.no_hud_window = True
 
     # ---- CPU preflight BEFORE any GPU cycle: no manifest, no window.
     try:
@@ -1520,11 +1548,24 @@ def main() -> int:
           "view (hides the overlay) | , . step row | [ ] seek +-10s "
           "| - = speed | R record (auto event screenshots ride it) | "
           "I inspect | L log | Q quit")
-    print("viewport is a normal isaac viewport: drag orbit, wheel zoom.")
+    if args.offscreen:
+        print("OFFSCREEN (headless:True): no display, no overlay, no "
+              "viewport, no human at a keyboard — the mission plays "
+              "at --speed, the recorder rides rep render products "
+              "(the proven render_playback fill law), and the session "
+              "AUTO-EXITS at the final frame. This is REVIEW footage: "
+              "the pinned offline batch remains the ONLY evidence "
+              "maker.")
+    else:
+        print("viewport is a normal isaac viewport: drag orbit, "
+              "wheel zoom.")
     span = mission.t_end - mission.t0
     print(f"at {args.speed:g}x the {span:.0f} sim s of mission finish in "
-          f"~{span / args.speed:.1f} REAL s — and at the end the window "
-          "STAYS OPEN at the final frame until Q (or Esc, or window X).")
+          f"~{span / args.speed:.1f} REAL s — and at the end "
+          + ("the OFFSCREEN session ENDS on its own (clean_exit true)."
+             if args.offscreen else
+             "the window STAYS OPEN at the final frame until Q "
+             "(or Esc, or window X)."))
     if args.stream:
         import socket
         ip = "?"
@@ -1549,7 +1590,10 @@ def main() -> int:
     print("=" * 78)
 
     from isaacsim import SimulationApp            # EULA gate: venv only
-    app = SimulationApp({"headless": False})
+    # entry 41 (DESIGN 12.9.19): ONE expression chooses the mode —
+    # --offscreen boots headless (no display needed; recorder rides
+    # rep render products); the default stays the visible window.
+    app = SimulationApp({"headless": args.offscreen})
     try:
         rc = _session(app, mission, args)
     except Exception:
@@ -1920,6 +1964,28 @@ def _self_check() -> int:
         "read — no screenshot dir can be presented without its engine "
         "provenance (deterministic python, NOT LLM/RL; isaac eyes "
         "labeled evidence, not models)")
+    # ---- entry 41 (DESIGN 12.9.19): the OFFSCREEN mode.
+    say(lit('"--offsc', 'reen"') in src
+        and src.count(lit("SimulationAp", "p({")) == 1
+        and lit('{"headless": args.offsc', 'reen}') in src,
+        "OFFSCREEN is ONE expression at ONE app construction: the "
+        "default stays the visible window, --offscreen boots headless "
+        "(the recorder never needed a window — it rides rep render "
+        "products + orchestrator.step, the fill law render_playback "
+        "proved on the pinned batch) — no second boot path to rot")
+    say(src.count(lit("args.no_hud_window = Tru", "e")) == 1
+        and lit("if args.offscreen:", "\n") in src,
+        "no-hud under offscreen is decided ONCE in main() (the overlay "
+        "has no window to live in; the try/except NOTE path stays as "
+        "the belt) — the session code never guesses what mode it is in")
+    say(lit("OFFSCREEN session \"", "\n") in src
+        and lit("ends now (frames recorded, meta clean_", "exit") in src,
+        "the unattended END law: with no human to press Q, the "
+        "offscreen loop STOPS at the final frame — main()'s ONE close "
+        "call runs, the recording finally writes its meta (clean_exit "
+        "true, frames counted), and a Strata stop-window never idles "
+        "on a loop nobody can quit. The banner says REVIEW-only: the "
+        "pinned offline batch remains the ONLY evidence maker")
     print(f"VISUAL_PLAYBACK_CHECK_OK ({len(ok)} items)")
     return 0
 

@@ -1,76 +1,115 @@
 # PROGRESS.md — where we left off (write this file fresh each close)
 
-written 2026-12-01, closing entry 40: THE RL EVIDENCE IS STRENGTHENED
-AT n=10 AND THE FIRST HELD-OUT GENERALIZATION MEASUREMENT LANDED —
-pre-registered (DESIGN §12.9.18) before ANY training row, measured
-(§12.9.18b) with the gate battery green. The class submission and
-all historical evidence are UNTOUCHED (decision recorded BOTH
-directions in §12.9.18b).
+written 2026-12-01, closing entry 41: THE SYSTEM IS NOW VISIBLE AND
+THE HUD IS AUDITED AGAINST ITS OWN LEDGERS — the one HUD law feeds
+FOUR renderers, a NEW auditor proves the rendered words byte-match
+the recorded rows, and a demo package with a self-verifying source
+manifest exists. NO GPU was touched, NO training ran, NO pinned
+digest/frame/ledger moved; the class submission is UNTOUCHED.
 
-THE FOUR SCIENTIFIC ANSWERS the brief asked for, one line each:
-1. TEN-SEED PPO RELIABILITY: ESTABLISHED — every stage-b paired
-   delta ppo−rule_based is IDENTICAL at −20.0 s across all ten
-   seeds (exact Wilcoxon p=0.00195; CI on frac-negative 0.692–1.0).
-   The n=3 result replicates without ONE seed breaking step.
-2. GENERALIZATION TO UNSEEN ENERGY COSTS: FACTOR-CONDITIONAL. The
-   nets READ the pack relation on every held-out trap where SOME
-   action was correct — 10/10, 10/10, 10/10, 8/10 trap-clean across
-   the four new certified e2v stages, including the sign-flip traps
-   built so a memorized 85.0 threshold MUST fail — geometry verdict
-   RELATIONAL (8/10). The energy-family MEMORIZED verdict fires on
-   ONE cell type: the BOTH-INFEASIBLE REFUSE cell, which the training
-   draw never contains — the failure is DECLINING, not reading.
-3. VS THE FEASIBILITY HEURISTIC: the readable rule (frozen 85.0
-   bill) TIES where its number is right and FAILS DIFFERENTLY at
-   unseen bills — refuses payable work at the low-bill stage (lost
-   work), pays with a DEAD hand at the high-bill stage (3 deaths,
-   incl. the cert-observed 85_90). The bill was NEVER re-fit (H4
-   freeze law): the failure IS the measurement. Parity claim stands
-   (4–5/6 per seed; disagreements live only at the REFUSE cells).
-4. FIRST-PAPER LIMITATIONS (updated): n=10 is ten points, not a
-   distribution; bh/qlearn/sarsa stay n=3 BY DECLARATION (the
-   qlearn/sarsa 3..9 block NOT RUN this entry, cost ~9,600 s
-   recorded); ppo_ra stays n=3 so the g5 POLARITY finding still
-   LEADS the limitations (ppo side n=10: habit persists 4/10 at
-   270 s); the REFUSE gap re-measured 0/10 and is now the named
-   blocker WITH a certified-ready next experiment (draws containing
-   both-infeasible pairs — cert brackets license truth per numeral);
-   the EYEBALL PASS on the 25-figure entry-35..40 corpus stays OWED
-   (no image encoder in-repo — mechanical audits green: 51+47+20
-   items).
+THE FOUR BRIEF ANSWERS, one line each:
+1. ISAAC LAUNCHED? NO — and nothing claims otherwise. Strata serves
+   THIS conversation (model qwen3.8-flash-next-iq3_s = the running
+   server; the tmux pane shows the session's own tool-call streams),
+   so killing it in-session would interrupt an active request — the
+   agent's own — violating the brief's own idle rule; the launchers
+   name the author's hands. The FULL window is handed over as ONE
+   trap-guarded command: tools/e41_gpu_window.sh (preflight probe +
+   no-stacking check BEFORE any kill; TRAP restarts+probe-verifies
+   Strata on any abort; the entry-29 owed targeted probe FIRST;
+   offline_batch --only x1_adaptive_live stage-B re-render; THREE
+   --offscreen --record D2 sessions — the new no-display mode; then
+   the CPU aftermath chain). Pre-window baseline probe logged:
+   "pre-e41-gpu-window: wall 0.73s predicted 104.8 tok/s". Strata
+   NEVER stopped this entry; its config untouched.
+2. HUD FIELDS + EVIDENCE: isaac/replay_law (30->44 items) prints
+   scenario/variant/horizon; objective + the run's OWN
+   confirm_required; STATUS SUCCESS/FAILED(SHUTDOWN t+Wh)/
+   NEVER-ENDED; comms net (links + last non-HELLO deliver); verify
+   progress (saw/confirmed rows, REPORT sends, required N per site);
+   decision-event timeline (key_events crossed/ahead); per-agent
+   pos/tasks/cap/mode/battery + SHUTDOWN marker; engine labeled by
+   THREE sourced tiers (scenario block verbatim / parent grid
+   results.json row / run-dir name) — NEVER a guess about a model;
+   the PLAYBACK honesty line rides line 1 of every render. FOUR
+   renderers, ONE law: in-window overlay, console ticker, burned
+   caption, NEW side panel (presentation.render_hud_panel +
+   encode_video --hud, side-by-side, never an overlay, REFUSED for
+   un-PREPPED runs — never a panel of invented fields).
+3. RENDERED == RECORDED, MEASURED: HUD_AUDIT_OK (366) — every
+   caption row of the one real shipped recording (20261123_221210)
+   is BYTE-IDENTICAL to what its ledgers imply at that frame's t,
+   audited against the law of ITS era (git 80eee2b via --law-module;
+   the layout evolved after capture — auditing old captions against
+   today's law would convict footage for a law change); 1/366
+   matched only inside the stated +/-0.0006 s rounding window
+   (printed, not hidden); the two other visual_recording dirs are
+   EMPTY aborted sessions — honestly refused. A one-character
+   caption edit is caught and named to the differing line.
+4. DEMOS (all from committed evidence, all labeled): D1 TRUE
+   stage-b pair rl_coord_b ppo:0 vs rule_based (goal rows 60.0/80.0
+   — one of the ten identical -20 s pairs); D2 live-family v2_d0 vs
+   v2_cut (c2<->uav uplink cut 284-300, GROUND-labeled); D3 REFUSE
+   cell (60,70): PPO-BC tasks a 70 Wh hand and LOSES IT (X mark at
+   the death row) while the 85 Wh heuristic holds 145 times; D3b
+   the frozen bill SIGN-FLIPPED: same feas arm DIES at e100 (85,90)
+   but LOSES WORK at e60 — a memorized threshold cannot know which
+   error it is making; isaac 3-D HUD review clip = the real
+   captured frames + the ledger-derived panel per frame (raw frames
+   sha-verified identical to the pinned recording; panel ink proven
+   by decoding pixels — NO eyeball claim, none possible: this
+   session has no image encoder, the pass over the new clips/stills
+   + 25-figure corpus STAYS OWED with the submission_audit §5
+   checklist). Combined reel ~2.1 min.
+   deliverables/entry41_demo/source_manifest.json links every clip
+   and still to its scenario/run/ledgers(+shas)/outcome, with every
+   fact RE-DERIVED from rows at build time (tools/e41_demo_manifest.
+   py E41_DEMO_MANIFEST_OK 30 / VERIFIED 21 — the tool caught my own
+   mistyped stage-b pointer, DEMO-1, by disagreeing with my prose).
 
-WHAT RAN: 14 training runs (ppo + ppo_bc × seeds 3..9, frozen
-6144-decision budget; 34,996 s contended wall ≈ 9.7 CPU-h; guard
-never fired; Strata measured 57.9–69.0 tok/s before/during/after —
-NEVER stopped) → 8 grids × 2 runs = 2,716 rows/run + 118 cert rows
-(five gates every row; digest identity row-for-row; e2v stages
-NEVER trained on, proven from all 20 sidecars; draw law clean over
-52,105 + 19,142 episodes) → E40_REPORT_OK (10 gate items) → 7 new
-figures (E40_FIGURES_OK, E40_FIGCHECK_OK 20 checks incl. a NEW
-suptitle-collision check born mid-entry).
+BUGS FOUND AND FIXED, carried WITH the record: PRESENT-1 — a REAL
+entry-25 bug: render_card's body slice silently DROPPED the
+"NOT footage" disclaimer from the DRAWN pixels for six entries
+(grey-fill branch was dead code; a static-only gate could never see
+it; no test ever read rendered text) — fixed, with permanent pixel-
+difference teeth (with-note vs without-note renders MUST differ).
+The new pin then hit the repo's oldest trap ITSELF (it quoted the
+forbidden string and self-satisfied) — re-spelled in PARTS. First-
+real-run fixes on the new code: shared tmp "pres" dir crashed the
+second --hud/--present build (separate pres_hud); main never passed
+the hud kwargs to write_sidecar (caught by the venv-python execute
+probe, not by 15 static pins); audit failure sentinel overloaded
+count-1 (None now); generator shadowed its loop var; "first diff at
+char" -> caption-LINE index; the rounding window was UN-exercised
+until a pre-SHUTDOWN boundary frame forced a real nudge; ppo_demo
+grew honest labels / optional boxes / fault bands / SHUTDOWN marks
+(an arm named "rule-based baseline" when the row says feas is a
+relabeled claim).
 
-INCIDENTS AND CORRECTIONS carried WITH the measurement (never
-silent, none changed an outcome): a sidecar two-era hyper law (the
-tool grew fields; committed sidecars never rewritten; VERIF-1/2);
-a queue-re-join bug that re-queued 14 completed jobs — retries
-killed at 216 s, checkpoints UNTOUCHED (mtimes), exit-143 lines KEPT
-in the summary log; a report-tool scenario-collapse near-miss (H1
-was pairing the WRONG stage's rows and was right only by a numerical
-coincidence); three tools sharing one mis-typed brackets key; a
-figure clearance loop that CREATED the off-figure class it prevents
-(now keeps the far edge); the close battery run TWICE concurrently
-because a process-watch raced the slow energy audit (entry-37's
-double-writer rhyme — spoiled log kept as
-out/gates_e40_20261201_interleaved_incident.log; clean single-writer
-re-run in out/gates_e40_20261201_b.log).
+GATES NOW: REPLAY_LAW 44, VISUAL_PLAYBACK 51, PRESENTATION 19,
+ENCODE 18, NEW HUD_AUDIT_SELFCHECK 5, NEW E41_DEMO_MANIFEST 30/21;
+all others RE-MEASURED UNCHANGED (MANIFEST 15, PIXEL_AUDIT 18, UI
+20, STREAM 16, GFX 10, LAW_CHECK 16, OFFLINE_BATCH 9, BATCH_CHECK 11,
+LIVE_SEAM 29, DETECTIONS 25). SYSTEM pytest 306 passed / 8 skipped
+(681.92 s; the 8 = entry-40's 6 + the 2 new ffmpeg-dependent bodies,
+which ALSO ran for real through the isaacsim venv against real
+bytes); .venv-rl RL pair 65 passed (471.81 s).
 
-NEXT (the author's decision points — NOT pre-committed):
-1. THE EYEBALL PASS (entry-35..40 figure corpus + class PDF + mp4;
-   submission_audit.md §5 procedure) — eyes, no retrain.
-2. NEXT-PHASE GO/NO-GO (deliverables/next_phase_proposal.md, entry-32
-   law: DESIGN before any run; the four named law decisions).
-3. CARRIED DEBTS: g5 POLARITY (ppo_ra at n=10 + polarity swapped IN
-   TRAINING); the REFUSE gap — now WITH its designed fork (both-
-   infeasible pairs in the draw); qlearn/sarsa secondary block NOT
-   RUN (cost recorded); Stage-B GPU debt; seeds>n=3 for every family
-   NOT yet extended (bh by declaration stays 3).
+STANDING DEBTS at this close: (1) EYEBALL PASS — the author, on the
+demo clips/stills/panel + the entry-35..40 corpus + class PDF
+(procedure: deliverables/submission_audit.md §5); (2) the GPU window
+— author runs tools/e41_gpu_window.sh (this closes the stage-B
+re-render debt AND the entry-29 targeted-probe debt AND produces the
+three --offscreen D2 recordings); (3) RL debts unchanged from entry
+40 (g5 polarity at n=10 with polarity IN TRAINING; the REFUSE-gap
+fork designed-ready; qlearn/sarsa 3..9 NOT RUN, ~9,600 s recorded);
+(4) the isaac manifest still cannot PREP rl_coord empty-world maps —
+named blocker, why D1/D3 are 2-D replays (their worlds have no
+terrain to render); (5) class submission keep-vs-upgrade decision
+(recorded both ways in §12.9.18b).
+
+WHAT THE AUTHOR CAN DO NEXT, concretely: watch
+deliverables/entry41_demo/combined_demo.mp4 (that IS the eyeball
+pass, first three minutes); run tools/e41_gpu_window.sh in their own
+terminal for the D2 isaac recordings + stage-B close; then rule on
+the RL next-phase fork as before.

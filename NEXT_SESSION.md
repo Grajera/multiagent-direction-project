@@ -4489,3 +4489,82 @@ pass; next-phase GO/NO-GO with its four law decisions; carried
 debts — g5 polarity at n=10, the REFUSE-gap fork NOW DESIGNED
 READY (both-infeasible pairs; cert brackets license truth), GPU
 debt). NO Entry 41 work started (author instruction).
+
+## ENTRY 41 CLOSE (2026-12-01) — visibility + the HUD law audited
+
+## against its own ledgers (DESIGN §12.9.19/19b)
+
+THE ANSWERS (PROGRESS.md has the one-liners): NO Isaac launched and
+NO GPU claim — Strata SERVES this conversation (its pane carries the
+session's own "[strata] writing a tool call" lines; killing it would
+interrupt an active request — the agent's own — so the brief's idle
+rule closes the in-session window); the whole window is handed over
+as ONE trap-guarded command tools/e41_gpu_window.sh (preflight before
+any kill; trap restarts+probe-verifies strata on ANY abort; entry-29
+targeted probe FIRST; offline_batch --only x1_adaptive_live; THREE
+--offscreen --record D2 sessions; CPU aftermath after strata is back
++ verified). Pre-window probe: 104.8 tok/s healthy. Strata NEVER
+stopped; config untouched; GPU NEVER touched.
+
+THE HUD LAW: one law (isaac/replay_law 30->44), FOUR renderers
+(overlay / ticker / burned caption / NEW side PANEL via presentation.
+render_hud_panel + encode_video --hud 13->18 — side-by-side, never an
+overlay, REFUSED for un-PREPPED runs). VISUAL_PLAYBACK 48->51
+(--offscreen: headless app, unattended END, no_hud-decided-once);
+PRESENTATION 10->19 — incl. PRESENT-1, a REAL entry-25 bug: the card
+NOT-footage disclaimer was NEVER DRAWN (body slice lines[2:]; grey-
+fill branch dead; static-only gate; six entries shipped cards whose
+pixels lacked their own label) — fixed + pair-render pixel teeth.
+The new pin self-satisfied (quoted the forbidden string) — the
+PARTS lesson, biting ME this time.
+
+THE AUDIT (V2): tools/e41_hud_audit.py (HUD_AUDIT_SELFCHECK_OK 5) —
+byte-for-byte caption-vs-ledgers with a stated +/-0.0006 s rounding
+window (printed when used) and --law-module for HISTORICAL eras.
+MEASURED: HUD_AUDIT_OK (366) on the shipped 20261123 recording
+against the law of ITS era (git 80eee2b; current law differs from
+line 2 up — layout evolved — line 1 identical); 1/366 needed the
+nudge; other two visual_recording dirs EMPTY (aborted sessions) ->
+honest refusal; one-char edits caught to the line.
+
+DEMOS: deliverables/entry41_demo/ = combined_demo.mp4 (~2.1 min) +
+D1 TRUE stage-b pair (rl_coord_b in G1: goal 60.0/80.0 — DEMO-1: the
+manifest's derived facts caught my rl_coord_g2 mis-pointer, whose
+rows are 200.0/never; stale renders DELETED) + D2 v2_cut vs v2_d0
+(GROUND fault bands) + D3 REFUSE cell (PPO-BC dies: SHUTDOWN X at
+last recorded pose, t+capacity cited) + D3b frozen-bill sign-flip
+(death at e100 vs lost work at e60) + isaac_hud_review_clip.mp4 (the
+REAL 2026-11-23 frames + panel per frame, on a COPY — raw shas
+identical to the pinned recording; decoded-frame check: 1920x720,
+panel ink, footage untouched; NO eyeball claim) + 6 event stills +
+source_manifest.{json,md} (E41_DEMO_MANIFEST_OK 30 / VERIFIED 21 —
+every fact re-derived from rows; every artifact+ledger sha256'd).
+tools/ppo_demo.py grew honest labels / optional boxes / fault bands /
+SHUTDOWN marks.
+
+TESTED: close battery single-writer, Strata UP throughout: SYSTEM
+pytest 306 passed / 8 skipped in 681.92 s (302+4 e41 pins; 8 skips =
+6 + the 2 ffmpeg bodies, which ALSO EXECUTED through the isaacsim
+venv on real bytes: REFUSE + ACCEPT paths, decoded HUD frames with
+panel-ink counts); .venv-rl RL pair 65 passed in 471.81 s; full
+isaac CPU sweep re-measured (15/18/44/51/20/16/9/11/29/18/19/25 +
+venv gfx 10 + law 16); new gates HUD_AUDIT_SELFCHECK_OK 5 +
+E41_DEMO_MANIFEST_OK 30/VERIFIED 21. First-real-run bugs on new code
+fixed before any claim rode them (shared pres dir crash on the
+dual-flag build; hud kwargs never passed to write_sidecar — caught
+by the venv EXECUTE probe, not by static pins; audit sentinel
+overloaded count-1; loop-var shadow; wording fix; nudge-path made
+genuine via a pre-SHUTDOWN boundary fixture).
+
+NEXT (author's hands, same three decision points as PROGRESS.md):
+(1) watch deliverables/entry41_demo/combined_demo.mp4 — that IS the
+first act of the owed EYEBALL PASS (checklist submission_audit §5);
+(2) run tools/e41_gpu_window.sh in their own terminal — it closes
+the stage-B re-render debt, the entry-29 probe debt, and produces
+the THREE --offscreen D2 isaac recordings (then re-run audit +
+encode --hud on them; expect HUD_AUDIT_OK vs the CURRENT law, no
+--law-module needed for fresh rows); (3) RL next-phase fork as
+before (g5 polarity at n=10; REFUSE-gap fork ready; qlearn/sarsa
+3..9 not run, ~9,600 s recorded). NO new training was started this
+entry (brief law); pinned evidence UNTOUCHED (review copy additive,
+shas prove it).
