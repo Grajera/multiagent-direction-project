@@ -689,58 +689,136 @@ def cross_era_identity(g4_rows, rep):
 
 
 # ------------------------------------------------- sidecars (hyper law)
+# THE HYPER LAW IS TWO LAWS, because there are TWO SIDECAR GENERATIONS.
+# The committed seeds 0-2 were written by the OLDER rl_ppo.py; the 14
+# new ones by the CURRENT tool, which has since GROWN bookkeeping
+# fields (cand_extra / battery_draws / heldout_note) and reworded the
+# selection/origin NOTES ("stages" -> "stages/pairs" when entry 37
+# added held-out PAIRS). Committed checkpoints are NEVER rewritten
+# (repo law), so cross-era FULL field-set identity is FALSE BY
+# CONSTRUCTION — my first version asserted it and the gate correctly
+# REFUSED (the over-pin family, sixth rhyme: the fact is "the frozen
+# CONFIG never moved", not "every byte of every note matches across
+# two years of tool history"). The honest law, in THREE parts:
+#   (a) every FROZEN config field present in BOTH sidecars is
+#       value-IDENTICAL (hyper/reward/stages/versions/norm/draws —
+#       the pre-registration's actual "never moved" claim);
+#   (b) WITHIN one generation, field-sets and all non-varying values
+#       are FULLY identical — intra-era drift stays FATAL (teeth kept);
+#   (c) cross-era schema GROWTH is NAMED (fields only the new tool
+#       writes), a field VANISHING from a new sidecar is FATAL, and
+#       note fields must still record the same frozen LAW (wording
+#       may have grown; the law may not).
 EQ_TOP = ("hyper", "cand_slots", "clip_obs", "epsilon", "cand_extra")
-EQ_TR = ("hyper", "reward_terms", "train_stages", "selection_rule",
-         "torch_threads", "cand_extra", "cand_slots", "clip_obs",
-         "epsilon", "normalization", "kind", "gymnasium", "sb3",
-         "torch", "heldout_stages", "action_law", "terminal_law",
-         "battery_draws")
+FROZEN_TR = ("hyper", "reward_terms", "train_stages", "torch_threads",
+             "cand_extra", "cand_slots", "clip_obs", "epsilon",
+             "normalization", "kind", "gymnasium", "sb3", "torch",
+             "heldout_stages", "action_law", "terminal_law",
+             "battery_draws")
+NOTE_TR = ("selection_rule", "heldout_note")  # law-NOTES, not config
+# The NOTE laws name the CLAIM a note must carry, never its phrasing
+# (the over-pin family caught MINE this time: my first heldout_note
+# lambda quoted the ppo note's wording — "never trained on, never
+# consulted" — and FAILED the bc note, which states the same law as
+# "declared BEFORE training and NEVER drawn in a training episode".
+# Same fact, different family-words. draw_law separately PROVES
+# no-usage empirically from the episode CSVs; this is just the belt.)
+NOTE_LAW = {"selection_rule": lambda s: s.startswith(
+                "NONE — the final model ships"),
+            "heldout_note": lambda s: "held-out" in s.lower() and (
+                "never trained on" in s.lower()
+                or "never drawn" in s.lower())}
 VARY_TR = {"seed", "wall_s", "simulated_s", "episodes_collected",
            "successes_in_training", "decisions_total", "mean", "var",
            "boundary_shift", "reward_single_source", "hold_loop_law",
-           "changed_vs_entries_31_32", "heldout_note"}
+           "changed_vs_entries_31_32"}
+
+
+def _j(x):
+    return json.dumps(x, sort_keys=True)
 
 
 def sidecars(rep):
     ok = True
     sc = {}
     for algo in ALGOS:
-        base = None
         for s in SEEDS:
-            p = os.path.join(CKPT, f"{algo}_v1_s{s}.zip.stats.json")
+            p = os.path.join(CKPT, f"{algo}_v1_s{s}.stats.json")
             if not os.path.exists(p):
                 rep.setdefault("missing_checkpoints", []).append(
                     f"{algo}_v1_s{s}")
                 ok = False
                 continue
-            d = json.load(open(p))
-            sc[(algo, s)] = d
-            if s == 0:
-                base = d
+            sc[(algo, s)] = json.load(open(p))
+        if (algo, 0) not in sc:
+            continue
+        base = sc[(algo, 0)]
+        law = rep.setdefault("hyper_law", {})
+        for s in SEEDS:
+            if s == 0 or (algo, s) not in sc:
                 continue
-            drift = [k for k in EQ_TOP
-                     if json.dumps(d.get(k), sort_keys=True)
-                     != json.dumps(base.get(k), sort_keys=True)]
+            d = sc[(algo, s)]
             t_a, t_b = d.get("training", {}), base.get("training", {})
-            drift += ["training." + k for k in EQ_TR
-                      if json.dumps(t_a.get(k), sort_keys=True)
-                      != json.dumps(t_b.get(k), sort_keys=True)]
-            if set(t_a) != set(t_b):
-                drift.append(f"training keys {sorted(set(t_a) ^ set(t_b))}")
-            unexpected = {k for k in set(t_a) ^ set(t_b)} - VARY_TR
-            if drift:
+            ent = law.setdefault(f"{algo}_s{s}_vs_s0", {})
+            # (a) frozen config fields present in BOTH eras
+            cfg = ["training." + k for k in FROZEN_TR
+                   if k in t_a and k in t_b and _j(t_a[k]) != _j(t_b[k])]
+            cfg += [k for k in EQ_TOP
+                    if k in d and k in base and _j(d[k]) != _j(base[k])]
+            # (c) cross-era schema drift: growth is NAMED, vanishing is
+            #     FATAL (a frozen record disappearing IS a violation)
+            gtr = set(t_a) ^ set(t_b)
+            gtop = set(d) ^ set(base)
+            grew = sorted((gtr - VARY_TR) & set(t_a))
+            vantr = sorted(gtr & set(t_b))
+            gtop_new = sorted(gtop & set(d))
+            gtop_old = sorted(gtop & set(base))
+            # notes: same frozen LAW in both wordings
+            notes_bad = [k for k in NOTE_TR
+                         if k in t_a and k in t_b
+                         and not (NOTE_LAW[k](str(t_a[k]))
+                                  and NOTE_LAW[k](str(t_b[k])))]
+            note_wording = [k for k in NOTE_TR
+                            if k in t_a and k in t_b and t_a[k] != t_b[k]]
+            ent.update(
+                config_mismatch=cfg, schema_grew=grew + gtop_new,
+                schema_vanished=vantr + gtop_old, note_law_bad=notes_bad,
+                note_wording_grew_across_era=note_wording,
+                seed_field=t_a.get("seed"), wall_s=t_a.get("wall_s"),
+                decisions_total=t_a.get("decisions_total"),
+                episodes_collected=t_a.get("episodes_collected"),
+                successes_in_training=t_a.get("successes_in_training"))
+            if cfg or vantr or gtop_old or notes_bad:
                 ok = False
-            rep.setdefault("hyper_law", {})[f"{algo}_s{s}_vs_s0"] = {
-                "equal_fields": len(EQ_TOP) + len(EQ_TR) - len(drift),
-                "drift": drift,
-                "seed_field": t_a.get("seed"),
-                "wall_s": t_a.get("wall_s"),
-                "decisions_total": t_a.get("decisions_total"),
-                "episodes_collected": t_a.get("episodes_collected"),
-                "successes_in_training": t_a.get("successes_in_training")}
             if int(t_a.get("seed", -1)) != s:
                 ok = False
-                drift.append("seed field != filename seed")
+                ent.setdefault("config_mismatch", []).append(
+                    "seed field != filename seed")
+        # (b) INTRA-era teeth: one generation must be FULLY identical
+        #     outside VARY_TR — intra-era drift is fatal
+        for gen, seeds in (("committed_0_2", [s for s in SEEDS if s <= 2]),
+                           ("new_3_9", NEW_SEEDS)):
+            have = [s for s in seeds if (algo, s) in sc]
+            if len(have) < 2:
+                continue
+            a0 = sc[(algo, have[0])]
+            bad = []
+            for s in have[1:]:
+                d = sc[(algo, s)]
+                ta, tb = d.get("training", {}), a0.get("training", {})
+                if set(ta) ^ set(tb):
+                    bad.append(f"s{s}: training keyset "
+                               f"{sorted(set(ta) ^ set(tb))}")
+                bad += [f"s{s}: training.{k}" for k in set(ta) & set(tb)
+                        if k not in VARY_TR and _j(ta[k]) != _j(tb[k])]
+                if set(d) ^ set(a0):
+                    bad.append(f"s{s}: top keyset {sorted(set(d) ^ set(a0))}")
+                bad += [f"s{s}: {k}" for k in EQ_TOP
+                        if k in d and k in a0 and _j(d[k]) != _j(a0[k])]
+            rep.setdefault("intra_era_identity", {})[f"{algo}:{gen}"] = \
+                {"seeds": have, "violations": bad}
+            if bad:
+                ok = False
         if base is not None:
             dt = [sc[(algo, s)]["training"]["decisions_total"]
                   for s in SEEDS if (algo, s) in sc]
@@ -750,7 +828,7 @@ def sidecars(rep):
                 ok = False
     stages_seen = {st for (algo, s), d in sc.items()
                    for st in d.get("training", {}).get("train_stages", [])}
-    e2v_leak = sorted(st & stages_seen for st in E2V)
+    e2v_leak = sorted(st for st in E2V if st in stages_seen)
     if e2v_leak:
         ok = False
     rep["never_trained_on_e2v"] = (not e2v_leak,
@@ -806,33 +884,57 @@ def draw_law(rep):
 
 # ------------------------------------------------------- resources
 def resources(rep):
+    # THE TRUTH THIS GATE MUST MODEL: exactly ONE exit-0 line per new
+    # seed (a SECOND exit-0 for one seed = double-trained = fatal),
+    # and any non-zero line must be an ABORTED ATTEMPT of a seed that
+    # has its one completed line (entry-40 incident: a buggy queue
+    # re-join re-queued completed jobs; the retries were SIGTERM'd at
+    # 216 s — their lines stay IN the log, never deleted, but they
+    # are incident records, not training results; a non-zero line for
+    # a seed WITHOUT a completed line is a REAL failure).
     p = os.path.join(ROOT, "out/e40_train_summary.log")
-    per = {a: {"exit0": 0, "failed": 0, "wall_s": 0} for a in ALGOS}
+    per = {a: {"exit0": 0, "failed": 0, "wall_s": 0, "seeds_done": []}
+           for a in ALGOS}
+    incident, dup = [], []
     lines = []
     if os.path.exists(p):
         lines = [l for l in open(p) if l.strip()]
     for l in lines:
         parts = l.split()
         if len(parts) >= 7 and parts[0] in ALGOS and parts[1] == "seed":
-            algo, rc = parts[0], int(parts[4])
+            algo, seed, rc = parts[0], int(parts[2]), int(parts[4])
             wall = int(parts[6].rstrip("s"))
-            per[algo]["wall_s"] += wall
             if rc == 0:
+                if seed in per[algo]["seeds_done"]:
+                    dup.append(f"{algo} seed {seed} exit-0 TWICE")
+                per[algo]["seeds_done"].append(seed)
                 per[algo]["exit0"] += 1
+                per[algo]["wall_s"] += wall
             else:
+                incident.append(l.strip())
                 per[algo]["failed"] += 1
+    orphan = [l for l in incident
+              if int(l.split()[2]) not in per[l.split()[0]]["seeds_done"]]
     tot = sum(v["wall_s"] for v in per.values())
     rep["training_cost"] = {
         "per_summary_lines": len(lines), "per_family": per,
         "total_wall_s": tot,
+        "incident_lines": incident,
+        "incident_note": "aborted attempts of ALREADY-COMPLETED seeds "
+                         "(SIGTERM at 216 s, entry-40 queue-join bug — "
+                         "recorded here, never deleted; checkpoints "
+                         "untouched: the trainer writes artifacts only "
+                         "at run END, mtimes verify)",
+        "orphan_incident_lines": orphan, "double_exit0": dup,
         "note": "wall is CONTENDED time (2 workers + this session + "
                 "Strata); determinism is contention-INVARIANT (the "
                 "PPO_TRAIN 20-item pin) so cost, not results, moves "
                 "with concurrency. Machine samples: "
                 "out/e40_machine_sample.log; Strata never stopped, "
                 "probed before/during/after: out/e40_strata_probe.log"}
-    return all(v["exit0"] == 7 and v["failed"] == 0
-               for v in per.values())
+    return (all(v["exit0"] == 7 and sorted(v["seeds_done"]) == NEW_SEEDS
+                for v in per.values())
+            and not dup and not orphan)
 
 
 # ------------------------------------------------------------ main
@@ -925,9 +1027,20 @@ def main():
          gates_ok, ""),
         ("digest identity per grid (run1==run2 row-for-row)", dig_ok,
          ""),
-        ("20 checkpoints present; 14 NEW; hyper/reward/stages/channel/"
-         "norm/draws field-by-field IDENTICAL across seeds; the seed "
-         "field matches its filename", side_ok, ""),
+        ("20 checkpoints present; 14 NEW; the FROZEN config (hyper/"
+         "reward/stages/channel/norm/draws/versions) IDENTICAL across "
+         "eras where the field EXISTS; FULL identity WITHIN each "
+         "sidecar generation; cross-era tool-schema GROWTH named, "
+         "never hidden, nothing vanished; seed field matches filename",
+         side_ok,
+         str({"grew": {k: v.get("schema_grew") for k, v in
+                       rep.get("hyper_law", {}).items()
+                       if v.get("schema_grew")},
+              "note_wording": {k: v.get("note_wording_grew_across_era")
+                               for k, v in rep.get("hyper_law", {}).items()
+                               if v.get("note_wording_grew_across_era")},
+              "intra_era": {k: v["violations"] for k, v in
+                            rep.get("intra_era_identity", {}).items()}})),
         ("decisions_total IDENTICAL within each family (matched "
          "budget law)", all(v["all_equal"] for v in
                             rep.get("decisions_total", {}).values()),
@@ -939,8 +1052,13 @@ def main():
         ("draw law over ALL bc episodes (0..9): pair == E2_DRAWS"
          "[ep%12], zero mismatches; heldout pairs NEVER drawn; ppo "
          "episodes stay on a/b/c", draw_ok, str(rep["draw_law"])),
-        ("training summary: 14 lines, 14 exit-0", train_ok,
-         str(rep["training_cost"]["per_family"])),
+        ("training summary: exactly ONE exit-0 line per new seed "
+         "(no seed trained twice); non-zero lines are only aborted "
+         "attempts of COMPLETED seeds (incident, named; orphans fail "
+         "the gate)", train_ok,
+         f'lines={rep["training_cost"]["per_summary_lines"]} '
+         f'incidents={len(rep["training_cost"]["incident_lines"])} '
+         f'{rep["training_cost"]["per_family"]}'),
         ("cross-era identity: e1 hand-arm rows byte-digest-identical "
          "to entry-36/37's committed rows", cross_ok is not False,
          rep.get("cross_era", "")),
@@ -1051,6 +1169,7 @@ def selfcheck():
     return 0
 
 
-if "--self-check" in sys.argv:
-    sys.exit(selfcheck())
-sys.exit(main())
+if __name__ == "__main__":
+    if "--self-check" in sys.argv:
+        sys.exit(selfcheck())
+    sys.exit(main())

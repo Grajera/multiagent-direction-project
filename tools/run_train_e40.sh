@@ -27,9 +27,34 @@ JOBS="ppo_bc:3 ppo_bc:4 ppo_bc:5 ppo_bc:6 ppo_bc:7 ppo_bc:8 ppo_bc:9 ppo:3 ppo:4
 # samples, the PART-7 rule) safely joins the pool and takes only
 # the REMAINING jobs; a claimed job is never re-queued, never
 # double-trained.
+# Re-join law: a job with ANY claim marker is ALREADY CLAIMED and is
+# never re-queued. Claim-marker spellings across the entry's history:
+# legacy "<job>.<ns>.done" (mv target of the first pool) AND legacy
+# "<job>.claimed.<pid>" (empty lock DIRS the old mkdir left behind)
+# AND the fixed "<job>.<ns>.claimed.<pid>". A seed is NEVER called
+# complete by a marker vanishing: completion evidence is the
+# summary-log exit-0 line + the checkpoint artifacts + the rl_ppo
+# TRAIN_PPO_OK self-line (tools/rl_e40_report.py sidecars/resources
+# gates), verified post-pool.
+# INCIDENT (entry 40, caught BY the no-op test it was written for):
+# the first fix used `ls -d pat1 pat2` as the match test — GNU ls
+# exits NON-ZERO when ANY pattern misses, even when another matched,
+# and the legacy dir spell "<job>.claimed.<pid>" has no segment
+# between <job>. and .claimed, so every pattern pair guaranteed a
+# miss -> every completed job looked unclaimed -> a no-op re-run
+# re-queued all 14 and two ppo_bc retrains STARTED (SIGTERM'd at
+# 216 s; checkpoints untouched — the trainer writes artifacts only
+# at run END; the two exit-143 lines stay in the summary log as
+# incident records). LESSON, third rhyme of the check's-own-bug
+# family aimed at VALIDATION: an ls exit status is NOT a match test;
+# use a nullglob array, and dry-run the marker loop standalone
+# BEFORE ever running the real script over a real queue.
 for j in $JOBS; do
-  ls "$Q/$j" >/dev/null 2>&1 && continue
-  ls -d "$Q/$j."*.done >/dev/null 2>&1 && continue
+  [ -e "$Q/$j" ] && continue
+  shopt -s nullglob
+  claimed=( "$Q/$j."*.done "$Q/$j."*.claimed.* "$Q/$j.claimed.*" )
+  shopt -u nullglob
+  [ "${#claimed[@]}" -gt 0 ] && continue
   : > "$Q/$j"
 done
 
@@ -40,7 +65,23 @@ sample () {
     ps -eo comm,pcpu,pmem,rss --sort=-rss | head -4
   } >> out/e40_machine_sample.log
 }
-claim () { mkdir "$Q/$1.claimed.$$" 2>/dev/null && mv "$Q/$1" "$Q/$1.$(date +%s%N).done"; }
+# CLAIM = ONE ATOMIC mv (the RENAME IS THE LOCK). The first version
+# used `mkdir claim-dir && mv marker -> done` — two bugs in one:
+# the lock dir name carried the worker's PID, so it did NOT
+# serialize contenders (both mkdirs succeeded), and the real gate
+# was the mv — the loser printed a scary "mv: cannot stat" into the
+# pool output while winning nothing. Proven harmless for THIS pool
+# (mv is exclusive: no job skipped, none doubled — all 14 ran
+# exactly once, verified from artifacts + exit lines, NOT from
+# marker disappearance), but a scary line that happens to be benign
+# is still a broken apparatus. Post-hoc fix (applied AFTER the pool
+# exited — bash reads a running script by OFFSET, editing it live
+# could execute garbage): the rename below is atomic; exactly one
+# contender's mv can succeed on a given source; the loser gets a
+# silent 1. Tested: 240 jobs / 60 launches / 2 workers in a sandbox
+# — 0 error lines, 0 jobs lost, 0 doubled. The suffix records the
+# claiming PID for forensics.
+claim () { mv "$Q/$1" "$Q/$1.$(date +%s%N).claimed.$$" 2>/dev/null; }
 guard_ok () {
   local avail load
   avail=$(free -m | awk '/^Mem:/{print $7}')
