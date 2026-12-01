@@ -254,6 +254,67 @@ seven new figures, E37_FIGCHECK_OK (47) rebuilding every expectation
 from committed rows — and catching the auditor's OWN bugs again
 (marker paths at half canonical scale; a 6-vs-3 curve count).
 
+## 5e ENTRY 40 — TEN SEEDS AND THE FIRST HELD-OUT GENERALIZATION
+## FAMILY (all committed; DESIGN §12.9.18/18b; pre-registered BEFORE
+## any training row existed)
+
+(a) REPLICATION AT n=10 (H1): every new ppo seed trained at the
+frozen 6144-decision budget; stage-b paired deltas ppo-rule_based
+are IDENTICAL at -20.0 s across ALL TEN seeds (60 vs 80 s): exact
+sign test p=0.00195, exact Wilcoxon p=0.00195, HL -20.0, frac-
+negative CI(0.692, 1.0). "Consistent at n=3" UPGRADES to ESTA-
+BLISHED at n=10 — cross-seed consistency stated as magnitude-and-
+spread (zero spread), never as a distribution claim.
+(b) CAPABILITY AT n=10 (H2): 10/10 ppo_bc seeds score 4/4 on the
+crossover pairs (CI 0.692-1.0) -> LEARNED-at-n=10; the pack-blind
+ppo family is stuck at 2/4 on ALL ten seeds; the blind twin stays
+2/4 (n STAYS 3 BY DECLARATION). The REFUSE gap RE-MEASURED: 0/10
+bc seeds HOLD the truth-HOLD (60,70) — carried, not quietly fixed.
+Parity vs the readable rule STANDS (4-5/6 per seed; disagreements
+live ONLY at the REFUSE cells; feas-vs-ppo 2/6 x10 = entry-37's
+6/18 re-measured).
+(c) GENERALIZATION TO UNSEEN ENERGY COSTS (H3, the entry's primary
+question, four NEW certified stages rl_coord_e2v_{e60,e100,d180,
+d300} — energy-factor maps move the mandatory-push bill ±20 Wh;
+geometry-factor maps move the legs; traps constructed so a memo-
+rized threshold MUST flip sign between e60 and e100): the verdict
+SPLITS BY FACTOR. Trap-clean per stage: e60 10/10, e100 0/10,
+d180 10/10, d300 8/10. e-family (energy, PRIMARY) 0/10 clean-across-
+all-traps -> MEMORIZED per the frozen rule; d-family (geometry)
+8/10 -> RELATIONAL. DECOMPOSITION (descriptive, printed WITH the
+verdict): the nets were clean on EVERY sign-flip crossover trap of
+e100 — relational pack-reading TRANSFERS to unseen bills and un-
+seen geometry; the ONLY e-family failure at EVERY seed is the BOTH-
+INFEASIBLE (85,90) REFUSE cell, where bc tasks the larger hand and
+dies mid-push — and the pure-relational R fails the SAME cell (R
+can never refuse). The training draw never contains a both-in-
+feasible pair: what the nets failed to generalize is NOT reading
+the relation, it is DECLINING. MEMORIZED and RELATIONAL are thus
+NOT global labels for this learner — they are FACTOR-conditional,
+and the decomposition is the paper's generalization claim.
+(d) THE READABLE RULE AT UNSEEN BILLS (H4, the frozen bill stays
+85.0 — NEVER re-fit; its failure IS the measurement): e2 6/6
+correct; e60 refuses payable work (2 cells LOST WORK, 0 deaths);
+e100 tasks and DIES (3 cells — incl. 85_90: it sent its believed-
+safer 90-Wh hand and that hand died at the true ~106 bill); d180
+0/6; d300 1/6 death. A memorized threshold cannot know whether
+its error costs a LIFE or costs NOTHING — the two e-stages differ
+in the SIGN of the same mistake. The heuristic-vs-learned contrast
+now has its exact shape: they FAIL DIFFERENTLY, and only at the
+cells the training distribution never showed.
+(e) APPARATUS THE VENUE WILL CHECK: training seeds are the repli-
+cation unit; deterministic re-evals of one checkpoint are never
+pooled; exact Clopper-Pearson/sign/Wilcoxon (2^10 enumeration,
+self-verified against their DEFINING identities BEFORE any result
+existed — E40_REPORT_SELFCHECK_OK 18); 2,716 rows x 2 runs, five
+gates every row, digest identity row-for-row; the NEVER-TRAINED-ON-
+EVAL-STAGES law PROVEN STRUCTURALLY from 20 checkpoint sidecars;
+cross-era digest identity vs entry-36/37 rows; corrections carried
+WITH measurements (sidecar two-era hyper law; an ls-exit-status
+re-join bug that re-queued completed jobs — incident lines KEPT in
+the log, not deleted). Cost: 34,996 s contended wall for 14 runs;
+serving impact measured (Strata tok/s before/during/after).
+
 ## 6. Honest novelty assessment
 NOT novel: PPO, masks, GAE, potential-based-style shaping, the
 "same-sim-different-learner" comparison. NOVEL (and defensible):
@@ -307,25 +368,43 @@ feasible hand on every held-out crossover pair at every seed,
 flip) — together with its CEILING measured in the same entry (the
 one-line readable rule ties on every outcome-relevant axis; the
 trained nets miss the REFUSE case).
-STILL OWED: seeds beyond n=3 per family — THE g5 POLARITY RESULT
-(ppo 2/3 divert vs ppo_ra 3/3) IS THE LIMITATION THE PAPER MUST
-LEAD WITH: at n=3 the pricing fix is SUGGESTIVE, NOT ESTABLISHED,
-and the honest next experiment is the same fork with 10+ seeds and
-polarity swapped IN TRAINING (train on g5, test on b); a
-statistical protocol (uncertainty.json carries paired deltas with
-NEVERs unaveraged — a venue will want intervals, and the per-seed
-spread inside PPO's own g5 row shows why); THE REFUSE-CASE GAP
-ENTRY 37 OPENED (trained nets task at (60,70) where the readable
-rule HOLDS — can a training condition teach "nobody can pay"
-without pricing, which entry 35 showed does little?); the author
-eyeball pass on all 18 figures (the mechanical audits are green —
-51 items over the e35/e36 set, 47 over the e37 set — but no
+PAID by entry 40 (2026-12-01, PRE-REGISTERED): seeds beyond n=3
+for the TWO PRIMARY families — ppo and ppo_bc at TEN seeds, exact
+statistics, and the first HELD-OUT generalization family (four
+certified e2v stages); the capability and replication claims now
+carry n=10 CIs, and the generalization verdict is FACTOR-CONDITION-
+AL (relational transfer 10/10/10/8/10 trap-clean; the energy-
+family MEMORIZED label fires ONLY on the both-infeasible REFUSE
+cell; see §5e). STILL OWED: bh/qlearn/sarsa stay at n=3 BY DECLARA-
+TION (entry-37's separation settled; the qlearn/sarsa 3..9 block
+was NOT RUN this entry — ~9,600 s contended wall if ever, recorded
+in DESIGN §12.9.18b), and ppo_ra stays at n=3, so THE g5 POLARITY
+RESULT (ppo 2/3 divert vs ppo_ra 3/3) REMAINS THE LIMITATION THE
+PAPER MUST LEAD WITH: at n=3 the pricing fix is SUGGESTIVE, NOT
+ESTABLISHED — entry 40's ten ppo seeds show 4/10 still finishing
+the inverted stage at 270 s (the habit at n=10 on the ppo SIDE),
+and the honest next experiment is still the same fork with 10+
+ppo_ra seeds and polarity swapped IN TRAINING (train on g5, test
+on b); a statistical protocol (uncertainty.json carries paired
+deltas with NEVERs unaveraged — entry 40's exact CI/Wilcoxon law
+is now the house protocol, and the per-seed spread inside PPO's
+own g5 row still shows why); THE REFUSE-CASE GAP — RE-MEASURED AT
+n=10 (0/10 bc seeds HOLD the truth-HOLD (60,70); at e100's (85,90)
+every bc seed tasks and dies; R fails the same cell by law) — the
+honest next experiment is a draw CONTAINING both-infeasible pairs
+(the cert brackets already license truth per numeral) — can a
+training condition teach "nobody can pay" without pricing, which
+entry 35 showed does little?; the author eyeball pass on all 25
+figures (the mechanical audits are green — 51 items over the
+e35/e36 set, 47 over the e37 set, 20 over the e40 set — but no
 session to date has had an image encoder);
 comparison against one external MARL
 baseline if the multi-agent extension (ROADMAP §7) ships;
 GPU-pixel evidence stays Stage-B's separate axis, never mixed
 into Stage-C claims. THREATS TO VALIDITY the manuscript must
-carry: a five-then-ten-then-thirteen-point benchmark is still a
+carry: a five-then-ten-then-thirteen-then-seventeen-point bench-
+mark (the four e2v stages are certified, hand-set-arms-validated)
+is still a
 benchmark, not a distribution; every stage is deterministic, so
 "independent samples" means training seeds, not env stochasticity;
 the ra_* stages differ from their parents by beacon bytes

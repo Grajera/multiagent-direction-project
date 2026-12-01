@@ -3108,6 +3108,123 @@ bash tools/run_gates_e38.sh       # out/gates_e38_20261129.log
                                     # quoted rides an interrupted
                                     # run; re-executed via tools/
                                     # fix_e38_battery.sh.
+bash tools/run_train_e40.sh       # entry 40 (DESIGN §12.9.18 —
+                                    # PRE-REGISTERED before the first
+                                    # run): the 14-run TRAINING POOL
+                                    # (ppo + ppo_bc x seeds 3..9 at
+                                    # the FROZEN 6144-decision budget,
+                                    # TWO workers; machine guard re-
+                                    # samples before EVERY claim and
+                                    # NEVER fired — guardwait 0 x14;
+                                    # Strata NEVER stopped: 69.0->64.0
+                                    # ->65.3->57.9 tok/s + 68.0 mid-
+                                    # grids, out/e40_strata_probe.log;
+                                    # samples out/e40_machine_sample.
+                                    # log). 34,996 s contended wall
+                                    # (~9.7 CPU-h) -> out/e40_train_
+                                    # summary.log: 14 exit-0 + TWO
+                                    # exit-143 INCIDENT lines KEPT,
+                                    # never deleted (a queue-re-join
+                                    # bug re-queued completed jobs;
+                                    # retries SIGTERM'd at 216 s;
+                                    # checkpoints untouched — mtimes
+                                    # verify; story in DESIGN
+                                    # 12.9.18b). Queue claim = ONE
+                                    # atomic mv (the RENAME is the
+                                    # lock): the old mkdir-lock's
+                                    # "mv: cannot stat" noise was
+                                    # BENIGN — mv is exclusive, all
+                                    # 14 were claimed exactly once,
+                                    # proven from ARTIFACTS+exit
+                                    # lines, never from marker
+                                    # disappearance (verification
+                                    # law); fix applied only AFTER
+                                    # the pool exited (bash reads a
+                                    # live script by OFFSET).
+python3 -I tools/rl_e40_report.py --self-check
+                                    # REAL: E40_REPORT_SELFCHECK_OK
+                                    # (18) — CP/sign/Wilcoxon exact
+                                    # machinery checked against their
+                                    # DEFINING identities WHILE ZERO
+                                    # RESULTS EXIST.
+bash tools/run_grids_e40.sh       # REAL: GRID_RUNS_DONE — 5 grids
+                                    # x2 = 2,716 rows/RUN (G1/G2 75,
+                                    # G3 174, G4 338, G5 4x174), the
+                                    # ppo arms need the .venv-rl
+                                    # python (entry-38 reproduce law
+                                    # rides: bare python CANNOT
+                                    # replay them; the script uses
+                                    # the venv throughout), manifest
+                                    # out/e40_grid_dirs.txt (16 dirs)
+                                    # -> out/e40_grids_run.log.
+python3 -I tools/rl_e40_report.py # REAL: E40_REPORT_OK (10 gate
+                                    # items: counts DERIVED+exact,
+                                    # FIVE GATES all-ok on every row
+                                    # of BOTH runs, digest identity
+                                    # row-for-row all 8 dirs, two-era
+                                    # hyper law, never-trained-on-e2v
+                                    # PROVEN from 20 sidecars, draw
+                                    # law 52,105+19,142 episodes,
+                                    # cross-era e1 identity) + the
+                                    # VERDICTS: H1 ESTABLISHED at n=10
+                                    # (all deltas -20.0 s, exact p=
+                                    # 0.00195); H2 LEARNED-at-n=10
+                                    # (10/10 4/4, REFUSE gap 0/10
+                                    # carried); H3 e60 RELATIONAL /
+                                    # e100 MEMORIZED / d180+d300
+                                    # RELATIONAL, e-family MEMORIZED
+                                    # (fires on the REFUSE gap, every
+                                    # sign-flip trap clean); H4 the
+                                    # frozen 85.0 bill fails e2v in
+                                    # the PRE-DECLARED direction (lost
+                                    # work vs death), NEVER re-fit.
+                                    # -> out/e40_report.json +
+                                    # out/e40_report_run.log.
+python3 -I tools/rl_e40_cert.py --manifest out/e40_cert_dirs.txt
+                                    # REAL: E40_CERT_OK (25) RE-
+                                    # DERIVED from the committed cert
+                                    # rows — zero sim re-run; the
+                                    # e100 M-death fact included
+                                    # (rides in the battery too).
+.venv-rl/bin/python3 tools/rl_e40_figures.py
+                                    # REAL: E40_FIGURES_OK (7 figures
+                                    # -> out/rl_e40_figs +
+                                    # deliverables/figures; house-
+                                    # validated palette; values from
+                                    # COMMITTED rows only; matplotlib
+                                    # lives in the venv — bare python
+                                    # cannot run this).
+.venv-rl/bin/python3 tools/rl_e40_figcheck.py
+                                    # REAL: E40_FIGCHECK_OK (20) —
+                                    # all seven rebuilt IN MEMORY
+                                    # (zero pixels written), marks
+                                    # re-derived INDEPENDENTLY from
+                                    # rows, hues inside the validated
+                                    # set, nothing off-figure, no
+                                    # suptitle collisions (the check
+                                    # was BORN when the class was
+                                    # found). HONEST LIMIT: no image
+                                    # encoder in-repo — the EYEBALL
+                                    # PASS on the entry-35..40 figure
+                                    # corpus STAYS OWED (deliverables/
+                                    # submission_audit.md §5).
+bash tools/run_gates_e40.sh       # out/gates_e40_20261201.log —
+                                    # entry-40 RE-PROOF battery: EVERY
+                                    # src + isaac gate UNCHANGED from
+                                    # entry 38 (src/isaac untouched);
+                                    # RL thread 18/16/7 UNCHANGED;
+                                    # cert RE-DERIVED; report self-
+                                    # check; energy audit on its
+                                    # DEFAULT run (entry-38
+                                    # correction rides); rl_ppo self-
+                                    # check in TEMP dirs (new check-
+                                    # points cannot shift it).
+python3 -I -m pytest tests/ -q    # entry-40 close pair: system
+.venv-rl/bin/python3 -m pytest -q # battery + .venv-rl RL pair now
+  tests/test_rl_ppo.py tests/     # INCLUDING test_rl_e2v.py (8 NEW
+  test_rl_experiment.py tests/    # structural pins) — counts land
+  test_rl_e2.py tests/test_rl_    # in the close commit message.
+  e1.py tests/test_rl_e2v.py
 $V/bin/python isaac/visual_playback.py --gfx-check
                                     # REAL: gate — VIEW_GFX_CHECK_OK (10 items;
                                     # 9->10 ENTRY 23: it now CONSTRUCTS

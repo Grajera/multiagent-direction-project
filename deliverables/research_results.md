@@ -1,4 +1,4 @@
-# Research results, entries 30–37 — consolidated summary (entry 38, 2026-11-29)
+# Research results, entries 30–40 — consolidated summary (entry 38, 2026-11-29; entry-40 addendum §8, 2026-12-01)
 
 CONVENTION (unchanged from the paper draft): every number below
 already lives in a committed `out/` run dir, a committed checkpoint
@@ -221,3 +221,55 @@ supported conclusion — conclusions carry their size)
 | 36 | mandatory-leg energy crossover (e1) | 16-arm baseline + 7-arm × 13-pack sweep | all existing families incl. ppo_ev, ppo_init | 32 + 182 rows, five gates, NEW ledger-arithmetic gate | 3 (nets) | cliff 86 ok/84 NEVER; EVERY pre-existing family a digest-proven CONSTANT at the cliff |
 | 37 | battery-CROSSOVER training (e2/e2h) | ppo_bc ×3; ppo_bh (blind twin) ×3 | feas (reads the 85 bill), fixed_a/fixed_b, every existing family; e1 unchanged cliff grid | grids A 150×2 + B 117×2 + C 21×2 = 576 rows; 6 HELD-OUT pairs never drawn | 3 + 3 | bc 4/4×3 + flips 2/2×3 (LEARNED); bh 2/4+0/2, trains 49% (channel load-bearing); feas TIES bc on every axis; bc misses the REFUSE case |
 | 38 | class-submission finalization AUDIT (no experiment) | — | the 8 brief requirements | deliverables + gates + video decode + render sweep | n/a | audit in submission_audit.md; report-tail defect FOUND+FILLED (erratum §12.5); body page-count borderline at standard render settings |
+
+## 8. ENTRY 40 ADDENDUM (2026-12-01) — ten seeds + the first
+## held-out generalization family (pre-registered DESIGN §12.9.18;
+## measured §12.9.18b; NOTHING above retracted — statuses UPGRADE)
+
+ESTABLISHED (added): (E40-a) PPO stage-b reliability at TEN seeds:
+all paired deltas ppo-rule_based IDENTICAL at -20.0 s (exact Wilcoxon/
+sign p=0.00195, HL -20.0, frac-neg CI(0.692,1.0)) — the n=3 result
+replicates without ONE seed breaking step. (E40-b) battery-crossover
+capability at n=10: 10/10 ppo_bc seeds 4/4 (CI 0.692-1.0); pack-blind
+ppo 2/4 on ALL ten seeds (the RELATION is what training added, not
+the stage knowledge). (E40-c) GENERALIZATION SPLITS BY FACTOR on four
+NEW certified stages (energy-factor e60/e100 move the mandatory-push
+bill ±20 Wh; geometry-factor d180/d300 move the legs): trap-clean
+per stage e60 10/10, e100 0/10, d180 10/10, d300 8/10; d-family
+RELATIONAL (8/10); e-family MEMORIZED per the frozen rule — BUT the
+decomposition is the finding: EVERY sign-flip crossover trap (the
+pairs built so a memorized threshold MUST flip sign) is clean at
+EVERY seed; the only failure anywhere is the BOTH-INFEASIBLE REFUSE
+cell (85,90) where bc tasks and dies and the pure-relational R fails
+by law — the training draw never shows a pair nobody can pay. So:
+relational pack-reading TRANSFERS to unseen bills/geometry; DECLINING
+does not (never trained). (E40-d) the frozen-85.0 heuristic fails
+e2v in the pre-declared SIGN-FLIPPED direction — lost work at the
+low-bill stage, DEATH at the high-bill stage; the bill was never
+re-fit (freeze law); a memorized threshold cannot know which error
+it is making.
+
+LIMITED (updated): g5 polarity pricing — ppo_ra still n=3 (NOT
+re-trained this entry); the ppo SIDE is now n=10 and 4/10 still
+finish the inverted stage at 270 s: the habit at ten seeds.
+
+UNRESOLVED (updated): the REFUSE-case gap is re-measured at n=10
+(0/10 HOLD at (60,70); every seed tasks at e100's (85,90) and dies)
+— it is now the NAMED BLOCKER for the energy factor, with its next
+experiment named and certified-ready (draws CONTAINING both-
+infeasible pairs, truth licensed per numeral by the committed cert
+brackets). qlearn/sarsa seeds 3..9: NOT RUN (author scope), cost
+recorded (~9,600 s).
+
+TABLE row for entry 40:
+
+| # | experiment | treated arm(s) | baseline(s) | eval condition | seeds | supported conclusion |
+|---|---|---|---|---|---|---|
+| 40 | ten-seed replication + held-out e2v generalization (PRE-REGISTERED) | ppo x7 NEW, ppo_bc x7 NEW (frozen 6144-dec budget) | rule, feas (frozen 85.0 bill), fixed_a/b, random, ppo_init, bh(n=3), all committed families | 8 grids x2 = 2,716 rows/run, five gates every row, digest identity row-for-row; 4 NEW certified stages; 118 cert rows; exact stats SELF-VERIFIED before results | 10 (ppo, ppo_bc); others as declared | H1 ESTABLISHED (-20.0 s x10); H2 LEARNED-at-n=10 (10/10); H3 factor-conditional (relational transfer 10/10/10/8; REFUSE gap = the only generalization failure); H4 frozen-bill sign-flipped failure = the measurement |
+
+THREATS (added): factor-conditional verdicts must be worded as such
+(MEMORIZED/RELATIONAL are NOT global learner labels on this bench-
+mark); n=10 = ten points, not a distribution (CIs printed with
+every k/10); the e2v stages are FOUR hand-set-arms-certified maps —
+the benchmark is now 17 stage-families, still not a distribution;
+the 7 new figures join the EYEBALL PASS debt (25-figure corpus).

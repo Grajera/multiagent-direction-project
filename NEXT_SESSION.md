@@ -4457,3 +4457,35 @@ VRAM — never launch GPU work through chat, never touch the strata
 tmux session); one module per concern (the user's anti-monolith rule);
 RUN.md edited in the same commit as any how-to-run change; commits end
 with the Co-Authored-By line. no zones — the user killed that system.
+
+## ENTRY 40 CLOSE (2026-12-01) — ten-seed RL evidence + first
+## held-out generalization family (DESIGN §12.9.18/18b)
+
+STATE at close: E40_REPORT_OK (10 gate items) — H1 ESTABLISHED at
+n=10 (all stage-b paired deltas -20.0 s identical, exact p=0.00195);
+H2 LEARNED-at-n=10 (10/10 bc seeds 4/4; REFUSE gap 0/10 re-measured,
+carried not fixed); H3 factor-conditional generalization on FOUR NEW
+certified e2v stages (trap-clean 10/10, 0/10, 10/10, 8/10; d-family
+RELATIONAL; e-family MEMORIZED — fires ONLY on the both-infeasible
+REFUSE cell, every sign-flip trap clean: the nets transfer the
+RELATION, not the act of DECLINING); H4 the frozen 85.0 bill's
+sign-flipped e2v failure MEASURED (lost work at e60, DEATH at
+e100/d300 — bill NEVER re-fit). E40_CERT_OK (25) re-derived; E40_
+FIGURES_OK + E40_FIGCHECK_OK (20, incl. a NEW suptitle-collision
+check); close battery gates_e40_20261201_b.log single-writer after
+the interleaved-log incident (spoiled log KEPT as evidence); pytest
+pair + entry-40 counts ride the close commit. Training: 14/14 exit-0
++ E40_TRAIN_VERIFY OK; queue fix applied post-pool (atomic mv; the
+"mv: cannot stat" noise had been BENIGN — proven from artifacts,
+never from markers). 14 new checkpoint families committed (56
+files). STRATA never stopped (57.9-69 tok/s measured before/during/
+after); GPU never touched; class submission + historical tags
+UNTOUCHED (upgrade-vs-keep decision recorded BOTH ways in
+§12.9.18b — keep, with the upgrade path named). qlearn/sarsa 3..9:
+NOT RUN per author scope, cost ~9,600 s recorded.
+
+NEXT: same three author decision points as PROGRESS.md (eyeball
+pass; next-phase GO/NO-GO with its four law decisions; carried
+debts — g5 polarity at n=10, the REFUSE-gap fork NOW DESIGNED
+READY (both-infeasible pairs; cert brackets license truth), GPU
+debt). NO Entry 41 work started (author instruction).

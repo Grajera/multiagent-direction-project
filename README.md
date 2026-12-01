@@ -1244,6 +1244,52 @@ its OWN decision-engine stamp — the Rule-Based Baseline label never
 moves onto it, and the Adaptive Authority policy stays a separate
 axis from both.
 
+**entry 40 — TEN-SEED RL EVIDENCE + FIRST HELD-OUT GENERALIZATION:
+THE PRE-REGISTRATION PAYS OUT (2026-12-01)**: PRE-REGISTERED (DESIGN
+§12.9.18) BEFORE any training row, executed to the letter: 14 new
+runs (ppo + ppo_bc x seeds 3..9, FROZEN 6144-decision budget;
+34,996 s contended wall; machine guard never fired; Strata measured
+57.9-69 tok/s before/during/after, NEVER stopped) + FOUR new
+certified held-out stages (rl_coord_e2v_*: energy-factor moves the
+mandatory-push bill ±20 Wh, geometry-factor moves the legs — factors
+separated BY CONSTRUCTION, traps built so a memorized 85.0 MUST
+flip sign) + 8 grids x2 = 2,716 rows/run, five gates every row,
+digest identity row-for-row, e2v NEVER trained on (PROVEN from all
+20 sidecars), exact stats machinery SELF-VERIFIED against its
+DEFINING identities BEFORE any result existed (E40_REPORT_SELFCHECK
+_OK 18). THE VERDICTS: H1 ESTABLISHED at n=10 — every stage-b paired
+delta ppo-rule_based IDENTICAL at -20.0 s (exact Wilcoxon/sign
+p=0.00195, CI 0.692-1.0): the n=3 result replicates without ONE
+seed breaking step. H2 LEARNED-at-n=10: 10/10 bc seeds 4/4 on the
+crossover pairs; the pack-blind family 2/4 on ALL ten (the RELATION
+is what training added); REFUSE gap 0/10 re-measured — carried, NOT
+quietly fixed. H3 (the generalization question) FACTOR-CONDITIONAL:
+trap-clean e60 10/10, e100 0/10, d180 10/10, d300 8/10; d-family
+RELATIONAL (8/10); e-family MEMORIZED by the frozen rule — and the
+DECOMPOSITION is the finding: EVERY sign-flip crossover trap clean
+at EVERY seed, the ONLY failure is the both-infeasible REFUSE cell
+(85,90) where bc tasks and dies and pure-relational R fails by law
+— relational pack-reading TRANSFERS to unseen bills and geometry;
+DECLINING does not (the draw never shows a pair nobody can pay).
+H4: the frozen 85.0 bill NEVER re-fit; its e2v failure MEASURED in
+the pre-declared sign-FLIPPED direction — LOST WORK at the low-bill
+stage, DEATH at the high-bill stage (the heuristic and the nets
+FAIL DIFFERENTLY, and only at cells training never showed). 7 new
+figures (E40_FIGURES_OK + E40_FIGCHECK_OK 20; a NEW suptitle-
+collision check BORN mid-entry when the class was found); E40_
+REPORT_OK (10 apparatus items). INCIDENTS KEPT AS EVIDENCE: the
+queue-claim "mv: cannot stat" noise was BENIGN (proven from ARTI-
+FACTS+exit lines, never from markers — then fixed post-pool to one
+atomic mv); a re-join bug re-queued completed jobs (retries killed
+at 216 s, checkpoints UNTOUCHED by mtimes, exit-143 lines KEPT);
+the close battery's first log spoiled by TWO concurrent batteries
+(my process-watch raced the slow energy audit — entry-37's double-
+writer rhyme; spoiled log KEPT, clean single-writer re-run rides).
+qlearn/sarsa 3..9 NOT RUN per author scope (cost ~9,600 s recorded).
+SUBMISSION + historical tags UNTOUCHED, keep-vs-upgrade decision
+recorded BOTH ways (§12.9.18b). Class submission UNCHANGED — see
+PROGRESS.md for the four scientific answers in one-liner form.
+
 **entry 38 — CLASS SUBMISSION FINALIZED (8/8 AUDITED, TWO REAL
 DEFECTS FOUND AND RECORDED), RESULTS CONSOLIDATED (30–37), NEXT
 PHASE PROPOSED — NOTHING BUILT (2026-11-29)**: a finalization

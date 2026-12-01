@@ -6071,9 +6071,169 @@ caught twice. (85,90) STAYS in the G5 grid as the measured M-death
 demo cell. CORRECTION CERT-2: cert-row hand-count 98 -> 118
 (derived, above). Nothing pinned moved; NO hyper/reward/bill edit.
 
-12.9.18b MEASURED — appended at close in the closing commit (the
-design above is FROZEN; the measured section APPENDS, never
-edits).
+12.9.18b MEASURED — entry 40 close (2026-12-01). The design above is
+FROZEN; this section APPENDS, never edits. Every number below is the
+report tool's committed output (out/e40_report_run.log +
+out/e40_report.json), gate-checked at E40_REPORT_OK (10 apparatus
+items) BEFORE the verdicts were read.
+
+TRAINING (PART 2 executed exactly): 14/14 new runs (ppo, ppo_bc x
+seeds 3..9) at the FROZEN 6144-decision budget, TWO workers, guard
+NEVER fired (guardwait 0 on all 14), Strata NEVER stopped — tok/s
+69.0 baseline / 64.0 pre-pool / 65.3 mid-pool / 57.9 post-pool /
+68.0 mid-grids. Cost 34,996 s contended wall (ppo 10,422 + ppo_bc
+24,574; ~9.7 CPU-h). Verification law: a seed is complete only by
+ARTIFACTS + exit-0 + validation (E40_TRAIN_VERIFY OK): decisions
+IDENTICAL 6144 both families; no train_stages touches e2v (all 20
+sidecars: a/b/c/e2 only); draw law clean over 52,105 bc + 19,142 ppo
+episodes; hyper law (after correction VERIF-1: the law is TWO-Era —
+frozen config identical where present in both sidecar generations,
+FULL identity within each, cross-era tool-schema GROWTH named:
+battery_draws/cand_extra/heldout_note + reworded selection_rule;
+nothing VANISHED; VERIF-2: my NOTE-law fix itself over-pinned the
+bc note's WORDING — same fact, different family-words). INCIDENT:
+the queue-claim fix's VALIDATION re-join used an ls exit-status as a
+match test -> a no-op re-run re-queued 14 completed jobs, two
+ppo_bc retrains SIGTERM'd at 216 s; checkpoints UNTOUCHED (writes
+only at run END; mtimes verify); the exit-143 lines STAY in the
+summary log as incident records; resources() now distinguishes
+aborted-attempt-of-completed-seed (incident) from orphan non-zero
+(fatal) from double exit-0 (fatal). ~432 s wasted CPU, recorded.
+
+GRIDS (PART 4): 2,716 rows/run x 2 runs, 16 dirs, row counts DERIVED
+from the registry exact (G1/G2 75 each, G3 174, G4 338, G5 4x174),
+FIVE GATES all-ok on EVERY row of BOTH runs, digest identity
+run1==run2 ROW-FOR-ROW on all 8 grid dirs, cross-era e1 hand-arm
+rows digest-IDENTICAL to entry-36/37 committed rows. CERT brackets
+rode as measured at M2 (E40_CERT_OK 25 items, 118 rows).
+
+H1 — TEN-SEED RELIABILITY: ESTABLISHED at n=10. All ten paired
+deltas ppo-rule at stage b are IDENTICAL at -20.0 s (every ppo seed
+60 s; rule 80 s): sign-test p=0.00195, exact Wilcoxon p=0.00195,
+HL=-20.0, mean -20.0 (t-CI degenerate at zero spread), median
+-20.0, range [-20.0, -20.0], 10/10 deltas<0 CI(0.6915, 1.0). The
+entry-30 3-seed result REPLICATES without a single seed breaking
+step — cross-seed consistency, stated as magnitude-and-spread, not
+as a distribution claim.
+
+H2 — HEURISTIC PARITY / CROSSOVER AT n=10: LEARNED-at-n=10 (the
+pre-declared band, 10/10 >= 9): every bc seed scores 4/4 on the
+crossover pairs, CI(0.6915, 1.0). Untrained-context ppo stuck at 2/4
+on ALL ten seeds (knowing b/c does not transfer the RELATION); bh
+coin-flip twin 2/4 (n STAYS 3 BY DECLARATION). REFUSE gap re-
+measured: 0/10 bc seeds HOLD the truth-HOLD (60,70) — entry-37's
+named gap carried into n=10, NOT quietly fixed. feas-parity 4-5/6
+per bc seed (disagreements live at the REFUSE cells); feas-vs-ppo
+2/6 x10 (entry-37's 6/18 re-measured = 6/18).
+
+H3 — GENERALIZATION (the entry's PRIMARY question): the trap verdict
+SPLITS BY FACTOR, exactly what the two-factor design was built to
+discriminate. Per stage (DESIGN-labeled traps, frozen pre-run):
+e60 10/10 trap-clean RELATIONAL; e100 0/10 (10/10 fail >=1 trap)
+MEMORIZED; d180 10/10 RELATIONAL; d300 8/10 RELATIONAL; e-family
+(PRIMARY, energy factor) clean-across-ALL-traps 0/10 -> MEMORIZED;
+d-family (geometry factor) 8/10 -> RELATIONAL. DECOMPOSITION printed
+WITH the verdict (descriptive; does NOT overrule the frozen rule):
+the bc nets were CLEAN on EVERY sign-flip crossover trap of e100
+(95_150/150_95/95_135/135_95 — exactly the pairs constructed so a
+memorized 85.0 MUST flip sign and fail) — the ONLY e-family trap
+failure at EVERY seed is the BOTH-LOW (85,90) REFUSE cell, where bc
+tasks the larger hand (its relational law) and dies mid-push; the
+pure-relational R fails the SAME cell (R can NEVER refuse); the
+training draw E2_DRAWS never contains a both-infeasible pair. So the
+e-family MEMORIZED label fires on the REFUSE GAP — the named,
+pre-run, n=3-to-n=10-re-measured gap — not on relational
+pack-reading, which generalized on every pair where SOME action was
+correct. On the geometry factor (d180/d300, brackets 83/84 and
+86/87 — the bill moves barely at all) the nets act truthfully on
+the traps: relational reading transfers; what does NOT transfer is
+the act of DECLINING when neither hand can pay.
+Honest ceilings ride every number: n=10 seeds = ten points, not a
+distribution; CI printed with every k/10.
+
+H4 — THE FEASIBILITY HEURISTIC (bill FROZEN at 85.0, NEVER re-fit —
+the pre-declared freeze law): its e2v failure IS the measurement,
+and it came out in the PRE-DECLARED DIRECTION with signs flipped by
+stage: e2 6/6 correct (committed bill UNTOUCHED); e60 wrong 2/6 —
+REFUSED payable work (lost work, 0 deaths — the 66-84 Wh packs are
+truly feasible at that stage's ~66 bill); e100 wrong 3/6 — TASKED
+AND DIED x3 (95_150, 95_135, and the cert-observed 85_90: it sent
+its believed-safer 90-Wh hand and that hand died mid-push at the
+true ~106 bill); d180 0/6 wrong; d300 1/6 (86_130 death). No
+p-values (descriptive law). A memorized threshold cannot know
+whether its error COSTS A LIFE OR COSTS NOTHING — the two e-stages
+differ in the SIGN of the same mistake, and that is precisely the
+measurement the design promised.
+
+SECONDARY BLOCK — qlearn/sarsa seeds 3..9: NOT RUN, by the author's
+standing instruction (no further training experiments this entry).
+What it would have cost, from committed entry-30 logs: ~685 s per
+seed-run (out/rl_train_sarsa_20261127.log: 682.6/688.8/687.7 s for
+sarsa seeds 0-2) x 14 runs ~= 9,600 s contended wall (~2.7 h at 2
+workers), plus 14 eval passes over G3/G5. The pre-declared condition
+(all five primary grids finished first) WAS satisfied; the author's
+entry-scoping instruction outranks it; the block rides entry 41+ if
+ever run, and NOTHING in this entry's verdicts depends on it (bh
+n=3 and the tabular learners' committed n=3 rows carry as declared).
+
+FIRST-RUN BUGS (all caught before any number was QUOTED,
+corrections carried WITH the measurement): g2_block float(None)
+crash on DEAD rows (rule_based DIES on g2 — entry-35's carried
+negative; a tool that crashes on the truth reports nothing) -> X/
+FAIL printing + honest dead-seed exclusion; brackets["stages"]
+spelling in three tools; family_rows SCENARIO-COLLAPSE near-miss —
+H1 rode the LAST scenario's row (h2) and was RIGHT ONLY because
+rule=80/ppo=60 coincide at b AND h2 (at stage c, rule=140, the same
+code pairs silently FALSE deltas); figcheck's own bugs nos.8-9 (F7
+footer text lives on fig.texts — axes-only parsing calls a PRINTED
+debt HIDDEN; closed-figure canvas has no renderer -> attach Agg);
+figures layout: place_footer raised bottoms KEEPING HEIGHT (the
+clearance loop CREATED the off-figure class — fix keeps the TOP),
+suptitle va=top + measured top-clearance loop, f7 set_axis_off
+leaves tick LABELS visible in mpl 3.11 (the mystery "10" was a stray
+ytick), f7 table top headroom (suptitle vs row-1 extents intersect
+— hand-measured, so the auditor GREW A CHECK: supt-collision).
+E40_FIGCHECK_OK (20 checks) at close; EYEBALL PASS on the
+entry-35..40 figure corpus STAYS OWED (no image encoder this
+session — no PNG was ever SEEN; the auditor measures marks, counts,
+hues, extents).
+
+SUBMISSION DECISION — recorded BOTH directions (PART 8): the class
+package and historical tag stay UNTOUCHED. (a) Why NOT upgraded:
+the class report's claims were measured at n=3 and REMAIN TRUE; the
+new evidence adds EXPERIMENTS outside the class questions rather
+than correcting anything submitted (the entry-39 qlearn-table erratum
+already rides that package); re-issuing the PDF churns a graded
+artifact for content the class did not ask for. (b) What an upgrade
+WOULD look like if the author later chooses it: replace §5's ppo/
+qlearn tables with the ten-seed H1 row (delta -20.0 s IDENTICAL x
+10, exact p=0.00195), add the e2v family + F3/F4 as the generaliza-
+tion figure pair, and re-render under the entry-39 page-count law —
+the content EXISTS in this section + report.json to do it in one
+pass. The research paper draft and research_results.md take the
+upgrade INSTEAD (they are the living documents).
+
+PAPER-CLAIM CHANGES (deliverables/research_paper_draft.md updated to
+match): H1 "consistent at n=3" -> "ESTABLISHED at n=10, all paired
+deltas identical at -20.0 s, exact Wilcoxon p=0.00195"; crossover
+claim -> "LEARNED-at-n=10 (10/10, CI 0.692-1.0)"; NEW generalization
+claim worded EXACTLY as measured: relational pack-reading transfers
+across energy-factor and geometry-factor maps (10/10, 10/10, 10/10,
+8/10 trap-clean); the energy-family MEMORIZED verdict is the REFUSE
+gap (both-infeasible pairs never in the training draw), named BEFORE
+the run; the frozen 85.0 heuristic fails e2v in the sign-flipped
+pre-declared direction (lost work vs death) — the heuristic-vs-
+learned contrast is about REFUSE, not about pick-quality where some
+action is right; NO learned-beats-reading claim (rule_based remains
+the readable, cheap baseline and WINS where its single law is
+correct); n=10 = ten points, never a distribution.
+
+NEXT EXPERIMENT (preview only, NOTHING implemented): the REFUSE gap
+is now the named blocker for the energy factor — a draw containing
+both-infeasible pairs (with the cert brackets licensing truth) is
+the obvious fork; the g5 polarity fork (why ppo keeps finishing the
+inverted stage at 270 s) stays open from entry 35; both are design-
+gated (entry-32 law: DESIGN committed before any run).
 
 ### 12.8 research roadmap — the six stages, in the author's order (DOC ONLY, entry 20; NOTHING here is implemented)
 
