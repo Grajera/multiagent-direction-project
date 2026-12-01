@@ -208,8 +208,10 @@ def feas_for(stage, brackets):
         return lambda v: float(v) >= E2_OK_LO
     if stage == E1:
         return lambda v: float(v) >= E1_OK_LO
-    a = brackets[stage]["a_side"]["scan"]
-    b = brackets[stage]["b_side"]["scan"]
+    # KEY SPELLING FROM THE CERT WRITER: per-stage entries live under
+    # brackets["stages"][stage] (the file's root is law/pairs/stages)
+    a = brackets["stages"][stage]["a_side"]["scan"]
+    b = brackets["stages"][stage]["b_side"]["scan"]
     assert a == b, f"{stage}: a/b scans differ — the equal-bill cert "\
                    "law just broke; the report refuses to guess which "\
                    "side to trust"
@@ -258,10 +260,19 @@ def r_act(a, b):
 
 
 # ------------------------------------------------------------ tables
-def family_rows(rows):
-    """(family, seed) -> row for trained arms; arm -> row otherwise."""
+def family_rows(rows, scenario):
+    """(family, seed) -> row for trained arms; arm -> row otherwise,
+    FOR ONE SCENARIO. The scenario filter is NOT decoration: an
+    unfiltered version collapses one arm's FIVE scenario rows to the
+    last one written (entry-40 near-miss: H1's stage-b numbers rode
+    the h2 row and only looked right because rule=80s/ppo=60s
+    happen to be identical at b AND h2 for these arms; the SAME code
+    on stage c — rule 140s — would have paired silently FALSE deltas.
+    A coincidence that prints correct is still a bug.)"""
     out = {}
     for r in rows:
+        if r["scenario"] != scenario:
+            continue
         arm = r["arm"]
         out[(arm, None)] = r
         if ":" in arm:
@@ -283,12 +294,21 @@ def cell_rows(rows, stage):
 
 # ------------------------------------------------------------------ H1
 def h1_block(g1_rows, rep, out):
-    fam = family_rows(g1_rows)
+    fam = family_rows(g1_rows, "rl_coord_b")  # stage b PAIRING ONLY
     rule = fam.get(("rule_based", None))
     deltas, per = [], {}
     for s in SEEDS:
         r = fam.get((f"ppo:{s}", None))
         if r is None or rule is None:
+            continue
+        if r["completion_s"] is None or rule["completion_s"] is None:
+            # DEAD row: no completion time exists; the seed drops
+            # OUT of the pairing and the n==10 pre-declared rule
+            # then simply does not hold — printed, not hidden
+            per[f"ppo:{s}"] = {"completion_s": None, "delta_vs_rule":
+                               None, "success": bool(r["success"]),
+                               "note": "DEAD row — excluded from the "
+                                       "paired deltas (named)"}
             continue
         d = float(r["completion_s"]) - float(rule["completion_s"])
         deltas.append(d)
@@ -339,18 +359,23 @@ def h1_block(g1_rows, rep, out):
 
 
 def g2_block(g2_rows, rep, out):
-    fam = family_rows(g2_rows)
     table = {}
     out.append("\nGRID-2 transfer (descriptive; no hypothesis "
                "pre-declared for new seeds):")
     for st in ("rl_coord_g1", "rl_coord_g2", "rl_coord_g3",
                "rl_coord_g4", "rl_coord_g5"):
-        rule = fam.get(("rule_based", None))
-        wt = fam.get(("weights", None))
+        fam = family_rows(g2_rows, st)  # per-scenario: no collapse
+        # DEAD ROWS (crash/carry-fail) have completion_s == None in
+        # the ledger — they PRINT as X/FAIL, never float(None)
+        # (entry-35's carried negative: rule_based DIES on g2; the
+        # report tool that crashes on the truth reports nothing).
+        def comp(r):
+            return None if r is None or r["completion_s"] is None \
+                else float(r["completion_s"])
         row = {}
         for s in SEEDS:
             r = fam.get((f"ppo:{s}", None))
-            row[s] = (float(r["completion_s"]), bool(r["success"])) \
+            row[s] = (comp(r), bool(r["success"])) \
                 if r and r["scenario"] == st else None
         rs = next((x for x in g2_rows
                    if x["scenario"] == st and x["arm"] == "rule_based"),
@@ -359,16 +384,16 @@ def g2_block(g2_rows, rep, out):
                    if x["scenario"] == st and x["arm"] == "weights"),
                   None)
         table[st] = {
-            "rule_based": float(rs["completion_s"]) if rs else None,
-            "weights": float(ws["completion_s"]) if ws else None,
+            "rule_based": comp(rs), "weights": comp(ws),
             "ppo": {s: v for s, v in row.items()}}
-        comps = " ".join(f"{v[0]:.0f}" if v else "--"
+        comps = " ".join(("--" if v is None else
+                          "X" if v[0] is None else f"{v[0]:.0f}")
                          for v in (row.get(s) for s in SEEDS))
         succ = "".join("Y" if (v and v[1]) else
                        ("n" if v else "-") for v in (row.get(s) for s in SEEDS))
-        out.append(f"   {st:<12} rule {table[st]['rule_based']} "
-                   f"wt {table[st]['weights']} | ppo s0..s9 (s0 is the "
-                   "committed seed): " + comps + " succ " + succ)
+        out.append(f"   {st:<12} rule {table[st]['rule_based'] or 'FAIL'} "
+                   f"wt {table[st]['weights'] or 'FAIL'} | ppo s0..s9 "
+                   "(s0 committed, X=dead): " + comps + " succ " + succ)
     rep["G2_descriptive"] = table
 
 
