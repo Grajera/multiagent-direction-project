@@ -35,9 +35,19 @@
 #      process into success (the author's 2026-12-01 failed attempt:
 #      the old line piped through tee and CONTINUED, and the crash was
 #      an ill-formed prim name — see DESIGN 12.9.19d post-mortem).
+#      ROUND TWO (23:17 attempt): the python raised, printed
+#      VISUAL_SESSION_FAILED, and STILL exited 0 — the installed
+#      SimulationApp's fast-shutdown teardown terminates the process
+#      inside its close() call with status 0 unless handed the rc via
+#      close(exit_code=rc) (visual_playback now passes rc through;
+#      pinned by its --self-check + the installed-source probe). Even
+#      if a future build renames success again, the artifact gates
+#      below refuse a success the files do not prove.
 #   3. Strata BACK UP, verified, BEFORE anything CPU-side runs.
-#   4. CPU, Strata up: locate the newest diag dir (must contain
-#      report.json + meta.json) -> DIAG_RECHECK -> HUD_AUDIT -> copy
+#   4. CPU, Strata up: locate the newest diag dir (must contain ALL
+#      of report.json, report.md, meta.json AND events.jsonl — the
+#      23:17 crash left an orphan png and none of them) -> DIAG_RECHECK
+#      -> HUD_AUDIT -> copy
 #      (cmp-verified byte-identical) to deliverables/entry41_diag/
 #      <stamp>/ -> LABELED contact sheet -> print exact paths +
 #      PENDING. Every step is green ONLY on its OWN rc=0 AND its named
@@ -192,11 +202,16 @@ if [ -z "$NEW" ]; then
     say "that as a FAILURE (a success line is not an artifact)"
     exit 1
 fi
-if [ ! -f "$NEW/report.json" ] || [ ! -f "$NEW/meta.json" ]; then
-    say "FAIL: $NEW holds no report.json/meta.json — the window wrote"
-    say "a dir but no evidence; WINDOW INCOMPLETE"
-    exit 1
-fi
+# EVERY required diagnostic artifact must EXIST, not just two of them
+# (the 23:17 window wrote a dir holding ONE orphan png and no report,
+# no meta, no events — the python died after rendering still #1):
+for f in report.json report.md meta.json events.jsonl; do
+    if [ ! -f "$NEW/$f" ]; then
+        say "FAIL: $NEW holds no $f — the window wrote a dir but no"
+        say "evidence; a success line is not an artifact. WINDOW INCOMPLETE"
+        exit 1
+    fi
+done
 say "diag dir: $NEW"
 say "recheck (every stored number re-derived from the ledgers):"
 run_step recheck DIAG_RECHECK_OK python3 -I tools/e41_diag_report.py "$NEW"
@@ -217,10 +232,26 @@ say "contact sheet (labeled mosaic; self-check proves label ink IN bytes):"
 run_step contact_sheet CONTACT_SHEET_OK \
     python3 -I tools/e41_diag_contact_sheet.py "$NEW" \
     --out "$DEST/contact_sheet.png"
+# a printed verdict token is not an ARTIFACT — the sheet files must
+# exist and be non-empty before anything counts as complete:
+for f in contact_sheet.png contact_sheet.meta.json; do
+    if [ ! -s "$DEST/$f" ]; then
+        say "FAIL: $DEST has no non-empty $f — the step printed its"
+        say "token but wrote nothing; WINDOW INCOMPLETE"
+        exit 1
+    fi
+done
+# BRIEF COMPLETION = FIVE valid diagnostic stills. A partial batch is
+# an honest STATE (report.json names every refusal and why) but it is
+# NOT this window's success: zero-or-more was the old gate, and the
+# 23:17 attempt would have passed "at least one still" with an orphan
+# png while the audit chain never ran.
 NSHOTS=$(find "$DEST" -maxdepth 1 -name '*.png' ! -name 'contact_sheet*' | wc -l)
-if [ "$NSHOTS" -lt 1 ]; then
-    say "FAIL: zero stills in $DEST — report.json records the refusals;"
-    say "an empty artifact dir never reaches the ChatGPT upload"
+if [ "$NSHOTS" -ne 5 ]; then
+    say "FAIL: $NSHOTS/5 stills in $DEST — this brief's completion is"
+    say "FIVE valid diagnostic PNGs for human inspection; report.json"
+    say "names the refusals, but a partial batch never reaches the"
+    say "ChatGPT upload as done. WINDOW INCOMPLETE"
     exit 1
 fi
 say "=============================================================="

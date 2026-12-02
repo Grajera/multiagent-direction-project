@@ -7166,3 +7166,108 @@ NO claim of GPU execution; Strata NEVER stopped (the author's own
 window stopped it once, and the trap brought it back verified).
 EYEBALL PASS STILL OWED — it now starts at the contact sheet the
 author uploads.
+
+12.9.19e — ENTRY 41c ROUND TWO (2026-12-01 23:17 window): THE RETRY
+REACHED THE PIXELS AND DIED ON A DICT KEY — AND THE EXIT CODE IT
+NEVER RETURNED. NO NEW SCIENCE; THE FIVE-STILL GATE FIXED CPU-SIDE:
+THE AUTHOR'S FACTS, READ FROM THE WINDOW LOG, NOT ASSUMED (the item-7
+law held: no pipe, single writer, the log IS evidence): eight CPU
+preflights green -> Strata stopped clean -> Isaac LAUNCHED -> still
+#01_overview.png RENDERED -> `KeyError: 'assoc_ok'` ->
+VISUAL_SESSION_FAILED printed -> **ISAAC_PROCESS_RC=0** -> no
+report.json/meta.json -> trap brought Strata back VERIFIED. (1) THE
+TRACEBACK (complete, out/e41c_diag_window_20261201_231719/
+visual_diag.log): visual_playback.py:2718 main -> :2216 _session ->
+_diag -> **:2124 `if entry[k + "_ok"]:` -> KeyError: 'assoc_ok'**.
+The entry is built at :1832-2092 and names that field
+**association_ok** (:2092) — the tally loop CONCATENATED "assoc" +
+"_ok" into a key NO dict in the repo ever constructed. Root cause:
+SCHEMA MISMATCH on a constructed name, not initialization order (the
+field is set before the tally for every rendered shot) and not a
+failure-path swap. Why eight preflights missed it: the line runs ONLY
+inside the GPU window, and no --diag attempt had EVER reached it
+(attempt one died at body construction). The phantom-API family's
+dict cousin — constructed, not remembered — for the THIRD time in
+this entry. (2) THE FIX, smallest and named: the check-field names
+became ONE DATA law in diag_law (**RENDERED_CHECK_KEYS**: framing/
+clip/frustum/occlusion/assoc -> framing_ok/clip_ok/frustum_ok/
+occlusion_ok/association_ok), with pure-CPU functions
+missing_rendered_checks / rendered_verdict_ok / tally_rendered_checks
+— the verdict+tally half of the in-window summary is now ARITHMETIC
+the CPU pays for FIRST: diag_law --self-check EXECUTES the crashed
+window's EXACT shape (phantom present, real field absent -> NAMED
+missing, verdict explicitly failed, tally counts NOTHING — brief
+item 4's "no assoc_ok=True patch" honored: absence never defaults,
+it FAILS and is NAMED); the recheck gained a schema gate BEFORE any
+field read (absent association/luma/check fields -> named failure,
+never a KeyError that buries the other four shots) and now re-derives
+verdicts through the SAME rendered_verdict_ok the window scored with
+— a second hand-written AND-chain was the same drift risk waiting;
+its self-check grew an 11th perturbation: delete association_ok from
+the fixture (the crashed shape) -> caught and named. _diag counts-init
+and the summary print ride the constant (an absent field prints FAIL,
+never crashes mid-window); a ZERO-planned-shot plan now returns 1
+instead of "succeeding" over an empty dir; write_report renders
+MISSING for an unbuilt check cell — one hole never costs the whole
+uploaded report. (3) THE EXIT-0 MYSTERY, solved against the
+INSTALLED source (read, never imported — probe the interface before
+the process depends on it): this build (isaacsim 6.2.0-rc.14)
+defaults fast_shutdown=True and its simulation_app.py says so
+verbatim — "app.shutdown() under fast shutdown exits the process with
+status 0; preserve the caller's exit status instead". The interpreter
+is TERMINATED inside close(); sys.exit(main()) NEVER RAN; the process
+status is close()'s exit_code argument (default 0). main() had ALREADY
+set rc=1 in its except — it just died unexported. Fix: the ONE close
+call now reads `app.close(exit_code=rc)` (the build's own documented
+argument); sys.exit(main()) kept for non-fast-shutdown paths;
+--self-check probes the installed file for BOTH halves (signature +
+the status-0 comment); test_isaac's stale bare-close() pin updated to
+the new law. NOTE kept honest, path NOT touched (brief scope):
+isaac/render_playback.py still holds SIX bare close calls — the same
+masking on the evidence-render path; those chains fail by
+artifact/PREP absence, and no brief authorizes changing them. (4)
+WINDOW SCRIPT GATES (brief items 8/9): nonzero rc already ENDED the
+window (worked as designed — it is why this post-mortem has a clean
+story); now ALSO: all FOUR evidence files (report.json/report.md/
+meta.json/events.jsonl) required — the 23:17 dir held ONE orphan png
+and none of them; contact_sheet.png + .meta.json must be NON-EMPTY
+(a printed verdict token is not an artifact); and completion needs
+EXACTLY 5 still PNGs — the old gate ">= 1" would have passed the
+orphan png with the audit chain never run. The orphan dir
+20261201_231733 stays as evidence; the retry writes a new stamp dir,
+and the orphan can never be audited into a claim (recheck refuses
+without report.json). (5) GATES + RUNS, all CPU, Strata UP the whole
+investigation, GPU NEVER touched: DIAG_LAW_SELFCHECK_OK 48->53,
+VISUAL_PLAYBACK_CHECK_OK 76->87 (the installed-build exit probe runs
+--self-check itself; _venv_sp adds its 5 verified probe items to the
+count — every item checked, none padded), DIAG_RECHECK_SELFCHECK_OK
+17->18, VIEW_GFX_CHECK_OK 28 (item 11 still EXECUTES the production
+builder; its Ill-formed-SdfPath control line rode the log again), UI
+20, sheet 12, HUD_AUDIT 5, CINE_LAW 37; targeted pytest over EVERY
+file that touches the edited modules (e41c x13->x16, e41b, e41 hud,
+encode, isaac, presentation, visual-keyboard): 71 passed / 7 skipped
+(the ffmpeg/venv skips are the documented ones). (6) WHAT DID NOT
+MOVE: pinned digests/ledgers/frames/mp4s, class submission, PPO
+checkpoints, simulator/venv files (the venv was READ only), scenario
+ledgers, --cine/HUD/tag laws, NO training, NO RL number consumed, NO
+final video (brief item 8 — nothing re-rendered, and the 23:17 run
+produced NO video either: the encode call exists nowhere in the
+path), Entry 42 NOT started, NO visual claim anywhere — the one
+png that exists (still #1 of a crashed session) is NOT a claim: no
+report/meta backs it, and HUMAN VISUAL INSPECTION remains PENDING.
+THE BRIEF'S CHAIN UNCHANGED, the retry command UNCHANGED:
+E41C_AUTHOR_WINDOW=yes tools/e41c_diag_window.sh — then the author
+uploads contact_sheet.png + five stills + report.md; only THEIR
+feedback authorizes corrections and the final video.
+
+lesson (guard series 48th rhyme candidate, provisional): a name
+CONCATENATED into a dict lookup is a CALL on an interface you never
+verified — pair it with the entry-41c law re-earned the SECOND time
+in one entry: a preflight can only gate code that RUNS in the
+preflight, so when the risky lines cannot be executed early, make
+their ARITHMETIC a function the CPU CAN execute (names as data, the
+verdict+tally as pure calls) and pin the SPELLINGS statically; and
+the exit code rides the same law — a status main() computed but never
+exported is a success LINE from a dead process, so probe the shipped
+shutdown API (READ its source) the same way phantom APIs were
+probed, before the author's GPU minute depends on it.

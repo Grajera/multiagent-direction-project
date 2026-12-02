@@ -118,6 +118,69 @@ CENTER_BAND_FRAC = 0.30           # follow/site subjects: the bbox
 DIAG_SUBDIR = "isaac/diag_shots"
 
 
+# ------------------------------------------------- rendered-shot schema
+# The check-field law (the author's 2026-12-01 23:17 --diag window,
+# ROUND two). All eight CPU preflights passed, Strata came down,
+# Isaac launched, the FIRST still RENDERED — then the per-shot summary
+# died: the tally loop read the entry field by CONCATENATING
+# ("assoc" + "_ok"), a key NO dict in the repo ever built; the schema
+# name is association_ok. Initialization order was fine (the field is
+# set before the tally); this is a schema mismatch — a name
+# CONSTRUCTED at the call site that was never remembered (the
+# phantom-API family's dict cousin) — and it lived in lines that run
+# ONLY inside the GPU window, where no preflight had ever executed
+# them (attempt one died before any render: line 2124 had NEVER run).
+# The fix law, again the CINE_PARTS lesson: names as ONE DATA
+# constant read by the builder, the tally, the verdict chain,
+# write_report and tools/e41_diag_report.py; the verdict/tally half is
+# pure arithmetic, so diag_law --self-check and tests/test_e41c_diag.py
+# EXECUTE the exact crashed shape CPU-side — a preflight can only gate
+# code that RUNS in the preflight (41c post-mortem, re-earned).
+RENDERED_CHECK_KEYS = (("framing", "framing_ok"),
+                       ("clip", "clip_ok"),
+                       ("frustum", "frustum_ok"),
+                       ("occlusion", "occlusion_ok"),
+                       ("assoc", "association_ok"))
+
+
+def missing_rendered_checks(entry):
+    """Check fields a RENDERED shot entry should carry but does not —
+    absent, or present-but-not-a-bool (the check itself crashed
+    mid-shot). Callers NEVER default these to True: an absent or
+    invalid check fails the verdict explicitly and is NAMED (brief
+    items 4/5: no phantom-key=True patch, no hiding default). The
+    joined phantom spelling is written nowhere in this repo's code —
+    pins in visual_playback._self_check and tests/test_e41c_diag.py
+    keep it out; even THIS docstring names it only split apart."""
+    return [key for _, key in RENDERED_CHECK_KEYS
+            if not isinstance(entry.get(key), bool)]
+
+
+def rendered_verdict_ok(entry):
+    """The whole-shot AND-chain — ONE chain for the window's verdict
+    (_diag) AND the auditor's re-derivation (tools/e41_diag_report),
+    so the two can never drift the way the 23:17 tally drifted on a
+    name. Any missing/non-bool check field fails it; a None
+    centered_ok (overview: not-applicable) does not."""
+    return (not missing_rendered_checks(entry)
+            and bool(entry["camera_pos_matches_law"])
+            and bool(entry["optics_match_law"])
+            and entry["orient_aims_target_deg"] < 0.5
+            and entry["projection_matrix_agrees_px"] is not None
+            and entry["projection_matrix_agrees_px"] <= 2.0
+            and all(entry[key] for _, key in RENDERED_CHECK_KEYS)
+            and (entry["centered_ok"] is not False))
+
+
+def tally_rendered_checks(entry):
+    """per-check tally increments for one rendered shot: True counts;
+    False AND absent/non-bool do NOT — a check that never ran did not
+    pass (the tally counts passes, so counting absent as anything
+    would hide which check is broken on a mixed batch)."""
+    return {name: (1 if entry.get(key) is True else 0)
+            for name, key in RENDERED_CHECK_KEYS}
+
+
 # ---------------------------------------------------------------- shots
 def shot_plan(cine_plan, kinds, t0):
     """the FIVE diagnostic shots as STATES of the --cine review cam,
@@ -451,18 +514,31 @@ def write_report(diag_dir, meta, shots):
                          f"**REFUSED** | — | — | — | — | — | — | — | — "
                          f"| — | — |")
             continue
+        def cell(s, key, na_is="\x00"):
+            """The uploaded table NEVER crashes on a hole and NEVER
+            defaults a check: the 23:17 shape — a check field never
+            BUILT — renders MISSING (the state names itself, matching
+            checks_missing in report.json) instead of a KeyError
+            killing the whole report over one hole, and instead of
+            an OK the entry never earned."""
+            v = s.get(key, "\x00ABSENT")
+            if v is na_is:
+                return "—"
+            if not isinstance(v, bool):
+                return "MISSING"
+            return "OK" if v else "FAIL"
         px = s["subject_px"]
         lines.append(
             f"| {s['shot_id']} | {s['author_label']} | {s['subject']} "
             f"| {s['t']:g} | `{s['png']}` | {px['px_w']:.0f}x"
             f"{px['px_h']:.0f} ({100 * px['maxdim_frac']:.1f}% · "
             f"on-frame {100 * px.get('onframe_frac', 1.0):.0f}%) | "
-            f"{'OK' if s['clip_ok'] else 'FAIL'} | "
-            f"{'OK' if s['frustum_ok'] else 'FAIL'} | "
-            f"{'OK' if s['occlusion_ok'] else 'FAIL'} | "
-            f"{'OK' if s['association_ok'] else 'FAIL'} | "
-            f"{'OK' if s['framing_ok'] else 'FAIL'} | "
-            f"{'—' if s['centered_ok'] is None else ('OK' if s['centered_ok'] else 'FAIL')} | "
+            f"{cell(s, 'clip_ok')} | "
+            f"{cell(s, 'frustum_ok')} | "
+            f"{cell(s, 'occlusion_ok')} | "
+            f"{cell(s, 'association_ok')} | "
+            f"{cell(s, 'framing_ok')} | "
+            f"{cell(s, 'centered_ok', na_is=None)} | "
             f"{s['luma']['mean']:.1f} |")
     lines += ["", "refusals (ledger-backed, never an invented shot):"]
     for s in shots:
@@ -843,6 +919,21 @@ def _self_check() -> int:
             "report.md carries the PENDING line AND every refusal; "
             "report.json is valid JSON with the same refusals "
             "(a dropped refusal is how a gap becomes invisible)")
+        # the 23:17 shape through the WRITER too: a check field never
+        # built must not kill the report of ALL shots — the cell says
+        # MISSING (names the hole in the uploaded doc; never defaults
+        # to OK, never buries the other rows under a KeyError):
+        hole = {k: v for k, v in full.items() if k != "association_ok"}
+        write_report(d / "hole", meta, [hole])
+        htxt = (d / "hole" / "report.md").read_text()
+        hrep = _json.loads((d / "hole" / "report.json").read_text())
+        say("MISSING" in htxt
+            and "association_ok" not in hrep["shots"][0]
+            and "HUMAN VISUAL INSPECTION: PENDING" in htxt,
+            "a report whose rendered entry is MISSING a check field "
+            "STILL WRITES in full: the cell renders MISSING, the "
+            "PENDING gate survives, nothing defaults to OK — one "
+            "hole may never cost the whole evidence set")
 
     # ---- the never-bound lint itself (entry 41c teeth) ----
     lint_src = ("class Holder:\n"
@@ -869,7 +960,9 @@ def _self_check() -> int:
         Path(__file__).resolve().read_text(),
         ["lint_never_bound", "shot_plan", "camera_for_shot",
          "project_bbox_px", "occlusion_test", "write_report",
-         "wide_fit", "cluster_lists", "illegal_path_segments"])
+         "wide_fit", "cluster_lists", "illegal_path_segments",
+         "missing_rendered_checks", "rendered_verdict_ok",
+         "tally_rendered_checks"])
     say(all(not v for v in self_lint.values()),
         f"diag_law's OWN functions are never-bound clean "
         f"({{k: v for k, v in self_lint.items() if v}})")
@@ -896,6 +989,53 @@ def _self_check() -> int:
         "teeth both ways: digit-start, dash-start and dot-inside "
         "segments are each named; the root path '/' holds zero "
         "segments and is legal (no phantom failure)")
+
+    # ---- the check-field schema law (round two of the author's
+    # 2026-12-01 window): the --diag tally read a CONCATENATED field
+    # name that no dict in the repo ever built, KeyError-crashing the
+    # summary AFTER the first still rendered and BEFORE report/meta
+    # existed. These items EXECUTE the fix — names as data, the
+    # verdict+tally as functions — because the half that runs only
+    # inside the GPU window must be paid for by CPU arithmetic first.
+    chkentry = {"camera_pos_matches_law": True,
+                "optics_match_law": True, "orient_aims_target_deg": 0.0,
+                "projection_matrix_agrees_px": 0.0,
+                "centered_ok": True, "framing_ok": True,
+                "clip_ok": True, "frustum_ok": True,
+                "occlusion_ok": True, "association_ok": True}
+    say(rendered_verdict_ok(chkentry)
+        and tally_rendered_checks(chkentry)
+        == {n: 1 for n, _ in RENDERED_CHECK_KEYS},
+        "a COMPLETE entry passes the ONE chain and tallies 1 per law "
+        "name — the honest all-green fixture, not a manufactured "
+        "failure (the fixture law re-used from the recheck)")
+    broken = {k: v for k, v in chkentry.items() if k != "association_ok"}
+    broken["assoc" + "_" + "ok"] = True    # the phantom spelling,
+    # ASSEMBLED APART here: this file ships pins whose teeth the
+    # joined token would self-satisfy or self-defeat (PARTS lesson)
+    say(missing_rendered_checks(broken) == ["association_ok"]
+        and not rendered_verdict_ok(broken)
+        and tally_rendered_checks(broken)["assoc"] == 0,
+        "the crashed window's EXACT shape — concatenated phantom "
+        "present, real field absent — is NAMED missing, FAILS the "
+        "verdict chain and counts NOTHING: an absent check is never "
+        "defaulted to True (brief item 4: no phantom-key=True patch, "
+        "no hiding default)")
+    nulled = {**chkentry, "association_ok": None}
+    say(missing_rendered_checks(nulled) == ["association_ok"]
+        and not rendered_verdict_ok(nulled)
+        and tally_rendered_checks(nulled)["assoc"] == 0,
+        "a NON-bool check field (None: the check itself died mid-shot) "
+        "is missing too — invalid == absent == explicit FAIL (brief "
+        "item 5: an absent or invalid association yields a failed "
+        "verdict)")
+    say([k for _, k in RENDERED_CHECK_KEYS]
+        == ["framing_ok", "clip_ok", "frustum_ok", "occlusion_ok",
+            "association_ok"]
+        and not any(n == "centered" for n, _ in RENDERED_CHECK_KEYS),
+        "the law keys are EXACTLY the fields the window builder writes "
+        "(association_ok, never the phantom); centered stays OUT — "
+        "tri-state None means not-applicable (overview), not failed")
 
     bad = [m for c, m in ok if not c]
     print(("DIAG_LAW_SELFCHECK_OK (%d)" % len(ok)) if not bad

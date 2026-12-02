@@ -1824,9 +1824,25 @@ def _session(app, mission, args) -> int:
         shots_out, ev_rows = [], []
         n_rendered = 0
         n_planned = sum(1 for s in plan5 if "refused" not in s)
+        if not n_planned:
+            # zero renderable planned shots can never satisfy "five
+            # diagnostic stills": n_rendered == n_planned == 0 would
+            # otherwise read as success ALL THE WAY to meta and a
+            # naive dir-check. Refuse loudly instead (the window
+            # script's artifact gates are the second net).
+            print("DIAG REFUSES: the event plan yields ZERO renderable "
+                  "shots — no stills can succeed; this session ends "
+                  "nonzero", flush=True)
+            return 1
         worst_matrix_px = 0.0
-        counts = dict.fromkeys(("framing", "centered", "clip",
-                                "frustum", "occlusion", "assoc"), 0)
+        # the tally names ride the ONE diag_law schema constant — a
+        # hand-listed tuple here was HALF of the 23:17 window crash
+        # (the summary then CONCATENATED "assoc" + "_ok" at the call
+        # site: a key no dict in the repo ever built; the field is
+        # association_ok):
+        counts = dict.fromkeys(
+            [name for name, _ in diag_law.RENDERED_CHECK_KEYS]
+            + ["centered"], 0)
         n_checked = 0
         for i, s in enumerate(plan5):
             entry = {"shot_id": s["shot_id"],
@@ -2101,16 +2117,22 @@ def _session(app, mission, args) -> int:
             # HUMAN work (PENDING) — the number only says the
             # renderer painted SOMETHING.
 
-            m_ok = (entry["projection_matrix_agrees_px"] is not None
-                    and entry["projection_matrix_agrees_px"] <= 2.0)
-            v_ok = (entry["camera_pos_matches_law"]
-                    and entry["optics_match_law"]
-                    and entry["orient_aims_target_deg"] < 0.5
-                    and m_ok and entry["framing_ok"]
-                    and entry["clip_ok"] and entry["frustum_ok"]
-                    and entry["occlusion_ok"]
-                    and entry["association_ok"]
-                    and (entry["centered_ok"] is not False))
+            # THE SCHEMA GATE (round two of the author's 2026-12-01
+            # window): a check field that is absent or non-bool is
+            # NAMED in checks_missing and FAILS the verdict chain
+            # explicitly — never defaulted True (brief item 4), never
+            # a bare KeyError that kills the summary AFTER the still
+            # was saved and BEFORE report/meta existed (brief item 5:
+            # an absent/invalid association yields a failed verdict,
+            # and the evidence of every OTHER shot survives). The
+            # chain itself lives in diag_law, executed CPU-side by
+            # diag_law --self-check and the pytest — the window's
+            # verdict and the auditor's re-derivation now ride the
+            # SAME function, so they cannot drift.
+            missing = diag_law.missing_rendered_checks(entry)
+            if missing:
+                entry["checks_missing"] = missing
+            v_ok = diag_law.rendered_verdict_ok(entry)
             entry["verdict"] = "MECHANICALLY-OK" if v_ok else \
                 "SEE-CHECKS — one or more mechanical checks failed; " \
                 "the still exists for the HUMAN to inspect anyway"
@@ -2118,28 +2140,37 @@ def _session(app, mission, args) -> int:
                 n_checked += 1
             # per-check tallies ride EACH check, not the all-pass —
             # a report that only counts whole-pass stills hides WHICH
-            # check is failing on a mixed batch.
-            for k in ("framing", "clip", "frustum", "occlusion",
-                      "assoc"):
-                if entry[k + "_ok"]:
-                    counts[k] += 1
-            if entry["centered_ok"] is True:
+            # check is failing on a mixed batch. Names AND increments
+            # come from diag_law's constant+function: building a key
+            # by string math at the call site is the exact spelling
+            # that KeyError-crashed this summary line inside the
+            # window (pinned absent by _self_check; the arithmetic is
+            # pinned EXECUTED by diag_law --self-check + pytest).
+            for k, inc in diag_law.tally_rendered_checks(entry).items():
+                counts[k] += inc
+            if entry.get("centered_ok") is True:
                 counts["centered"] += 1
             worst_matrix_px = max(worst_matrix_px,
                                   entry["projection_matrix_agrees_px"]
                                   or 0.0)
+            miss_txt = (f"MISSING-CHECKS {','.join(missing)} "
+                        if missing else "")
             print(f"DIAG {name}: pos_err={pos_err:.1e} m orient_err="
                   f"{entry['orient_aims_target_deg']:.4f} deg "
                   f"matrix-vs-law={entry['projection_matrix_agrees_px']} px "
                   f"| subject {len(found)} prims -> {px['px_w']:.0f}x"
                   f"{px['px_h']:.0f} px "
                   f"({100 * px['maxdim_frac']:.1f}% of long edge) "
-                  f"framing={'OK' if entry['framing_ok'] else 'FAIL'} "
-                  f"clip={'OK' if entry['clip_ok'] else 'FAIL'} "
-                  f"frustum={'OK' if entry['frustum_ok'] else 'FAIL'} "
-                  f"occl={'OK' if entry['occlusion_ok'] else 'FAIL'} "
-                  f"assoc={'OK' if entry['association_ok'] else 'FAIL'} "
-                  f"| luma mean {entry['luma']['mean']:.1f} "
+                  # every OK/FAIL demands True through get(): an
+                  # absent check prints FAIL (explicit, brief item 5),
+                  # never crashes the summary mid-window, and never
+                  # prints OK by ducking the question.
+                  f"framing={'OK' if entry.get('framing_ok') is True else 'FAIL'} "
+                  f"clip={'OK' if entry.get('clip_ok') is True else 'FAIL'} "
+                  f"frustum={'OK' if entry.get('frustum_ok') is True else 'FAIL'} "
+                  f"occl={'OK' if entry.get('occlusion_ok') is True else 'FAIL'} "
+                  f"assoc={'OK' if entry.get('association_ok') is True else 'FAIL'} "
+                  f"{miss_txt}| luma mean {entry['luma']['mean']:.1f} "
                   f"nonblack {100 * entry['luma']['nonblack_frac']:.0f}% "
                   f"-> {entry['verdict']}", flush=True)
             ev_rows.append({"kind": "diag_frame", "frame": name,
@@ -2368,7 +2399,7 @@ def _session(app, mission, args) -> int:
             try:
                 input_if.unsubscribe_to_keyboard_events(keyboard, kb_sub)
             except Exception:
-                pass                        # app.close owns the teardown
+                pass                        # the ONE close call owns teardown
         if rec_dir is not None and state is not None and state["rec_n"]:
             # events sidecar (requirement 6): per-frame caption rows +
             # the mission's own merged feed — the video's record, in
@@ -2726,7 +2757,24 @@ def main() -> int:
               "above; any recording left behind carries clean_exit:false "
               "in its meta — PARTIAL, never a claim")
         rc = 1
-    app.close()
+    # THE EXIT LAW (the author's 2026-12-01 23:17 --diag window, the
+    # brief's item 7): this installed build's SimulationApp defaults
+    # fast_shutdown=True, and its OWN source says a plain shutdown
+    # under fast shutdown "exits the process with status 0" — the
+    # interpreter is TERMINATED inside close(), so the sys.exit at the
+    # bottom of this file never runs and the status the process ends
+    # with is this call's exit_code argument (default 0). That is why
+    # a session that printed VISUAL_SESSION_FAILED and set rc=1 above
+    # still showed ISAAC_PROCESS_RC=0 at the window. Passing rc through
+    # close is THIS build's documented API for preserving the caller's
+    # exit status (its comment says "preserve the caller's exit status
+    # instead"); keep the return+sys.exit for any non-fast-shutdown
+    # path or older build. _self_check PROBES the installed source
+    # (READ, not imported, strata up, zero GPU) for both halves of
+    # this law, and the --diag window script additionally treats a
+    # missing report.json/meta.json as failure even if some future
+    # build renames success again (a success line is not an artifact).
+    app.close(exit_code=rc)
     print("visual session done — put the model back when ready "
           "(tmux new -s strata -d ~/Strata/run-iq3_s.sh)")
     return rc
@@ -2799,12 +2847,36 @@ def _self_check() -> int:
         "(get_default_app_window + subscribe_to_keyboard_events) and "
         "NEVER the old pair that does not exist in this build and killed "
         "the first visual run")
-    say(src.count(lit("app.close", "()")) == 1
+    say(src.count(lit("app.clos", "e(")) == 1
+        and lit("app.clos", "e(exit_code=rc)") in src
         and lit("VISUAL_SESSION_FA", "ILED") in src
         and lit("clean_ex", "it") in src,
         "ONE close call, in main(), on EVERY path — clean end, early "
-        "return or crash: an exception can never strand the GPU, and a "
-        "crashed recording says PARTIAL in its meta")
+        "return or crash — AND it hands rc across: this installed "
+        "build's fast-shutdown teardown TERMINATES the interpreter "
+        "inside the close call, leaving the process status at that "
+        "call's exit_code argument (default 0), so main()'s rc=1 died "
+        "unexported in the author's 23:17 crash (FAILED banner "
+        "printed, ISAAC_PROCESS_RC=0, sys.exit at the bottom never "
+        "ran). The installed source is probed two items below for "
+        "both halves of this law. An exception can never strand the "
+        "GPU, and a crashed recording says PARTIAL in its meta")
+    _sap = _venv_sp(say) / "exts" / "isaacsim.simulation_app" / \
+        "isaacsim" / "simulation_app" / "simulation_app.py"
+    say(_sap.is_file(),
+        f"the installed SimulationApp source is READABLE for the "
+        f"exit-code probe ({_sap}) — the exit law above stands on the "
+        "shipped build, read here (never imported), strata up, zero GPU")
+    _satxt = _sap.read_text()
+    say(lit("def close(self, wait_for", "_replicator") in _satxt
+        and lit("exit_", "code") in _satxt
+        and lit("exits the process with status 0", "") in _satxt,
+        "the INSTALLED close() exposes an exit_code argument AND the "
+        "shipped comments state the hazard verbatim ('app.shutdown() "
+        "under fast shutdown exits the process with status 0') — our "
+        "exit law is the build's own documented escape hatch, not a "
+        "guess about NVIDIA's API (the phantom-API law, honored in "
+        "reverse: probe the interface before the process depends on it)")
     upd = [ln for ln in src.splitlines()
            if ln.split("#")[0].strip() == lit("app.upda", "te()")]
     say(len(upd) == 1 and lit("if not app.up", "date()") not in src
@@ -3361,6 +3433,53 @@ def _self_check() -> int:
         "report's expected_parts and the builder's actual children "
         "cannot silently drift apart (gfx item 11 asserts their "
         "equality EXECUTED)")
+    # ---- entry 41c ROUND TWO (the author's 2026-12-01 23:17 window):
+    # eight green preflights, Strata down, Isaac up, the FIRST still
+    # RENDERED — then the per-shot summary died KeyError on a field
+    # name the tally loop CONCATENATED at the call site; the entry
+    # schema names that field association_ok and no dict in the repo
+    # ever built the concatenated one. The class is the phantom-API
+    # family's dict cousin (constructed, not remembered), and it
+    # lived in lines that run ONLY inside the GPU window — eight
+    # preflights could not gate what they never executed. Fix: names
+    # as ONE diag_law constant, verdict/tally arithmetic EXECUTED
+    # CPU-side (diag_law --self-check + pytest), and these static
+    # teeth keep the constructed spellings out of this file. The
+    # EXIT half of the same window is pinned at the close item above.
+    say(lit('entry[k + "_', 'ok"]') not in src,
+        'the CONCATENATED tally read that raised the KeyError inside '
+        'the window mid-summary is GONE from this file — check names '
+        'come from diag_law.RENDERED_CHECK_KEYS as DATA, never from '
+        'string math at the call site (lit() keeps this pin from '
+        'self-matching: a negative pin that spells its own forbidden '
+        'word can never fail)')
+    say(lit('"assoc', '_ok"') not in src and lit("'assoc", "_ok'")
+        not in src,
+        'the phantom KEY spelling appears NOWHERE in this file in '
+        'either quoting — the crashed name cannot return; the entry '
+        'field is association_ok and the tally LABEL assoc rides the '
+        'law constant, never a key of its own')
+    _dend = src.find(lit("\n    if args.", "diag:"), _dstart)
+    _dreg = src[_dstart:_dend]
+    say(_dstart > 0 and _dend > _dstart
+        and lit("[name for name, _ in diag_law.", "RENDERED_CHECK_KEYS]")
+        in _dreg
+        and lit("missing = diag_law.", "missing_rendered_checks(")
+        in _dreg
+        and lit("v_ok = diag_law.", "rendered_verdict_ok(") in _dreg
+        and lit("for k, inc in diag_law.", "tally_rendered_checks(")
+        in _dreg
+        and lit("entry.get('assoc", "iation_ok') is True") in _dreg,
+        "--diag's counts-init, missing-guard, verdict chain, per-check "
+        "tally and summary print ALL ride the ONE diag_law constant — "
+        "no check name is spelled twice in the window file, an absent "
+        "field prints FAIL instead of crashing the summary, and the "
+        "auditor re-derives verdicts through the SAME function")
+    say(lit("if not n_", "planned:") in src,
+        "--diag refuses ZERO renderable planned shots explicitly: "
+        "n_rendered == n_planned == 0 must never read as success over "
+        "an empty dir (the window's artifact gates are the second net, "
+        "the return 1 here is the first)")
     print(f"VISUAL_PLAYBACK_CHECK_OK ({len(ok)} items)")
     return 0
 

@@ -711,7 +711,18 @@ def test_visual_ui_compat_probe_reads_the_installed_build():
     src = (ROOT / "isaac" / "visual_playback.py").read_text()
     assert ("lab" + ".text = lines") in src               # Label.text law
     assert ("KEY_RELEAS" + "ED") not in src               # no dead enums
-    assert src.count("app." + "close()") == 1            # ONE close, main's
+    # entry-41c ROUND TWO law: ONE close, main's, AND it carries rc.
+    # This installed build defaults fast_shutdown=True and its own
+    # source says the fast-shutdown teardown "exits the process with
+    # status 0" INSIDE the close call — the interpreter dies there,
+    # sys.exit never runs, and the bare close() this pin used to
+    # require is EXACTLY the bug that turned the author's 23:17
+    # --diag crash (rc=1 set in main's except) into ISAAC_PROCESS_RC=0
+    # (brief item 7; the exit law is probed against the installed
+    # source by visual_playback --self-check itself):
+    assert src.count("app." + "close(") == 1
+    assert ("app.close(exit_" + "code=rc)") in src
+    assert ("app." + "close()") not in src               # bare form gone
     # the LIFECYCLE law (second real window, 2026-11-22): this build's
     # SimulationApp.update() returns None — a truth test on it ended the
     # loop on the FIRST frame; the window is a STATEMENT, the loop lives

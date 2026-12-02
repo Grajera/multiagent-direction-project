@@ -16,6 +16,19 @@ name law, the production-path execution and the launcher's exit-code
 law (the author's item 7: no shell pipeline or cleanup command may
 convert a dead Isaac process into success).
 
+the ROUND-TWO law (the author's 2026-12-01 23:17 retry): eight green
+preflights, Strata down, Isaac up, still #1 RENDERED — then the per-
+shot summary died KeyError on a dict field name the tally loop
+CONCATENATED at the call site ("assoc" + "_ok"), a key the schema
+never builds (the field is association_ok), and the process STILL
+exited 0 because the installed SimulationApp's fast-shutdown teardown
+terminates the process inside close() with status 0 unless handed
+exit_code=rc. The laws: check-field names as ONE diag_law constant
+whose verdict/tally arithmetic is EXECUTED here CPU-side; an absent
+or invalid check NAMED and failed, never defaulted; the rc carried
+through close + sys.exit; and the window completing ONLY on five
+stills + every artifact.
+
 the laws these tests hold, from the author's 2026-12-01 brief:
   * "Do not claim visual verification based on rendering, checksums,
     or metadata." -> every 41c artifact marks HUMAN VISUAL INSPECTION:
@@ -385,3 +398,113 @@ def test_window_launcher_cannot_rename_a_dead_isaac_as_success():
         "run_step contact_sheet"), \
         "COMPLETE must come AFTER every gate, never beside them " \
         "(rindex: the header comments describe the law too)"
+
+
+# ------- entry 41c ROUND TWO: the assoc KeyError + the exit-code 0
+def test_assoc_keyerror_shape_is_named_not_defaulted():
+    """THE CPU regression for the author's SECOND failed 2026-12-01
+    window (brief items 2/4/5/6): visual_playback.py:2124 raised
+    KeyError on the name the tally loop CONCATENATED ("assoc" +
+    "_ok"), while the entry schema builds that field exactly once as
+    association_ok — a SCHEMA mismatch: the read was a phantom key no
+    dict in the repo ever constructed (initialization order was fine:
+    the field is set for every rendered shot before the tally runs).
+    The crash could only fire INSIDE the GPU window — attempt one
+    died before any render, so that line had NEVER executed in any
+    run ever. The fix moved the names (RENDERED_CHECK_KEYS) and the
+    verdict/tally arithmetic into diag_law, where THIS test executes
+    the exact crashed shape with zero GPU: the phantom present, the
+    real field absent — NAMED missing, verdict explicitly failed,
+    tally counts nothing. No assoc_ok=True, no hiding default."""
+    entry = {"camera_pos_matches_law": True, "optics_match_law": True,
+             "orient_aims_target_deg": 0.0,
+             "projection_matrix_agrees_px": 0.0, "centered_ok": True,
+             "framing_ok": True, "clip_ok": True, "frustum_ok": True,
+             "occlusion_ok": True, "association_ok": True}
+    assert diag_law.rendered_verdict_ok(entry)
+    assert diag_law.tally_rendered_checks(entry) == {
+        n: 1 for n, _ in diag_law.RENDERED_CHECK_KEYS}
+    broken = {k: v for k, v in entry.items() if k != "association_ok"}
+    broken["assoc" + "_" + "ok"] = True    # the phantom spelling,
+    # assembled apart: nothing in this file may hold the joined form
+    assert diag_law.missing_rendered_checks(broken) == \
+        ["association_ok"]
+    assert not diag_law.rendered_verdict_ok(broken)
+    assert diag_law.tally_rendered_checks(broken)["assoc"] == 0
+    # invalid (None: the check itself died mid-shot) == absent:
+    nulled = {**entry, "association_ok": None}
+    assert diag_law.missing_rendered_checks(nulled) == \
+        ["association_ok"]
+    assert not diag_law.rendered_verdict_ok(nulled)
+    assert diag_law.tally_rendered_checks(nulled)["assoc"] == 0
+    # the law keys are EXACTLY the fields the window builder writes:
+    assert [k for _, k in diag_law.RENDERED_CHECK_KEYS] == [
+        "framing_ok", "clip_ok", "frustum_ok", "occlusion_ok",
+        "association_ok"]
+
+
+def test_diag_summary_and_exit_code_laws_pinned_static():
+    """the round-two fix's OTHER half lives in lines that run ONLY
+    with pxr+GPU, so the SPELLINGS are pinned CPU-side here (the
+    arithmetic half is executed by the test above + the diag_law
+    gate). Plus the exit law (brief item 7): the author saw
+    ISAAC_PROCESS_RC=0 while the session printed
+    VISUAL_SESSION_FAILED — this installed build defaults
+    fast_shutdown=True and its close() terminates the interpreter
+    inside Kit teardown, leaving the process status at that call's
+    exit_code argument (default 0), so main()'s rc=1 was never
+    exported and sys.exit never ran. main must pass rc through the
+    close call, keep sys.exit(main()), and the installed build must
+    REALLY expose the argument — read from the venv file, NEVER
+    imported (no kit boot, no GPU)."""
+    src = (ROOT / "isaac" / "visual_playback.py").read_text()
+    # the crashed read and the phantom field, assembled apart (the
+    # repo's PARTS law: a pin that spells its own forbidden word can
+    # never fail on its absence):
+    crash_read = "entry[" + 'k + "_ok"' + "]"
+    phantom = "assoc" + "_" + "ok"
+    assert crash_read not in src
+    assert '"' + phantom + '"' not in src
+    assert "'" + phantom + "'" not in src
+    # the summary rides the ONE diag_law law; a zero plan is refused:
+    for need in ("[name for name, _ in diag_law.RENDERED_CHECK_KEYS]",
+                 "missing = diag_law.missing_rendered_checks(",
+                 "v_ok = diag_law.rendered_verdict_ok(",
+                 "for k, inc in diag_law.tally_rendered_checks(",
+                 "if not n_planned:",
+                 "entry.get('association_ok') is True"):
+        assert need in src, need
+    # the exit law, as CODE: ONE close call carrying rc, and the
+    # entry point still exits on main()'s rc:
+    assert src.count("app.close(") == 1
+    assert "app.close(exit_code=rc)" in src
+    assert "sys.exit(main())" in src
+    # the installed build really is the one whose source this law
+    # quotes (the SAME venv single-source law as --ui-check):
+    sh = (ROOT / "isaac" / "visual.sh").read_text()
+    venv = Path([ln for ln in sh.splitlines()
+                 if ln.startswith("VENV=")][0].split("=", 1)[1].strip())
+    satxt = (venv / "lib/python3.12/site-packages/isaacsim/exts/"
+             "isaacsim.simulation_app/isaacsim/simulation_app/"
+             "simulation_app.py").read_text()
+    assert "def close(self, wait_for_replicator" in satxt
+    assert "exit_code" in satxt
+    assert "exits the process with status 0" in satxt
+
+
+def test_window_completes_only_on_five_stills_and_every_artifact():
+    """brief items 8/9, pinned STATIC (the executed guard test covers
+    only the refusal path). The 23:17 attempt exited the python with
+    0, wrote a dir holding ONE orphan png, and the script's old gates
+    would have passed 'at least one still'. Now: all four evidence
+    files required, the sheet files must be non-empty, and EXACTLY
+    five still PNGs before WINDOW COMPLETE can print (a partial
+    batch is an honest state, not this window's success)."""
+    src = (ROOT / "tools" / "e41c_diag_window.sh").read_text()
+    assert ("for f in report.json report.md meta.json "
+            "events.jsonl") in src
+    assert "for f in contact_sheet.png contact_sheet.meta.json" in src
+    assert '-s "$DEST/$f"' in src          # token != artifact
+    assert 'NSHOTS" -ne 5' in src          # FIVE, not "at least one"
+    assert 'NSHOTS" -lt 1' not in src      # the old soft gate is GONE
+    assert src.rindex("WINDOW COMPLETE") > src.rindex('"$NSHOTS" -ne 5')

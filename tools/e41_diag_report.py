@@ -303,6 +303,20 @@ def recheck_diag_dir(diag_dir: Path) -> int | None:
             f"{sid}: occlusion {st['occlusion']['hits']} != "
             f"re-derived {oc['hits']} vs the manifest boxes")
 
+        # THE SCHEMA GATE (the 2026-12-01 23:17 window wrote NO
+        # report at all — it KeyError-crashed on a field name the
+        # builder had CONCATENATED, after rendering one still). Had
+        # it written a PARTIAL report, a stored shot missing a check
+        # field must be NAMED here — the auditor neither crashes on
+        # absent data (a KeyError buries the other 4 shots' verdicts)
+        # nor re-derives a verdict over it as if the check had run:
+        absent = [f for f in ("association", "luma") if f not in st]
+        absent += diag_law.missing_rendered_checks(st)
+        chk(not absent,
+            f"{sid}: rendered shot entry MISSING fields {absent} — a "
+            "scored still must carry an explicit True/False for every "
+            "check plus its association record and luma; the recheck "
+            "refuses to re-derive verdicts over absent data")
         # association: re-derive the AND-chain from stored fields
         assoc = st["association"]
         for a in assoc["checked_agents"]:
@@ -337,15 +351,12 @@ def recheck_diag_dir(diag_dir: Path) -> int | None:
             "NOT re-derived (the recheck never decodes the png; that "
             "is the human's job, PENDING)")
 
-        # whole-shot verdict re-derived from the stored check flags
-        v_ok = (st["camera_pos_matches_law"] and st["optics_match_law"]
-                and st["orient_aims_target_deg"] < 0.5
-                and st["projection_matrix_agrees_px"] is not None
-                and st["projection_matrix_agrees_px"] <= 2.0
-                and st["framing_ok"] and st["clip_ok"]
-                and st["frustum_ok"] and st["occlusion_ok"]
-                and st["association_ok"]
-                and (st["centered_ok"] is not False))
+        # whole-shot verdict re-derived through the ONE diag_law
+        # chain the window itself scored with — a hand-written copy
+        # of the AND-chain here was a second drift risk (the window's
+        # copy drifted on a NAME and the summary died; this copy
+        # would have kept nodding at whatever the window wrote):
+        v_ok = diag_law.rendered_verdict_ok(st)
         want = "MECHANICALLY-OK" if v_ok else "SEE-CHECKS"
         chk(st["verdict"].startswith(want),
             f"{sid}: verdict {st['verdict'][:24]!r} != the AND of its "
@@ -566,13 +577,13 @@ def _fixture_diag(td: Path):
               "occlusion": oc, "occlusion_ok": oc["ok"],
               "association": assoc, "association_ok": bool(assoc["all_ok"]),
               "luma": {"mean": 42.0, "nonblack_frac": 0.5}}
-        v_ok = (st["camera_pos_matches_law"] and st["optics_match_law"]
-                and st["orient_aims_target_deg"] < 0.5
-                and 0.0 <= 2.0 and st["framing_ok"] and st["clip_ok"]
-                and st["frustum_ok"] and st["occlusion_ok"]
-                and st["association_ok"]
-                and (st["centered_ok"] is not False))
-        st["verdict"] = "MECHANICALLY-OK" if v_ok else "SEE-CHECKS"
+        # fixture verdict rides the SAME diag_law chain production
+        # and the audit both use — three hand-written copies of one
+        # AND-chain is how a name can drift in one and nod in the
+        # other (the 23:17 lesson):
+        st["verdict"] = ("MECHANICALLY-OK"
+                         if diag_law.rendered_verdict_ok(st)
+                         else "SEE-CHECKS")
         shots.append(st)
     n_render = sum(1 for s in shots if "refused" not in s
                    and s.get("rendered"))
@@ -738,6 +749,16 @@ def _self_check() -> int:
              lambda rep: _first_ok(rep).__setitem__(
                  "verdict", "SEE-CHECKS — hand-hardened"),
              "the AND of its own stored flags"),
+            # the crashed window's schema damage ITSELF: the builder
+            # never WROTE the field (the concatenated spelling raised
+            # before any report existed; had a PARTIAL report been
+            # written, this is its shape). The auditor must NAME the
+            # absent field — not KeyError-crash over it, and not
+            # re-derive a verdict as if the check had run:
+            ("a check field never written (assoc-KeyError shape)",
+             lambda rep: _first_rendered(rep).pop(
+                 "association_ok", None),
+             "MISSING fields"),
             ("a key_event row re-stamped old-style (event kind eaten)",
              None, None),   # events-level, handled below its own way
         ]
