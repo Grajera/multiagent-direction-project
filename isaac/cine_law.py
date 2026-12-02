@@ -70,11 +70,26 @@ MIN_SEG_S = 5.0          # a candidate shot shorter than this is dropped:
 WIDE_FOCAL, WIDE_APW_H = 24.0, 36.0    # hFOV = 2*atan(18/24) = 73.7 deg
 FOLLOW_FOCAL, FOLLOW_APW_H = 30.0, 36.0
 SITE_FOCAL, SITE_APW_H = 30.0, 36.0
-FOLLOW_STANDOFF = {"ground": (22.0, 8.0),   # (m behind, m above): rovers
-                   "air": (30.0, 10.0)}     # uav — body against terrain
-FOLLOW_EYE_M = 1.2                         # look slightly above the body
-SITE_DIST, SITE_AZ_DEG, SITE_LIFT = 26.0, -135.0, 7.0
-WIDE_ELEV_DEG = 25.0                       # angled aerial, not straight-down
+SITE_AZ_DEG = -135.0     # the site shot's BASE bearing (round three:
+                         # candidate ZERO of diag_law's search ladder,
+                         # not the fixed answer — 41b's 26 m/-135 deg/
+                         # +7 m placement stared into House_6's flank
+                         # at maxdim_frac 0.635 and every check said
+                         # green; the geography of the cut stays, the
+                         # placement now SEARCHES around it)
+# ENTRY 41c ROUND THREE (the author's 2026-12-02 pixel review): the
+# 41b FIXED-standoff camera laws (FOLLOW_STANDOFF 22/30 m, SITE_DIST
+# 26 m, WIDE_ELEV fit-with-cos-bug) are REPLACED WHOLE by
+# isaac/diag_law.place_closeup / place_wide — aperture-solved distance
+# into a fill BAND + a deterministic clear-bearing/terrain search,
+# verified by the same projected-bounds arithmetic the verdict rides.
+# The rejected batch is the proof: maxdim_frac 0.153/0.134 close-ups
+# and an overflowing wide (onframe 0.65) ALL with green framing_ok.
+# One camera law, not two: this file keeps the OPTICS + the segment/
+# HUD/tag laws; diag_law owns the PLACEMENT law. The spellings
+# FOLLOW_STANDOFF/SITE_DIST/SITE_LIFT/WIDE_ELEV_DEG are pinned ABSENT
+# below — a re-introduced fixed standoff is the rejected law wearing
+# a new hat.
 
 # HUD text law: short rows at the EDGES of frame only (the author's
 # readability law, entry 24: "text belongs at the edges, the picture
@@ -244,59 +259,20 @@ def segment_at(plan, t: float):
     return plan[-1] if plan else None
 
 
-# ----------------------------------------------------------------- cameras
-def fit_wide(points):
-    """((cx,cy), radius) over 2-D world points — the overhead-fit law
-    the window learned on the first stream sessions (frame THE ACTION,
-    not the +-500 m stage bounds)."""
-    if not points:
-        return (0.0, 0.0), 1.0
-    xs = [p[0] for p in points]
-    ys = [p[1] for p in points]
-    cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
-    r = max(math.hypot(x - cx, y - cy) for x, y in points)
-    return (cx, cy), max(r, 1.0)
-
-
-def wide_cam(center, radius, target_z):
-    """the angled aerial establishing / outcome shot: fit the mission
-    radius inside the hFOV, then lift to WIDE_ELEV_DEG so it is ANGLED
-    (the author asked for an angled aerial establishing shot, and the
-    old straight-down fit is exactly the "mostly terrain" complaint).
-    the azimuth is a PRESENTATION choice named in meta; the FRAMING is
-    ledger geometry."""
-    half = math.atan2(WIDE_APW_H / 2, WIDE_FOCAL)
-    dist = (radius + 15.0) / math.tan(half)
-    el = math.radians(WIDE_ELEV_DEG)
-    dh, h = dist * math.cos(el), dist * math.sin(el)
-    cx, cy = center
-    return ((cx, cy - dh, target_z + h), (cx, cy, target_z),
-            (WIDE_FOCAL, WIDE_APW_H))
-
-
-def follow_cam(pose, kind):
-    """the closer shot, STANDING BEHIND the agent: the standoff is
-    applied along the agent's DERIVED heading (the yaw stream the eye
-    cams already ride — the ledgers hold no heading, so the view shows
-    where the agent WENT and never re-stages a look). pose = a
-    pose_at() row (x,y,z,yaw_deg,mode,wh_left)."""
-    x, y, z, yaw = pose[0], pose[1], pose[2], pose[3]
-    d, up = FOLLOW_STANDOFF.get(kind, FOLLOW_STANDOFF["ground"])
-    a = math.radians(float(yaw))
-    return ((x - d * math.cos(a), y - d * math.sin(a), z + up),
-            (x, y, z + FOLLOW_EYE_M), (FOLLOW_FOCAL, FOLLOW_APW_H))
-
-
-def site_cam(marker_pos):
-    """the closer shot OF THE OBSTRUCTION: a fixed bearing (a
-    PRESENTATION choice, named in meta) at the site the SCENARIO named
-    — the amber pile, the beacon column and the working hand land in
-    one frame, and the pile's disappearance at the edit's own t is the
-    observable moment (law_visible keeps that honest)."""
-    mx, my, mz = marker_pos[0], marker_pos[1], marker_pos[2]
-    az = math.radians(SITE_AZ_DEG)
-    return ((mx + SITE_DIST * math.cos(az), my + SITE_DIST * math.sin(az),
-             mz + SITE_LIFT), (mx, my, mz + 1.5), (SITE_FOCAL, SITE_APW_H))
+# ---------------------------------------------------------------- cameras
+# (entry 41c round three DELETED HERE, whole: fit_wide / wide_cam /
+# follow_cam / site_cam. their job — WHERE the camera stands — moved to
+# isaac/diag_law.place_closeup / place_wide / camera_for_shot, the
+# placement laws named in the constants comment above: aperture-solved
+# fill band, deterministic bearing ladder, terrain-raised lens,
+# measured-visibility search. the behind-the-derived-heading law
+# SURVIVES as the follow BASE bearing (camera_for_shot passes pose
+# yaw+180 as candidate zero) — the camera still shows where the agent
+# WENT and never re-stages a look (the entry-14 law stays whole);
+# fixed metres became SOLVED metres. the pin that keeps the grave
+# dug lives in _self_check: these four names may never reappear as
+# CALLABLES in this file, and the window's call sites are pinned to
+# the new law by visual_playback --self-check.)
 
 
 # ------------------------------------------------------------- projection
@@ -349,8 +325,21 @@ def _fit(s: str, n: int) -> str:
 def engine_short(engine_note: str) -> str:
     """the engine field verbatim when it fits, else its leading claim —
     attribution may be SHORTENED, never dropped or reworded into
-    something the ledgers do not say."""
+    something the ledgers do not say. ROUND THREE: the burned HUD row
+    1 reads "engine: {engine_short(...)}" — and EVERY replay_law
+    engine_note tier ALREADY starts with its own "engine…:" prefix
+    ("engine: Rule-Based…", "engine: run-dir name …", "engine (grid
+    row …): ", "engine (scenario block, verbatim): "). The 2026-12-02
+    review caught the doubled label IN THE PIXELS ("remove duplicated
+    labels such as 'engine: engine:'"). The note's OWN prefix is
+    stripped here — the burned row's prefix supplies it once, the
+    attribution itself survives verbatim (the honesty law is about
+    WHAT decided, not about the word 'engine' appearing twice)."""
+    import re
     e = " ".join(str(engine_note).split())
+    m = re.match(r"(?i)^engine(\s*\([^)]*\))?\s*:", e)
+    if m:
+        e = e[m.end():].strip()
     for cut in (" (", " | ", " — "):
         if cut in e:
             head = e.split(cut, 1)[0]
@@ -463,13 +452,22 @@ def burn_hud(im, hud):
     outcome band bottom-left. font scales with the frame; rows already
     fit the width by the hud_texts law, and any leftover is WRAPPED
     (a line that runs off-frame is a line the viewer never sees — the
-    2026-11-24 law keeps its teeth here)."""
+    2026-11-24 law keeps its teeth here).
+
+    ROUND THREE (2026-12-02 review): "Make the HUD smaller". The 41b
+    sizes (w//60, w//64) at 1280 px burned 21 px glyphs — readable at
+    the author's zoom, LOUD on the contact sheet and beside close-up
+    geometry. The divisors drop (w//84, w//96): every row, the
+    honesty law, the wrap law and the edge-band law are UNMOVED —
+    smaller is a SIZE law, and _self_check measures the burned strip
+    SHRINKING against the 41b arithmetic (pixels, not prose: a size
+    claim pinned only in comments is the PRESENT-1 family)."""
     from PIL import ImageDraw
     w = im.width
-    f = _font(max(15, w // 60))
-    fb = _font(max(14, w // 64))
-    pad, lh = 8, max(15, w // 60) + 6
-    lbh = max(14, w // 64) + 6
+    f = _font(max(14, w // 84))
+    fb = _font(max(13, w // 96))
+    pad, lh = 6, max(14, w // 84) + 5
+    lbh = max(13, w // 96) + 5
     maxw = w - 2 * pad
 
     def wrap(lines, font):
@@ -505,11 +503,17 @@ def draw_tags(im, tags):
     tags = [(px, py, label, (r,g,b) 0-1)]). a dot of the agent's OWN
     palette color + its name: "which robot is which" is answered in the
     frame, not only in the console legend (the first stream sessions
-    asked exactly that)."""
+    asked exactly that). ROUND THREE: the review's "clipped labels" —
+    a label placed ABOVE a near-top dot lands off-frame (PIL clips
+    silently, the tag's whole point vanishes): when the label would
+    start above the top edge it is placed BELOW the dot instead. And
+    the font shrinks one notch with the HUD (w//72 -> w//96): close-up
+    frames (round three fills 30-62%) put a 18 px label right over the
+    robot it names."""
     from PIL import ImageDraw
     if not tags:
         return
-    size = max(13, im.width // 72)
+    size = max(12, im.width // 96)
     font = _font(size)
     d = ImageDraw.Draw(im)
     for px, py, label, col in tags:
@@ -520,6 +524,9 @@ def draw_tags(im, tags):
                   outline=(0, 0, 0))
         txt = str(label)
         ty = cy - r - size - 3
+        if ty < 2:                        # near the top edge: read the
+            ty = cy + r + 3               # name BELOW the dot, never
+        ty = min(ty, im.height - size - 2)  # clip it away
         d.text((cx + 1, ty + 1), txt, fill=(0, 0, 0), font=font)
         d.text((cx - 1, ty + 1), txt, fill=(0, 0, 0), font=font)
         d.text((cx, ty), txt, fill=(245, 245, 245), font=font)
@@ -624,36 +631,76 @@ def _self_check() -> int:
         say(seg["mode"] == "site" and seg["subject"] == "crash_w",
             f"at t=220 the camera is AT the site ({seg['why']})")
 
-    # ---- camera + projection math, hand-checkable
-    (cx, cy), r = fit_wide([(90, 235), (-219, 445), (130, 105), (75, 275)])
-    pos, look, opt = wide_cam((cx, cy), r, 40.0)
-    say(pos[2] > look[2] + 20.0 and abs(look[0] - cx) < 1e-9,
-        f"wide cam lifted over the fit center: z={pos[2]:.0f} m")
-    o3 = (opt[0], opt[1], apw_v(opt[1], (1280, 720)))
-    p_c = project((cx, cy, 40.0), pos, look, o3, (1280, 720))
-    say(p_c and abs(p_c[0] - 640) < 2 and abs(p_c[1] - 360) < 2,
-        f"the fit CENTER projects to frame center: {p_c}")
-    p_edge = project((cx + r, cy, 40.0), pos, look, o3, (1280, 720))
-    say(p_edge and 0 <= p_edge[0] <= 1280,
-        f"the fit RADIUS lands INSIDE the frame: px={p_edge[0]:.0f}")
-    pose = (100.0, 100.0, 40.0, 90.0, "tasking", None)   # heading +Y
-    fpos, flook, fopt = follow_cam(pose, "ground")
-    say(fpos[1] < 100.0 and abs(fpos[0] - 100.0) < 1e-6,
-        "follow cam stands BEHIND the derived heading (yaw 90 = +Y)")
-    o3f = (fopt[0], fopt[1], apw_v(fopt[1], (1280, 720)))
-    q = project((100.0, 100.0, 41.2), fpos, flook, o3f, (1280, 720))
-    say(q and abs(q[0] - 640) < 2 and abs(q[1] - 360) < 2,
-        f"the followed body projects to frame center: {q}")
-    say(math.hypot(fpos[0] - 100, fpos[1] - 100) == 22.0
-        and fpos[2] == 48.0, "standoff law 22 m behind / 8 m up")
-    spt = (75.0, 275.0, 32.36)
-    spos, slook, sopt = site_cam(spt)
-    o3s = (sopt[0], sopt[1], apw_v(sopt[1], (1280, 720)))
-    qm = project(spt, spos, slook, o3s, (1280, 720))
-    say(qm and abs(qm[0] - 640) < 2, f"site marker centered: {qm}")
-    box = project((78.0, 278.0, 34.0), spos, slook, o3s, (1280, 720))
-    say(box and 0 < box[0] < 1280 and 0 < box[1] < 720,
-        "a pile box 4 m off-center lands INSIDE the site frame")
+    # ---- THE TOMBSTONE (round three): the 41b fixed-standoff camera
+    # laws are DELETED from this file — and a deleted law that can be
+    # re-introduced is not deleted. WHERE the camera stands is now
+    # isaac/diag_law.place_closeup / place_wide / camera_for_shot:
+    # aperture-solved fill band + deterministic bearing/terrain search
+    # (executed teeth THERE, including placement against the REAL
+    # v2_cut ledgers). Pinned HERE: no def, no constant
+    # re-declaration — and the follow law's SURVIVING half (the
+    # camera stands behind the agent's DERIVED heading, entry-14:
+    # shows where the agent WENT, never re-aims a look) rides as
+    # camera_for_shot's base_az = yaw + 180, verified arithmetically.
+    _src = open(__file__, encoding="utf-8").read()
+    # tokens ASSEMBLED APART: this file's own comments name the dead
+    # laws in the sentences forbidding them, so literal absence checks
+    # here would be self-satisfied quotes (the PARTS lesson,
+    # entry-41's post-mortem — and it bit THIS pin the first time it
+    # ran; that incident is the tooth).
+    _dead_defs = ["def " + n + "(" for n in
+                  ("fit" + "_wide", "wide" + "_cam", "follow" +
+                   "_cam", "site" + "_cam")]
+    _dead_consts = ["FOLLOW_" + "STANDOFF =", "SITE_" + "DIST,",
+                    "WIDE_" + "ELEV_" + "DEG =", "FOLLOW_" + "EYE_" +
+                    "M ="]
+    say(not any(tok in _src for tok in _dead_defs + _dead_consts),
+        "the fixed-standoff laws stay DEAD: no def of the four, no "
+        "re-declared constant (names assembled apart HERE so the "
+        "comment that forbids them cannot satisfy this pin)")
+    _yaw, _d = 90.0, 30.0                     # heading +Y
+    say(abs(_d * math.cos(math.radians(_yaw + 180.0))
+            + _d * math.cos(math.radians(_yaw))) < 1e-9
+        and abs(_d * math.sin(math.radians(_yaw + 180.0))
+                + _d * math.sin(math.radians(_yaw))) < 1e-9,
+        "follow BASE bearing = derived heading + 180 exactly: the "
+        "camera is behind the yaw stream (candidate zero), the "
+        "ladder searches from there — never a re-aimed robot")
+
+    # ---- engine attribution: the doubled-label teeth (the author
+    # read 'engine: engine:' IN THE 2026-12-02 PIXELS). ALL FOUR
+    # replay_law engine_note tiers take this path; the attribution
+    # survives verbatim, the burned row's prefix supplies 'engine:'
+    # ONCE. The tier spellings below mirror replay_law's own law
+    # exactly (the last pin reads replay_law's SOURCE to prove the
+    # prefix is real, not a strawman).
+    _tiers = {
+        "scenario block":
+            "engine (scenario block, verbatim): Rule-Based Baseline",
+        "grid row":
+            "engine (grid row 'ppo_bc:0'): PPO ppo_bc seed 0",
+        "run-dir name":
+            "engine: run-dir name 'x1__ppo_bc:0' (the grid tool's "
+            "arm stamp)",
+        "presentation default":
+            "engine: Rule-Based Baseline (deterministic python — no "
+            "LLM, no RL)"}
+    for tier, note in _tiers.items():
+        s = engine_short(note)
+        row = (f"PLAYBACK — isaac-rendered replay of RECORDED "
+               f"decisions (NOT live control) | engine: {s}")
+        say("engine: engine" not in row.lower() and s
+            and s not in ("", "?", "(None)") and "PLAYBACK" in row,
+            f"{tier}: burned row reads the word ONCE, attribution "
+            f"survives: ...{row[-64:]}")
+    import replay_law as _rl
+    _rlsrc = open(_rl.__file__, encoding="utf-8").read()
+    say("engine: \"" in _rlsrc and "engine (scenario block" in
+        _rlsrc and "engine (grid row" in _rlsrc
+        and "engine: run-dir name" in _rlsrc,
+        "all FOUR replay_law engine_note tiers really do carry their "
+        "own prefix (read from its source, not a strawman): the fix "
+        "strips the note\'s prefix where the burned row adds one")
 
     # projection basics
     pos, look = (0.0, 0.0, 10.0), (0.0, 20.0, 5.0)
@@ -728,6 +775,41 @@ def _self_check() -> int:
                    "position")
     say(int(np.abs(a2[:, 1100:].astype(int) - 90).max()) == 0,
         "draw_tags draws NOTHING where no tag was projected")
+    # ROUND THREE pixel teeth #1 — "make the HUD smaller" is a SIZE
+    # law, so its teeth are the burned strip's MEASURED height: the
+    # 41b top strip for 3 rows at 1280 px was 3*(max(15,1280//60)+6)
+    # + 2*8 = 97 px of paint; the round-three strip must be strictly
+    # shorter (and still present — an empty strip would "shrink" too,
+    # which is the PRESENT-1 trap: shrink-to-nothing is not the law).
+    top_h, bright_run = 0, 0
+    for rr in range(a.shape[0]):
+        dark = (a[rr, :300].astype(int) < 70).mean() > 0.5
+        if dark:
+            top_h, bright_run = rr, 0
+        else:
+            bright_run += 1
+            if bright_run >= 6 and top_h > 0:
+                break
+    top_h += 1
+    old_h = 3 * (max(15, 1280 // 60) + 6) + 2 * 8
+    say(0 < top_h < old_h - 10,
+        f"the burned top strip measures {top_h + 1} px — SMALLER "
+        f"than 41b's {old_h} (measured IN pixels: the review asked "
+        "for less paint, and shrink-to-nothing would also 'pass' — "
+        "so the strip's ink teeth above stay required)")
+    # ROUND THREE pixel teeth #2 — the CLIPPED-LABEL guard: a tag 6 px
+    # under the top edge must read BELOW its dot (the 41b law placed
+    # it above, off-frame, PIL clipped silently — the author's
+    # "clipped labels" complaint, caught in pixels not prose).
+    im3 = Image.fromarray(np.full((720, 1280, 3), 90, dtype=np.uint8))
+    draw_tags(im3, [(640, 6, "rover_b", (0.9, 0.75, 0.2))])
+    a3 = np.asarray(im3)
+    below = int((np.abs(a3[14:36, 540:780].astype(int) - 90)
+                 > 40).sum())
+    above_clean = int(np.abs(a3[0:5, 480:600].astype(int) - 90).max())
+    say(below > 300 and above_clean == 0,
+        "top-edge tag: ink BELOW the dot (guard engaged), NOTHING "
+        "painted above — a label clipped off-frame never existed")
 
     bad = [m for c, m in ok if not c]
     print(("CINE_LAW_SELFCHECK_OK (%d)" % len(ok)) if not bad

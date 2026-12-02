@@ -171,7 +171,10 @@ black screens, and the overhead camera doesn't give a useful view"):
     CONE (apex points where the ledgers say it faces) and a ground
     RING — readable from overhead. The startup console prints the
     color legend next to the agent list.
-  * SEEING THE CRASH SITE + the shove: a 90 m emissive GREEN beacon
+  * SEEING THE CRASH SITE + the shove: a green beacon column at each
+    task site (round three muted it from a 90 m emissive-6.0 pillar
+    to 60 m / emissive 2.5 / opacity 0.40 — the author's close-ups
+    were washing out in the glow the pillar itself cast)
     column at every task site (from the scenario's own task_cap
     sites — crash_w on x1), and THE EDIT BOXES specifically painted
     amber among the grey law rocks: the pile is findable, and its
@@ -568,19 +571,70 @@ def _burn_callout(im, lines):
 # digit, so pxr SILENTLY collapsed the path to EMPTY and the author's
 # 2026-12-01 GPU window died at Define with 'Path must be an absolute
 # path: <>' (out/e41c_diag_window_20261201_215934/visual_diag.log).
-# NAMES are identifiers; geometry rides the xform ops (the rotor
-# positions below are UNCHANGED from 41b — only the names changed).
+# NAMES are identifiers; geometry rides the xform ops (the rename fix
+# kept 41b's rotor positions byte-identical — ROUND THREE then CHANGED
+# the geometry on purpose: the author saw a "simple blue disk", so the
+# discs grew to r1.35 at +-1.8 (brief item: recognizable quadrotor
+# arms/rotors). NAME law unmoved; size law moved WITH the brief, and
+# --gfx-check re-MEASURED the built bodies against CINE_NOMINAL_BOX
+# after the growth — a grown body inside an un-grown nominal box would
+# have framed a box the geometry does not have).
 # If a builder literal and this tuple ever drift, --gfx-check item 11
 # BUILDS the production bodies and asserts children == these names,
 # so the drift FAILS the CPU preflight: the check runs ON the
 # production path, not on a lookalike fixture.
 CINE_ROTORS = ("rotor_0", "rotor_1", "rotor_2", "rotor_3")
-CINE_ROTOR_XY = ((-1.6, -1.6), (-1.6, 1.6),      # THE 41b layout, in
-                 (1.6, -1.6), (1.6, 1.6))         # the ORIGINAL loop order
-CINE_PARTS = {"uav": ("body", "arm_x", "arm_y", "nose") + CINE_ROTORS,
-              "c2": ("shelter", "mast"),
-              "ground": ("chassis", "cabin", "blade", "skirt_l",
-                         "skirt_r")}
+CINE_ROTOR_XY = ((-1.8, -1.8), (-1.8, 1.8),      # ROUND THREE (the
+                 (1.8, -1.8), (1.8, 1.8))         # author saw a
+#                                                 # "simple blue disk":
+CINE_ROTOR_R = 1.35                              # discs r1.35 at +-1.8,
+                                                 # 4.3 m tip-to-tip)
+CINE_WHEELS = ("wheel_0", "wheel_1", "wheel_2", "wheel_3")
+CINE_WHEEL_XY = ((-1.35, -1.5), (-1.35, 1.5),    # index names again —
+                 (1.35, -1.5), (1.35, 1.5))       # geometry on the ops,
+                                                 # NEVER coords in a
+                                                 # prim NAME (the 41b
+                                                 # empty-path crash law)
+# The brief (2026-12-02): "camera rover with wheels and a visible
+# camera; push/pull rover with wheels and a front blade". The tools
+# are NOT decoration chosen per shot — they ride the FLEET LEDGER via
+# diag_law.ground_tag (isaac_eye -> eye rover -> mast+cam_head;
+# work_action -> push rover -> blade), so the paint law, the camera
+# nominal box, _diag's association check and --gfx-check cannot
+# drift from WHO the rows say each rover is.
+CINE_GROUND_BASE = ("chassis", "cabin") + CINE_WHEELS
+CINE_GROUND_TOOLS = {"push": ("blade",),
+                     "eye": ("mast", "cam_head")}
+CINE_PARTS = {"uav": ("body", "arm_x", "arm_y", "nose", "gimbal")
+              + CINE_ROTORS,
+              "c2": ("shelter", "mast")}
+
+
+def ground_parts(tag):
+    """ONE expected-children law for ground rovers (kind "rover"):
+    base + role tools. The builder Defines exactly these, _diag's
+    association expects ground_parts(ground_tag(fleet entry)), and
+    --gfx-check builds BOTH roles and asserts children == this for
+    each — one constant chain, no per-site hand-lists (the 23:17
+    crash was a hand-listed name that existed nowhere; PRESENT-1 was
+    a claim in code absent from the output; this is the 3-D pair of
+    teeth against both)."""
+    return CINE_GROUND_BASE + tuple(CINE_GROUND_TOOLS.get(tag, ()))
+
+
+def wheel_orient(Gf):
+    """wheel axle law: a USD Cylinder's axis is local +Z; a rover's
+    wheels turn about local Y, so the prim carries ONE Rx(+90) orient
+    (its own, NOT heading_orient — the heading spin belongs to the
+    body Xform above it, and a wheel that inherits cone_orient's
+    +Z->heading law lies on its side). Same installed-binding path
+    as cone_orient: Gf.Rotation(axis, DEGREES) then
+    Quatf(real, Vec3f(imag)) — the double quaternion is REJECTED by
+    the orient op (entry 41c, measured). --gfx-check item 12
+    EXECUTES the built wheel's transformed AABB (thin in Y, round in
+    X/Z) so the axle law is pinned by measurement, not comment."""
+    q = Gf.Rotation(Gf.Vec3d(1, 0, 0), 90.0).GetQuaternion()
+    return Gf.Quatf(q.GetReal(), Gf.Vec3f(*q.GetImaginary()))
 
 
 def ground_ring(stage, a, mat, UsdGeom, UsdShade):
@@ -599,7 +653,7 @@ def ground_ring(stage, a, mat, UsdGeom, UsdShade):
 
 
 def build_cine_bodies(stage, agents, kinds, colors, rpmod,
-                      UsdGeom, UsdShade, Sdf, Gf):
+                      UsdGeom, UsdShade, Sdf, Gf, tools=None):
     """entry 41b's --cine RECOGNIZABLE BODIES, extracted into ONE
     production function. WHY (the author's failed 2026-12-01 window):
     the in-line version of this block died at its FIRST rotor Define —
@@ -607,22 +661,46 @@ def build_cine_bodies(stage, agents, kinds, colors, rpmod,
     Isaac raised 'Path must be an absolute path: <>' before ONE
     diagnostic still existed. The design law of the block is UNCHANGED
     — no asset download, no robotics modeling: simple GEOMETRIC robots
-    at real scale (a rover ~3.6 m, a small quadrotor ~3 m tip-to-tip,
-    a c2 post a few metres), each on ONE heading Xform so the shape
-    turns with the derived yaw the eye cams already ride (visible
-    heading), plus the existing ring for overhead reads and the name
-    tag burned by the projection law. still PAINT only: positions.
-    jsonl drives every part; physics, the ledgers and the evidence
-    path never see them (the window-side law from entry 12 stays
-    whole). Returns (ops, mops, marker_prims) exactly as the in-line
-    block left them for _session's driver — and --gfx-check item 11
-    now CALLS this function on an in-memory stage with the installed
-    pxr, so production naming executes at CPU preflight, strata up,
-    at ZERO GPU cost."""
+    at real scale, each on ONE heading Xform so the shape turns with
+    the derived yaw the eye cams already ride (visible heading), plus
+    the existing ring for overhead reads and the name tag burned by
+    the projection law. still PAINT only: positions.jsonl drives every
+    part; physics, the ledgers and the evidence path never see them
+    (the window-side law from entry 12 stays whole). Returns (ops,
+    mops, marker_prims) exactly as _session's driver consumes them —
+    and --gfx-check CALLS this function on an in-memory stage with the
+    installed pxr, so production naming AND landing execute at CPU
+    preflight, strata up, at ZERO GPU cost.
+
+    ROUND THREE (the author's 2026-12-02 pixel review): the uav grew a
+    gimbal sphere under the nose and wider arm/rotor discs (the "blue
+    disk" at 15% fill read as nothing recognizable); ground rovers got
+    REAL WHEELS (cylinders on the axle law) and their TOOL per the
+    fleet ledger: blade for the push rover, mast+cam_head for the eye
+    rover — CINE_GROUND_TOOLS via tools= (a->ground_tag). AND a dead
+    center bug the executed AABB gate caught: box_part listed
+    [scale, translate] under a comment claiming that composes "scaled
+    first, then offset" — the OPPOSITE of the T*R*S law --gfx-check
+    item 8 measured in 41c. The offset got scaled: the 41b chassis
+    floated 0.42 m over its origin and the cabin sank into it. No
+    pixel had ever shown a correctly-placed rover; the landing is now
+    pinned by measurement (built world-AABB vs the nominal box,
+    +-0.25 m, EXECUTED) in the same preflight that names the parts."""
     ops, mops, marker_prims = {}, {}, {}
     dark = rpmod.preview_material(UsdShade, Sdf, Gf, stage,
                                   "/PlaybackAgents/Mat_rotors",
                                   (0.15, 0.15, 0.17))
+    # ROUND THREE materials law: the author convicted "excessive
+    # emissive/glowing materials". preview_material's default is
+    # emissive 0.0 — NOTHING here opts out of it any more. tool
+    # orange and dark slate are diffuse colors (the blade reads as a
+    # TOOL because of shape + hue, never because it shines).
+    toolm = rpmod.preview_material(UsdShade, Sdf, Gf, stage,
+                                   "/PlaybackAgents/Mat_tool",
+                                   (0.72, 0.33, 0.10))
+    cabinm = rpmod.preview_material(UsdShade, Sdf, Gf, stage,
+                                    "/PlaybackAgents/Mat_cabin",
+                                    (0.30, 0.32, 0.38))
 
     def _legal(path):
         """the crash law, applied AT the call: an ill-formed segment
@@ -649,17 +727,29 @@ def build_cine_bodies(stage, agents, kinds, colors, rpmod,
         return g
 
     def box_part(path, sx, sy, sz, ox, oy, oz):
-        # UNIT cube + [scale, translate] ops — the law_world lesson
-        # (a non-unit cube SCALED in place lands center x size off):
-        # define the unit, scale, then move. ops listed outer->inner,
-        # so a local point is scaled first, then offset — the box
-        # lands at (ox,oy,oz) in the BODY's local frame (the parent
-        # Xform's heading rotates the whole robot, blade included).
+        # UNIT cube + ops — THE LANDING LAW, corrected round three by
+        # measurement: pxr composes xformOps as M = Op0 * Op1 * ...
+        # with the LEFTMOST op OUTERMOST (a local point meets the
+        # LAST-listed op first — the standard T*R*S convention, the
+        # same composition --gfx-check item 8 EXECUTED in 41c when it
+        # proved cone_orient topples the body: rotor local z=0.45
+        # landed 1.6 m below its origin through exactly this math).
+        # The old code listed [scale, translate] and its comment
+        # asserted that scaled-then-offset — backwards: the offset
+        # got SCALED, the 41b chassis floated 0.42 m above its own
+        # origin and the cabin sank into the chassis. Nothing measured
+        # landing, so the author's review saw a "glowing box" instead
+        # of a rover. [translate, scale] NOW: the unit cube lands AT
+        # (ox,oy,oz) with size (sx,sy,sz) in the BODY's local frame
+        # (the parent Xform's heading rotates the whole robot, blade
+        # included) — and --gfx-check item 12 asserts the built
+        # subtree's WORLD AABB against the nominal box (+-0.25 m),
+        # executed, so this class of drift now dies at preflight.
         c = UsdGeom.Cube.Define(stage, _legal(path))
         c.GetSizeAttr().Set(1.0)
         xf = UsdGeom.Xformable(c)
-        xf.AddScaleOp().Set(Gf.Vec3f(sx, sy, sz))
         xf.AddTranslateOp().Set(Gf.Vec3f(ox, oy, oz))
+        xf.AddScaleOp().Set(Gf.Vec3f(sx, sy, sz))
         return c.GetPrim()
 
     for a in agents:
@@ -671,25 +761,30 @@ def build_cine_bodies(stage, agents, kinds, colors, rpmod,
         k = kinds.get(a)
         prims = []
         if k == "uav":
-            # quadrotor silhouette: central body + two crossing
-            # arms + four rotor discs (a drone reads as a drone
-            # even mid-air against terrain)
+            # quadrotor silhouette (round three: bigger discs,
+            # longer arms, a gimbal sphere — "simple blue disk" at
+            # 15% of frame was the author's words; at the new 42%
+            # placement the SAME silhouette finally reads): central
+            # body + two crossing arms + four dark rotor discs +
+            # nose cone + gimbal ball under the nose.
             prims.append(part(UsdGeom.Cylinder,
                               f"/PlaybackAgents/{a}/body",
-                              Radius=0.9, Height=1.0).GetPrim())
+                              Radius=0.95, Height=1.1).GetPrim())
             prims.append(box_part(f"/PlaybackAgents/{a}/arm_x",
-                                  3.2, 0.4, 0.25, 0, 0, 0))
+                                  3.6, 0.45, 0.3, 0, 0, 0))
             prims.append(box_part(f"/PlaybackAgents/{a}/arm_y",
-                                  0.4, 3.2, 0.25, 0, 0, 0))
+                                  0.45, 3.6, 0.3, 0, 0, 0))
             # NAMES index-based (CINE_ROTORS), POSITIONS on the ops:
             # the 41b spelling put the floats in the NAME and the
-            # empty-path crash in the window. The zip order is the
-            # ORIGINAL (-1.6,-1.6) (-1.6,1.6) (1.6,-1.6) (1.6,1.6),
-            # so the geometry is identical down to the millimetre.
+            # empty-path crash in the window. Round three widens the
+            # disc radius/spacing (CINE_ROTOR_R, CINE_ROTOR_XY) as
+            # DATA — the nominal box in diag_law.CINE_NOMINAL_BOX
+            # re-derives from THESE numbers, and --gfx-check item 12
+            # measures the built children against that box.
             for nm, (sx, sy) in zip(CINE_ROTORS, CINE_ROTOR_XY):
                 rp = part(UsdGeom.Cylinder,
                           f"/PlaybackAgents/{a}/{nm}",
-                          Radius=1.05, Height=0.12)
+                          Radius=CINE_ROTOR_R, Height=0.05)
                 UsdGeom.Xformable(rp).AddTranslateOp().Set(
                     Gf.Vec3f(sx, sy, 0.45))
                 UsdShade.MaterialBindingAPI.Apply(
@@ -703,10 +798,10 @@ def build_cine_bodies(stage, agents, kinds, colors, rpmod,
                     stage.GetPrimAtPath(f"/PlaybackAgents/{a}/{nm}"
                                         )).Bind(mat)
             cone = part(UsdGeom.Cone, f"/PlaybackAgents/{a}/nose",
-                        Radius=0.7, Height=2.4)
+                        Radius=0.6, Height=2.4)
             UsdGeom.Xformable(cone).AddTranslateOp().Set(
-                Gf.Vec3f(1.6, 0.0, 0.0))   # nose ALONG local +X =
-            prims.append(cone.GetPrim())   # heading (body yaw ops
+                Gf.Vec3f(1.8, 0.0, 0.0))    # nose ALONG local +X =
+            prims.append(cone.GetPrim())    # heading (body yaw ops
             # carry it). The cone's apex is its LOCAL +Z — a
             # LOCAL Ry(90) brings it onto body +X (cone_orient(0)
             # IS that Ry(90), the entry-9 marker law reused not
@@ -716,6 +811,16 @@ def build_cine_bodies(stage, agents, kinds, colors, rpmod,
                 cone_orient(0.0, Gf))
             UsdShade.MaterialBindingAPI.Apply(
                 cone.GetPrim()).Bind(mat)
+            # the GIMBAL: a dark sphere under the nose — the sensor
+            # the ledger credits (camera rows) made VISIBLE, the
+            # brief's "a visible camera" for aerial platforms too.
+            gim = part(UsdGeom.Sphere, f"/PlaybackAgents/{a}/gimbal",
+                       Radius=0.4)
+            UsdGeom.Xformable(gim).AddTranslateOp().Set(
+                Gf.Vec3f(1.0, 0.0, -0.8))
+            UsdShade.MaterialBindingAPI.Apply(
+                gim.GetPrim()).Bind(dark)
+            prims.append(gim.GetPrim())
         elif k == "c2":
             # a command POST: a low shelter + mast (fixed node —
             # the camera never needs to follow it, but the frame
@@ -735,24 +840,58 @@ def build_cine_bodies(stage, agents, kinds, colors, rpmod,
                 stage.GetPrimAtPath(f"/PlaybackAgents/{a}/mast")
             ).Bind(mat)
         else:
-            # GROUND ROVER: chassis + cabin + a forward BLADE (the
-            # push_debris specialist is recognizable BY its tool)
-            # + heading; wheels read as skirt boxes at this scale.
+            # GROUND ROVER (round three): chassis + cabin + FOUR
+            # WHEELS (real cylinders on the axle law — the author:
+            # "wheels and a visible camera / wheels and a front
+            # blade"; the 41b "skirt boxes" read as one glowing
+            # block) + the TOOL the FLEET LEDGER says this rover is
+            # (tools[a] = diag_law.ground_tag(fleet entry):
+            # blade for the push rover, mast + cam_head for the eye
+            # rover whose captures the ledger credits).
+            tag = (tools or {}).get(a)
             prims.append(box_part(f"/PlaybackAgents/{a}/chassis",
-                                  3.6, 2.6, 1.4, 0, 0, 0.8))
+                                  3.6, 2.6, 1.4, 0, 0, 0.9))
             prims.append(box_part(f"/PlaybackAgents/{a}/cabin",
-                                  1.8, 1.6, 1.1, -0.4, 0, 2.0))
-            prims.append(box_part(f"/PlaybackAgents/{a}/blade",
-                                  0.5, 2.4, 1.2, 2.2, 0, 0.7))
-            prims.append(box_part(f"/PlaybackAgents/{a}/skirt_l",
-                                  3.0, 0.5, 0.9, 0, 1.4, 0.5))
-            prims.append(box_part(f"/PlaybackAgents/{a}/skirt_r",
-                                  3.0, 0.5, 0.9, 0, -1.4, 0.5))
-            for pth in ("chassis", "cabin", "blade", "skirt_l",
-                        "skirt_r"):
+                                  1.8, 1.6, 1.1, -0.4, 0, 2.05))
+            for nm, (wx, wy) in zip(CINE_WHEELS, CINE_WHEEL_XY):
+                wp = part(UsdGeom.Cylinder,
+                          f"/PlaybackAgents/{a}/{nm}",
+                          Radius=0.6, Height=0.4)
+                # ops listed [translate, orient] = M = T*O: the
+                # cylinder's axle turns about local Y FIRST, then
+                # the wheel is placed (the landing law above)
+                xf = UsdGeom.Xformable(wp)
+                xf.AddTranslateOp().Set(Gf.Vec3f(wx, wy, 0.6))
+                xf.AddOrientOp().Set(wheel_orient(Gf))
+                UsdShade.MaterialBindingAPI.Apply(
+                    wp.GetPrim()).Bind(dark)
+                prims.append(wp.GetPrim())
+            if "blade" in ground_parts(tag):
+                prims.append(box_part(f"/PlaybackAgents/{a}/blade",
+                                      0.5, 3.0, 1.6, 2.45, 0, 1.0))
+                UsdShade.MaterialBindingAPI.Apply(
+                    stage.GetPrimAtPath(
+                        f"/PlaybackAgents/{a}/blade")).Bind(toolm)
+            if "mast" in ground_parts(tag):
+                mp = part(UsdGeom.Cylinder,
+                          f"/PlaybackAgents/{a}/mast",
+                          Radius=0.12, Height=1.6)
+                UsdGeom.Xformable(mp).AddTranslateOp().Set(
+                    Gf.Vec3f(0.6, 0.0, 3.0))
+                UsdShade.MaterialBindingAPI.Apply(
+                    mp.GetPrim()).Bind(mat)
+                prims.append(mp.GetPrim())
+                ch = box_part(f"/PlaybackAgents/{a}/cam_head",
+                              0.5, 0.5, 0.5, 0.9, 0.0, 3.9)
+                UsdShade.MaterialBindingAPI.Apply(ch).Bind(dark)
+                prims.append(ch)
+            for pth in ("chassis",):
                 UsdShade.MaterialBindingAPI.Apply(
                     stage.GetPrimAtPath(
                         f"/PlaybackAgents/{a}/{pth}")).Bind(mat)
+            UsdShade.MaterialBindingAPI.Apply(
+                stage.GetPrimAtPath(
+                    f"/PlaybackAgents/{a}/cabin")).Bind(cabinm)
         ring_pr, ring_tr = ground_ring(stage, a, mat, UsdGeom, UsdShade)
         ops[a] = (btr, bor)
         mops[a] = (None, None, ring_tr)
@@ -760,11 +899,202 @@ def build_cine_bodies(stage, agents, kinds, colors, rpmod,
         # imageable inheritance) — the eye-black law keeps working
         # for compound bodies without naming every screw
         marker_prims[a] = [body.GetPrim(), ring_pr]
-    print("agents: CINE bodies — uav=quadrotor (arms+rotors), "
-          "rovers=chassis+cabin+blade, c2=post+mast; scale ~real "
-          "metres, heading on the derived-yaw law, name tags "
-          "burned by the projection law", flush=True)
+    print("agents: CINE bodies — uav=quadrotor (arms+discs+gimbal), "
+          "rovers=chassis+cabin+WHEELS+ledger TOOL (blade/mast+head), "
+          "c2=post+mast; scale ~real metres, NON-emissive materials, "
+          "heading on the derived-yaw law, name tags burned by the "
+          "projection law", flush=True)
     return ops, mops, marker_prims
+
+
+# the wreckage paint law (DATA): length as a FRACTION of the pile's
+# own footprint span, fractional offset from the pile center, tilt in
+# DEGREES about local Z then local X, hue from the ledger-pinned pair.
+# Four beams + one thicker hull chunk — long, straight, TILTED: no
+# building in this map is a tilted thin beam, which is the whole
+# distinguishability claim; nothing here is a robot, an action or an
+# observation (the brief's hard limit — decoration only, the pile
+# semantics from the edits stay exactly what they were).
+CINE_WRECKAGE_BEAMS = (
+    ("beam_a", 0.80, 0.50, (-0.18, -0.25),  24.0, 14.0, "rust"),
+    ("beam_b", 0.70, 0.45, (0.22, 0.30),  -32.0, 22.0, "steel"),
+    ("beam_c", 0.60, 0.50, (0.05, -0.35),  75.0, 10.0, "rust"),
+    ("beam_d", 0.55, 0.40, (-0.30, 0.28), 140.0, 18.0, "steel"),
+    ("chunk_a", 0.50, 1.10, (0.10, 0.05),  55.0,  0.0, "rust"),
+)
+
+
+def build_wreckage(stage, man, rpmod, UsdGeom, UsdShade, Sdf, Gf):
+    """round three, the brief's demand to VISUALLY DISTINGUISH crash-
+    site evidence from ordinary buildings or debris: pile boxes of
+    the manifest's OWN edits get a scattering of long tilted beams +
+    one hull chunk INSIDE their union AABB (footprint read from the
+    ledger — never from an invented pose or action; the pile keeps
+    its clear-at-t semantics UNMOVED, law_visible untouched). Muted
+    rust/steel hues, NON-emissive: the 05 still's 'huge glowing
+    yellow object' was the pile material itself (0.95,0.60,0.10 at
+    emissive 2.0) — see the deb_mat note in _session. Window-side
+    only: the evidence renderers never see these prims. Returns
+    {site: group_path} — the site shot adds these paths to its
+    SUBJECT set, so the beams read as crash content (the pile-
+    exclusion law) and can never block their own shot."""
+    out = {}
+    for e in man["edits"]:
+        lo, hi = [1e18] * 3, [-1e18] * 3
+        for bi in e["boxes"]:
+            oc = next((o for o in man["occluders"] if o["i"] == bi),
+                      None)
+            if oc is None:
+                continue
+            for k in range(3):
+                lo[k] = min(lo[k], oc["lo"][k])
+                hi[k] = max(hi[k], oc["hi"][k])
+        if lo[0] > hi[0]:
+            continue
+        cx, cy = (lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0
+        sx, sy, sz = hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]
+        mk = min(man["markers"],
+                 key=lambda m: math.hypot(m["pos"][0] - cx,
+                                          m["pos"][1] - cy))
+        site = mk["name"]
+        rust = rpmod.preview_material(
+            UsdShade, Sdf, Gf, stage, f"/Wreckage/Mat_rust_{site}",
+            (0.42, 0.28, 0.24))
+        steel = rpmod.preview_material(
+            UsdShade, Sdf, Gf, stage, f"/Wreckage/Mat_steel_{site}",
+            (0.36, 0.37, 0.40))
+        mats = {"rust": rust, "steel": steel}
+        gpath = f"/Wreckage/{site}"
+        badp = diag_law.illegal_path_segments(gpath)
+        if badp:
+            raise ValueError(f"ILL-FORMED wreckage path {gpath!r}: "
+                             f"segments {badp} (the 41b empty-path "
+                             "law, applied AT the call)")
+        UsdGeom.Scope.Define(stage, gpath)
+        ztop = lo[2] + 0.72 * sz
+        for nm, lfrac, thick, (fx, fy), rz, rx, hue in (
+                CINE_WRECKAGE_BEAMS):
+            L = lfrac * max(sx, sy)
+            grp = UsdGeom.Xform.Define(stage, f"{gpath}/{nm}")
+            UsdGeom.Xformable(grp).AddTranslateOp().Set(
+                Gf.Vec3f(cx + fx * sx, cy + fy * sy,
+                         ztop + 0.25 * thick))
+            rot = (Gf.Rotation(Gf.Vec3d(0, 0, 1), float(rz))
+                   * Gf.Rotation(Gf.Vec3d(1, 0, 0), float(rx)))
+            q = rot.GetQuaternion()
+            UsdGeom.Xformable(grp).AddOrientOp().Set(
+                Gf.Quatf(q.GetReal(), Gf.Vec3f(*q.GetImaginary())))
+            cube = UsdGeom.Cube.Define(stage, f"{gpath}/{nm}/geo")
+            cube.GetSizeAttr().Set(1.0)
+            UsdGeom.Xformable(cube).AddScaleOp().Set(
+                Gf.Vec3f(L, thick, thick))
+            UsdShade.MaterialBindingAPI.Apply(cube.GetPrim()).Bind(
+                mats[hue])
+        out[site] = gpath
+    if out:
+        print(f"wreckage paint: {sum(len(CINE_WRECKAGE_BEAMS) for _ in out)} "
+              f"long tilted beams + hull chunk(s) at "
+              f"{sorted(out)} — ledger pile footprints, muted NON-"
+              f"emissive rust/steel, semantics UNMOVED (paint only)",
+              flush=True)
+    return out
+
+
+def scan_visible_blockers(stage, Usd, UsdGeom, Gf):
+    """THE visibility set, STAGE-scanned (round three): the rejected
+    batch tested occlusion against the 778 geom_npz boxes and printed
+    `hits: []` for every close-up — an HONEST test against the WRONG
+    SET. The composed USD carries roofs/pads/piles/benches that
+    geom_npz never measured — and the corridor probe EXECUTED with
+    THIS row builder on the real map names what was actually there:
+    Church_Roof 2.5 m from the rejected 04 ray, the pile's own
+    House_6 boxes on 05 (subject content), NOTHING within 6 m of the
+    03 ray (out/e41c3_probes/veg_honest.log). The author's "tree
+    branches" over 03 is NOT reproducible from stage geometry — the
+    round-two probe that claimed branch boxes on all four rays
+    CRASHES on this build's BBoxCache ctor before printing a number
+    (veg_rerun.log), and RuralNE holds no trees at all (veg_names
+    .log); those claims are stricken and the branch observation
+    stays HUMAN-PENDING, never asserted as arithmetic. The scan
+    tests the WORLD, not the story. The diagnostic must measure
+    what a CAMERA sees: traverse the stage's imageables, world-range
+    them with the render+default BBoxCache (the measured-path
+    purposes of measured_world_aabb / item 8), skip what the window
+    itself HID (law_world hides the map-measured prims — they are
+    represented by their /Occluders cubes instead) and the
+    non-blocking machinery in diag_law.VIS_SKIP_PATH_PREFIXES (ONE
+    skip law, shared with the recheck), skip invisible prims
+    (effective visibility — inheritance resolved), and return rows
+    {path, lo, hi}. This row list rides report.json meta, so the CPU
+    recheck replays the EXACT rayset — the window's visibility
+    verdict stops being a claim and becomes arithmetic the auditor
+    can run without a stage (round-two lesson: the check must run on
+    the production set or it certifies a fiction)."""
+    # THE ctor's FIRST argument is a UsdTimeCode, NOT a TfToken — my
+    # first draft passed UsdGeom.Tokens.default_ and the installed
+    # build rejected it (Boost.ArgumentError, caught by THIS probe
+    # BEFORE any preflight or window ever ran this function: the
+    # phantom-API class, my own fresh code, caught by executing it).
+    cache = UsdGeom.BBoxCache(Usd.TimeCode.Default(),
+                              [UsdGeom.Tokens.default_,
+                               UsdGeom.Tokens.render],
+                              useExtentsHint=True)
+    rows, hidden, skipped = [], 0, 0
+    for prim in stage.Traverse():
+        # ONLY leaf geometry types get a row: the measured_world_aabb
+        # trap is live HERE too — ComputeWorldBound on a geometry prim
+        # with its own xformOps returns the LOCAL range (ancestor
+        # ops NOT composed), while on an Xform/Scope group it
+        # composes the whole subtree. So: skip groups (a group's own
+        # "row" would be a union box double-counting its children),
+        # and for every leaf compose honestly — the PROVEN composition
+        # of measured_world_aabb verbatim: ComputeLocalBound x
+        # UsdGeom.Xformable(prim).ComputeLocalToWorldTransform,
+        # corners row-vector as Gf.Vec4d * M (BBoxCache carries no
+        # GetLocalToWorldTransform in this build — the fourth
+        # phantom-API AttributeError this function grew when it was
+        # finally EXECUTED on the real composed USD — and Vec3d x
+        # Matrix4d does not exist either, both notes ride the helper
+        # item 8 measured). ComputeEffectiveVisibility
+        # resolves law_world's hides even when set on an ANCESTOR
+        # (this build has NO GetVisibilityInherited — the spelling
+        # AttributeError'd when the scan function was EXECUTED on the
+        # real composed USD, one probe run before any preflight ever
+        # saw it: phantom-API class, my own fresh code again).
+        if prim.GetTypeName() not in _GEOM_TYPES + ("Mesh",):
+            continue
+        pth = str(prim.GetPath())
+        if pth.startswith(diag_law.VIS_SKIP_PATH_PREFIXES):
+            skipped += 1
+            continue
+        img = UsdGeom.Imageable(prim)
+        if img.ComputeEffectiveVisibility() == UsdGeom.Tokens.invisible:
+            hidden += 1
+            continue
+        rng = cache.ComputeLocalBound(prim).GetRange()
+        mn, mx = rng.GetMin(), rng.GetMax()
+        if not (mx[0] > mn[0] and mx[1] > mn[1] and mx[2] > mn[2]):
+            continue        # GfBBox3D has no IsValid here: an empty
+                            # result is an INVERTED range (helper law)
+        M = UsdGeom.Xformable(prim).ComputeLocalToWorldTransform(
+            Usd.TimeCode.Default())
+        lo, hi = [1e18] * 3, [-1e18] * 3
+        for cx_ in (mn[0], mx[0]):
+            for cy_ in (mn[1], mx[1]):
+                for cz_ in (mn[2], mx[2]):
+                    pw = Gf.Vec4d(cx_, cy_, cz_, 1.0) * M
+                    for k in range(3):
+                        lo[k] = min(lo[k], float(pw[k]))
+                        hi[k] = max(hi[k], float(pw[k]))
+        if not (all(v > -600.0 for v in lo)
+                and all(v < 600.0 for v in hi)):
+            continue
+        rows.append({"path": pth, "lo": lo, "hi": hi})
+    print(f"visibility scan: {len(rows)} VISIBLE prims (skipped "
+          f"{skipped} machinery-prefixed, {hidden} hidden-by-law) — "
+          "the set the rayset tests, stored in report.json",
+          flush=True)
+    return rows
 
 
 def _session(app, mission, args) -> int:
@@ -774,7 +1104,7 @@ def _session(app, mission, args) -> int:
     a crash can never strand the GPU. the recording meta rides even a
     crashed session (frames counted truthfully, clean_exit False)."""
     import omni.usd
-    from pxr import UsdGeom, UsdLux, UsdShade, Sdf, Gf
+    from pxr import Usd, UsdGeom, UsdLux, UsdShade, Sdf, Gf
     import omni.replicator.core as rep
 
     rec_dir = None                                   # for the finally:
@@ -835,6 +1165,24 @@ def _session(app, mission, args) -> int:
              for n in mission.scen["fleet"]}
     colors = agent_colors(mission)
 
+    # ROUND THREE: the rovers' TOOLS ride the FLEET LEDGER through the
+    # ONE role law (diag_law.ground_tag: isaac_eye -> eye rover ->
+    # mast+cam_head, work_action -> push rover -> blade). paint
+    # (build_cine_bodies tools=), camera nominal (body_kind/
+    # CINE_NOMINAL_BOX), _diag association and --gfx-check all read
+    # the same tags — no per-shot hand-decorated rover, and the part
+    # names cannot drift from who the rows say each rover IS.
+    tools = {a2: diag_law.ground_tag(f)
+             for a2, f in mission.scen["fleet"].items()}
+    print("fleet role tags (ground_tag over the scenario fleet "
+          "blocks):", flush=True)
+    for a2, tg in sorted(tools.items()):
+        if (kinds.get(a2) or "") in ("uav", "c2"):
+            continue
+        print(f"  {a2:<8} -> {tg or 'base'}: base+wheels+"
+              f"{'+' + '+'.join(CINE_GROUND_TOOLS[tg]) if tg in CINE_GROUND_TOOLS else 'NO TOOL'}",
+              flush=True)
+
     if args.cine:
         # ---- entry 41b RECOGNIZABLE BODIES (--cine), NOW BUILT BY
         # build_cine_bodies ABOVE (module level). WHY the extraction is
@@ -847,13 +1195,18 @@ def _session(app, mission, args) -> int:
         # preflight because the old --gfx fixture named a plain
         # "rotor". As ONE function, --gfx-check item 11 can CALL the
         # production builder on an in-memory stage with the installed
-        # pxr: the class now dies CPU-side, strata up, for free. The
-        # geometry, materials, heading ops and prints are UNCHANGED
-        # from 41b (the comment law of the block lives in the
-        # function's docstring): only names lost their coordinates.
+        # pxr: the class now dies CPU-side, strata up, for free.
+        # ROUND THREE GREW the geometry on the author's review
+        # (gimbal, wider discs, wheels, ledger tools) and FIXED the
+        # box_part landing (the offset-scaled chassis/cabin — see the
+        # builder docstring); heading ops and the driver contract are
+        # UNCHANGED. --gfx-check item 12 now measures the BUILT
+        # world-AABB per kind against diag_law.CINE_NOMINAL_BOX, so
+        # the camera law and the paint law provably agree BEFORE the
+        # author's GPU minute.
         ops, mops, marker_prims = build_cine_bodies(
             stage, mission.agents(), kinds, colors, rpmod,
-            UsdGeom, UsdShade, Sdf, Gf)
+            UsdGeom, UsdShade, Sdf, Gf, tools=tools)
     else:
         for a in mission.agents():
             col = colors[a][0]
@@ -949,6 +1302,10 @@ def _session(app, mission, args) -> int:
     cine_res = (int(args.cine_res), int(round(args.cine_res * 9 / 16)))
     cine_plan, cine_ops, cine_prim = [], None, None
     WIDE = None
+    # round three: the placement law's two verification sets, filled
+    # only for --cine (terrain imported once; stage scanned once,
+    # AFTER every window prim exists)
+    ground_fn, scan_rows, wreckage = None, [], {}
     if args.cine:
         cam = UsdGeom.Camera.Define(stage, "/PlaybackCams/cine")
         cam.GetFocalLengthAttr().Set(cine_law.WIDE_FOCAL)
@@ -960,10 +1317,47 @@ def _session(app, mission, args) -> int:
         cine_ops = (xf.AddTranslateOp(), xf.AddOrientOp())
         cams["cine"] = "/PlaybackCams/cine"
         cine_prim = cam
-        mpts = [(m["pos"][0], m["pos"][1]) for m in mission.man["markers"]]
-        wc, wr = cine_law.fit_wide(list(zip(ax, ay)) + mpts)
-        tgt_z = (min(az) + max(az)) / 2
-        WIDE = cine_law.wide_cam(wc, wr, tgt_z)
+        # ROUND THREE terrain set for the placement laws: src/world.py
+        # World, IMPORTED (not reimplemented — its bilinear
+        # ground_at, 1e9-outside law and LOS sampling are the sim's
+        # own; a re-implementation here would be a second law to
+        # drift). If the manifest's terrain cannot load, this session
+        # REFUSES to start a --cine run: placement claims a terrain
+        # clearance check, and a silently-skipped check is the
+        # phantom-claim class — the ONLY honest skip is the loud
+        # one place_closeup stamps (terrain_skipped), which here
+        # would misreport the whole batch, so we die at startup
+        # instead.
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from src.world import World as _World
+        _wld = _World(mission.man["world"]["terrain_npy"],
+                      mission.man["world"]["geom_npz"])
+        ground_fn = _wld.ground_at
+        print(f"TERRAIN: src/world.py World over "
+              f"{mission.man['world']['terrain_npy']} — bilinear "
+              "ground_at, 1e9 off-grid (the sim's own LOS law)",
+              flush=True)
+        # the WIDE start pose, BISECTED (place_wide): the 41b
+        # fit_wide/wide_cam pair fit a 2-D radius then multiplied
+        # coverage by cos(elev) — the rejected batch overflowed
+        # (onframe_frac 0.65, framing_ok TRUE — the union-AABB
+        # lesson again). The bisect lands at the CLOSEST pose whose
+        # projected cluster fits WIDE_FIT_FRAC.
+        wax, way, waz = diag_law.cluster_lists(mission)
+        wbox = ((min(wax), min(way), min(waz)),
+                (max(wax), max(way), max(waz)))
+        wcand = diag_law.place_wide(wbox, (
+            cine_law.WIDE_FOCAL, cine_law.WIDE_APW_H,
+            cine_law.apw_v(cine_law.WIDE_APW_H, cine_res)),
+            cine_res, ground=ground_fn)
+        WIDE = (wcand["pos"], wcand["look"],
+                (cine_law.WIDE_FOCAL, cine_law.WIDE_APW_H))
+        print(f"WIDE start: cluster box "
+              f"{[round(v, 1) for v in wbox[0]]} .. "
+              f"{[round(v, 1) for v in wbox[1]]} lands at "
+              f"{100 * wcand['px']['maxdim_frac']:.1f}% of the frame "
+              f"(fit law <= {100 * diag_law.WIDE_FIT_FRAC:g}%); the "
+              "41b formula overflowed — replaced whole", flush=True)
         cine_plan = cine_law.segment_plan(mission.key_events(),
                                           mission.cam_agents(),
                                           mission.t0, mission.t_end)
@@ -977,7 +1371,8 @@ def _session(app, mission, args) -> int:
                   f"{s2['mode']:<6} {str(s2['subject'] or ''):<8} "
                   f"because: {s2['why']}", flush=True)
 
-    # ---- task-site BEACONS: 90 m emissive-green columns at the sites
+    # ---- task-site BEACONS: 60 m translucent green columns at the
+    # sites
     # the scenario ITSELF tasks at (task_cap) — crash_w on x1. The
     # column is unmistakable from the fitted overhead view, and the
     # whole physical claim of the mission happens at one. Positions
@@ -986,11 +1381,15 @@ def _session(app, mission, args) -> int:
     mpos = {m["name"]: m["pos"] for m in mission.man["markers"]}
     # translucent (opacity is the shipped preview_material knob): a hand
     # WORKING at the site stands next to the column, and an eye cam
-    # should never be blind inside an opaque tube — emissive 6.0 still
-    # makes it unmistakable from overhead either way.
+    # should never be blind inside an opaque tube. ROUND THREE muted
+    # it (author: "reduce excessive emissive/glowing materials"): a
+    # 90 m pillar at emissive 6.0 swamped the very
+    # close-up it was supposed to orient — 60 m tall, emissive 2.5,
+    # opacity 0.40 still reads unmistakable from overhead WITHOUT
+    # turning the site shot into a green wash.
     bmat = rpmod.preview_material(UsdShade, Sdf, Gf, stage,
                                   "/Beacons/BeaconMat",
-                                  (0.10, 0.85, 0.30), 6.0, opacity=0.55)
+                                  (0.10, 0.85, 0.30), 2.5, opacity=0.40)
     for s in mission.scen.get("sites", []):
         if not s.get("task_cap"):
             continue
@@ -1002,12 +1401,12 @@ def _session(app, mission, args) -> int:
                   flush=True)
             continue
         cyl = UsdGeom.Cylinder.Define(stage, f"/Beacons/{sn}")
-        cyl.GetRadiusAttr().Set(3.0)
-        cyl.GetHeightAttr().Set(90.0)
+        cyl.GetRadiusAttr().Set(1.5)
+        cyl.GetHeightAttr().Set(60.0)
         UsdGeom.Xformable(cyl).AddTranslateOp().Set(
-            Gf.Vec3f(pos[0], pos[1], pos[2] + 45.0))
+            Gf.Vec3f(pos[0], pos[1], pos[2] + 30.0))
         UsdShade.MaterialBindingAPI.Apply(cyl.GetPrim()).Bind(bmat)
-        print(f"BEACON: green 90 m column at task site {sn} "
+        print(f"BEACON: green 60 m column at task site {sn} "
               f"({pos[0]:.0f},{pos[1]:.0f}, ground z={pos[2]:.1f}) — "
               f"task_cap {s['task_cap']!r}", flush=True)
 
@@ -1017,9 +1416,20 @@ def _session(app, mission, args) -> int:
     # edit's own t is the observable moment. window paint ONLY:
     # law_world, the evidence renders and every pinned digest are
     # untouched by construction (this binds materials on OUR prims).
+    # ROUND THREE material law for the pile (the author's words, 05
+    # still: "excessively close to a huge glowing yellow object" —
+    # that object was THIS material: (0.95,0.60,0.10) at emissive
+    # 2.0 on the House_6 pile boxes). The locatable-debris PURPOSE
+    # is kept (these boxes are still painted differently from the
+    # grey law cubes, still clear at the edit's own t), but muted to
+    # a NON-emissive brown: the pile is distinguished by LEDGER
+    # SEMANTICS + the new wreckage paint + association arithmetic,
+    # not by glow. Emission was presentation paint on OUR prims all
+    # along, so muting it moves no ledger, no digest, no evidence
+    # law (law_visible / evidence renders untouched).
     deb_mat = rpmod.preview_material(UsdShade, Sdf, Gf, stage,
                                      "/PlaybackAgents/DebrisMat",
-                                     (0.95, 0.60, 0.10), 2.0)
+                                     (0.30, 0.24, 0.20))
     deb = 0
     for e in mission.edits:
         for bi in e["boxes"]:
@@ -1027,8 +1437,27 @@ def _session(app, mission, args) -> int:
             if pr is not None:
                 UsdShade.MaterialBindingAPI.Apply(pr).Bind(deb_mat)
                 deb += 1
-    print(f"DEBRIS: {deb} law boxes painted amber; they clear at t="
+    print(f"DEBRIS: {deb} law boxes painted MUTED brown (round three: "
+          "no emissive at all); they clear at t="
           + ", ".join(str(e["t"]) for e in mission.edits), flush=True)
+
+    if args.cine:
+        # crash-site WRECKAGE paint (ledger pile footprints, muted
+        # rust/steel beams) — see build_wreckage's docstring for the
+        # brief limit it honors (paint only; no invented action or
+        # observation; pile edit semantics UNMOVED).
+        wreckage = build_wreckage(stage, mission.man, rpmod,
+                                  UsdGeom, UsdShade, Sdf, Gf)
+        # ---- THE visibility set, scanned LAST so it sees every prim
+        # this session has placed (agents, beacons, wreckage,
+        # law_world's hides). The rayset — and the report — test
+        # THIS list, not the 778-box manifest set that printed
+        # `hits: []` against a world the executed scan shows is
+        # bigger than the boxes (Church_Roof 2.5 m off the rejected
+        # 04 ray; veg_honest.log — the corridor claims of the old
+        # veg_forensics probe are stricken, it crashes before
+        # printing: veg_rerun.log).
+        scan_rows = scan_visible_blockers(stage, Usd, UsdGeom, Gf)
     follows = [None] + mission.agents()            # F cycles these
 
     views = list(cams)                             # overhead first
@@ -1653,38 +2082,113 @@ def _session(app, mission, args) -> int:
                     math.cos(yaw), math.sin(yaw), 0.0,   # composes ops in
                     Gf))                                 # listed order)
         if args.cine and cine_ops is not None and cine_plan:
-            # the review cam rides the plan: pose_at rows (agents) and
-            # the manifest's OWN marker position (sites) — no invented
-            # pose, no re-aimed look. a missing pose/site falls back to
-            # the WIDE fit honestly (the shot degrades, it never lies).
+            # ROUND THREE: the review cam is PLACED by the verified
+            # ladder (diag_law.place_closeup / place_wide), not
+            # offset by fixed standoffs. Inputs are still ONLY the
+            # pose rows, the manifest marker/pile boxes and the
+            # session's own scan+terrain — the 41b reading (behind
+            # the agent on its derived heading; the named site
+            # bearing) survives as candidate ZERO of a search whose
+            # every step is checked (frustum, clip, 30-62% band,
+            # center, 9-ray visibility vs the STAGE scan + 2 m
+            # terrain samples). A missing pose/site still falls back
+            # to WIDE honestly (the shot degrades, it never lies).
             seg = cine_law.segment_at(cine_plan, t)
-            if seg["mode"] == "follow":
-                p = mission.pose_at(seg["subject"], t)
-                if p:
-                    kind = ("air" if kinds.get(seg["subject"]) == "uav"
-                            else "ground")
-                    pos, look, (foc, aph) = cine_law.follow_cam(p, kind)
-                else:
-                    pos, look, (foc, aph) = WIDE
-            elif seg["mode"] == "site" and seg["subject"] in mpos:
-                pos, look, (foc, aph) = cine_law.site_cam(
-                    mpos[seg["subject"]])
+            cand, opt = _cine_place(seg, t)
+            if cand is None:
+                pos, look = WIDE[0], WIDE[1]
+                foc, aph = WIDE[2][0], WIDE[2][1]
+                opt = (foc, aph, cine_law.apw_v(aph, cine_res))
             else:
-                pos, look, (foc, aph) = WIDE
+                pos, look = cand["pos"], cand["look"]
+                foc, aph = opt[0], opt[1]
             if state["cine_seg_id"] != id(seg):   # optics move ONLY at
                 state["cine_seg_id"] = id(seg)    # a cut (attr churn
                 cine_prim.GetFocalLengthAttr().Set(float(foc))   # stays
                 cine_prim.GetHorizontalApertureAttr().Set(float(aph))
-                cine_prim.GetVerticalApertureAttr().Set(
-                    cine_law.apw_v(aph, cine_res))              # per-cut)
+                cine_prim.GetVerticalApertureAttr().Set(opt[2])  # per-cut)
             cine_ops[0].Set(Gf.Vec3f(pos[0], pos[1], pos[2]))
             cine_ops[1].Set(rpmod.look_at_orient(look[0] - pos[0],
                                                  look[1] - pos[1],
                                                  look[2] - pos[2], Gf))
-            state["cine_state"] = (pos, look,
-                                   (foc, aph, cine_law.apw_v(aph,
-                                                             cine_res)),
-                                   seg)
+            state["cine_state"] = (pos, look, opt, seg)
+            # the CHOSEN candidate + its inputs ride the state so
+            # _diag verifies (and report.json carries) the exact
+            # search the pixels obeyed — the recheck replays THAT,
+            # one law, N measurements, no drift.
+            state["cine_cand"] = cand
+
+    def _cine_place(seg, t):
+        """ONE placement seam for the cine cam (see apply()). The
+        ladder runs WHOLE per apply(): ~56 candidates x 9 rays x the
+        scan set of pure-Python rejects — --diag pays it FIVE times
+        (noise), the final-video pass pays it per frame. Honest cost
+        note, not a silent bloat and not premature perf machinery:
+        if the video pass needs a fast path, the seam is HERE — re-
+        validate the previous frame's (di, ai) with ONE rayset_clear
+        before falling into the full ladder — and it must keep the
+        determinism teeth (same geometry -> same winner)."""
+        if seg["mode"] == "follow":
+            p = mission.pose_at(seg["subject"], t)
+            if p is None:
+                return None, None
+            bx = diag_law.nominal_box(
+                p, diag_law.body_kind(kinds, tools, seg["subject"]))
+            center = tuple((bx[0][k] + bx[1][k]) / 2.0
+                           for k in range(3))
+            opt = (cine_law.FOLLOW_FOCAL, cine_law.FOLLOW_APW_H,
+                   cine_law.apw_v(cine_law.FOLLOW_APW_H, cine_res))
+            base_az = p[3] + 180.0        # behind the agent on its
+                                          # OWN derived heading: the
+                                          # 41b reading kept, demoted
+                                          # to candidate zero
+            cand = diag_law.place_closeup(
+                center, bx, base_az, opt, cine_res, mode="follow",
+                ground=ground_fn, blockers=scan_rows)
+            cand["inputs"] = {"mode": "follow",
+                              "base_az_deg": base_az,
+                              "box": [list(bx[0]), list(bx[1])],
+                              "optics": list(opt)}
+            return cand, opt
+        if seg["mode"] == "site" and seg["subject"] in mpos:
+            # the SAME nominal subject box the law module defines
+            # (marker + pile boxes STILL PRESENT at t — the edit law
+            # read, not a fixed size): _diag measures the real prims
+            # and the recheck replays from the stored box; three
+            # ends, one site_nominal_box.
+            bx = diag_law.site_nominal_box(mission, seg["subject"], t)
+            if bx is None:
+                return None, None
+            center = tuple((bx[0][k] + bx[1][k]) / 2.0
+                           for k in range(3))
+            opt = (cine_law.SITE_FOCAL, cine_law.SITE_APW_H,
+                   cine_law.apw_v(cine_law.SITE_APW_H, cine_res))
+            cand = diag_law.place_closeup(
+                center, bx, cine_law.SITE_AZ_DEG, opt, cine_res,
+                mode="site", ground=ground_fn, blockers=scan_rows)
+            cand["inputs"] = {"mode": "site",
+                              "base_az_deg": cine_law.SITE_AZ_DEG,
+                              "box": [list(bx[0]), list(bx[1])],
+                              "optics": list(opt)}
+            return cand, opt
+        # wide segment: the bisected fit, terrain-checked. The scan
+        # set is NOT consulted for the wide law — a whole-cluster
+        # overview is never "blocked by one tree" the way a 30 m
+        # close-up was, and place_wide's own check is the fit. This
+        # sentence is the honest statement of that limit in the
+        # production path (the report's overview row shows fit +
+        # onframe_frac; no overview visibility claim is made).
+        wax3, way3, waz3 = diag_law.cluster_lists(mission)
+        wbox = ((min(wax3), min(way3), min(waz3)),
+                (max(wax3), max(way3), max(waz3)))
+        opt = (cine_law.WIDE_FOCAL, cine_law.WIDE_APW_H,
+               cine_law.apw_v(cine_law.WIDE_APW_H, cine_res))
+        cand = diag_law.place_wide(wbox, opt, cine_res,
+                                   ground=ground_fn)
+        cand["inputs"] = {"mode": "wide",
+                          "box": [list(wbox[0]), list(wbox[1])],
+                          "optics": list(opt)}
+        return cand, opt
 
     def _cine_hud(t):
         """the minimal mission HUD, harvested ENTIRELY from replay_law's
@@ -1714,7 +2218,12 @@ def _session(app, mission, args) -> int:
             p = mission.pose_at(a, t)
             if not p:
                 continue
-            lift = 3.4 if kinds.get(a) == "uav" else 3.2
+            # tag rides the TOP of that agent's OWN nominal box +
+            # 0.8 m (round three: one source again — a hand-picked
+            # 3.4/3.2 sat a metre below the eye rover's cam_head
+            # and a metre above nothing in particular on the uav)
+            kk = diag_law.body_kind(kinds, tools, a)
+            lift = diag_law.CINE_NOMINAL_BOX[kk][1][2] + 0.8
             q = cine_law.project((p[0], p[1], p[2] + lift), pos, look,
                                  opt, cine_res)
             if q and (cine_res[0] * 0.02 < q[0] < cine_res[0] * 0.98
@@ -1746,18 +2255,29 @@ def _session(app, mission, args) -> int:
             the ledger cannot back is REFUSED with a reason, never
             invented.
           * every claim is a NUMBER measured from the stage AFTER
-            rendering: ops-vs-law camera agreement, orient error vs
-            the law's target, the live prim's GfCamera PROJECTION
-            MATRIX vs cine_law.project (<= 2 px on sampled corners —
-            the --gfx-check mirror law executed on the REAL cam),
-            clip range vs every AABB corner's depth, real BBoxCache
-            boxes projected to pixels against the 8% minimum-subject
-            law + the center band, analytic occlusion vs the
-            manifest's occluder boxes (terrain height field NOT
-            modeled — stated in the result, never a silent pass),
-            and asset<->agent association (prim + parts + material
-            relationship + the body xform EQUALS that agent's own
-            positions.jsonl row at the shot t).
+            rendering: ops-vs-law camera agreement (the law being
+            ROUND THREE's placement search — the chosen candidate +
+            its inputs ride the report, so the CPU recheck replays
+            the identical ladder), orient error vs the law's target,
+            the live prim's GfCamera PROJECTION MATRIX vs
+            cine_law.project (<= 2 px on sampled corners — the
+            --gfx-check mirror law executed on the REAL cam), clip
+            range vs every AABB corner's depth, real measured AABBs
+            projected to pixels against the 30-62% CLOSE-UP BAND /
+            the <=92% WIDE FIT (both edges were rejected by human
+            eye: 13-15% dots AND the 63.5% too-close pile), plus
+            the center band; VISIBILITY as 9 rays (subject center +
+            all 8 measured corners) vs the STAGE-SCANNED visible set
+            + terrain sampled at 2 m — NOT the 778-box manifest set
+            that printed `hits: []` against a world the executed
+            scan shows is bigger than the boxes (veg_honest.log
+            named Church_Roof 2.5 m off the rejected 04 ray; the
+            old branch-box claims are stricken — that probe crashes
+            before printing: veg_rerun.log), the row list
+            committed into meta so the recheck replays it; and
+            asset<->agent association (prim + EXACT-children==law +
+            material relationship + the body xform EQUALS that
+            agent's own positions.jsonl row at the shot t).
           * NOTHING here judges pixels. Luma is REPORTED without a
             verdict; the stills, report.json/md and this print all
             carry the PENDING line; NO video is produced (brief
@@ -1794,22 +2314,35 @@ def _session(app, mission, args) -> int:
             return (None if not found else (lo, hi)), found
 
         # the fleet-role table: the brief asks for a "camera rover"
-        # and a "push/pull rover" close-up; this run's fleet holds no
-        # such CLASS (the scenario's own blocks give BOTH rovers a
-        # camera rig AND push_debris), so the two rover labels ride
-        # the event plan's ground-cut ORDER (diag_law.AUTHOR_LABELS)
-        # and this printed table makes the mapping readable instead
-        # of asserted — the rows, not my labels, say who is who.
+        # and a "push/pull rover" close-up; the scenario's own blocks
+        # give BOTH rovers a camera rig AND push_debris, but the
+        # isaac_eye FLAG (whose captures the ledger credits) is the
+        # ledger's own eye/push distinction — round three reads it
+        # through ground_tag and the rovers are PAINTED accordingly
+        # (eye rover: mast+cam_head; work rover: blade). The author's
+        # labels still ride the event plan's ground-cut ORDER
+        # (diag_law.AUTHOR_LABELS); this printed table names the
+        # coincidence honestly instead of pretending the label
+        # derives from the tool — the rows, not my labels, say who
+        # is who.
         roles = {}
         for a2, f in mission.scen["fleet"].items():
             roles[a2] = {"kind": str(f.get("kind", "scripted")),
                          "camera_rig": "camera" in f,
-                         "work": sorted((f.get("work") or {}).keys())}
-        print("DIAG fleet roles (author labels ride cut order; the "
-              "scenario blocks are the truth):", flush=True)
+                         "isaac_eye": bool(f.get("isaac_eye")),
+                         "work": sorted((f.get("work") or {}).keys()),
+                         "tool_tag": (diag_law.ground_tag(f)
+                                      if f.get("kind") not in ("uav",
+                                                               "c2")
+                                      else None)}
+        print("DIAG fleet roles (author labels ride cut order; tools "
+              "ride the ledger flags; the scenario blocks are the "
+              "truth):", flush=True)
         for a2, r2 in roles.items():
             print(f"  {a2:<8} kind={r2['kind']:<9} camera_rig="
-                  f"{r2['camera_rig']}  work={r2['work']}", flush=True)
+                  f"{r2['camera_rig']}  isaac_eye={r2['isaac_eye']}  "
+                  f"work={r2['work']}  tool={r2['tool_tag']}",
+                  flush=True)
         for s in plan5:
             if "refused" in s:
                 print(f"DIAG shot {s['shot_id']:<12} REFUSED: "
@@ -1891,8 +2424,29 @@ def _session(app, mission, args) -> int:
                           "png_bytes": png.stat().st_size})
             n_rendered += 1
 
-            # --- camera ops vs the law (the pixels obey these ops):
-            law = diag_law.camera_for_shot(s, mission, kinds, res)
+            # --- camera ops vs the law (the pixels obey these ops).
+            # ROUND THREE: replay the PLACEMENT through the same
+            # entry points the window used (roles/ground/blockers —
+            # camera_for_shot's wrapper around place_*), so the
+            # comparison is "ops vs the law's search", and the
+            # CHOSEN candidate + its inputs ride the report so the
+            # CPU recheck replays the identical ladder on the stored
+            # scan set without touching a stage.
+            law = diag_law.camera_for_shot(s, mission, kinds, res,
+                                           roles=tools,
+                                           ground=ground_fn,
+                                           blockers=scan_rows)
+            pl = state.get("cine_cand")
+            if pl is not None:
+                entry["placement"] = {
+                    "chosen": {k: pl.get(k) for k in (
+                        "pos", "look", "az_deg", "dh_m", "cand",
+                        "lift_m", "elev_deg", "checks", "failed",
+                        "visibility_skipped", "terrain_skipped")},
+                    "visibility": pl.get("visibility"),
+                    "inputs": pl.get("inputs"),
+                    "px": {"maxdim_frac": pl["px"]["maxdim_frac"]},
+                }
             cpos = tuple(float(v) for v in cine_ops[0].Get())
             cq = cine_ops[1].Get()
             foc = float(cine_prim.GetFocalLengthAttr().Get())
@@ -1955,7 +2509,13 @@ def _session(app, mission, args) -> int:
             if s["mode"] == "follow":
                 spaths = [f"/PlaybackAgents/{s['subject']}"]
             elif s["mode"] == "site":
-                spaths = [f"/Markers/{s['subject']}"] + pile_paths
+                # wreckage included: the beams are crash-site
+                # CONTENT (subject set), never scenery blocking their
+                # own shot — the exclusion law applied deliberately,
+                # and the report names them in subject_prims
+                spaths = ([f"/Markers/{s['subject']}"] + pile_paths
+                          + [p for sit, p in wreckage.items()
+                             if sit == s["subject"]])
             else:
                 spaths = ([f"/PlaybackAgents/{a2}"
                            for a2 in mission.agents()]
@@ -1980,8 +2540,22 @@ def _session(app, mission, args) -> int:
             px = diag_law.project_bbox_px(corners, cpos, law[1], opt,
                                           res)
             entry["subject_px"] = px
-            entry["framing_ok"] = diag_law.framing_ok(px, res)
-            entry["centered_ok"] = (None if s["mode"] == "overview"
+            # ROUND THREE framing = the BAND, mode-aware through the
+            # ONE function: close-ups must land >=30% and <=62% of
+            # the long side (both edges were rejected in the
+            # author's review — 13-15% dots AND the 63.5% too-close
+            # pile); the overview must FIT <= WIDE_FIT_FRAC (the 41b
+            # overflow at 135%/0.65-onframe is what convicts). The
+            # PLAN's mode string is "wide" for the overview shot —
+            # a compare against "overview" here would silently score
+            # the wide shot against the close-up ceiling (the same
+            # mode-string slip the law's own self-check pins).
+            entry["framing_ok"] = diag_law.framing_ok(
+                px, res,
+                max_dim_frac=(diag_law.CLOSE_FRAC_HI
+                              if s["mode"] in ("follow", "site")
+                              else diag_law.WIDE_FIT_FRAC))
+            entry["centered_ok"] = (None if s["mode"] == "wide"
                                     else diag_law.centered_ok(px, res))
             entry["clip_ok"] = diag_law.clip_ok(px, near, far)
             entry["frustum_ok"] = px["frustum_ok"]
@@ -2004,15 +2578,34 @@ def _session(app, mission, args) -> int:
             entry["projection_behind_agree_pts"] = (
                 f"{agree_pts}/{len(mpts)}")
 
-            # --- viewport visibility, analytic (brief item 2):
-            # cam->target vs the manifest's OWN occluder boxes. The
-            # pile present at this t is EXCLUDED from the site shot —
-            # its occluding the marker IS the mission's physical
-            # claim, so it is subject content, not scenery blocking
-            # the shot. Terrain relief stays a stated limit.
-            oc = diag_law.occlusion_test(cpos, law[1],
-                                         mission.man["occluders"],
-                                         set(present))
+            # --- viewport visibility, ROUND THREE (brief item 2,
+            # "not merely target-point projection"): NINE rays — the
+            # subject center AND all 8 measured AABB corners — vs
+            # the STAGE-SCANNED visible set (the 778-box law set was
+            # an honest test of the wrong boxes: the executed corridor
+            # scan named map roofs/pads the boxes never measured and,
+            # honestly, NOTHING on the 03 ray the author read as
+            # branches — veg_honest.log; the look stays HUMAN-PENDING
+            # and is never asserted as arithmetic here), with the
+            # subject's own box skipped
+            # as CONTENT (the site pile/wreckage occluding the
+            # marker IS the mission's physical claim) and the terrain
+            # height field SAMPLED at 2 m (src/world.py's own
+            # law — relief is no longer a stated-only limit). The
+            # recheck replays THIS row set (stored in meta), not a
+            # re-scan: identical arithmetic, no stage, no drift.
+            bcen3 = tuple((a + b) / 2.0 for a, b in zip(box[0],
+                                                        box[1]))
+            oc = diag_law.rayset_clear(cpos, [bcen3] + corners,
+                                       scan_rows, box[0], box[1],
+                                       ground_fn)
+            # ONE provenance constant (diag_law) — rayset_clear
+            # already carries it; the window does not re-word the
+            # law it is reporting (a paragraph restated per call
+            # site drifts; the recheck compares every copy against
+            # the constant):
+            oc["limits"] = diag_law.OCCLUSION_LIMITS_NOTE
+            oc["subject_content_skipped"] = True
             entry["occlusion"] = oc
             entry["occlusion_ok"] = oc["ok"]
 
@@ -2027,7 +2620,7 @@ def _session(app, mission, args) -> int:
             assoc = {"checked_agents": [], "all_ok": True}
             ags = ([s["subject"]] if s["mode"] == "follow"
                    else (mission.agents()
-                         if s["mode"] == "overview" else []))
+                         if s["mode"] == "wide" else []))
             for a2 in ags:
                 body = stage.GetPrimAtPath(f"/PlaybackAgents/{a2}")
                 kidnames = sorted(c.GetName() for c in body.GetChildren())
@@ -2039,13 +2632,22 @@ def _session(app, mission, args) -> int:
                 # report.json and the prims actually on the stage
                 # cannot silently drift apart (PRESENT-1's 3-D cousin:
                 # claimed in code, absent from the thing measured).
-                need = list(CINE_PARTS["uav" if kk == "uav" else
-                                       "c2" if kk == "c2" else
-                                       "ground"])
+                # ROUND THREE expected-children law: body_kind maps
+                # (fleet kind, ground_tag) to the parts tuple —
+                # CINE_PARTS for uav/c2, ground_parts(tag) (base +
+                # wheels + the LEDGER'S tool) for rovers. The ring
+                # lives OUTSIDE the body Xform (sibling), so the
+                # check is exact equality: an extra prim or a lost
+                # wheel changes what the association certifies, and
+                # "expected == found, exactly" is the association
+                # form of --gfx-check's children==law pin.
+                kk2 = diag_law.body_kind(kinds, tools, a2)
+                need = (list(CINE_PARTS[kk2]) if kk2 in CINE_PARTS
+                        else list(ground_parts(tools.get(a2))))
                 rotors = (sum(1 for kn in kidnames
                               if kn.startswith("rotor_"))
                           if kk == "uav" else None)
-                parts_ok = all(n2 in kidnames for n2 in need) and \
+                parts_ok = (kidnames == sorted(need)) and \
                     (rotors == 4 if kk == "uav" else True)
                 bound_ok = True
                 for n2 in need:
@@ -2212,11 +2814,28 @@ def _session(app, mission, args) -> int:
                           "isaac/replay_law.py",
                           "isaac/visual_playback.py --diag"],
             "min_subject_maxdim_frac": diag_law.MIN_SUBJECT_MAXDIM_FRAC,
+            # ROUND THREE law constants + the two verification sets
+            # the placement rode. The scan rows and terrain paths
+            # are NOT decoration: the CPU recheck replays the exact
+            # rayset and the exact ground_at sampler from THESE
+            # committed values — the window's visibility verdict
+            # becomes auditable arithmetic, no stage, no GPU, and
+            # "the auditor tested a different set" stops being
+            # possible (the 41d fixture lesson, paid at GPU cost
+            # once already).
+            "close_frac_hi": diag_law.CLOSE_FRAC_HI,
+            "close_target_frac": diag_law.CLOSE_TARGET_FRAC,
+            "wide_fit_frac": diag_law.WIDE_FIT_FRAC,
+            "cam_above_ground_m": diag_law.CAM_ABOVE_GROUND_M,
             "center_band_frac": diag_law.CENTER_BAND_FRAC,
+            "az_cands": list(diag_law.AZ_CANDS),
+            "dist_cands": list(diag_law.DIST_CANDS),
+            "terrain_npy": mission.man["world"]["terrain_npy"],
+            "terrain_geom_npz": mission.man["world"]["geom_npz"],
+            "visibility_scan": scan_rows,
+            "wreckage_prims": wreckage,
             "max_projection_matrix_disagree_px": worst_matrix_px,
-            "occlusion_limits": "manifest occluder boxes only; "
-                                "terrain height field not modeled "
-                                "(stated, never a silent pass)",
+            "occlusion_limits": diag_law.OCCLUSION_LIMITS_NOTE,
             "fleet_roles": roles, "shot_plan": plan5,
             "final_video": ("NOT RENDERED — brief item 8: the final "
                             "video WAITS for the author's human "
@@ -3206,11 +3825,18 @@ def _self_check() -> int:
         "observe.key_events law the event screenshots ride) — no "
         "hand-placed camera moments")
     say(lit('pose_at(seg["subject"]', ", t)") in src
-        and lit("cine_law.site_cam(", "\n") in src
+        and lit("diag_law.site_nominal_box(", "mission") in src
         and lit("THE CAMERA MOVES; THE ROBOTS DO NOT") in src,
         "the review cam is positioned ONLY from recorded pose rows and "
-        "manifest marker positions, and the meta SAYS the law next to "
-        "the plan it rode")
+        "manifest marker/pile boxes (site_nominal_box reads the pile "
+        "from the manifest's OWN edits — round three: fixed standoffs "
+        "replaced by the verified placement ladder, but the INPUTS "
+        "are the same rows they always were), and the meta SAYS the "
+        "law next to the plan it rode. (the pinned call CHANGED with "
+        "the law: an earlier version of this pin named "
+        "cine_law.site_cam — when a law moves, its pins move WITH it "
+        "and say why; a pin that names a dead function is a fossil, "
+        "not a gate)")
     say(src.count(lit('cine_law.burn_hud(', "im")) == 3
         and lit('"hud_burned"') in src
         and lit('"view": vkey, "caption": cap') in src,
@@ -3290,7 +3916,7 @@ def _self_check() -> int:
         and lit("frustum.ComputeView", "Matrix()") in src
         and lit("frustum.ComputeProjection", "Matrix()") in src
         and lit("px_via_matrix(", "pt") in src
-        and lit("diag_law.occlusion_test(", "cpos") in src
+        and lit("oc = diag_law.rayset_clear(", "cpos") in src
         and lit("clip_ok(", "px, near") in src
         and lit("Get", "ProjectionMatrix") not in src
         and lit("ComputeWorldTo", "LocalTransform") not in src,
@@ -3298,16 +3924,20 @@ def _self_check() -> int:
         "build: REAL BBoxCache world bounds (not sizes I remember "
         "building), the live camera prim's OWN frustum matrices "
         "cross-checked against the tag law, clip range vs every AABB "
-        "corner's depth, analytic occlusion vs the manifest's "
-        "occluders — terrain relief NOT modeled, a limit stated "
-        "inside every occlusion result, never a silent pass. The two "
-        "ABSENCE pins are earned, not stylistic: my FIRST draft "
-        "called the camera's matrix getter and Xformable's world-"
-        "to-local getter — both AttributeError on this build "
-        "(--gfx-check item 9 caught both before any GPU minute), the "
-        "frustum path is the real one, and pinning the phantoms "
-        "absent stops a future edit re-introducing an API that does "
-        "not exist here")
+        "corner's depth, and — MOVED WITH THE LAW, round three: the "
+        "pin used to demand the round-two single-ray occlusion_test; "
+        "the shipped call is now diag_law.rayset_clear (9 rays, the "
+        "STAGE-scanned set, terrain sampled at 2 m between cam and "
+        "subject, buried subject points counted not tested). The old "
+        "pin would have PASSED a regression back to the single-ray "
+        "law it was written to guard — the pins-must-follow-the-law "
+        "discipline cuts both ways. The two ABSENCE pins stay "
+        "earned, not stylistic: my FIRST draft called the camera's "
+        "matrix getter and Xformable's world-to-local getter — both "
+        "AttributeError on this build (--gfx-check item 9 caught "
+        "both before any GPU minute), the frustum path is the real "
+        "one, and pinning the phantoms absent stops a future edit "
+        "re-introducing an API that does not exist here")
     say(lit("GetRelationship(\"material:", "\" + \"binding\")") in src
         and lit("heading_orient(", "prow[3], Gf)") in src
         and lit("pose_at(a2, state[\"t\"]", ")") in src
@@ -3387,30 +4017,68 @@ def _self_check() -> int:
         "the coordinate-interpolated prim-name f-string is ABSENT "
         "from this file — the exact 41b spelling that killed the "
         "window (lit() keeps this pin from self-matching)")
+    _all_part_names = (list(CINE_PARTS["uav"]) + list(CINE_PARTS["c2"])
+                       + list(CINE_GROUND_BASE) + list(CINE_WHEELS)
+                       + [n2 for tv in CINE_GROUND_TOOLS.values()
+                          for n2 in tv]
+                       + [b[0] for b in CINE_WRECKAGE_BEAMS])
     say(all(not diag_law.illegal_path_segments(nm)
-            for _grp in CINE_PARTS.values() for nm in _grp),
-        "every name in the ONE part-name law CINE_PARTS "
-        f"({ {k: len(v) for k, v in CINE_PARTS.items()} }) is a legal "
-        "SdfPath segment — rotors are index-named, their (x,y) layout "
-        "rides the translate ops, geometry IDENTICAL to 41b")
-    say(CINE_PARTS["uav"][4:] == CINE_ROTORS
-        and CINE_PARTS["uav"][:4] == ("body", "arm_x", "arm_y",
-                                      "nose"),
+            for nm in _all_part_names),
+        "every part/wheel/beam name in the part-name laws "
+        f"({len(_all_part_names)} names: uav {len(CINE_PARTS['uav'])}, "
+        f"c2 {len(CINE_PARTS['c2'])}, ground base {len(CINE_GROUND_BASE)} "
+        f"+ tools, wreckage {len(CINE_WRECKAGE_BEAMS)}) is a legal "
+        "SdfPath segment — rotors AND wheels are index-named, their "
+        "(x,y) layouts ride the translate ops, NEVER coordinates in "
+        "a NAME (the 41b empty-path law, still holding as new parts "
+        "were added)")
+    say(CINE_PARTS["uav"][-4:] == CINE_ROTORS
+        and CINE_PARTS["uav"][:5] == ("body", "arm_x", "arm_y",
+                                      "nose", "gimbal"),
         "the uav tuple carries EXACTLY the four rotor names --diag "
-        "counts by prefix and the four 41b part tails — builder and "
-        "association check read ONE tuple, drift impossible by data")
+        "counts by prefix + the five silhouette parts (round three "
+        "added the gimbal sphere — the credited camera made visible) "
+        "— builder and association check read ONE tuple, drift "
+        "impossible by data")
+    say(ground_parts("eye") == CINE_GROUND_BASE + ("mast", "cam_head")
+        and ground_parts("push") == CINE_GROUND_BASE + ("blade",)
+        and ground_parts(None) == CINE_GROUND_BASE,
+        "ground_parts is ONE expected-children law over the three "
+        "ledger tags (eye/push/base): base+wheels for an unflagged "
+        "rover, BLADE for the work rover, MAST+HEAD for the eye "
+        "rover — the builder's if-arms, _diag's equality check and "
+        "--gfx-check all consume this one function (the tools split "
+        "is the brief's 'wheels and a visible camera / wheels and a "
+        "front blade', the split KEY is the ledger's isaac_eye/"
+        "work_action flags, not a shot label)")
     _bstart = src.find(lit("def build_cine", "_bodies"))
     _bregion = src[_bstart:src.find("\ndef _session", _bstart)]
     say(_bstart > 0 and _bregion
         and lit("zip(CINE_ROTORS", ", CINE_ROTOR_XY)") in _bregion
+        and lit("zip(CINE_WHEELS", ", CINE_WHEEL_XY)") in _bregion
         and lit("Define(stage, _legal(", "path))") in _bregion
         and lit("UsdGeom.Cube.Define(stage, ", "_legal(path))")
         in _bregion
         and lit("illegal_path_segments(", "path)") in _bregion,
-        "the builder zips CINE_ROTORS over the ORIGINAL 41b layout "
-        "and every Define passes THROUGH the legality guard — an ill-"
-        "formed name now fails with the LAW NAMED at the call site, "
-        "not as an empty-path error several frames from the cause")
+        "the builder zips CINE_ROTORS over the rotor layout and "
+        "CINE_WHEELS over the wheel layout (round three: real wheel "
+        "cylinders replaced the skirt boxes), and every Define passes "
+        "THROUGH the legality guard — an ill-formed name now fails "
+        "with the LAW NAMED at the call site, not as an empty-path "
+        "error several frames from the cause")
+    say(lit("xf.AddTranslateOp().Set(Gf.Vec3f(ox, oy, oz))") in
+        _bregion
+        and _bregion.find(lit("AddTranslateOp().Set(Gf.Vec3f(ox, "
+                              "oy, oz))"))
+        < _bregion.find(lit("AddScaleOp().Set(Gf.Vec3f(sx, sy, sz))")),
+        "box_part lists [translate, scale] — the landing law FIXED "
+        "round three: pxr composes leftmost-OUTERMOST (the T*R*S "
+        "convention --gfx-check item 8 EXECUTED in 41c), so the OLD "
+        "[scale, translate] order SCALED the offset: the 41b chassis "
+        "floated 0.42 m above its origin and nothing had ever "
+        "measured where a part LANDED. Order pinned statically here; "
+        "built world-AABB vs the nominal box pinned by EXECUTION in "
+        "item 12 — comment-laws die, measured-laws don't")
     _sstart = src.find(lit("def _session(", "app"))
     _gstart = src.find(lit("def _gfx", "_check"))
     say(0 < _bstart < _sstart < _gstart
@@ -3427,12 +4095,19 @@ def _self_check() -> int:
         "named a plain 'rotor' and certified a fiction the author's "
         "window paid a session for)")
     _dstart = src.find(lit("def _diag(", ")"))
-    say(_dstart > 0 and lit("need = list(CINE_", "PARTS[")
-        in src[_dstart:],
-        "--diag's association check reads CINE_PARTS directly — the "
-        "report's expected_parts and the builder's actual children "
-        "cannot silently drift apart (gfx item 11 asserts their "
-        "equality EXECUTED)")
+    say(_dstart > 0
+        and lit("need = (list(CINE_", "PARTS[kk2]) if kk2 in CINE_")
+        in src[_dstart:]
+        and lit("else list(ground_parts(", "tools.get")
+        in src[_dstart:]
+        and lit("kidnames == sorted(", "need)") in src[_dstart:],
+        "--diag's association check derives expected parts from the "
+        "SAME body_kind/ground_parts/CINE_PARTS chain the builder "
+        "Defines from, and compares children with EXACT equality "
+        "(round three: 'subset' would have let a rover ship without "
+        "its blade and still certify association — the association "
+        "check must expect the WHOLE law. gfx items 11/12 assert "
+        "their equality EXECUTED)")
     # ---- entry 41c ROUND TWO (the author's 2026-12-01 23:17 window):
     # eight green preflights, Strata down, Isaac up, the FIRST still
     # RENDERED — then the per-shot summary died KeyError on a field
@@ -3480,6 +4155,106 @@ def _self_check() -> int:
         "n_rendered == n_planned == 0 must never read as success over "
         "an empty dir (the window's artifact gates are the second net, "
         "the return 1 here is the first)")
+
+    # ---- ENTRY 41c ROUND THREE (the author's 2026-12-02 PIXEL review
+    # of the first real --diag batch: five stills, EVERY mechanical
+    # check green, five bad pictures — 15% dots, branch-choked views,
+    # glowing pile, a doubled 'engine: engine:' HUD row). The laws
+    # moved to diag_law (placement ladder / band / stage scan /
+    # terrain rayset); these pins hold the WIRING in this window and
+    # keep the convicted laws dead. The executed half runs in
+    # --gfx-check items 12-14 against the REAL composed USD with the
+    # installed pxr, zero GPU — because "the check must run on the
+    # production path" is a lesson already paid for at GPU cost once.
+    _sreg = src[_sstart:_gstart]
+    say(lit("ground_fn, scan_rows, wreckage = None, [], {}")
+        in _sreg,
+        "the two verification sets the placement law tests against "
+        "are pre-initialized next to WIDE — a --cine path that "
+        "forgets to fill them reads None/[] through place_closeup's "
+        "HONEST skip flags (visibility_skipped/terrain_skipped), "
+        "never through a crash and never as a silent pass")
+    say(lit("tools = {a2: diag_law.", "ground_tag(f)") in _sreg
+        and lit("Gf, tools=", "tools)") in _sreg,
+        "the role tags come from ground_tag over the FLEET blocks in "
+        "_session, and the SAME dict is passed to build_cine_bodies "
+        "(tools=) — one source for paint, association, nominal box "
+        "and tags; no shot-label guesswork anywhere in the chain")
+    say(lit("from src.world import", " World") in _sreg
+        and lit("ground_fn = _wld.", "ground_at") in _sreg,
+        "the terrain sampler is src/world.py's OWN World.ground_at, "
+        "imported (not reimplemented — a second bilinear here would "
+        "be a second law to drift; the sim's LOS/pixels laws ride "
+        "the same function) — and a --cine session with unloadable "
+        "terrain REFUSES to start rather than place cameras with a "
+        "silently-skipped terrain check")
+    say(lit("scan_rows = scan_visible_blockers(", "stage") in _sreg
+        and 0 < _sreg.find(lit("wreckage = build_", "wreckage("))
+        < _sreg.find(lit("scan_rows = scan_visible_", "blockers(")),
+        "the stage is scanned ONCE, AFTER every window prim exists "
+        "(bodies, beacons, debris paint, wreckage, law_world's "
+        "hides) — a scan run earlier would certify a stage that "
+        "later grew occluders, which is the fixture-not-production "
+        "class wearing a stopwatch")
+    say(lit("wcand = diag_law.place_wide(", "wbox") in _sreg
+        and lit("cine_law.fit_", "wide(") not in src
+        and lit("cine_law.wide_", "cam(") not in src
+        and lit("cine_law.follow_", "cam(") not in src
+        and lit("cine_law.site_", "cam(") not in src,
+        "the FIXED-standoff camera laws (fit_wide/wide_cam/"
+        "follow_cam/site_cam) appear NOWHERE in this file — the "
+        "batch that produced 13-15% subjects at green checks is "
+        "convicted and buried; the WIDE start is the bisected fit "
+        "and every close-up is the verified ladder. (forbidden "
+        "spellings assembled in PARTS: a negative pin holding its "
+        "own dead names in one piece can never fail — this file's "
+        "own lit() law, third time it bites, third time honored)")
+    say(lit("cand, opt = _cine_place(", "seg, t)") in src
+        and lit("state[", '"cine_cand"] = cand') in src,
+        "apply() places through ONE seam and leaves the CHOSEN "
+        "candidate in state for _diag — the pixels, the report and "
+        "the recheck all trace to one placement call per cut")
+    say(lit("oc = diag_law.rayset_clear(", "cpos") in _dreg
+        and lit("diag_law.occlusion_", "test(") not in _dreg,
+        "--diag scores visibility with the 9-RAY rayset (subject "
+        "center + all 8 measured corners) against the stage scan + "
+        "terrain — the brief's 'not merely target-point projection' "
+        "— and the old single-ray occlusion_test is GONE from the "
+        "window path (a center ray that sails between two branch "
+        "boxes while the corners sit behind them is exactly what "
+        "printed hits: [] last round)")
+    say(lit("max_dim_frac=(diag_law.", "CLOSE_FRAC_HI") in _dreg
+        and lit('entry["centered_ok"] = (None if s["mode"] == "',
+                'wide"') in _dreg
+        and lit('s["mode"] == "ove', 'rview') not in _dreg,
+        "framing is scored as the BAND per mode through the ONE "
+        "framing_ok (close-ups <= CLOSE_FRAC_HI, overview <= "
+        "WIDE_FIT_FRAC), and centered stays tri-state with the "
+        "PLAN's mode string ('wide') — the stale 'overview' literal "
+        "that would have scored the wide shot against the close-up "
+        "ceiling is named absent (diag_law's self-check caught that "
+        "slip CPU-side before this pin had to)")
+    say(lit("+ [p for sit, p in wreckage.", "items()") in _dreg
+        and lit("entry[", '"placement"]') in _dreg
+        and lit('"visibility_scan": ', "scan_rows") in _dreg,
+        "the site shot claims the WRECKAGE as subject content (the "
+        "beams are crash evidence, never blockers of their own "
+        "shot), every shot's CHOSEN candidate + inputs ride the "
+        "report, and meta commits the FULL stage-scan row list — "
+        "the recheck's replay has the same inputs the window used, "
+        "no stage, no GPU, no drift")
+    say(lit("(0.30, 0.24, 0.", "20))") in src
+        and lit("(0.10, 0.85, 0.30), 2.", "5") in src
+        and lit("(0.95, 0.60, ", "0.10)") not in src
+        and lit(", 6.0, opacity=", "0.55") not in src
+        and lit("cyl.GetHeightAttr().Set(", "60.0)") in _sreg,
+        "the GLOW laws: the pile is muted brown NON-emissive (the "
+        "05 still's 'huge glowing yellow object' was (0.95,0.60,0.10)"
+        "at emissive 2.0 — that exact spelling is named ABSENT "
+        "whole-file), the beacon drops to 60 m / emissive 2.5 / "
+        "opacity 0.40 (the old 6.0/0.55 pair named absent too) — "
+        "locatability rides the ledger semantics + wreckage shapes + "
+        "association arithmetic, not emission")
     print(f"VISUAL_PLAYBACK_CHECK_OK ({len(ok)} items)")
     return 0
 
@@ -3742,14 +4517,22 @@ def _gfx_check() -> int:
     ring.GetRadiusAttr().Set(4.5)
     ring.GetHeightAttr().Set(0.4)
     beacon = UsdGeom.Cylinder.Define(stage, "/GfxCheck/beacon")
-    beacon.GetRadiusAttr().Set(3.0)
-    beacon.GetHeightAttr().Set(90.0)
+    beacon.GetRadiusAttr().Set(1.5)            # ROUND THREE: the
+    beacon.GetHeightAttr().Set(60.0)           # fixture mirrors the
+                                               # muted production
+                                               # beacon (1.5 m r /
+                                               # 60 m h, was 3.0/90
+                                               # with an emissive-
+                                               # 6.0 wash); a fixture
+                                               # frozen at the shape
+                                               # the review convicted
+                                               # is drift waiting
     UsdGeom.Xformable(cone).AddTranslateOp().Set(
         Gf.Vec3f(-25.0, 190.0, 32.0))
     UsdGeom.Xformable(ring).AddTranslateOp().Set(Gf.Vec3f(1.0, 2.0, 30.0))
     say(abs(cone.GetRadiusAttr().Get() - 1.1) < 1e-6
         and abs(ring.GetHeightAttr().Get() - 0.4) < 1e-6
-        and abs(beacon.GetHeightAttr().Get() - 90.0) < 1e-3,
+        and abs(beacon.GetHeightAttr().Get() - 60.0) < 1e-3,
         "cone/sphere/cylinder Defines, radius/height attrs and Vec3f "
         "translate ops construct AND store: every marker prim the "
         "view fixes paint exists in the installed bindings")
@@ -3796,13 +4579,22 @@ def _gfx_check() -> int:
         "shared look_at_orient quaternion pass through real ops — the "
         "overhead's explicit 24 mm optics exist, no hidden default")
 
-    # 6. the materials + the own_vis visibility law on REAL prims:
+    # 6. the materials + the own_vis visibility law on REAL prims.
+    #    ROUND THREE: the fixtures carry the PRODUCTION hues, not the
+    #    ones the author's pixel review convicted ("excessive
+    #    emissive/glowing materials": the pile was amber (0.95,0.60,
+    #    0.10) at emissive 2.0 and the beacon an emissive-6.0 wash).
+    #    A fixture still probing the convicted values while
+    #    production moved on certifies a fiction (the 41b lesson —
+    #    the _self_check negative pins now FORBID the old spellings
+    #    anywhere in this file, this fixture included).
     mat = rpmod.preview_material(UsdShade, Sdf, Gf, stage,
                                  "/GfxCheck/DebrisMat",
-                                 (0.95, 0.60, 0.10), 2.0)
+                                 (0.30, 0.24, 0.20))
     bmat = rpmod.preview_material(UsdShade, Sdf, Gf, stage,
                                   "/GfxCheck/BeaconMat",
-                                  (0.10, 0.85, 0.30), 6.0, opacity=0.55)
+                                  (0.10, 0.85, 0.30), 2.5,
+                                  opacity=0.40)
     UsdShade.MaterialBindingAPI.Apply(beacon.GetPrim()).Bind(bmat)
     own_vis({"a": [sph.GetPrim()], "b": [cone.GetPrim()]}, UsdGeom, "a")
     hidden = UsdGeom.Imageable(sph.GetPrim()).GetVisibilityAttr().Get()
@@ -3851,8 +4643,15 @@ def _gfx_check() -> int:
     chassis = UsdGeom.Cube.Define(stage, "/GfxCheck/robot/chassis")
     chassis.GetSizeAttr().Set(1.0)                  # UNIT cube + ops —
     cxf = UsdGeom.Xformable(chassis)                # the law_world
-    cxf.AddScaleOp().Set(Gf.Vec3f(3.6, 2.6, 1.4))   # lesson holds even
-    cxf.AddTranslateOp().Set(Gf.Vec3f(0, 0, 0.8))   # for body children
+    # ops listed [translate, scale] — the fixture MIRRORS the fixed
+    # production box_part (round three): the old [scale, translate]
+    # list SCALED the offset, and this fixture carried the same
+    # drift an entry after production was convicted for it. Item 12
+    # measures the BUILT builder's landing; the order pin in
+    # _self_check guards the spelling; this fixture stays honest to
+    # the law it illustrates.
+    cxf.AddTranslateOp().Set(Gf.Vec3f(0, 0, 0.8))
+    cxf.AddScaleOp().Set(Gf.Vec3f(3.6, 2.6, 1.4))
     rotor = UsdGeom.Cylinder.Define(stage, "/GfxCheck/robot/rotor")
     rotor.GetRadiusAttr().Set(1.05)
     rotor.GetHeightAttr().Set(0.12)
@@ -3871,8 +4670,41 @@ def _gfx_check() -> int:
         "shapes without naming every part)")
 
     import cine_law
+    import diag_law
     ccam = UsdGeom.Camera.Define(stage, "/GfxCheck/cine")
-    cpos, clock, (cfoc, capw) = cine_law.site_cam((75.0, 275.0, 32.36))
+    # ROUND THREE: the fixed-standoff site camera is GONE (the
+    # author's pixel review convicted its close-ups as 13-15% dots).
+    # The mirror law below must run on the pose the SHIPPED law
+    # actually places, so this fixture CALLS the production
+    # placement law on the REAL v2_cut site box — marker plus the
+    # pile boxes STILL PRESENT at t=205 (the edit law, read through
+    # site_nominal_box, never a hand-fixed marker box). NO stage
+    # scan / terrain HERE: the checks those inputs cannot make are
+    # reported SKIPPED in the result (never silently true) — item
+    # 13 runs the same laws with the real scan set and the real
+    # height field.
+    _root3 = Path(__file__).resolve().parents[1]
+    _mis3 = replay_law.Mission(
+        _root3 / "out" / "x1_adaptive_live_v2_cut")
+    _sbx3 = diag_law.site_nominal_box(_mis3, "crash_w", 205.0)
+    _cen3 = tuple((_sbx3[0][k] + _sbx3[1][k]) / 2.0
+                  for k in range(3))
+    _sopt3 = (cine_law.SITE_FOCAL, cine_law.SITE_APW_H,
+              cine_law.apw_v(cine_law.SITE_APW_H, (1280, 720)))
+    _scand3 = diag_law.place_closeup(
+        _cen3, _sbx3, cine_law.SITE_AZ_DEG, _sopt3, (1280, 720),
+        mode="site")
+    say(not _scand3["failed"] and _scand3["visibility_skipped"]
+        and _scand3["terrain_skipped"]
+        and _scand3["checks"]["visibility"],
+        "the placement ladder EXECUTES at preflight on the real "
+        f"ledger site box: winner (di,ai)={_scand3['cand']}, fill "
+        f"{100 * _scand3['px']['maxdim_frac']:.1f}% inside the band, "
+        "every made check passes, the two input-dependent checks "
+        "say SKIPPED (never silently true) — and the mirror law "
+        "below now runs on the pose the NEW law actually places")
+    cpos, clock = _scand3["pos"], _scand3["look"]
+    cfoc, capw = cine_law.SITE_FOCAL, cine_law.SITE_APW_H
     ccam.GetFocalLengthAttr().Set(float(cfoc))
     ccam.GetHorizontalApertureAttr().Set(float(capw))
     ccam.GetVerticalApertureAttr().Set(
@@ -4074,40 +4906,49 @@ def _gfx_check() -> int:
     #     item CALLS it on an in-memory stage.
     import diag_law
     st2 = Usd.Stage.CreateInMemory()
-    kinds2 = {"gfx_uav": "uav", "gfx_c2": "c2"}   # gfx_rover: NO kind
+    # ROUND THREE: TWO rovers, because the parts are a ROLE law now
+    # (diag_law.ground_tag from the fleet ledger -> ground_parts):
+    # the EYE rover gets mast+cam_head, the PUSH rover gets the
+    # blade. One fixture rover could not test both halves of the
+    # role split --diag's association check reads.
+    kinds2 = {"gfx_uav": "uav", "gfx_c2": "c2"}   # rovers: NO kind
+    tools2 = {"gfx_eye": "eye", "gfx_push": "push"}
     colors2 = {k2: ((0.4, 0.8, 0.9), "x") for k2 in
-               ("gfx_uav", "gfx_rover", "gfx_c2")}
+               ("gfx_uav", "gfx_eye", "gfx_push", "gfx_c2")}
     ops2, mops2, mk2 = build_cine_bodies(
-        st2, ("gfx_uav", "gfx_rover", "gfx_c2"), kinds2, colors2,
-        rpmod, UsdGeom, UsdShade, Sdf, Gf)
+        st2, ("gfx_uav", "gfx_eye", "gfx_push", "gfx_c2"), kinds2,
+        colors2, rpmod, UsdGeom, UsdShade, Sdf, Gf, tools=tools2)
 
     def _kids3(p3):
         pr3 = st2.GetPrimAtPath(p3)
         return sorted(c.GetName() for c in pr3.GetChildren())
 
-    say(_kids3("/PlaybackAgents/gfx_uav") == sorted(CINE_PARTS["uav"])
-        and _kids3("/PlaybackAgents/gfx_c2") == sorted(CINE_PARTS["c2"])
-        and _kids3("/PlaybackAgents/gfx_rover")
-        == sorted(CINE_PARTS["ground"]),
-        "THE production builder EXECUTED on the installed pxr: the "
-        "uav/c2/rover children EXACTLY equal CINE_PARTS — the SAME "
-        "tuple --diag's association check reads. Names ride zero "
-        "coordinates (index-based rotors), the 41b layout's geometry "
-        "rides the ops; a rename that drifts the builder from the "
-        "association law FAILS this preflight, not the author's shot")
+    _sets3 = {"gfx_uav": CINE_PARTS["uav"], "gfx_c2": CINE_PARTS["c2"],
+              "gfx_eye": ground_parts("eye"),
+              "gfx_push": ground_parts("push")}
+    say(all(_kids3(f"/PlaybackAgents/{a3}") == sorted(_sets3[a3])
+            for a3 in _sets3),
+        "THE production builder EXECUTED on the installed pxr: every "
+        "agent's children EXACTLY equal the list the SAME laws "
+        "(CINE_PARTS / ground_parts(ground_tag)) hand --diag's "
+        "association check — the EYE rover has mast+cam_head and NO "
+        "blade, the PUSH rover the blade and no mast: the ROLE came "
+        "from the tools= ledger wiring, not from a shot label. Names "
+        "ride zero coordinates (index-based rotors/wheels); a "
+        "rename that drifts the builder from the association law "
+        "FAILS this preflight, not the author's shot")
     _bound3 = 0
-    for _a3, _grp in (("gfx_uav", CINE_PARTS["uav"]),
-                      ("gfx_c2", CINE_PARTS["c2"]),
-                      ("gfx_rover", CINE_PARTS["ground"])):
+    _want3 = sum(len(v) for v in _sets3.values())
+    for _a3, _grp in _sets3.items():
         for _nm in _grp:
             _p3 = st2.GetPrimAtPath(f"/PlaybackAgents/{_a3}/{_nm}")
             _r3 = (_p3.GetRelationship("material:" + "binding")
                    if _p3.IsValid() else None)
             if _p3.IsValid() and _r3 is not None and _r3.IsDefined():
                 _bound3 += 1
-    say(_bound3 == sum(len(v) for v in CINE_PARTS.values()),
+    say(_bound3 == _want3,
         f"every part the production builder Defined is material-bound "
-        f"({_bound3}/{sum(len(v) for v in CINE_PARTS.values())}) — the "
+        f"({_bound3}/{_want3}) — the "
         "--diag association law's OTHER inputs (parts EXIST + BOUND) "
         "were true of the 41b fixture and are now true of production")
     ops2["gfx_uav"][0].Set(Gf.Vec3f(300.0, 240.0, 40.0))
@@ -4119,14 +4960,15 @@ def _gfx_check() -> int:
         and abs(ops2["gfx_uav"][1].Get().GetReal()
                 - heading_orient(35.0, Gf).GetReal()) < 1e-9
         and set(ops2) == set(mops2) == set(mk2)
-        == {"gfx_uav", "gfx_rover", "gfx_c2"}
+        == {"gfx_uav", "gfx_eye", "gfx_push", "gfx_c2"}
         and all(len(mk2[k2]) == 2 for k2 in mk2),
         "the production ops/mops/marker_prims contract survives the "
-        "extraction: 2 body ops round-trip translate+heading_orient, "
-        "all three agents carry driver handles, each marker set is "
-        "body+ring — _session's driver could not ride a renamed op")
+        "extraction AND the role split: 2 body ops round-trip "
+        "translate+heading_orient, all four agents carry driver "
+        "handles, each marker set is body+ring — _session's driver "
+        "could not ride a renamed op")
     say(all(st2.GetPrimAtPath(f"/PlaybackAgents/{k2}_ring").IsValid()
-            for k2 in ("gfx_uav", "gfx_rover", "gfx_c2")),
+            for k2 in ("gfx_uav", "gfx_eye", "gfx_push", "gfx_c2")),
         "the ring sibling exists per agent — ground_ring is now ONE "
         "module-level function both this EXECUTED path and the window "
         "call (the closure version could only be 'tested' by a "
@@ -4170,6 +5012,199 @@ def _gfx_check() -> int:
         "no Isaac launch and zero GPU (item 10's lesson, final form: "
         "the check must run on the production path, and the path must "
         "run at preflight)")
+
+    # 12. THE LANDING LAW, MEASURED (round three): the camera law
+    #     places from diag_law.CINE_NOMINAL_BOX; if the BUILT body
+    #     disagrees with that box the still frames AIR. box_part's
+    #     op-order fix is real only if a measurement says so: the
+    #     41b list [scale, translate] SCALED the offset (chassis
+    #     floating 0.42 m, cabin sunk, NOTHING ever measured
+    #     landing — the author's "glowing box" was a rover whose
+    #     parts never met). YAW 0 while measuring: the nominal box
+    #     is a LOCAL footprint law; a yaw would rotate the box and
+    #     the comparison would measure the heading math again
+    #     instead of the landing. This gate ALSO corrected the
+    #     hand-written nominal table on its FIRST run (uav x-hi
+    #     4.25 "nose apex" — the Ry(90) apex lands at 3.0, BEHIND
+    #     the 3.15 rotor-disc edge; the old +-2.75 ground box vs
+    #     measured 1.95 wheel edge / 1.15 eye mast): the numbers
+    #     now in diag_law are measured footprints; this pin stays
+    #     armed for the NEXT edit. Executed pxr, zero GPU.
+    _poses12 = {"gfx_uav": (300.0, 240.0, 40.0),
+                "gfx_eye": (100.0, 100.0, 25.0),
+                "gfx_push": (150.0, 100.0, 25.0),
+                "gfx_c2": (200.0, 200.0, 10.0)}
+    _kk12 = {"gfx_uav": "uav", "gfx_c2": "c2",
+             "gfx_eye": "ground_eye", "gfx_push": "ground_push"}
+    for a12, _p12 in _poses12.items():
+        ops2[a12][0].Set(Gf.Vec3f(*_p12))
+        ops2[a12][1].Set(heading_orient(0.0, Gf))
+    _devs12 = {}
+    for a12, kk12 in _kk12.items():
+        _lo12, _hi12, _f12 = measured_world_aabb(
+            st2, bcache, f"/PlaybackAgents/{a12}", UsdGeom, Gf,
+            Usd.TimeCode.Default())
+        _nlo, _nhi = diag_law.nominal_box(_poses12[a12], kk12)
+        _devs12[kk12] = round(max(
+            max(abs(_lo12[k] - _nlo[k]), abs(_hi12[k] - _nhi[k]))
+            for k in range(3)), 3)
+    say(max(_devs12.values()) <= diag_law.NOMINAL_MEASURE_TOL_M,
+        f"THE BUILT BODIES vs THE CAMERA'S NOMINAL BOX measured "
+        f"with the SAME helper --diag uses (max side-deviation per "
+        f"kind {_devs12}; tol {diag_law.NOMINAL_MEASURE_TOL_M} m): "
+        "the box_part landing fix EXECUTED — under the old op order "
+        "the chassis floated 0.22+ m over its origin and the cabin "
+        "drift past tolerance, and the first hand-written table was "
+        "1.1-1.6 m of phantom air (caught HERE, first run — the "
+        "camera law places FROM the nominal, so a built box that "
+        "disagrees frames air and the first creature to notice is "
+        "the author's eye)")
+    _clo12, _chi12, _cf12 = measured_world_aabb(
+        st2, bcache, "/PlaybackAgents/gfx_push/chassis", UsdGeom,
+        Gf, Usd.TimeCode.Default())
+    _wlo12, _whi12, _wf12 = measured_world_aabb(
+        st2, bcache, "/PlaybackAgents/gfx_push/wheel_0", UsdGeom,
+        Gf, Usd.TimeCode.Default())
+    say(abs(_clo12[2] - 25.2) < 0.02                    # 0.9 - 0.7
+        and abs(_wlo12[0] - 148.05) < 0.02              # 150 - 1.35
+        and abs(_whi12[0] - 149.25) < 0.02              #  -/+ 0.6
+        and abs((_whi12[1] - _wlo12[1]) - 0.4) < 0.02   # thin in Y
+        and abs((_whi12[2] - _wlo12[2]) - 1.2) < 0.02   # round X/Z
+        and abs(_wlo12[2] - 25.0) < 0.02,               # ON plane
+        "chassis BOTTOM sits at body+0.2 (offset 0.9 minus half-"
+        "height 0.7 — the OLD op order gave body+0.42 and nothing "
+        "ever measured it), and wheel_0 lands exactly where the "
+        "axle law says: Rx(+90) lays the cylinder axis onto local Y "
+        "(0.4 m thin), radius 0.6 spans X and Z, bottom ON the "
+        "wheel plane — wheel_orient's docstring promised THIS "
+        "measurement; here it is, executed")
+
+    # 13. THE PRODUCTION PATH ON THE REAL COMPOSED USD, EXECUTED.
+    #     Item 11 built bodies on an in-memory stage; this opens
+    #     the SAME USD the window opens, runs the REAL scan (the
+    #     row list the rayset tests — the manifest's 778 boxes were
+    #     the round-two blind spot: the rejected batch's occlusion
+    #     rows printed hits: [] while the RENDER showed scenery the
+    #     law-box set never measured), then runs ALL FIVE
+    #     production placements with that scan and the sim's OWN
+    #     height field. venv pxr, READ-only, no Isaac, no GPU.
+    #     THE scan also grew teeth the executed probe found: this
+    #     function started life with THREE phantom APIs (BBoxCache
+    #     ctor wants Usd.TimeCode.Default() not a TfToken; no
+    #     GetVisibilityInherited — ComputeEffectiveVisibility; no
+    #     BBoxCache.GetLocalToWorldTransform — Xformable's own
+    #     ComputeLocalToWorldTransform, the item-8 proven pair).
+    #     All AttributeError'd when the function was finally RUN —
+    #     before any preflight or window ever saw it, which is
+    #     exactly what running-it-first is for. And the terrain
+    #     MESH is now in diag_law.VIS_SKIP_PATH_PREFIXES: as a
+    #     whole-map AABB it "blocked" every ray in the executed
+    #     probe — winner included — while the honest terrain law is
+    #     the 2 m height-field sample.
+    _man13 = json.loads((_root3 / "out" / "x1_adaptive_live_v2_cut"
+                         / "isaac_manifest.json").read_text())
+    _st13 = Usd.Stage.Open(_man13["world"]["usd"])
+    _rows13 = scan_visible_blockers(_st13, Usd, UsdGeom, Gf)
+    say(len(_rows13) > 1000
+        and not any(r["path"].startswith(
+            diag_law.VIS_SKIP_PATH_PREFIXES) for r in _rows13),
+        f"the stage scan EXECUTED on the REAL composed USD: "
+        f"{len(_rows13)} visible prims composed honestly (own ops + "
+        "ancestors, the item-8 path), zero skip-prefix rows — the "
+        "set the rayset tests, the SAME rows the window commits "
+        "into report meta for the CPU recheck to replay")
+    sys.path.insert(0, str(_root3))
+    from src.world import World as _World13   # the sim's OWN LOS/
+    _w13 = _World13(_man13["world"]["terrain_npy"],      # height law
+                    _man13["world"]["geom_npz"])
+    _kinds13 = {a13: _mis3.scen["fleet"][a13].get(
+        "kind", "scripted") for a13 in _mis3.scen["fleet"]}
+    _tools13 = {a13: diag_law.ground_tag(f13)
+                for a13, f13 in _mis3.scen["fleet"].items()}
+    _cp13 = cine_law.segment_plan(_mis3.key_events(),
+                                  _mis3.cam_agents(), _mis3.t0,
+                                  _mis3.t_end)
+    _plan13 = diag_law.shot_plan(_cp13, _kinds13, _mis3.t0)
+    _res13 = (1280, 720)
+    _ver13 = []
+    for s13 in _plan13:
+        if "refused" in s13:
+            _ver13.append((s13.get("shot_id"), "refused",
+                           ["refused"], 0.0))
+            continue
+        if s13["mode"] == "follow":
+            p13 = _mis3.pose_at(s13["subject"], s13["t"])
+            bx13 = diag_law.nominal_box(
+                p13, diag_law.body_kind(_kinds13, _tools13,
+                                        s13["subject"]))
+            opt13 = (cine_law.FOLLOW_FOCAL, cine_law.FOLLOW_APW_H,
+                     cine_law.apw_v(cine_law.FOLLOW_APW_H, _res13))
+            cd13 = diag_law.place_closeup(
+                tuple((bx13[0][k] + bx13[1][k]) / 2.0
+                      for k in range(3)), bx13, p13[3] + 180.0,
+                opt13, _res13, mode="follow", ground=_w13.ground_at,
+                blockers=_rows13)
+        elif s13["mode"] == "site":
+            bx13 = diag_law.site_nominal_box(_mis3, s13["subject"],
+                                             s13["t"])
+            opt13 = (cine_law.SITE_FOCAL, cine_law.SITE_APW_H,
+                     cine_law.apw_v(cine_law.SITE_APW_H, _res13))
+            cd13 = diag_law.place_closeup(
+                tuple((bx13[0][k] + bx13[1][k]) / 2.0
+                      for k in range(3)), bx13,
+                cine_law.SITE_AZ_DEG, opt13, _res13, mode="site",
+                ground=_w13.ground_at, blockers=_rows13)
+        else:
+            wx13, wy13, wz13 = diag_law.cluster_lists(_mis3)
+            bx13 = ((min(wx13), min(wy13), min(wz13)),
+                    (max(wx13), max(wy13), max(wz13)))
+            opt13 = (cine_law.WIDE_FOCAL, cine_law.WIDE_APW_H,
+                     cine_law.apw_v(cine_law.WIDE_APW_H, _res13))
+            cd13 = diag_law.place_wide(bx13, opt13, _res13,
+                                       ground=_w13.ground_at)
+        _ver13.append((s13["shot_id"], s13["mode"],
+                       (cd13.get("failed", [])
+                        if s13["mode"] != "wide" else
+                        ([] if cd13["fit_ok"] else ["fit"])),
+                       round(100 * cd13["px"]["maxdim_frac"], 1)))
+    _tup13 = [(v[0], v[1], v[3]) for v in _ver13]
+    say(len(_ver13) == 5 and all(not v[2] for v in _ver13),
+        "ALL FIVE production placements fully pass on the real "
+        f"stage with the real scan set and the sim's own height "
+        f"field (shot/mode/fill%: {_tup13}): the exact ladder "
+        "--diag will run, run CPU-side "
+        "against the USD the window will OPEN. The rejected batch "
+        "was green against the WRONG input set (the 778-box "
+        "manifest set); this gate checks on the PRODUCTION set "
+        "before the GPU minute is bought — the 41d lesson, finally "
+        "executed whole")
+    _again13 = diag_law.place_closeup(
+        tuple((bx13[0][k] + bx13[1][k]) / 2.0 for k in range(3)),
+        bx13, cine_law.SITE_AZ_DEG, opt13, _res13, mode="site",
+        ground=_w13.ground_at, blockers=_rows13)
+    say(_again13["pos"] == cd13["pos"]
+        and _again13["cand"] == cd13["cand"],
+        "determinism ON the real stage: the same inputs replay the "
+        "same pose and the same ladder index — window and CPU "
+        "recheck will agree by construction, not by luck")
+    _phant13 = ("Get" + "Projection" + "Matrix",
+                "Compute" + "WorldTo" + "LocalTransform")
+    _gcam13 = ccam.GetCamera(Usd.TimeCode.Default())
+    _xf13 = UsdGeom.Xformable(ccam)
+    say(not any(hasattr(_gcam13, nm) for nm in _phant13)
+        and not any(hasattr(_xf13, nm) for nm in _phant13)
+        and hasattr(_xf13, "ComputeLocalToWorldTransform")
+        and hasattr(UsdGeom.Imageable(st2.GetPrimAtPath(
+            "/PlaybackAgents/gfx_push/wheel_0")),
+            "ComputeEffectiveVisibility"),
+        "the installed build PROBED, not remembered: the two dead "
+        "APIs stay ABSENT from GfCamera/Xformable (the spellings "
+        "are ASSEMBLED from parts here — the static pin forbids the "
+        "literals and this probe must not satisfy its own ban: the "
+        "PARTS lesson applied to executable code); the two APIs "
+        "the scan composes through (ComputeLocalToWorldTransform, "
+        "ComputeEffectiveVisibility) are proven PRESENT and were "
+        "just run ~1700 times by the real-stage scan")
 
     print(f"VIEW_GFX_CHECK_OK ({len(ok)} items)")
     return 0

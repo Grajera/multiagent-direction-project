@@ -7271,3 +7271,178 @@ the exit code rides the same law — a status main() computed but never
 exported is a success LINE from a dead process, so probe the shipped
 shutdown API (READ its source) the same way phantom APIs were
 probed, before the author's GPU minute depends on it.
+
+12.9.19f — ENTRY 41c ROUND THREE (2026-12-02): THE FIRST REAL FIVE-
+STILL BATCH PASSED EVERY MECHANICAL CHECK AND WAS REJECTED IN FULL —
+FIVE BAD PICTURES AT GREEN VERDICTS MEANS THE LAW WAS THE DEFECT.
+EVERY REJECTION TRANSLATED TO ARITHMETIC, CPU-SIDE, GPU NEVER
+TOUCHED; AND THE ROUND'S FIERCETEST AUDITS WERE ITS AUTHOR'S OWN
+EARLIER CLAIMS:
+THE AUTHOR RAN THE WINDOW (09:17, out/x1_adaptive_live_v2_cut/isaac/
+diag_shots/20261202_091747 — window gates all green: 5/5 stills,
+5/5 MECHANICALLY-OK) and ChatGPT's eyes returned brief edc2: NOT
+ACCEPTED — 01 robots tiny/site unclear; 02 "simple blue disk"; 03
+"heavily obstructed by tree branches"; 04 "glowing yellow box",
+manipulation invisible; 05 "excessively close to a huge glowing
+yellow object", wreckage unrecognizable; plus the doubled 'engine:
+engine:' HUD row. The batch's own numbers agree with the eyes: close-
+ups 13-15% of the long edge UNDER even the old 8% floor's replacement,
+05 at 63.5% OVER anything a close-up should be, camera ops float32,
+occlusion tested against 778 boxes only. An honest test of the wrong
+world. (1) THE LAWS MOVED, ALL AS DATA in diag_law (the brief's
+"minimum necessary changes", executed on the REAL composed USD before
+any gate believed them): the framing BAND [0.30, 0.62] with ONE
+framing_ok carrying both edges (BOTH edges were rejected in one
+review); the WIDE is a BISECTION to <=92% (place_wide replaces the 41b
+fit formula, which overflowed 135% with framing_ok TRUE — the union-
+AABB-corners-are-empty-space lesson one notch up; fit_ok requires
+frustum_ok first, since an unprojectable box reports frac 0.0);
+the close-ups ride a DETERMINISTIC LADDER (d0 = focal*span/(apw*0.42),
+DIST_CANDS x AZ_CANDS, first full pass WINS, best-partial carries the
+NAMED failed check — never a hidden default); CAM_ABOVE_GROUND_M 6.0
+lifts lenses computed under their own hill (lift_m rides the report);
+CLOSE_ELEV_DEG {follow 22, site 28}. (2) VISIBILITY BECAME A SCAN
+PLUS A FIELD: scan_visible_blockers walks the STAGE (measured 1490
+VISIBLE prims where the manifest knew 778; 220 law-hidden; the
+whole-map TERRAIN MESH is skipped from the BOX set ON PURPOSE — one
+prim swallowed every ray including the winner, and terrain lives in
+its own arithmetic instead): the 9-ray rayset_clear (subject CENTER +
+all 8 corners), terrain SAMPLED at 2 m ONLY BETWEEN cam and subject —
+sampling clips at the subject box's own entry parameter (_seg_box_-
+entry, full slab test pinned four ways) and subject points UNDER the
+field are EXCLUDED AND COUNTED as buried (a ray to a buried corner is
+a ray underground; all-buried => ok False with SUBJECT-BURIED NAMED) —
+"the ground a subject stands in never convicts its own shot". The
+whole row list is COMMITTED into meta.visibility_scan so the CPU
+recheck replays the IDENTICAL rays with no stage: the window's
+visibility verdict became auditable arithmetic. (3) THREE PHANTOM
+APIS DIED IN MY OWN FRESH CODE, caught by EXECUTING it on the real
+USD before any preflight saw it (the discipline re-earned, not
+assumed): the BBoxCache ctor wants a UsdTimeCode, not a TfToken
+(my first draft passed UsdGeom.Tokens.default_ — Boost.ArgumentError);
+GetVisibilityInherited does not exist (ComputeEffectiveVisibility
+does); BBoxCache.GetLocalToWorldTransform does not exist (Xformable's
+ComputeLocalToWorldTransform + Gf.Vec4d(x,y,z,1)*M, the ONE composition
+item 8 already proved). And CINE_NOMINAL_BOX's hand-written numbers
+were caught TWICE by the executed gate: the uav top is the cone's
+CIRCULAR base (r 0.6) not the 0.475 discs, the eye rover's x-hi is
+the +X WHEEL (1.95) not the cam head (1.15) — "I wrote the interesting
+part and forgot the boring one", exactly what measurement is for.
+(4) A SAMPLE-LOOP INDENT BUG: x,y,z,g computed OUTSIDE the sample loop
+meant only the LAST 2 m sample ran per ray and break escaped the RAY
+loop; every flat/hill/off-grid fixture passed anyway — a fixture
+cannot catch a law that only runs at the point the fixture already got
+right — so the mid-sample ridge tooth was added (dip at 12<=y<=18
+convicts despite the last interior sample being clear), and the entry-
+clip fixture survived two wrong drafts before it was honest (a corner
+sunk in a FLAT high field really does fly through ground: the clip
+fixture needs a low RIDGE that overtakes the ray only inside the
+subject footprint). (5) THE AUTHOR'S CLAIMS AUDITED FIRST (the 45th
+rhyme, re-earned): my OWN round-two comments cited "veg_forensics.log
+— branch boxes at z 40.6-44.8 on ALL FOUR rejected rays, lenses
+0.1-1.7 m UNDER the canopy". Re-run on the installed build,
+veg_forensics.py CRASHES at its BBoxCache ctor BEFORE PRINTING A
+SINGLE NUMBER (out/e41c3_probes/veg_rerun.log) — the numbers were
+evidence from a probe that never ran. The type census (veg_names.log)
+shows RuralNE holds NO Trees/Canes prims at all (two Tree-family prims
+under Urban), and the honest corridor probe run with the SHIPPED row-
+builder (veg_honest.log) names Church_Roof 2.5 m from the 04 ray, the
+pile's own House_6 boxes on 05 (subject content), and NOTHING within
+6 m of the 03 ray the author read as branches. Every veg_forensics
+citation in the law files was STRICKEN to the verified story (the
+tree-fixture is now /Fixture/Obstacle/Column_1 at roof height, with
+its tooth message saying OUT LOUD that it proves the LAW, not the
+scene); the 03 branch pixels remain HUMAN-PENDING, never asserted as
+arithmetic. The scan set is structurally complete (ZERO
+PointInstancers — nothing hides from the traverse). The author's look
+stays sovereign; the law tests the world, not the story. (6) THE
+DEAD-LITERAL CLASS, TWICE MORE: the PLAN's mode string for the
+overview is "wide", and a compare against "overview" sat LIVE one
+branch over in the window's association block — a dead comparison that
+left the overview shot associating ZERO agents silently (caught by the
+negative pin this class already owned; fixed with the law, not by
+deleting the pin); the same literal was pinned dead IN THE RECHECK too
+("the literal must die in BOTH halves or the drift half-wins"). (7)
+ONE provenance string: diag_law.OCCLUSION_LIMITS_NOTE is read by the
+rayset result, the window, meta, and the recheck compare — a paragraph
+restated per call site is a law that drifts. (8) THE RECHECK REBUILT
+as the round-three auditor (DIAG_RECHECK_SELFCHECK 17->29):
+placement-replay DOUBLE-SIDED — inputs re-derived from the ledgers
+(nominal/site/cluster box, ONE optics table, base bearing behind the
+row's OWN heading / named site bearing), THEN the ladder replayed bit-
+exact from the stored inputs over the STORED scan set + the sim's OWN
+src/world.py ground_at (paths named in meta, digest-bound); the
+stored camera pos is the USD ops (float32) so ONLY that compare gets
+T_C=1e-4, with teeth BOTH ways: the clean fixture stores the float32
+round-trip itself (a 1e-6 compare would convict HONEST storage — the
+09:17-era false-failure class) while 1 cm and 40 m tampers MUST fail;
+occlusion re-run over the stored rows (rays/buried/tested/terrain_hits
+compared); expected_parts re-derived from the ONE parts law
+(body_kind -> CINE_PARTS | ground_parts); and an ERA REFUSAL (the HUD
+auditor's lesson) names round-two dirs — pointing this auditor at the
+REJECTED 09:17 batch prints 'predates ROUND THREE', not a mystery
+failure. The fixture caught TWO of MY slips by failing on them:
+placement px comes from the FLOAT64 candidate while subject_px comes
+from the FLOAT32 cpos (0.9199999619 != 0.92 at 1e-9 — my fixture had
+collapsed two productions into one number), and visibility rides SIBLING
+to chosen, not inside it — the phantom-key family living by ASSUMING a
+shape instead of READING one. (9) TESTS MOVED WITH THE LAWS: the
+minimum-subject pin was rebuilt (its hand-approximated 3 m cube framed
+a box the ladder never framed — the 25.6% conviction was the TEST
+being wrong, fixture-not-production in pytest clothes; now nominal
+box + band + centered, all from the ledgers + real terrain), the
+CINE_PARTS slice pin ([4:] -> [5:], gimbal entered the law), the
+rotor-layout pin now CARRIES the round-three growth honestly
+(r1.35 at +-1.8: the rename fix did not redraw, THIS brief did, and
+--gfx re-measured built-vs-nominal after it), the e41b camera-position
+pin rebuilt against the placement laws (follow_cam/site_cam are dead
+and pinned absent; the original claim survives: NO INVENTED POSE —
+nominal boxes hang off pose_at ROWS, the site box brackets the
+manifest marker and SHRINKS when its edit row says the debris is
+gone), and test_isaac's Usd.Stage.Open pin moved SCOPE not law
+(forbidden on the session path; the --gfx preflight MUST contain
+EXACTLY ONE read-only open of the real map — the production-input
+law enforced positively). (10) GATES + RUNS, all CPU, Strata UP
+throughout, GPU NEVER touched: eight window preflights green IN
+SEQUENCE (out/e41c3_probes/pf_rerun/: CINE_LAW 37, DIAG_LAW 48->76,
+VISUAL_PLAYBACK 87->99, UI 20, VIEW_GFX 28->35 — items 12/13 EXECUTE
+nominal-vs-BUILT on the real stage, the full stage scan, ALL FIVE
+production placements on the real composed USD (overview 92.0%, uav
+48.5%, camera_rover 47.0%, push_rover 36.0%, crash_site 61.8% — all
+fully passing), determinism re-place equality, and a phantom probe
+pinning the two DEAD spellings absent while the two REAL ones present
+— plus the installed-build exit-law probe), DIAG_RECHECK 17->29,
+CONTACT_SHEET 12, HUD_AUDIT 5; targeted pytest over every file
+touching the edited modules 71 passed / 7 documented skips; the FULL
+system suite in HALVES with RC logged INSIDE each log (Strata-loaded-
+memory OOM law); the .venv-RL pair NOT re-run (no RL file moved).
+(11) WHAT DID NOT MOVE: pinned digests/ledgers/frames/mp4s, class
+submission, PPO checkpoints, simulator/venv files (READ only — the
+terrain sampler and manifest were read, never written), scenario
+ledgers, the 4x110 caption law and HUD technical laws, NO training,
+NO RL number consumed, NO final video (brief item 8 still holds: the
+23:17 run produced none and this round rendered nothing), Entry 42
+NOT started, NO visual claim ANYWHERE (this session still has no
+image encoder — every number here is mechanical; HUMAN VISUAL
+INSPECTION: PENDING on every layer), the rejected 09:17 batch KEPT as
+evidence of exactly what was rejected, Strata NEVER stopped.
+THE BRIEF'S CHAIN UNCHANGED, the retry command UNCHANGED:
+E41C_AUTHOR_WINDOW=yes tools/e41c_diag_window.sh — one author-side
+window, then ChatGPT's eyes on contact_sheet.png + five NEW stills +
+report.md; only THEIR feedback authorizes further visual corrections
+and the final video.
+
+lesson (guard series 49th rhyme candidate, provisional): an auditor's
+evidence INCLUDES ITS AUTHOR'S OWN EARLIER PROSE — three families
+converged in one round: numbers quoted from a probe that never ran
+(phantom ctor again), a mode string no dict ever writes (dead literal
+one branch from a pin that existed precisely for it), and a recheck
+re-deriving against an input set the production code never saw
+(fixture-not-production again). The correction is uniform: EXECUTE
+every probe before QUOTING it, pin forbidden SPELLINGS as data in
+every half that reads them, and make every stored claim REPLAYABLE
+from committed inputs. And the fixture lesson inverted one more
+time: when a fixture fails on the arithmetic, suspect YOUR
+transcription of production FIRST — twice this round the fixture was
+right and I had collapsed two different stored quantities (float64
+candidate px vs float32 cpos px) into one number.

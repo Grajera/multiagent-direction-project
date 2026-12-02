@@ -1,32 +1,52 @@
 #!/usr/bin/env python3
-"""entry 41c (DESIGN 12.9.19d) — the DIAG RECHECK: a CPU-side auditor
-for the five diagnostic stills the author's 2026-12-01 brief asks for,
-run AFTER the author's GPU window, with Strata UP and zero isaacsim.
+"""entry 41c ROUND THREE (DESIGN 12.9.19f) — the DIAG RECHECK: a
+CPU-side auditor for the five diagnostic stills, run AFTER the
+author's GPU window, with Strata UP and zero isaacsim.
 
 Question it answers: does what report.json CLAIMS still follow from
-the ledgers, recomputed here from scratch? The in-session --diag
-checks were executed against the LIVE stage (real ops, real frustum,
-real measured AABBs); this tool re-derives the LEDGER-BACKED half from
-committed rows (replay_law + cine_law + diag_law, the same three laws)
-and compares every stored number/verdict byte-comparably:
+the ledgers, recomputed here from scratch? ROUND THREE raised the
+bar with the placement laws it audits:
 
+  * PLACEMENT REPLAY (new): the pixels obeyed a SEARCH, so the
+    report must carry the winner (placement.chosen) AND its inputs.
+    The auditor does both directions: (1) re-DERIVES the stored
+    inputs box/optics/base-bearing from the ledgers (a hand-edited
+    stored box is caught against the nominal/site/cluster law), and
+    (2) REPLAYS the ladder from the stored inputs over the STORED
+    stage scan (meta.visibility_scan) + the sim's OWN ground_at
+    (src/world.py over the manifest's named paths), expecting the
+    SAME winner bit-for-bit (float64 math, exact). The stored camera
+    pos is the USD OPS (Gf.Vec3f — float32), so only THAT compare
+    gets a 1e-4 m quantization window; the 1 cm tamper tooth and the
+    float32 round-trip tooth keep the window honest BOTH ways.
+  * OCCLUSION REPLAY (new): the 9-ray rayset (subject center + all
+    8 measured corners) re-run over the stored scan rows and the
+    stored terrain sampler — rays/buried/tested/hits/terrain_hits —
+    plus the provenance limits compared against diag_law's ONE
+    constant. The old single-ray manifest-box re-run is GONE: it
+    certified the round-two blind spot (the 778-box set is not the
+    visible world).
+  * FRAMING as the mode-aware BAND through the ONE framing_ok
+    (close-ups [30%,62%], wide <=92%), centered tri-state with the
+    plan's REAL mode string ("wide", not the stale "overview" — the
+    same dead-literal class that crashed the window one branch over,
+    pinned dead HERE too).
+  * ASSOCIATION expected_parts re-derived from the ONE parts law
+    (body_kind -> CINE_PARTS / ground_parts) — "expected parts" in
+    the report cannot silently drift from the parts the builder is
+    law-bound to build.
   * the five SHOTS: the plan is re-derived from the run's own
-    key_events -> segment_plan -> shot_plan; any t/mode/subject/refusal
-    that differs is drift (or a hand-edit) and FAILS by name.
-  * the CAMERA per shot: camera_for_shot recomputes pos/look/optics
-    from the ledgers; stored camera dict must match.
+    key_events -> segment_plan -> shot_plan; any t/mode/subject/
+    refusal that differs is drift (or a hand-edit) and FAILS by name.
   * the SUBJECT GEOMETRY: the stored world AABB is re-projected
-    through cine_law.project; px sizes, center, depths, corners_behind
-    re-derived; framing/centered/clip/frustum VERDICTS re-derived from
-    the STORED px dict + meta thresholds (flipping a boolean in the
-    report is a FAIL, not a difference of opinion).
+    through the tag law; px sizes, center, depths, corners_behind
+    re-derived; framing/centered/clip/frustum VERDICTS re-derived
+    from the STORED px dict + meta thresholds (flipping a boolean in
+    the report is a FAIL, not a difference of opinion).
   * the whole-shot VERDICT re-derived from the stored per-check flags
-    (the same AND the session used).
-  * OCCLUSION re-run vs the manifest's occluder boxes with the
-    stored exclusions.
-  * ASSOCIATION self-consistency re-derived from stored per-agent
-    fields, and the site shot's marker presence re-derived from the
-    stored subject_prims list ("/Markers/" really in it).
+    through diag_law's ONE chain (the 23:17 crash window: a
+    CONCATENATED check name died in the summary — schema absent-fields
+    are NAMED here, never defaulted).
   * PNGs exist, sha256 + bytes match report (existence/CHECKSUMS only
     — this tool NEVER decodes pixels and never claims a still LOOKS
     right: brief items 6/7; the byte-law of burned captions is the
@@ -39,6 +59,15 @@ and compares every stored number/verdict byte-comparably:
     key_events count; report.md carries the PENDING line and every
     refusal.
 
+ERA LAW (the HUD auditor's 2026-11-23 lesson, re-earned here before
+anyone re-runs this tool on the REJECTED 2026-12-02 09:17 batch):
+this file audits ROUND-THREE evidence. The 09:17 dir predates the
+placement/scan storage — auditing it with round-three law would
+convict evidence for a law change, so the absence of
+meta.visibility_scan / placement is NAMED as an era refusal, never a
+mystery failure. That batch was audited by the auditor of its era
+inside its own window; it is kept as evidence of what was REJECTED.
+
 usage:
   python3 -I tools/e41_diag_report.py <diag dir>...   # real rechecks
   python3 -I tools/e41_diag_report.py --self-check    # fixture gate
@@ -50,19 +79,49 @@ from __future__ import annotations
 
 import hashlib
 import json
+import struct
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "isaac"))
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT))   # so "from src.world import World"
+                                # resolves no matter who launched us
+                                # (the window's OWN terrain import is
+                                # that spelling — one sampler, one
+                                # way to name it)
 import cine_law                                        # noqa: E402
 import diag_law                                        # noqa: E402
 import replay_law                                      # noqa: E402
+import visual_playback as vpmod                        # noqa: E402
+# visual_playback imports clean WITHOUT pxr (every isaacsim import is
+# inside functions) — the recheck needs its CINE_PARTS / ground_parts,
+# the ONE parts law the builder and _diag share; re-implementing the
+# part names here would be a second spelling to drift.
 
-T_T = 1e-6      # t / position / depth agreement (both sides CPU math)
+T_T = 1e-6      # t / depth / float64-math agreement (both sides CPU)
+T_C = 1e-4      # stored CAMERA pos vs the replayed law: the report
+                # stores the USD ops (Gf.Vec3f = float32; at these
+                # coordinates the quantization step is ~1e-5), so an
+                # honest ops-vs-law compare cannot be tighter than
+                # the storage. Teeth BOTH ways (self-check): a 3e-5
+                # float32 round-trip must NOT spurious-fail, a 1e-2
+                # tamper MUST fail — 1e-4 sits two orders under the
+                # smallest meaningful move and an order above noise.
 T_O = 1e-3      # optics (stored as float attr round-trips)
 T_PX = 2e-3     # report bboxes are rounded to 3 decimals
+T_EXACT = 1e-9  # float64 replay of float64 math: bit-parity minus
+                # json round-trip noise — no tolerance story needed,
+                # the SAME pure function ran on the SAME stored inputs
+
+
+def _f32(x):
+    """the float32 round-trip USD ops storage performs (the window
+    stores Gf.Vec3f; the fixture mirrors that storage honestly —
+    quantization must live in the DATA, never be papered over by a
+    tolerance the data never needed)."""
+    return struct.unpack("f", struct.pack("f", float(x)))[0]
 
 
 class _Fail(Exception):
@@ -76,6 +135,53 @@ def _chk(cond, msg):
 
 def _close(a, b, tol):
     return a is not None and b is not None and abs(a - b) <= tol
+
+
+def _law_optics(mode, res):
+    """the ONE optics table, mode-keyed (the placement inputs carry
+    list(optics); the recheck re-derives it from cine_law instead of
+    trusting the stored numbers)."""
+    if mode == "follow":
+        return (cine_law.FOLLOW_FOCAL, cine_law.FOLLOW_APW_H,
+                cine_law.apw_v(cine_law.FOLLOW_APW_H, res))
+    if mode == "site":
+        return (cine_law.SITE_FOCAL, cine_law.SITE_APW_H,
+                cine_law.apw_v(cine_law.SITE_APW_H, res))
+    return (cine_law.WIDE_FOCAL, cine_law.WIDE_APW_H,
+            cine_law.apw_v(cine_law.WIDE_APW_H, res))
+
+
+def _law_inputs_box(mode, mission, kinds, tools, shot):
+    """(1) of the placement double-sided pin: the inputs box must
+    FOLLOW FROM the ledgers — nominal_box(pose, body_kind) for a
+    follow, site_nominal_box(marker+present pile) for a site,
+    cluster_lists for the wide. A stored box that no ledger law
+    produces is a hand-edit, not evidence."""
+    if mode == "follow":
+        p = mission.pose_at(shot["subject"], shot["t"])
+        if p is None:
+            return None
+        return diag_law.nominal_box(
+            p, diag_law.body_kind(kinds, tools, shot["subject"]))
+    if mode == "site":
+        return diag_law.site_nominal_box(mission, shot["subject"],
+                                         shot["t"])
+    ax, ay, az = diag_law.cluster_lists(mission)
+    return ((min(ax), min(ay), min(az)),
+            (max(ax), max(ay), max(az)))
+
+
+def _law_base_az(mode, mission, shot):
+    """the close-up law's BASE bearing, re-derived: follow = behind
+    the agent on its OWN derived heading; site = the named site
+    bearing (candidate zero, not the answer — the rejected batch rode
+    exactly that bearing into the pile's flank)."""
+    if mode == "follow":
+        p = mission.pose_at(shot["subject"], shot["t"])
+        return None if p is None else p[3] + 180.0
+    if mode == "site":
+        return cine_law.SITE_AZ_DEG
+    return None
 
 
 def _find_run_dir(diag_dir: Path, meta):
@@ -97,6 +203,26 @@ def _find_run_dir(diag_dir: Path, meta):
                 f"meta out_dir {od!r} does not own one either — the "
                 "recheck re-derives from the run's OWN ledgers, so it "
                 "refuses a diag dir whose ledgers it cannot locate")
+
+
+def _terrain_sampler(mission, meta):
+    """the sim's OWN ground_at — src/world.py over the terrain paths
+    the report NAMES in meta (which the manifest digest binds). The
+    recheck does not re-implement bilinear sampling any more than it
+    re-implements the camera: one law, N measurements."""
+    from src.world import World
+    tn = str(meta.get("terrain_npy")
+             or mission.man["world"]["terrain_npy"])
+    gn = str(meta.get("terrain_geom_npz")
+             or mission.man["world"]["geom_npz"])
+    tp = Path(tn) if Path(tn).is_absolute() else ROOT / tn
+    gp = Path(gn) if Path(gn).is_absolute() else ROOT / gn
+    _chk(tp.is_file() and gp.is_file(),
+         f"meta terrain paths {tn!r}/{gn!r} do not name files on disk "
+         "— the terrain law the placement claims to have tested "
+         "against cannot be replayed; REFUSE, never fall back to a "
+         "flat ground the window never used")
+    return World(str(tp), str(gp)).ground_at
 
 
 def recheck_diag_dir(diag_dir: Path) -> int | None:
@@ -130,12 +256,50 @@ def recheck_diag_dir(diag_dir: Path) -> int | None:
     chk(str(meta.get("final_video", "")).startswith("NOT RENDERED"),
         "meta.final_video must read NOT RENDERED (brief item 8 — this "
         "gate exists precisely because no final video was made yet)")
+
+    # ---- ERA GATE (HUD auditor's era-law rhyme): round-two dirs have
+    # no placement record and no stored scan — auditing them with the
+    # round-three law would convict EVIDENCE for a LAW change ----
+    _chk("visibility_scan" in meta,
+         f"{diag_dir}: meta.visibility_scan absent — this dir "
+         "predates ROUND THREE (no stage scan was stored). ERA LAW "
+         "(learned auditing 2026-11-23 HUD captions against an "
+         "evolved layout): this auditor audits round-three evidence; "
+         "an older batch was audited by the auditor OF ITS ERA inside "
+         "its own window, and stays as evidence of what was REJECTED "
+         "— never re-judged by laws it never saw")
+    scan = meta.get("visibility_scan")
+    _chk(isinstance(scan, list) and all(
+        isinstance(r, dict) and {"path", "lo", "hi"} <= set(r)
+        and len(r["lo"]) == len(r["hi"]) == 3 for r in scan),
+        "meta.visibility_scan rows malformed — each must carry "
+        "path/lo/hi; the occlusion replay runs over THESE exact rows")
+    chk(not any(str(r["path"]).startswith(p)
+                for r in scan for p in diag_law.VIS_SKIP_PATH_PREFIXES),
+        "a stored scan row carries a machinery/terrain prefix the ONE "
+        "skip law (diag_law.VIS_SKIP_PATH_PREFIXES) forbids — the "
+        "whole-map terrain AABB in the box set would convict every "
+        "ray; terrain lives in its own sampled arithmetic")
+
     chk(diag_law.MIN_SUBJECT_MAXDIM_FRAC == meta.get(
             "min_subject_maxdim_frac")
-        and diag_law.CENTER_BAND_FRAC == meta.get("center_band_frac"),
-        "meta must carry the SAME framing thresholds the diag law "
-        "module states, or the recheck would re-derive verdicts under "
-        "different laws than the session applied")
+        and diag_law.CENTER_BAND_FRAC == meta.get("center_band_frac")
+        and diag_law.CLOSE_FRAC_HI == meta.get("close_frac_hi")
+        and diag_law.WIDE_FIT_FRAC == meta.get("wide_fit_frac")
+        and diag_law.CLOSE_TARGET_FRAC == meta.get(
+            "close_target_frac")
+        and diag_law.CAM_ABOVE_GROUND_M == meta.get(
+            "cam_above_ground_m")
+        and list(diag_law.AZ_CANDS) == meta.get("az_cands")
+        and list(diag_law.DIST_CANDS) == meta.get("dist_cands"),
+        "meta must carry the SAME band/target/clearance/ladder "
+        "constants the diag law states, or the recheck would "
+        "re-derive verdicts under different laws than the session "
+        "applied (and the ladder replay could not mean the same walk)")
+    chk(meta.get("occlusion_limits") == diag_law.OCCLUSION_LIMITS_NOTE,
+        "meta.occlusion_limits must be diag_law's ONE provenance "
+        "constant — a paragraph re-worded per call site is a law "
+        "that drifts")
     md = diag_dir / "report.md"
     _chk(md.is_file(), "no report.md")
     mdt = md.read_text()
@@ -156,6 +320,9 @@ def recheck_diag_dir(diag_dir: Path) -> int | None:
         "the report is divided by it")
     kinds = {n: mission.scen["fleet"][n].get("kind", "scripted")
              for n in mission.scen["fleet"]}
+    tools = {a: diag_law.ground_tag(f)
+             for a, f in mission.scen["fleet"].items()}
+    ground_at = _terrain_sampler(mission, meta)
     plan = cine_law.segment_plan(mission.key_events(),
                                  mission.cam_agents(),
                                  mission.t0, mission.t_end)
@@ -164,6 +331,9 @@ def recheck_diag_dir(diag_dir: Path) -> int | None:
         f"the report must hold EXACTLY the five requested shots "
         f"(report {len(shots)}, law plan {len(plan5)}) — a sixth "
         "photogenic extra or a dropped requested view both fail")
+    chk(json.loads(json.dumps(plan5)) == meta.get("shot_plan"),
+        "meta.shot_plan != the plan re-derived from the ledgers here "
+        "— the report's own copy of the shot table must be the law's")
 
     # report.md shows every refusal (a dropped refusal = an invisible gap)
     for s in plan5:
@@ -225,24 +395,104 @@ def recheck_diag_dir(diag_dir: Path) -> int | None:
         chk(st.get("rendered") is True, f"{sid}: report says not "
                                         "rendered but claims a png")
 
-        # camera law
-        law = diag_law.camera_for_shot(p5, mission, kinds, res)
-        _chk(law is not None, f"{sid}: camera_for_shot returned None "
-                              "for a non-refused shot")
+        # ---- PLACEMENT: two-sided (new, round three) ----
+        pl = st.get("placement")
+        _chk(isinstance(pl, dict) and pl.get("inputs")
+             and pl.get("chosen"),
+             f"{sid}: no placement record (inputs+chosen) — the "
+             "pixels of a round-three still obeyed a SEARCH and the "
+             "report must carry it; a rendered shot without one is "
+             "round-two-era evidence in a round-three audit")
+        mode = pl["inputs"]["mode"]
+        chk(mode == p5["mode"],
+            f"{sid}: placement input mode {mode!r} != the shot's "
+            f"mode {p5['mode']!r} — the search that ran is not the "
+            "search this row claims")
+        ib = pl["inputs"]["box"]
+        want_box = _law_inputs_box(mode, mission, kinds, tools, p5)
+        _chk(want_box is not None,
+             f"{sid}: the ledger cannot produce this shot's "
+             "placement box at all")
+        chk(all(abs(want_box[0][k] - ib[0][k]) < T_EXACT
+                and abs(want_box[1][k] - ib[1][k]) < T_EXACT
+                for k in range(3)),
+            f"{sid}: placement INPUTS box {[ib[0], ib[1]]} != the "
+            f"ledger-derived nominal box {[list(want_box[0]), list(want_box[1])]} "
+            "— a stored search input no law produces is a hand-edit")
+        opt_law = _law_optics(mode, res)
+        chk(all(abs(a - bb) < 1e-12 for a, bb
+                in zip(pl["inputs"]["optics"], opt_law)),
+            f"{sid}: placement optics {pl['inputs']['optics']} != "
+            f"the ONE cine_law optics for mode {mode!r} {list(opt_law)}")
+        if mode in ("follow", "site"):
+            az_law = _law_base_az(mode, mission, p5)
+            _chk(az_law is not None, f"{sid}: no base bearing")
+            chk(abs(pl["inputs"].get("base_az_deg")
+                    - az_law) < T_EXACT,
+                f"{sid}: base bearing != the law's (follow: behind "
+                "the agent's OWN heading; site: the named site "
+                "bearing as candidate ZERO)")
+        # (2) REPLAY the ladder from the stored inputs — same pure
+        # functions, same stored scan set, the sim's own sampler:
+        ibox = (tuple(ib[0]), tuple(ib[1]))
+        if mode == "wide":
+            cand2 = diag_law.place_wide(ibox, tuple(opt_law), res,
+                                        ground=ground_at)
+        else:
+            cen2 = tuple((ibox[0][k] + ibox[1][k]) / 2.0
+                         for k in range(3))
+            cand2 = diag_law.place_closeup(
+                cen2, ibox, pl["inputs"]["base_az_deg"],
+                tuple(opt_law), res, mode=mode, ground=ground_at,
+                blockers=scan)
+        ch = pl["chosen"]
+        chk(all(abs(a - bb) < T_EXACT
+                for a, bb in zip(ch["pos"], cand2["pos"])),
+            f"{sid}: placement replay DIVERGED — stored chosen pos "
+            f"{ch['pos']} != ladder replay {list(cand2['pos'])} "
+            "(same inputs + stored scan + stored terrain must give "
+            "the same winner: one law, N measurements)")
+        chk(all(abs(a - bb) < T_EXACT
+                for a, bb in zip(ch["look"], cand2["look"])),
+            f"{sid}: placement replay look != the ladder's")
+        chk(abs(pl["px"]["maxdim_frac"]
+                - cand2["px"]["maxdim_frac"]) < 1e-9,
+            f"{sid}: placement px frac {pl['px']['maxdim_frac']} != "
+            f"replayed {cand2['px']['maxdim_frac']}")
+        if mode in ("follow", "site"):
+            # the visibility dict rides SIBLING to chosen (the window
+            # writes placement.visibility, not placement.chosen.-
+            # visibility — the 23:17 phantom-key class lives by
+            # ASSUMING a shape instead of READING one):
+            chk(list(ch["cand"]) == list(cand2["cand"])
+                and ch["checks"] == cand2["checks"]
+                and ch["failed"] == cand2["failed"]
+                and pl.get("visibility") is not None
+                and all(pl["visibility"].get(k)
+                        == cand2["visibility"].get(k)
+                        for k in ("rays", "buried", "tested", "hits",
+                                  "terrain_hits", "ok")),
+                f"{sid}: placement replay DIVERGED on the winner "
+                "(cand/checks/failed/visibility) — the stored search "
+                "is not the one this ladder runs on THIS stored scan")
+        # the camera the pixels obeyed (USD ops, float32) vs the
+        # replayed winner (float64) — the ONLY 1e-4 window in the
+        # file, and its two teeth run in the self-check:
         cam = st["camera"]
-        chk(all(_close(a, bb, T_T) for a, bb in
-                zip(cam["pos"], law[0])),
-            f"{sid}: stored camera pos {cam['pos']} != law-rederived "
-            f"{list(law[0])}")
-        chk(all(_close(a, bb, T_T) for a, bb in
-                zip(st["target"], law[1])),
-            f"{sid}: stored look target {st['target']} != law "
-            f"{list(law[1])}")
-        chk(_close(cam["focal_mm"], law[2], T_O)
-            and _close(cam["apw_h_mm"], law[3], T_O)
-            and _close(cam["apw_v_mm"],
-                       cine_law.apw_v(law[3], res), T_O),
-            f"{sid}: stored optics != law optics (focal/apw_h/apw_v)")
+        chk(all(_close(a, bb, T_C) for a, bb
+                in zip(cam["pos"], cand2["pos"])),
+            f"{sid}: stored camera pos {cam['pos']} != placement "
+            f"replay {list(cand2['pos'])} (ops float32 vs law "
+            f"float64, window {T_C:g} m)")
+        chk(all(_close(a, bb, T_T) for a, bb
+                in zip(st["target"], cand2["look"])),
+            f"{sid}: stored look target {st['target']} != ladder "
+            f"{list(cand2['look'])}")
+        chk(_close(cam["focal_mm"], opt_law[0], T_O)
+            and _close(cam["apw_h_mm"], opt_law[1], T_O)
+            and _close(cam["apw_v_mm"], opt_law[2], T_O),
+            f"{sid}: stored optics != the ONE optics table for "
+            f"mode {mode!r} (focal/apw_h/apw_v)")
         chk(cam["clip_near"] == meta["clip_range"][0]
             and cam["clip_far"] == meta["clip_range"][1],
             f"{sid}: per-shot clip range != meta clip_range")
@@ -258,6 +508,17 @@ def recheck_diag_dir(diag_dir: Path) -> int | None:
         # subject geometry re-derived from the STORED world AABB
         box = st["subject_aabb_world"]
         _chk(box is not None, f"{sid}: no stored subject AABB")
+        chk(mode == "wide" or all(
+            abs(box["lo"][k] - ib[0][k])
+            <= diag_law.NOMINAL_MEASURE_TOL_M
+            and abs(box["hi"][k] - ib[1][k])
+            <= diag_law.NOMINAL_MEASURE_TOL_M for k in range(3)),
+            f"{sid}: the MEASURED subject box is more than "
+            f"nominal ({diag_law.NOMINAL_MEASURE_TOL_M} m) from the "
+            "box the camera law framed — the camera is framing a box "
+            "the geometry does not have (the nominal-vs-built pin "
+            "--gfx-check item 12 executes on the stage; this compares "
+            "the two stored boxes the report itself carries)")
         px = diag_law.project_bbox_px(
             diag_law.aabb_corners(box["lo"], box["hi"]),
             cam["pos"], st["target"],
@@ -276,14 +537,23 @@ def recheck_diag_dir(diag_dir: Path) -> int | None:
             and _close(sp["onframe_frac"], px["onframe_frac"], 1e-9),
             f"{sid}: frustum(front-of-cam)/behind/on-frame-overflow "
             "facts != re-derived")
+        # framing as the MODE-AWARE band through the ONE function
+        # (the stale "overview" literal is dead HERE too — a compare
+        # that never matches silently scores the wide shot against
+        # the close-up ceiling):
         chk(st["framing_ok"] is diag_law.framing_ok(
-                sp, res, meta["min_subject_maxdim_frac"]),
+                sp, res, meta["min_subject_maxdim_frac"],
+                max_dim_frac=(meta["close_frac_hi"]
+                              if p5["mode"] in ("follow", "site")
+                              else meta["wide_fit_frac"])),
             f"{sid}: framing_ok != the threshold law applied to the "
-            "stored px (a flipped verdict FAILS)")
-        chk(st["centered_ok"] is (None if p5["mode"] == "overview"
+            f"stored px (band per mode {p5['mode']!r}; a flipped "
+            "verdict FAILS)")
+        chk(st["centered_ok"] is (None if p5["mode"] == "wide"
                                   else diag_law.centered_ok(
                                       sp, res, meta["center_band_frac"])),
-            f"{sid}: centered_ok != band law on stored px")
+            f"{sid}: centered_ok != band law on stored px (wide is "
+            "tri-state None — the whole cluster is never 'off center')")
         chk(st["clip_ok"] is diag_law.clip_ok(
                 sp, cam["clip_near"], cam["clip_far"]),
             f"{sid}: clip_ok != clip law on stored depths")
@@ -293,15 +563,35 @@ def recheck_diag_dir(diag_dir: Path) -> int | None:
             f"{st['projection_matrix_agrees_px']} px > 2 — the pixels "
             "and the reported numbers would be different pictures")
 
-        # occlusion re-run against the manifest's OWN boxes
-        oc = diag_law.occlusion_test(cam["pos"], st["target"],
-                                     mission.man["occluders"],
-                                     set(st["occlusion"]["excluded"]))
-        chk(st["occlusion"]["ok"] == oc["ok"]
-            and sorted(st["occlusion"]["hits"]) == sorted(oc["hits"])
-            and st["occlusion"]["tested"] == oc["tested"],
-            f"{sid}: occlusion {st['occlusion']['hits']} != "
-            f"re-derived {oc['hits']} vs the manifest boxes")
+        # OCCLUSION REPLAY (round three): the SAME 9 rays over the
+        # STORED scan set + the sim's OWN sampler. The old manifest-
+        # box re-run is gone — re-deriving against 778 boxes would
+        # certify the blind spot this whole round exists to close.
+        lo, hi = box["lo"], box["hi"]
+        bc = tuple((a + bb) / 2.0 for a, bb in zip(lo, hi))
+        oc2 = diag_law.rayset_clear(tuple(cam["pos"]),
+                                    [bc] + diag_law.aabb_corners(lo,
+                                                                 hi),
+                                    scan, lo, hi, ground_at)
+        soc = st["occlusion"]
+        chk(soc["ok"] == oc2["ok"]
+            and sorted(soc["hits"]) == sorted(oc2["hits"])
+            and soc["terrain_hits"] == oc2["terrain_hits"]
+            and soc["buried"] == oc2["buried"]
+            and soc["rays"] == oc2["rays"]
+            and soc["tested"] == oc2["tested"],
+            f"{sid}: occlusion != re-run of the 9-ray rayset over "
+            f"the STORED scan set (stored rays={soc.get('rays')} "
+            f"buried={soc.get('buried')} tested={soc.get('tested')} "
+            f"terr={soc['terrain_hits']} ok={soc['ok']} "
+            f"hits={soc['hits']} vs replay rays={oc2['rays']} "
+            f"buried={oc2['buried']} tested={oc2['tested']} "
+            f"terr={oc2['terrain_hits']} ok={oc2['ok']} "
+            f"hits={oc2['hits']})")
+        chk(soc["limits"] == diag_law.OCCLUSION_LIMITS_NOTE,
+            f"{sid}: occlusion provenance string != diag_law's ONE "
+            "constant (four ends ride one spelling: result, report, "
+            "meta, this compare)")
 
         # THE SCHEMA GATE (the 2026-12-01 23:17 window wrote NO
         # report at all — it KeyError-crashed on a field name the
@@ -317,9 +607,23 @@ def recheck_diag_dir(diag_dir: Path) -> int | None:
             "scored still must carry an explicit True/False for every "
             "check plus its association record and luma; the recheck "
             "refuses to re-derive verdicts over absent data")
-        # association: re-derive the AND-chain from stored fields
+        # association: re-derive the AND-chain from stored fields,
+        # AND the expected-parts from the ONE parts law (the names
+        # the builder is bound to build; "expected_parts" drifting
+        # from that law is PRESENT-1's pattern — a claim in the
+        # report the production law never made):
         assoc = st["association"]
         for a in assoc["checked_agents"]:
+            kk2 = diag_law.body_kind(kinds, tools, a["agent"])
+            need_law = (sorted(vpmod.CINE_PARTS[kk2])
+                        if kk2 in vpmod.CINE_PARTS
+                        else sorted(vpmod.ground_parts(
+                            tools.get(a["agent"]))))
+            chk(sorted(a["expected_parts"]) == need_law,
+                f"{sid}/{a['agent']}: expected_parts != the parts law "
+                f"body_kind({kk2!r}) selects — {sorted(set(a['expected_parts']) ^ set(need_law))} "
+                "drift between the report and what the builder is "
+                "law-bound to build")
             re_ok = (a["prim_exists"] and a["parts_ok"]
                      and a["material_bound"]
                      and a["pose_matches_own_rows_m"] is not None
@@ -428,17 +732,33 @@ def recheck_diag_dir(diag_dir: Path) -> int | None:
 
 # ------------------------------------------------------------- self-check
 def _fixture_diag(td: Path):
-    """a diag dir built IN TMP from the REAL v2_cut ledgers: the five
-    shots, cameras, px sizes and verdicts are produced by the SAME
-    diag_law/cine_law functions the session calls (the fixture is not
-    hand-stamped numbers), and tiny placeholder pngs whose real sha/
-    size the report records — the recheck checks existence + hash,
-    never pixel content, so placeholder bytes are HONEST fixtures,
-    never a fake LOOK."""
+    """a diag dir built IN TMP from the REAL v2_cut ledgers, in the
+    ROUND-THREE production shape: the placement seam is called the way
+    _cine_place calls it (nominal/site/cluster box, ONE optics table,
+    the ladder with the sim's OWN ground_at), the occlusion is the 9-
+    ray rayset, the framing is the mode-aware band, the meta carries
+    the constants + the stored scan set. What the fixture CANNOT do
+    is a stage scan (no pxr here, and the recheck never needs one):
+    the stored scan set is EMPTY — visibility is then rays against
+    zero boxes plus REAL terrain, and the honesty of that empty set
+    is stated, never faked. Subject AABBs are the PLACEMENT box: the
+    window measures the real prims and the recheck pins measured-vs-
+    nominal within NOMINAL_MEASURE_TOL_M; the built-vs-nominal half
+    of that chain is executed against REAL prims by --gfx-check
+    item 12. Tiny placeholder pngs whose real sha/size the report
+    records — the recheck checks existence + hash, never pixel
+    content, so placeholder bytes are HONEST fixtures, never a fake
+    LOOK."""
+    from src.world import World
     run_dir = ROOT / "out" / "x1_adaptive_live_v2_cut"
     mission = replay_law.Mission(run_dir)
     kinds = {n: mission.scen["fleet"][n].get("kind", "scripted")
              for n in mission.scen["fleet"]}
+    tools = {a: diag_law.ground_tag(f)
+             for a, f in mission.scen["fleet"].items()}
+    w = World(mission.man["world"]["terrain_npy"],
+              mission.man["world"]["geom_npz"])
+    ground = w.ground_at
     res = (1280, 720)
     near, far = 0.5, 2.0e4
     plan = cine_law.segment_plan(mission.key_events(),
@@ -455,7 +775,44 @@ def _fixture_diag(td: Path):
                           "t": None, "mode": None, "subject": None,
                           "refused": s["refused"]})
             continue
-        law = diag_law.camera_for_shot(s, mission, kinds, res)
+        # ---- the placement seam, the SAME calls _cine_place makes
+        if s["mode"] == "follow":
+            p = mission.pose_at(s["subject"], s["t"])
+            bx = diag_law.nominal_box(
+                p, diag_law.body_kind(kinds, tools, s["subject"]))
+            center = tuple((bx[0][k] + bx[1][k]) / 2.0
+                           for k in range(3))
+            opt = _law_optics("follow", res)
+            base_az = p[3] + 180.0
+            cand = diag_law.place_closeup(center, bx, base_az, opt,
+                                          res, mode="follow",
+                                          ground=ground, blockers=[])
+            cand["inputs"] = {"mode": "follow",
+                              "base_az_deg": base_az,
+                              "box": [list(bx[0]), list(bx[1])],
+                              "optics": list(opt)}
+        elif s["mode"] == "site":
+            bx = diag_law.site_nominal_box(mission, s["subject"],
+                                           s["t"])
+            center = tuple((bx[0][k] + bx[1][k]) / 2.0
+                           for k in range(3))
+            opt = _law_optics("site", res)
+            cand = diag_law.place_closeup(
+                center, bx, cine_law.SITE_AZ_DEG, opt, res,
+                mode="site", ground=ground, blockers=[])
+            cand["inputs"] = {"mode": "site",
+                              "base_az_deg": cine_law.SITE_AZ_DEG,
+                              "box": [list(bx[0]), list(bx[1])],
+                              "optics": list(opt)}
+        else:
+            ax, ay, az = diag_law.cluster_lists(mission)
+            bx = ((min(ax), min(ay), min(az)),
+                  (max(ax), max(ay), max(az)))
+            opt = _law_optics("wide", res)
+            cand = diag_law.place_wide(bx, opt, res, ground=ground)
+            cand["inputs"] = {"mode": "wide",
+                              "box": [list(bx[0]), list(bx[1])],
+                              "optics": list(opt)}
         if s["mode"] == "follow":
             spaths = [f"/PlaybackAgents/{s['subject']}"]
         elif s["mode"] == "site":
@@ -468,73 +825,46 @@ def _fixture_diag(td: Path):
             spaths = ([f"/PlaybackAgents/{a}" for a in mission.agents()]
                       + [f"/Markers/{m['name']}"
                          for m in mission.man["markers"]])
-        # fixture AABBs: the follow body is a 3 m cube AT the pose
-        # (the real still measures the composed prim; the law half of
-        # the recheck — project + verdicts — is identical either way);
-        # the site box brackets marker + named boxes; overview brackets
-        # the cluster fit list. Sizes deliberately DIFFER from any
-        # invented "robot px": these come from ledger positions.
-        if s["mode"] == "follow":
-            p = mission.pose_at(s["subject"], s["t"])
-            lo = [p[0] - 1.5, p[1] - 1.5, p[2]]
-            hi = [p[0] + 1.5, p[1] + 1.5, p[2] + 3.0]
-        elif s["mode"] == "site":
-            mk = next(m for m in mission.man["markers"]
-                      if m["name"] == s["subject"])
-            bx = [mission.man["occluders"][k] for k in
-                  [bi for e in mission.edits
-                   if float(s["t"]) < float(e["t"]) for bi in e["boxes"]
-                   if bi < len(mission.man["occluders"])]]
-            lo = [mk["pos"][0], mk["pos"][1], mk["pos"][2]]
-            hi = list(mk["pos"])
-            for o in bx:
-                lo = [min(a, b) for a, b in zip(lo, o["lo"])]
-                hi = [max(a, b) for a, b in zip(hi, o["hi"])]
-        else:
-            # overview = what the stage ACTUALLY holds at the shot t:
-            # one body (3 m-ish) per agent AT ITS POSE plus each 1.2 m
-            # marker — NOT the whole-history cluster fit (an early
-            # draft used cluster_lists, which spans every recorded t;
-            # it measures a box the stage never contains at one
-            # instant, inflating the subject until even a correctly
-            # framed wide shot reads SEE-CHECKS — a fixture that
-            # manufactures failures hides the real ones).
-            boxes = []
-            for a2 in mission.agents():
-                p2 = mission.pose_at(a2, s["t"])
-                if p2 is None:
-                    continue
-                boxes.append(([p2[0] - 1.5, p2[1] - 1.5, p2[2]],
-                              [p2[0] + 1.5, p2[1] + 1.5, p2[2] + 3.0]))
-            for mk2 in mission.man["markers"]:
-                boxes.append([[mk2["pos"][0] - 0.6,
-                               mk2["pos"][1] - 0.6, mk2["pos"][2]],
-                              [mk2["pos"][0] + 0.6,
-                               mk2["pos"][1] + 0.6,
-                               mk2["pos"][2] + 1.2]])
-            lo = [min(b[0][k] for b in boxes) for k in range(3)]
-            hi = [max(b[1][k] for b in boxes) for k in range(3)]
         name = f"{i + 1:02d}_{s['shot_id']}.png"
         (d / name).write_bytes(b"\x89PNG fixture bytes "
                                + s["shot_id"].encode())
-        px = diag_law.project_bbox_px(diag_law.aabb_corners(lo, hi),
-                                      list(law[0]), list(law[1]),
-                                      (law[2], law[3], law[4]), res)
-        present = [bi for e in mission.edits
-                   if float(s["t"]) < float(e["t"])
-                   for bi in e["boxes"]]
-        oc = diag_law.occlusion_test(list(law[0]), list(law[1]),
-                                     mission.man["occluders"],
-                                     set(present))
+        # PRODUCTION-FAITHFUL storage: the window's camera pos comes
+        # off USD ops (Gf.Vec3f = float32) and its subject_px AND
+        # occlusion were computed FROM that quantized cpos, not from
+        # the float64 law candidate. The fixture mirrors exactly
+        # that: pos_stored is the float32 round-trip of the law pos,
+        # and px/occlusion are computed from pos_stored. This makes
+        # the CLEAN fixture itself the anti-spurious tooth for T_C
+        # (a 1e-6 camera compare would convict this honest storage
+        # ~1e-5 apart — the 09:17-era failure class), while the
+        # 1 cm and 40 m perturbation teeth keep the window a window,
+        # not a free pass. placement.chosen stays float64 — that is
+        # what the window stores for the candidate (state, not ops).
+        pos = tuple(_f32(v) for v in cand["pos"])
+        look = cand["look"]
+        lo, hi = [float(v) for v in bx[0]], [float(v) for v in bx[1]]
+        corners = diag_law.aabb_corners(lo, hi)
+        bcen = tuple((a + b) / 2.0 for a, b in zip(lo, hi))
+        oc = diag_law.rayset_clear(pos, [bcen] + corners, [],
+                                   lo, hi, ground)
+        px = diag_law.project_bbox_px(corners, pos, list(look),
+                                      list(opt), res)
         assoc = {"checked_agents": [], "all_ok": True}
         ags = ([s["subject"]] if s["mode"] == "follow"
-               else (mission.agents() if s["mode"] == "overview" else []))
+               else (mission.agents() if s["mode"] == "wide" else []))
         for a2 in ags:
             prow = mission.pose_at(a2, s["t"])
+            kk2 = diag_law.body_kind(kinds, tools, a2)
+            need = (list(vpmod.CINE_PARTS[kk2])
+                    if kk2 in vpmod.CINE_PARTS
+                    else list(vpmod.ground_parts(tools.get(a2))))
             assoc["checked_agents"].append(
                 {"agent": a2, "prim_exists": True,
-                 "expected_parts": ["chassis"], "parts_found": ["chassis"],
-                 "parts_ok": True, "rotors_found": None,
+                 "expected_parts": need, "parts_found": sorted(need),
+                 "parts_ok": True,
+                 "rotors_found": (sum(1 for n2 in need
+                                      if n2.startswith("rotor_"))
+                                  if kk2 == "uav" else None),
                  "material_bound": True,
                  "pose_matches_own_rows_m": 0.0 if prow else None,
                  "heading_matches_derived_yaw": prow is not None,
@@ -544,6 +874,9 @@ def _fixture_diag(td: Path):
         if s["mode"] == "site":
             assoc["beacon_present"] = True
             assoc["hands_at_site_from_rows"] = []
+            assoc["all_ok"] = (assoc["all_ok"]
+                               and any("/Markers/" in str(p)
+                                       for p in spaths) and bool(spaths))
         assoc.setdefault("all_ok", True)
         # fixture: the camera IS the law camera (camera_for_shot), so
         # its axis aims EXACTLY at its own target — 0 deg. The
@@ -555,19 +888,40 @@ def _fixture_diag(td: Path):
               "png_sha256": hashlib.sha256(
                   (d / name).read_bytes()).hexdigest(),
               "png_bytes": (d / name).stat().st_size,
-              "camera": {"pos": list(law[0]), "look": list(law[1]),
-                         "focal_mm": law[2], "apw_h_mm": law[3],
-                         "apw_v_mm": law[4], "clip_near": near,
+              "placement": {
+                  "chosen": {k: cand.get(k) for k in (
+                      "pos", "look", "az_deg", "dh_m", "cand",
+                      "lift_m", "elev_deg", "checks", "failed",
+                      "visibility_skipped", "terrain_skipped")},
+                  "visibility": cand.get("visibility"),
+                  "inputs": cand["inputs"],
+                  # placement px = the FLOAT64 candidate's framing
+                  # (state side); subject_px below = the framing the
+                  # float32 ops pose produced (cpos side). The window
+                  # stores BOTH and they differ at float32 noise —
+                  # the fixture caught that distinction by FAILING
+                  # its own replay at 1e-9, exactly the value of
+                  # executing fixtures against production shapes:
+                  "px": {"maxdim_frac": cand["px"]["maxdim_frac"]}},
+              "camera": {"pos": list(pos), "look": list(look),
+                         "focal_mm": opt[0], "apw_h_mm": opt[1],
+                         "apw_v_mm": opt[2], "clip_near": near,
                          "clip_far": far},
-              "camera_pos_err_m": 0.0, "camera_pos_matches_law": True,
+              "camera_pos_err_m": float(max(
+                  abs(a - bb) for a, bb in zip(pos, cand["pos"]))),
+              "camera_pos_matches_law": True,
               "optics_match_law": True,
               "orient_aims_target_deg": orient_deg,
-              "target": list(law[1]),
+              "target": list(look),
               "subject_prims": spaths,
               "subject_aabb_world": {"lo": lo, "hi": hi},
               "subject_px": px,
-              "framing_ok": diag_law.framing_ok(px, res),
-              "centered_ok": (None if s["mode"] == "overview"
+              "framing_ok": diag_law.framing_ok(
+                  px, res,
+                  max_dim_frac=(diag_law.CLOSE_FRAC_HI
+                                if s["mode"] in ("follow", "site")
+                                else diag_law.WIDE_FIT_FRAC)),
+              "centered_ok": (None if s["mode"] == "wide"
                               else diag_law.centered_ok(px, res)),
               "clip_ok": diag_law.clip_ok(px, near, far),
               "frustum_ok": px["frustum_ok"],
@@ -603,8 +957,34 @@ def _fixture_diag(td: Path):
             "lighting": "fixture", "law_files": ["isaac/diag_law.py"],
             "min_subject_maxdim_frac": diag_law.MIN_SUBJECT_MAXDIM_FRAC,
             "center_band_frac": diag_law.CENTER_BAND_FRAC,
+            "close_frac_hi": diag_law.CLOSE_FRAC_HI,
+            "close_target_frac": diag_law.CLOSE_TARGET_FRAC,
+            "wide_fit_frac": diag_law.WIDE_FIT_FRAC,
+            "cam_above_ground_m": diag_law.CAM_ABOVE_GROUND_M,
+            "az_cands": list(diag_law.AZ_CANDS),
+            "dist_cands": list(diag_law.DIST_CANDS),
+            "terrain_npy": mission.man["world"]["terrain_npy"],
+            "terrain_geom_npz": mission.man["world"]["geom_npz"],
+            # EMPTY on purpose and stated: the fixture has no stage
+            # to scan (no pxr by design). Visibility verdicts in this
+            # fixture therefore rest on REAL terrain rays only; the
+            # stage-scan half of the rayset is executed against the
+            # REAL composed USD by --gfx-check item 13. The planted-
+            # blocker perturbation below proves a tampered row here
+            # would NOT pass quietly.
+            "visibility_scan": [],
+            "wreckage_prims": {},
+            "fleet_roles": {
+                a: {"kind": f.get("kind", "scripted"),
+                    "camera_rig": "camera" in f,
+                    "isaac_eye": bool(f.get("isaac_eye")),
+                    "work": sorted((f.get("work") or {}).keys()),
+                    "tool_tag": (diag_law.ground_tag(f)
+                                 if f.get("kind") not in ("uav", "c2")
+                                 else None)}
+                for a, f in mission.scen["fleet"].items()},
             "max_projection_matrix_disagree_px": 0.0,
-            "occlusion_limits": "fixture", "fleet_roles": {},
+            "occlusion_limits": diag_law.OCCLUSION_LIMITS_NOTE,
             "shot_plan": plan5,
             "final_video": "NOT RENDERED — fixture copy of the law",
             "human_visual_inspection": "PENDING"}
@@ -658,10 +1038,13 @@ def _self_check() -> int:
         return "".join(parts)
 
     say(lit("replay_", "law") in src and lit("cine_", "law") in src
-        and lit("diag_", "law") in src,
+        and lit("diag_", "law") in src and lit("visual_", "playback")
+        in src,
         "the recheck re-derives from the run's OWN ledgers through "
-        "the SAME three laws the session rode — it never re-implements "
-        "the camera or framing math")
+        "the SAME laws the session rode — and round three adds "
+        "visual_playback's ONE parts law (CINE_PARTS/ground_parts): "
+        "the auditor never re-implements the camera, the ladder, the "
+        "rayset or the part names")
     say(lit("NEVER decodes pixels") in src
         and lit("existence/CHECKSUMS ONLY") in src,
         "the honest limit is IN the tool: png checks are bytes + "
@@ -671,9 +1054,33 @@ def _self_check() -> int:
         or lit("meta.manifest_digest") in src,
         "the stills are bound to the ledgers by the PREP digest, not "
         "just by plausible numbers")
-    bad = {k: v for k, v in diag_law.lint_never_bound(
+    say(lit("diag_law.OCCLUSION_LIMITS_NOTE") in src
+        and lit("rayset_", "clear(") in src
+        and lit("place_", "closeup(") in src
+        and lit("place_", "wide(") in src,
+        "round three shipped: the auditor replays the LADDER "
+        "(place_closeup/place_wide) and the 9-RAY rayset, and "
+        "compares the provenance paragraph against diag_law's ONE "
+        "constant — the old single-ray manifest-box re-run "
+        "(occlusion_test) certifies the blind spot and is DEAD here")
+    say(lit("occlusion_", "test(") not in src.split(
+        "def _self_check")[0],
+        "the era-blind occlusion_test is ABSENT from the audit body "
+        "itself (forbidden spelling assembled in PARTS — a negative "
+        "pin spelling its own dead name in one piece can never fail; "
+        "this file's own lit() law honored)")
+    say(lit('p5["mode"] == "over', 'view') not in src.split(
+        "def _self_check")[0],
+        "the stale 'overview' mode literal is DEAD in the audit body "
+        "too — the plan says 'wide', and a compare that never matches "
+        "silently scores the wide shot against the close-up band "
+        "(the same slip the window committed one branch over; the "
+        "literal must die in BOTH halves or the drift half-wins)")
+    bad = diag_law.lint_never_bound(
         src, ["recheck_diag_dir", "_find_run_dir", "_fixture_diag",
-              "_reperturb", "_self_check"]).items() if v}
+              "_reperturb", "_self_check", "_law_optics",
+              "_law_inputs_box", "_law_base_az", "_terrain_sampler"])
+    bad = {k: v for k, v in bad.items() if v}
     say(not bad,
         f"the never-bound lint rides THIS auditor's own functions "
         f"too ({bad or 'clean'}) — the class entry 41c found in "
@@ -687,9 +1094,10 @@ def _self_check() -> int:
         td = Path(tdp)
         d = _fixture_diag(td)
         n = recheck_diag_dir(d)
-        say(n is not None and n >= 40,
+        say(n is not None and n >= 45,
             f"clean fixture (built from the REAL v2_cut ledgers by "
-            f"the diag law itself): DIAG_RECHECK OK at {n} items")
+            f"the diag law ITSELF, placement seam and all): "
+            f"DIAG_RECHECK OK at {n} items")
         rep_clean = json.loads((d / "report.json").read_text())
         n_ok = sum(1 for s in rep_clean["shots"]
                    if s.get("verdict", "").startswith(
@@ -699,6 +1107,11 @@ def _self_check() -> int:
             "checks — a fixture that manufactured failures everywhere "
             "would leave the verdict-hardening test no truthful target "
             "and train the auditor on fakes")
+        say(all(s.get("placement") for s in rep_clean["shots"]
+                if "refused" not in s),
+            "the fixture stores the placement seam (inputs+chosen) — "
+            "the shape the round-three window writes; an auditor "
+            "testing an old shape tests nothing production does")
 
         def _first_rendered(rep):
             return next(s for s in rep["shots"] if "refused" not in s)
@@ -706,6 +1119,17 @@ def _self_check() -> int:
         def _first_ok(rep):
             return next(s for s in rep["shots"]
                         if "refused" not in s
+                        and s.get("verdict", "").startswith(
+                            "MECHANICALLY-OK"))
+
+        def _first_ok_closeup(rep):
+            # the wide law never consults blockers (place_wide has no
+            # scan input — the stated limit of the overview row), so
+            # the scan-set tampering teeth must plant on a CLOSE-UP,
+            # where the rayset actually tests the set:
+            return next(s for s in rep["shots"]
+                        if "refused" not in s
+                        and s.get("mode") in ("follow", "site")
                         and s.get("verdict", "").startswith(
                             "MECHANICALLY-OK"))
 
@@ -741,7 +1165,7 @@ def _self_check() -> int:
             ("threshold zeroed to pass everything",
              lambda rep: rep["meta"].__setitem__(
                  "min_subject_maxdim_frac", 0.0),
-             "SAME framing thresholds"),
+             "SAME band/target/clearance/ladder"),
             # hardened on a shot whose stored flags ALL pass: the
             # still exists and its checks are green, so SEE-CHECKS
             # text on it is a claim the stored numbers contradict
@@ -759,6 +1183,69 @@ def _self_check() -> int:
              lambda rep: _first_rendered(rep).pop(
                  "association_ok", None),
              "MISSING fields"),
+            # ---- ROUND THREE teeth ----
+            # the chosen winner edited while inputs/camera stayed:
+            # the ladder replay must disagree (the camera pos still
+            # matches the REPLAYED winner within ops slack, so only
+            # the placement compare can see this):
+            ("placement chosen-pose edited",
+             lambda rep: _first_ok(rep)["placement"]["chosen"]["pos"]
+             .__setitem__(0, _first_ok(rep)["placement"]["chosen"]
+                          ["pos"][0] + 0.02),
+             "placement replay DIVERGED"),
+            # a stored input the ledger-law never produces:
+            ("placement inputs box hand-edited",
+             lambda rep: _first_ok(rep)["placement"]["inputs"]["box"]
+             [0].__setitem__(2, _first_ok(rep)["placement"]["inputs"]
+                             ["box"][0][2] - 100.0),
+             "no law produces"),
+            # the stored scan set is the rayset's input — planting a
+            # blocker on the winner's center ray must make the stored
+            # all-clear disagree with the replay (the round-two blind
+            # spot REVERSED: then the set was too small by omission;
+            # a tampered set must fail just as loud):
+            ("visibility scan set tampered (planted blocker)",
+             lambda rep: rep["meta"]["visibility_scan"].append(
+                 {"path": "/Tamper/Wall",
+                  "lo": [_first_ok_closeup(rep)["camera"]["pos"][k]
+                         + (_first_ok_closeup(rep)["target"][k]
+                            - _first_ok_closeup(rep)["camera"]["pos"][k]
+                            ) / 2 - 0.5 for k in range(3)],
+                  "hi": [_first_ok_closeup(rep)["camera"]["pos"][k]
+                         + (_first_ok_closeup(rep)["target"][k]
+                            - _first_ok_closeup(rep)["camera"]["pos"][k]
+                            ) / 2 + 0.5 for k in range(3)]}),
+             "occlusion != re-run"),
+            # the provenance paragraph re-worded (a law restated per
+            # call site drifts — ONE constant or the compare fails):
+            ("occlusion provenance paragraph re-worded",
+             lambda rep: _first_ok(rep)["occlusion"].__setitem__(
+                 "limits", "trust me, the boxes were enough"),
+             "ONE"),
+            # expected_parts drifted from the parts law the builder
+            # is bound to (the report claiming a part no law builds):
+            ("expected_parts drifted from the parts law",
+             lambda rep: _first_ok(rep)["association"]["checked_agents"]
+             and _first_ok(rep)["association"]["checked_agents"][0]
+             .__setitem__("expected_parts", ["chassis", "flux_capacitor"]),
+             "!= the parts law"),
+            # the 1 cm camera tamper: two orders above the ops-
+            # quantization window — MUST be caught:
+            ("camera pos tampered by 1 cm",
+             lambda rep: _first_rendered(rep)["camera"]["pos"]
+             .__setitem__(0, _first_rendered(rep)["camera"]["pos"][0]
+                          + 1e-2),
+             "stored camera pos"),
+            # the float32 ANTI-spurious tooth lives in the CLEAN
+            # fixture itself now: camera pos is stored as the float32
+            # round-trip (_f32) exactly as USD ops do, and the clean
+            # recheck must PASS at T_C — if the window were 1e-6 (the
+            # 09:17-era compare that convicted honest storage), this
+            # fixture would fail and say so. Teeth both ways, no
+            # extra subprocess needed:
+            # a key_event row written in the OLD stamping (kind eaten)
+            # is not reconstructable to an observe row -> the index is
+            # broken (kept below, it edits events.jsonl not report):
             ("a key_event row re-stamped old-style (event kind eaten)",
              None, None),   # events-level, handled below its own way
         ]
@@ -771,7 +1258,7 @@ def _self_check() -> int:
             say(_reperturb(dd, fn, expect),
                 f"perturbation caught+named: {label}")
 
-        # a key_event row written in the OLD stamping (kind eaten) is
+        # a key_event row written in the OLD spelling (kind eaten) is
         # not reconstructable to an observe row -> the index is broken:
         dd = td / "perturb_kev"
         shutil.copytree(d, dd)
@@ -810,6 +1297,25 @@ def _self_check() -> int:
             "a report.md with the PENDING line ERASED fails the "
             "recheck — the human gate must live in the uploaded "
             "document, not only in JSON")
+
+        # an ERA dir (round two: no placement, no stored scan) must
+        # REFUSE with the era named, not fail mysteriously — the HUD
+        # auditor learned this on 2026-11-23 captions; here the
+        # REJECTED 09:17 batch is the real target this tooth models:
+        dd = td / "perturb_era"
+        shutil.copytree(d, dd)
+        rep = json.loads((dd / "report.json").read_text())
+        rep["meta"].pop("visibility_scan", None)
+        (dd / "report.json").write_text(json.dumps(rep))
+        (dd / "meta.json").write_text(json.dumps(rep["meta"], indent=2))
+        r = subprocess.run([sys.executable, "-I", str(Path(__file__)),
+                            str(dd)], capture_output=True, text=True)
+        say(r.returncode == 1 and "predates ROUND THREE"
+            in r.stdout + r.stderr,
+            "a round-TWO-era diag dir (no stored scan) gets the ERA "
+            "REFUSAL naming why — old evidence is never re-judged by "
+            "new laws, and the refusal says so in words instead of "
+            "crashing on absent keys")
 
     print(f"DIAG_RECHECK_SELFCHECK_OK ({len(ok)} items)")
     return 0

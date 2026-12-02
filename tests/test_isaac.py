@@ -675,9 +675,21 @@ def test_visual_and_batch_share_ONE_stage_law():
     # distinct from the module-level def):
     assert "\n    oc_prims, removed_at = law_world(stage, man," in rp
     assert "rpmod.law_world(" in vp and "rpmod.law_visible(" in vp
-    assert "Usd.Stage.Open(" not in vp                    # session stage law
-    assert "omni.usd.get_context" in vp                   # (docstring may
-                                                          #  name the trap)
+    # session stage law: the WINDOW takes its stage from the omni
+    # context (opening the snapshot file AS the session stage would
+    # bypass the PREP hides — the old trap class). ROUND THREE moved
+    # the pin's SCOPE, not the law: the --gfx-check preflight opens
+    # the composed map READ-ONLY on purpose, to execute the scan
+    # probe on the REAL production input (eight green preflights
+    # certifying a lookalike is the lesson already paid at GPU cost
+    # — "the check must run on the production path/input"). The
+    # forbid covers everything BEFORE _gfx_check; the preflight
+    # MUST contain exactly one such open or the probe is a claim:
+    sess, gfx = vp.split("def _gfx_check", 1)
+    assert "Usd.Stage.Open(" not in sess                   # session law
+    assert gfx.count("Usd.Stage.Open(") == 1               # probe exists
+    assert "omni.usd.get_context" in sess                  # (docstring may
+                                                           #  name the trap)
 
 
 def test_visual_launcher_is_author_side():

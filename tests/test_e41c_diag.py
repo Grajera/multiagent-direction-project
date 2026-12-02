@@ -120,31 +120,54 @@ def test_the_five_requested_views_are_ledger_backed_on_v2_cut():
 
 
 def test_minimum_subject_law_is_arithmetic_not_taste():
+    """ROUND THREE moved this pin WITH the law. The old draft framed
+    a hand-approximated 3 m cube while camera_for_shot framed the
+    NOMINAL box the paint law builds — when the band floor rose to
+    30% the mismatch made the honest ladder read 25.6% and the TEST,
+    not the law, was wrong (the fixture-that-is-not-production
+    lesson wearing pytest clothes). Now: place with the sim's OWN
+    terrain, frame the SAME nominal box the builder bounds, and
+    score the FULL band [30%, 62%] — the author's one review rejected
+    BOTH edges (13-15% dots AND the 63.5% too-close pile), so the
+    pin carries both edges too."""
     m = replay_law.Mission(REAL)
     kinds = {n: m.scen["fleet"][n].get("kind", "scripted")
              for n in m.scen["fleet"]}
+    tools = {a: diag_law.ground_tag(f)
+             for a, f in m.scen["fleet"].items()}
+    from src.world import World
+    ground = World(m.man["world"]["terrain_npy"],
+                   m.man["world"]["geom_npz"]).ground_at
     import cine_law
     plan = cine_law.segment_plan(m.key_events(), m.cam_agents(),
                                  m.t0, m.t_end)
     for s in diag_law.shot_plan(plan, kinds, m.t0):
-        cam = diag_law.camera_for_shot(s, m, kinds, (1280, 720))
-        # approximate subject box AT the pose (stage boxes measure
-        # real prims in-session; the law chain is identical):
         p = m.pose_at(s["subject"], s["t"]) if s["mode"] == "follow" \
             else None
         if p is None:
             continue
-        box = diag_law.aabb_corners((p[0] - 1.5, p[1] - 1.5, p[2]),
-                                    (p[0] + 1.5, p[1] + 1.5,
-                                     p[2] + 3.0))
-        px = diag_law.project_bbox_px(box, cam[0], cam[1],
+        cam = diag_law.camera_for_shot(s, m, kinds, (1280, 720),
+                                       roles=tools, ground=ground,
+                                       blockers=[])
+        bx = diag_law.nominal_box(
+            p, diag_law.body_kind(kinds, tools, s["subject"]))
+        px = diag_law.project_bbox_px(diag_law.aabb_corners(*bx),
+                                      cam[0], cam[1],
                                       (cam[2], cam[3], cam[4]),
                                       (1280, 720))
-        assert diag_law.framing_ok(px, (1280, 720)), (
-            f"{s['shot_id']}: subject spans only "
-            f"{100 * px['maxdim_frac']:.1f}% of the long edge — the "
-            "tiny-dot the author rejected must FAIL at plan time, "
+        assert diag_law.framing_ok(px, (1280, 720),
+                                   max_dim_frac=diag_law.CLOSE_FRAC_HI), (
+            f"{s['shot_id']}: subject spans "
+            f"{100 * px['maxdim_frac']:.1f}% of the long edge — "
+            "OUTSIDE the [30%, 62%] round-three band; the floor "
+            "convicts the tiny-dot the author rejected, the ceiling "
+            "convicts the too-close pile, and BOTH were rejected in "
+            "one review — the verdict is arithmetic at plan time, "
             "not after a GPU minute")
+        assert diag_law.centered_ok(px, (1280, 720)), (
+            f"{s['shot_id']}: the framed subject parks off-center "
+            "under the placement law — the band law alone is not "
+            "framing, the CENTER law is the other half")
 
 
 def test_frustum_law_front_of_cam_not_in_frame():
@@ -323,25 +346,47 @@ def test_prim_names_obey_the_sdfpath_law_and_the_crash_spelling_stays_out():
     for nd in ast.parse(src).body:
         if isinstance(nd, ast.Assign) and any(
                 isinstance(t, ast.Name) and t.id in
-                ("CINE_ROTORS", "CINE_ROTOR_XY", "CINE_PARTS")
+                ("CINE_ROTORS", "CINE_ROTOR_XY", "CINE_PARTS",
+                 "CINE_GROUND_BASE", "CINE_GROUND_TOOLS",
+                 "CINE_WHEELS")
                 for t in nd.targets):
             exec(compile(ast.Module(body=[nd], type_ignores=[]),
                          "<consts>", "exec"), ns)
-    # (exec hands every namespace __builtins__ — the three names are
-    # what we asked for, the fourth is the interpreter's gift)
+    # (exec hands every namespace __builtins__ — the named consts are
+    # what we asked for, the gift is the interpreter's)
     assert set(ns) - {"__builtins__"} == {"CINE_ROTORS",
                                           "CINE_ROTOR_XY",
-                                          "CINE_PARTS"}
+                                          "CINE_PARTS",
+                                          "CINE_GROUND_BASE",
+                                          "CINE_GROUND_TOOLS",
+                                          "CINE_WHEELS"}
     for nm in (n for grp in ns["CINE_PARTS"].values() for n in grp):
         assert diag_law.illegal_path_segments(nm) == [], nm
-    assert ns["CINE_PARTS"]["uav"][4:] == ns["CINE_ROTORS"]
-    assert ns["CINE_PARTS"]["uav"][:4] == ("body", "arm_x", "arm_y",
-                                           "nose")
+    # ROUND THREE parts law: the GROUND rovers' names ride the same
+    # law (base + eye/push tools) — the builder Defines exactly
+    # these, so every spelling must clear the SdfPath law too:
+    for nm in list(ns["CINE_GROUND_BASE"]) + [
+            n for tools_l in ns["CINE_GROUND_TOOLS"].values()
+            for n in tools_l]:
+        assert diag_law.illegal_path_segments(nm) == [], nm
+    # uav = base parts THEN rotors (the nose/gimbal round-three
+    # addition moved the slice — a pin frozen at [4:] would convict
+    # the honest law change; the ROTOR tail law itself is unchanged):
+    assert ns["CINE_PARTS"]["uav"][5:] == ns["CINE_ROTORS"]
+    assert ns["CINE_PARTS"]["uav"][:5] == ("body", "arm_x", "arm_y",
+                                           "nose", "gimbal")
     assert len(ns["CINE_ROTOR_XY"]) == 4 == len(ns["CINE_ROTORS"])
-    assert ns["CINE_ROTOR_XY"] == ((-1.6, -1.6), (-1.6, 1.6),
-                                   (1.6, -1.6), (1.6, 1.6)), \
-        "the rotor layout is the ORIGINAL 41b loop order — the fix " \
-        "renamed, it did not redraw (no cinematic change)"
+    # ROUND THREE moved the NUMBERS with the brief ("simple blue
+    # disk" -> recognizable quadrotor: discs r1.35 at +-1.8); the
+    # NAME/order law is UNMOVED (index names, four entries, fixed
+    # order). The pin carries the current layout as DATA — --gfx-
+    # check re-measured the BUILT bodies against CINE_NOMINAL_BOX
+    # after the growth, so this tuple and the camera law cannot
+    # silently disagree on how wide the uav actually is:
+    assert ns["CINE_ROTOR_XY"] == ((-1.8, -1.8), (-1.8, 1.8),
+                                   (1.8, -1.8), (1.8, 1.8)), \
+        "rotor layout is ONE data tuple read by builder + nominal " \
+        "box + this pin (round-three growth, name law unmoved)"
     # the production path is ONE function both the window and the
     # preflight call; the association check reads the same constant:
     assert src.count("def build_cine_bodies(") == 1
@@ -353,7 +398,14 @@ def test_prim_names_obey_the_sdfpath_law_and_the_crash_spelling_stays_out():
     assert "ops2, mops2, mk2 = build_cine_bodies(" in src[gs:]
     ds = src.find("def _diag(")
     assert ss < ds < gs
-    assert 'need = list(CINE_PARTS[' in src[ds:gs]
+    # ROUND THREE moved the pin with the role law: expected parts
+    # come from body_kind -> (CINE_PARTS for uav/c2 | ground_parts
+    # for rovers), the SAME mapping the builder and the camera
+    # share — a pin frozen on the old both-kinds-one-tuple spelling
+    # would have PASSED the drift back:
+    assert 'need = (list(CINE_PARTS[kk2])' in src[ds:gs]
+    assert 'else list(ground_parts(tools.get(a2)))' in src[ds:gs]
+    assert 'kk2 = diag_law.body_kind(kinds, tools, a2)' in src[ds:gs]
 
 
 def test_window_launcher_cannot_rename_a_dead_isaac_as_success():

@@ -100,18 +100,87 @@ SHOT_ORDER = ("overview", "uav", "camera_rover", "push_rover",
 
 # the minimum-subject law (brief item 3: "a meaningful portion of the
 # frame rather than appearing as a tiny dot"). PRESENTATION law, not a
-# ledger fact; stated here so the recheck re-derives the same verdict:
-MIN_SUBJECT_MAXDIM_FRAC = 0.08    # the subject's projected bbox must
-                                  # span >= 8% of the frame's LONGER
-                                  # side (the v2_cut complaint was a
-                                  # few-pixel marker in a 1280-px
-                                  # frame: 12 px = 0.009 -> ~9x under
-                                  # this law, which is the point)
+# ledger fact; stated here so the recheck re-derives the same verdict.
+# ROUND THREE (the author's 2026-12-02 pixel review of the first real
+# --diag batch): the 8% floor PASSED the close-ups the author then
+# rejected as tiny — the uav/push-rover stills measured maxdim_frac
+# 0.153/0.134 with EVERY check green ("close-up" at 13% of the long
+# side is a dot with a label on it). A law the rejected batch satisfied
+# is a wrong law: the floor moves to a BAND, and the camera law places
+# into it by aperture arithmetic (place_closeup) instead of hoping a
+# fixed standoff lands there.
+MIN_SUBJECT_MAXDIM_FRAC = 0.30    # close-up subject: >= 30% of the
+                                  # frame's LONGER side (0.08 was the
+                                  # rejected law, named in history,
+                                  # never again the gate)
+CLOSE_FRAC_HI = 0.62              # and <= 62% — the 05_crash_site
+                                  # still (0.635, all checks green,
+                                  # author: "excessively close to a
+                                  # huge glowing object") is the exact
+                                  # ceiling this pins; the band exists
+                                  # because BOTH edges were rejected
+                                  # inside one review
+CLOSE_TARGET_FRAC = 0.42          # what the placement law SOLVES for
+                                  # (focal*span/(aperture*frac) — the
+                                  # pinhole law src/world.py already
+                                  # owns, inverted for the camera)
+WIDE_FIT_FRAC = 0.92              # the WIDE shot's fit law: the whole
+                                  # cluster's projected bbox spans AT
+                                  # MOST this of the long side. The
+                                  # 41b wide_cam formula fit the 2-D
+                                  # RADIUS but multiplied the ground
+                                  # coverage by cos(elev) — it silently
+                                  # OVERFLOWED (onframe_frac 0.65 on
+                                  # the real batch), the corner bug
+                                  # place_wide's bisect replaces.
 CENTER_BAND_FRAC = 0.30           # follow/site subjects: the bbox
                                   # center must sit within the middle
                                   # 60% of frame (a subject parked at
                                   # the edge is a framing failure the
                                   # author would rightly reject)
+
+# the camera CLEARANCE law (round three). HONESTY NOTE, earned the
+# hard way: the FIRST version of this comment cited "veg_forensics"
+# numbers (RuralNE Trees/Canes topping at ground+4.4, lenses 0.1-1.7
+# m UNDER branch boxes). Re-run on the installed build 2026-12-02,
+# that probe CRASHES at its BBoxCache ctor (phantom first arg) BEFORE
+# printing a single number (out/e41c3_probes/veg_rerun.log) — and the
+# stage holds NO RuralNE Trees/Canes prims at all (veg_names.log: two
+# Tree-family prims under Urban, none in RuralNE). The numbers were
+# evidence from a probe that never ran; STRICKEN here and everywhere.
+# The lift stands on its own MEASURED ground: the 41b fixed standoffs
+# never read terrain at all, so on the real height field a lens can
+# land AT or UNDER the ground it stands in — and then its own ray
+# clips into its own hill (the site ladder convicted on exactly this:
+# pile bottom 27.69 vs field ~28-30). A lens under ground sees
+# nothing; raise it.
+CAM_ABOVE_GROUND_M = 6.0          # the lens sits at least this far
+                                  # above the terrain under IT (clears
+                                  # local relief with margin; the
+                                  # stricken canopy story is NOT the
+                                  # reason — lift_m rides the report)
+CLOSE_ELEV_DEG = {"follow": 22.0,  # look-down at a rover/drone:
+                  "site": 28.0}    # over a 14 m pile you look DOWN
+
+# the deterministic candidate ladder (placement law below): a SEARCH,
+# not a guess — the order is fixed so the window and the CPU recheck
+# pick the SAME candidate from the SAME inputs (one law, N
+# measurements). az offsets ride the base bearing (follow: behind the
+# derived yaw; site: the manifest-named marker bearing); the distance
+# multipliers bracket the aperture-solved stand-off.
+AZ_CANDS = (0.0, 18.0, -18.0, 36.0, -36.0, 55.0, -55.0, 75.0, -75.0,
+            100.0, -100.0, 130.0, -130.0, 180.0)
+DIST_CANDS = (1.0, 0.82, 1.25, 1.6)
+BURIED_EPS_M = 0.05               # a subject point this far UNDER
+                                  # the local ground field is not
+                                  # observable (rayset_clear counts
+                                  # it 'buried', never tests it) —
+                                  # 5 cm of measurement slack only,
+                                  # NOT a licence to film through a
+                                  # hill
+TERRAIN_SAMPLE_M = 2.0            # the SAME 2 m sampling law the sim's
+                                  # own LOS (src/world.py) uses — one
+                                  # terrain math, never a second one
 
 # the diag dir under the run, mirroring the visual_recording layout so
 # the entry-41 auditor's walk-up law locates the run dir unchanged:
@@ -291,47 +360,46 @@ def cluster_lists(mission):
     return ax, ay, az
 
 
-def wide_fit(mission):
-    """the WIDE camera law, recomputed: fit_wide over the cluster,
-    wide_cam at the action's mid-z — the exact expression _session
-    runs for --cine (the recheck compares the session's stored camera
-    to THIS; a drift between the two would land as a numeric FAIL,
-    not a silent difference)."""
-    import cine_law
-    ax, ay, az = cluster_lists(mission)
-    mpts = [(m["pos"][0], m["pos"][1]) for m in mission.man["markers"]]
-    wc, wr = cine_law.fit_wide(list(zip(ax, ay)) + mpts)
-    return cine_law.wide_cam(wc, wr, (min(az) + max(az)) / 2.0)
+# (wide_fit is GONE, round three: it recomputed the 41b fit_wide/
+# wide_cam pair, which the author's pixel review convicted — the wide
+# shot it fit OVERFLOWED the frame (onframe_frac 0.65 on the real
+# batch). The wide law is now place_wide's bisect-to-WIDE_FIT_FRAC
+# below; keeping a dead recomputation of a dead formula around would
+# be the drift itself.)
 
 
-def camera_for_shot(shot, mission, kinds, cine_res):
-    """the law-recomputed (pos, look, focal, apw_h, apw_v) for one
-    shot at ITS stored t — pose_at nearest-row law for follows, the
-    manifest marker for sites, wide_fit for the overview. The
-    in-session check compares what the stage OPS hold to this; the
-    CPU recheck compares the stored report numbers to this. One
-    camera law, three measurements."""
-    import cine_law
-    if "refused" in shot:
+def site_nominal_box(mission, subject, t):
+    """the crash-site SUBJECT box the placement law aims at: the
+    marker plus the debris-pile prims still PRESENT at t (edits remove
+    them LATER — the shot's instant is BEFORE the clear, so the pile
+    is the subject; the 90 m presentation beacon is a locatable aid,
+    never subject content). ONE law: camera_for_shot places against
+    this box, _diag measures the real prims, and the self-check
+    projects THIS box — a self-check aiming at a hand-made marker+-3 m
+    box while the placer aims at marker+pile is exactly the
+    fixture-that-is-not-production class, caught here at CPU cost
+    instead of at GPU cost (the 41d lesson, re-earned before paying
+    for it)."""
+    mk = next((m for m in mission.man["markers"]
+               if m["name"] == subject), None)
+    if mk is None:
         return None
-    t = shot["t"]
-    if shot["mode"] == "follow":
-        p = mission.pose_at(shot["subject"], t)
-        if p is None:
-            return None
-        kind = "air" if kinds.get(shot["subject"]) == "uav" \
-            else "ground"
-        pos, look, (foc, aph) = cine_law.follow_cam(p, kind)
-    elif shot["mode"] == "site":
-        mk = next((m for m in mission.man["markers"]
-                   if m["name"] == shot["subject"]), None)
-        if mk is None:
-            return None
-        pos, look, (foc, aph) = cine_law.site_cam(mk["pos"])
-    else:
-        pos, look, (foc, aph) = wide_fit(mission)
-    return pos, look, float(foc), float(aph), \
-        cine_law.apw_v(float(aph), cine_res)
+    present = [bi for e in mission.edits
+               if float(t) < float(e["t"]) for bi in e["boxes"]]
+    lo, hi = list(mk["pos"]), list(mk["pos"])
+    for o in mission.man["occluders"]:
+        if o["i"] in present:
+            for k in range(3):
+                lo[k] = min(lo[k], o["lo"][k])
+                hi[k] = max(hi[k], o["hi"][k])
+    return (lo, hi)
+
+
+# (the OLD camera_for_shot — fixed standoff follow_cam/site_cam/wide_cam
+# — is REPLACED WHOLE by the placement-law wrapper below, entry 41c
+# round three: one name, one definition; the never-bound lint's
+# "defined twice FAILS LOUD" teeth would have caught a leftover copy,
+# so there is none.)
 
 
 # ------------------------------------------------------------ framing
@@ -390,14 +458,28 @@ def project_bbox_px(corners, pos, look, optics, res):
             "clip_span": (min(depths), max(depths))}
 
 
-def framing_ok(px, res, min_dim_frac=MIN_SUBJECT_MAXDIM_FRAC):
-    """brief item 3's law: the intended subject must span
-    min_dim_frac of the frame's LONGER side. Tiny-subject math is
-    exactly what the author rejected on the 2026-12-01 mp4s (robots as
-    a few pixels under a fixed overhead fit) — a number, not a taste."""
+def framing_ok(px, res, min_dim_frac=MIN_SUBJECT_MAXDIM_FRAC,
+               max_dim_frac=None):
+    """brief item 3's law: the intended subject must span at least
+    min_dim_frac of the frame's LONGER side — and (round three) when a
+    max is passed, AT MOST it. Tiny-subject math is exactly what the
+    author rejected on the 2026-12-01 mp4s (robots as a few pixels
+    under a fixed overhead fit); the too-close 05_crash_site still is
+    what the max edge pins. Numbers, not taste — and the band is ONE
+    function so the placement law, the in-window verdict and the CPU
+    re-derivation can never disagree on which edge is the gate."""
     if not px["bbox"]:
         return False
-    return px["maxdim_frac"] >= min_dim_frac
+    if px["maxdim_frac"] < min_dim_frac:
+        return False
+    # +1e-9 at the UPPER edge only: place_wide's bisect lands exactly
+    # ON WIDE_FIT_FRAC (0.9200000000000001 in float), and its fit_ok
+    # already carries this tolerance — a verdict function that is
+    # STRICTER than the law it re-checks would convict the law's own
+    # correct output (the 92% overview failed its own fit for 1e-16;
+    # caught at self-check, no GPU paid). Tamper perturbations move
+    # fracs by 1e-2+, orders above this epsilon, so the teeth stay.
+    return max_dim_frac is None or px["maxdim_frac"] <= max_dim_frac + 1e-9
 
 
 def centered_ok(px, res, band=CENTER_BAND_FRAC):
@@ -462,14 +544,575 @@ def occlusion_test(cam_pos, target, occluders, exclude_i):
         if o.get("i") in exclude_i:
             continue
         if seg_hits_box(cam_pos, target, o["lo"], o["hi"]):
-            hits.append(o.get("name") or f"occluder#{o.get('i')}")
+            hits.append(o.get("name") or f"occluder#{o['i']}")
     return {"tested": len(occluders), "excluded": sorted(exclude_i),
             "hits": hits, "ok": not hits,
-            "limits": "boxed manifest occluders only; terrain height "
-                      "field not modeled (stated, never a silent pass)"}
+            "limits": OCCLUSION_LIMITS_NOTE}
+
+
+# ------------------------------------------------- THE visibility set
+# WHY (round three, the author's 2026-12-02 review + a corridor probe
+# EXECUTED on the composed USD with the row builder that SHIPS —
+# out/e41c3_probes/veg_honest.log): the 778 geom_npz boxes are NOT
+# the visible world. law_world hides the map prims those boxes were
+# measured from and stands a law cube in each — but the composed map
+# carries MORE: the scan finds 1490 visible prims where the manifest
+# knows 778 (220 more are law-hidden). The probe named what actually
+# sat on the rejected rays: Church_Roof 2.5 m from the 04_push_rover
+# ray, House_6/Roof/Pad on the 05_site ray (SUBJECT content — the
+# pile IS the house), and NOTHING within 6 m of the 03_camera_rover
+# ray. The author's "tree branches" over 03 is NOT reproducible from
+# stage geometry and stays a human-pending look, never an asserted
+# arithmetic hit — the round-two probe that claimed branch boxes on
+# all four rays CRASHES on this build before printing one number
+# (veg_rerun.log), and RuralNE holds no trees to branch (veg_names
+# .log); its corridor claims are stricken along with them. What
+# survives forensics is the class the scan was built for: roofs,
+# pads and piles the 778 boxes never measured. Those prims stay
+# VISIBLE (RTX draws them, the author's eyes read them) while the
+# occlusion law never saw them — "occlusion hits: []"
+# was arithmetically correct against the boxes it was given, and the
+# box set was the wrong world. A check that certifies a model of the
+# scene instead of the scene is the fixture-that-is-not-production law
+# again, at stage scale. THE FIX IS A SCAN, not a bigger manifest: the
+# manifest is PINNED evidence (digest-bound) and must never move for a
+# camera's benefit; the window reads what is actually visible, names
+# every blocker by PRIM PATH, stores the scanned boxes in report.json,
+# and the CPU recheck replays the SAME arithmetic over the STORED set
+# (provenance limit stated: the auditor re-checks the arithmetic, the
+# scan's completeness on the real stage is executed by --gfx-check
+# against the REAL composed USD — production path, not a lookalike).
+
+# THE provenance sentence, ONE string as DATA (the house law again):
+# rayset_clear's own result carries it, the window copies it into the
+# report, meta.occlusion_limits IS it, and the CPU recheck compares
+# every copy against THIS constant — four ends, one spelling, no
+# drifting paragraph describing the law it is supposed to prove.
+OCCLUSION_LIMITS_NOTE = (
+    "STAGE-SCANNED visible prims (the manifest's law boxes ride "
+    "inside that set; the FULL row list is committed in "
+    "meta.visibility_scan so the CPU recheck replays the identical "
+    "rays) + the terrain height field sampled at 2 m BETWEEN cam "
+    "and subject (src/world.py ground_at over the paths named in "
+    "meta; terrain lives in THIS arithmetic, never in the box set); "
+    "prims hidden by the stage's own visibility flags are skipped; "
+    "the 778-box-only set was the round-two blind spot (the executed "
+    "corridor scan named map roofs and pads the boxes never "
+    "measured); subject points UNDER the ground field are EXCLUDED "
+    "and COUNTED as buried — a ray to a buried corner is a ray "
+    "underground — and terrain sampling CLIPS at the subject box's "
+    "own entry parameter, so the ground a subject stands in never "
+    "convicts its own shot")
+
+VIS_SKIP_PATH_PREFIXES = ("/PlaybackAgents", "/PlaybackCams", "/Beacons",
+                          "/PresentationAmbient", "/EvidenceLights",
+                          "/root/World_v1/Terrain")
+# THE TERRAIN MESH rides the skip list on PURPOSE: its single prim
+# spans the whole map, so as an AABB it swallows every ray (the
+# executed preflight probe: EVERY ray, including the placement
+# ladder's own winner, "hit" WorldTerrainMesh) — a coarse over-
+# approximation that convicts every shot, the inverse of the honest
+# test. Terrain occlusion is already a LAW: the ground height field
+# sampled at 2 m along the ray (rayset_clear's ground= input, the
+# same src/world.py law the evidence path uses). Skipping the mesh
+# from the BOX set is not ignoring terrain; it is keeping terrain in
+# its own arithmetic. Measured 2026-12-02 on the real composed USD,
+# one probe before any preflight saw this function.
+# /Beacons and our own paint are SKIPPED for a reason stated in the
+# report, not silently: beacons are translucent PRESENTATION columns
+# (they must never count as blockers — the site shot's beacon sits AT
+# its subject by construction); /PlaybackAgents is the subject itself
+# (the interior test below still keeps a NON-subject agent visible in
+# the set for scenery honesty? NO — agents ride heading ops and are
+# bodies, not scenery: skipped, stated).
+
+def box_interior(box, subj_lo, subj_hi, eps=0.25):
+    """True when a blocker box's CENTER sits inside the SUBJECT box —
+    subject content is never a blocker of its own shot (the debris
+    pile occluding its own marker IS the mission's physical claim; the
+    41b exclude-by-index list hard-coded exactly that — the center
+    test generalizes it to the scanned set, and the report prints
+    which blockers it skipped and why)."""
+    cx = (box[0] + box[1]) / 2.0
+    cy = (box[2] + box[3]) / 2.0
+    cz = (box[4] + box[5]) / 2.0
+    return (subj_lo[0] - eps <= cx <= subj_hi[0] + eps
+            and subj_lo[1] - eps <= cy <= subj_hi[1] + eps
+            and subj_lo[2] - eps <= cz <= subj_hi[2] + eps)
+
+
+def _corridor_cross(p0, p1, lo, hi):
+    """cheap AABB-vs-segment-bounds reject BEFORE the slab test (the
+    scan set runs ~1400 boxes x ~56 candidates x 9 rays in the search;
+    the slab test is exact but not free — the corridor reject is this
+    law's ONLY perf note, and it can never reject a real hit: a box
+    the segment crosses overlaps the segment's own bounds)."""
+    for k in range(3):
+        a, b = p0[k], p1[k]
+        s0, s1 = (a, b) if a <= b else (b, a)
+        if hi[k] < s0 or lo[k] > s1:
+            return False
+    return True
+
+
+def _seg_box_entry(p0, p1, lo, hi):
+    """the ray-parameter (0..1) at which segment p0->p1 ENTERS the
+    box — Liang-Barsky's entry slab, FULL window test: 1.0 when the
+    segment never enters (parallel outside a slab, or the windows
+    disjoint). Pure arithmetic, pinned by teeth below."""
+    tmin, tmax = 0.0, 1.0
+    for k in range(3):
+        d = p1[k] - p0[k]
+        if abs(d) < 1e-12:
+            if p0[k] < lo[k] or p0[k] > hi[k]:
+                return 1.0
+            continue
+        t0 = (lo[k] - p0[k]) / d
+        t1 = (hi[k] - p0[k]) / d
+        if t0 > t1:
+            t0, t1 = t1, t0
+        if t0 > tmin:
+            tmin = t0
+        if t1 < tmax:
+            tmax = t1
+        if tmin > tmax:
+            return 1.0
+    return max(0.0, min(tmin, 1.0))
+
+
+def rayset_clear(cam_pos, pts, boxes, subj_lo=None, subj_hi=None,
+                 ground=None):
+    """the visibility half of 'robust camera framing checks based on
+    projected actor bounds and visibility' (the round-three brief).
+    Rays: cam -> the subject AABB CENTER and all EIGHT corners (the
+    old single cam->target ray was the 'merely target-point
+    projection' the brief says to replace: a ray past the center can
+    sail between two thin blockers while a corner sits behind one).
+    boxes: scan rows {path, lo, hi}; subject-interior rows skipped
+    when a subject box is given; ground: optional callable
+    ground(x, y) -> terrain z (the 2 m sample law — a ray that dips
+    below the terrain is blocked by the ground itself, the height
+    field the 41b check only ever *stated* as a limit; when a
+    subject box is given the sampled span CLIPS at the ray's entry
+    into it — terrain occludes when it stands BETWEEN cam and
+    subject, it never convicts a subject for the ground it sits on).
+    A subject POINT that sits under the ground field (a pile box
+    bottom measured 27.69 while the field there is ~28-30 — the
+    pile half-stands in its own crash hollow) is NOT observable:
+    demanding a ray to it demands a ray underground, and the
+    measured REAL stage convicted all 56 site candidates that way.
+    Buried points are EXCLUDED from the rayset and COUNTED in the
+    result ("buried": n) — stated, never silently relaxed; if every
+    subject point is buried the subject is underground and ok is
+    FALSE with the reason NAMED in hits.
+    -> {"rays": n_tested, "buried": n_excluded, "tested": len(boxes),
+        "hits": [names], "terrain_hits": n_ground_blockers,
+        "ok": bool}"""
+    hits, terr, buried, tested_n = [], 0, 0, 0
+    for pt in pts:
+        if ground is not None and subj_lo is not None:
+            g_pt = ground(pt[0], pt[1])
+            if g_pt < 1e8 and pt[2] < g_pt - BURIED_EPS_M:
+                buried += 1
+                continue
+        tested_n += 1
+        for bx in boxes:
+            lo, hi = bx["lo"], bx["hi"]
+            if subj_lo is not None and box_interior(
+                    (lo[0], hi[0], lo[1], hi[1], lo[2], hi[2]),
+                    subj_lo, subj_hi):
+                continue
+            if not _corridor_cross(cam_pos, pt, lo, hi):
+                continue
+            if seg_hits_box(cam_pos, pt, lo, hi):
+                nm = bx.get("path") or "?"
+                if nm not in hits:
+                    hits.append(nm)
+        if ground is not None:
+            # THE CLIP, round three, measured on the REAL composed
+            # USD: terrain occlusion means terrain BETWEEN the cam
+            # and the subject — so the sampled span ends at the
+            # ray's ENTRY into the subject box. Without it, the site
+            # placement's ONLY failing clause was a ray into the
+            # pile's own bottom corner (a manifest-measured box
+            # bottom 27.69 vs height-field ~28.4 — the pile sits ON
+            # the ground, and a box bottom the field rounds above
+            # became a phantom hill that convicted every candidate).
+            # This is box_interior's terrain twin: subject content —
+            # including the ground it stands on — is never a blocker
+            # of its own shot. NO subject box -> no clip (the
+            # self-check's bare-ray teeth keep testing the field
+            # along the WHOLE segment).
+            f_hi = (_seg_box_entry(cam_pos, pt, subj_lo, subj_hi)
+                    if subj_lo is not None else 1.0)
+            dx = pt[0] - cam_pos[0]
+            dy = pt[1] - cam_pos[1]
+            dz = pt[2] - cam_pos[2]
+            ln = math.sqrt(dx * dx + dy * dy + dz * dz)
+            n = max(2, int(ln * f_hi / TERRAIN_SAMPLE_M))
+            # (INDENT FIXED, caught by the ridge tooth: my first
+            # draft computed x,y,z,g OUTSIDE the sample loop — the
+            # loop only ever set f, so the "2 m sampling" tested ONE
+            # sample (the last) per ray, and a dip anywhere ELSE
+            # sailed through. The flat/hill/off-grid fixtures were
+            # single-RAY tests with near-CONSTANT z, so they passed
+            # either way: a fixture cannot catch a law that only
+            # runs at the point the fixture already got right. The
+            # break now exits the SAMPLE loop (one terrain_hit per
+            # ray), not the ray loop.)
+            for j in range(1, n):          # endpoints exempt: the cam
+                f = j / float(n) * f_hi    # is above its ground by
+                x = cam_pos[0] + dx * f    # its own clearance law;
+                y = cam_pos[1] + dy * f    # the subject sits on/
+                z = cam_pos[2] + dz * f    # above its own
+                g = ground(x, y)
+                if g >= 1e8:
+                    continue       # off the height grid: the World
+                                   # law returns 1e9 outside it
+                                   # (src/world.py ground_at,
+                                   # VERIFIED) — unreachable, NEVER
+                                   # a blocker (outside != under-
+                                   # ground)
+                if z < g - 1e-6:
+                    terr += 1
+                    break
+    if tested_n == 0:
+        hits.append("SUBJECT-BURIED: every subject point under the "
+                    "ground field — a camera cannot film underground")
+    return {"rays": tested_n, "buried": buried,
+            "tested": len(boxes), "hits": hits,
+            "terrain_hits": terr, "ok": not hits and not terr,
+            "limits": OCCLUSION_LIMITS_NOTE}
 
 
 # ------------------------------------------------------------- report
+# ------------------------------------------------------ placement laws
+# ROUND THREE (the author's 2026-12-02 pixel review): "Fix camera
+# distance, elevation, orientation, near clipping, and foliage
+# occlusion… Ensure close-up subjects occupy a substantial, useful
+# portion of the frame without clipping." The 41b laws placed the
+# camera by FIXED standoffs (22/30 m behind, 26 m at the site) — the
+# batch proved what that measures: 13-15% subjects at green checks.
+# These laws PLACE by aperture arithmetic and then VERIFY in the same
+# arithmetic the verdict rides — a SEARCH over a deterministic
+# candidate ladder, first full-pass wins, so the window and the CPU
+# recheck replay the SAME choice from the SAME inputs (one law, N
+# measurements — the drift the entry keeps getting bitten by stays
+# impossible). NO candidate passing all checks never hides it: the
+# best partial is chosen AND its failed check names ride the report.
+
+# the nominal body boxes (the paint law's OWN footprint, stated as
+# data): the video path has no stage measurement per frame, so it
+# places from these; --gfx-check item 12 MEASURES the built children
+# and pins built-AABB == nominal within 0.25 m (executed, installed
+# pxr) — if the builder drifts from the nominal, the camera law would
+# be framing the wrong box and the CPU preflight says so BEFORE the
+# author pays a GPU minute. Offsets ride the agent's pose (the body
+# Xform origin).
+# ROUND THREE re-derived these against the ROUND-THREE paint law
+# (author's brief: recognizable reasonably-scaled quadrotor with
+# arms/rotors; rovers with WHEELS; camera rover with a VISIBLE camera;
+# push rover with a FRONT BLADE); the roles come from ground_tag
+# below, i.e. from the fleet LEDGER flags, never from a guess. There
+# is no more plain "ground": a nominal that brackets BOTH roles
+# frames a push rover 1.7 m of air too high (the fill % a pixel
+# review will see), and a law that cannot say which body it is
+# framing is the drift class again.
+# AND item 12 EXECUTED and CORRECTED them: my first draft hand-wrote
+# "uav x reaches 4.25 for the nose cone apex" (cone base 1.8 + height
+# 2.4 — but the Ry(90) cone's apex is local +h/2, so the apex lands
+# at 3.0, BEHIND the rotor disc edge 3.15) and a symmetric +-2.75
+# ground box from the OLD skirt layout, while round three's wheels
+# stop at x -1.95 and the eye rover's mast+cam_head at x 1.15/z 4.15.
+# A 1.1-1.6 m phantom box around a 3 m body is exactly what the
+# camera law would frame wrong — the gate that exists to catch this
+# caught IT, on its first run. The values below are the measured
+# footprints (+-0.05 slack); the +-0.25 executed pin stays armed for
+# the NEXT edit.
+NOMINAL_MEASURE_TOL_M = 0.25      # --gfx-check item 12: the BUILT
+                                  # body's world AABB vs this table,
+                                  # per side, at yaw 0 — a built box
+                                  # the camera does NOT frame is
+                                  # air in the still (this tolerance
+                                  # is what convicted my own
+                                  # hand-written table on its first
+                                  # run)
+# (AND the executed gate corrected it a SECOND time when I re-ran
+# it: the uav's top is the nose CONE's circular base (radius 0.6 ->
+# z 0.6), not the rotor discs at 0.475; and the eye rover's x-hi is
+# the +X WHEEL (1.95), not the cam_head (1.15) — I had again written
+# the tool and forgotten the base silhouette. Two rounds of "I
+# wrote the interesting part and forgot the boring one" — exactly
+# what the measurement is for. The c2 0.2 slack is a DELIBERATE
+# margin for a fixed node; the tolerance pin stays armed either
+# way.)
+CINE_NOMINAL_BOX = {
+    "uav":         ((-3.2, -3.2, -1.25), (3.2, 3.2, 0.65)),
+    "ground_push": ((-2.05, -1.75, 0.0), (2.75, 1.75, 2.6)),
+    "ground_eye":  ((-2.05, -1.75, 0.0), (2.05, 1.75, 4.25)),
+    "c2":          ((-3.0, -3.0, 0.0), (3.2, 3.2, 7.5)),
+}
+
+
+def ground_tag(fleet_entry):
+    """ONE role law (round three): the rovers' TOOLS come from the
+    fleet LEDGER, not from a shot label — isaac_eye (the agent whose
+    camera captures are credited in the ledger — rover_b on v2_cut)
+    gets mast+cam_head; work_action (push_debris — rover_a, and
+    rover_b too) gets the blade. EYE is checked FIRST because the
+    round-three brief's visual claim for an eye rover is "a visible
+    camera" (that IS its credited role), and a rover that both sees
+    and shoves reads best as the eye it is audited as. None = base
+    rover (wheels+chassis+cabin only). visual_playback builds, _diag
+    associates and --gfx-check executes all THREE off this one tag —
+    CINE_PARTS cannot drift from the fleet any more than the camera
+    can drift from CINE_PARTS."""
+    if fleet_entry.get("isaac_eye"):
+        return "eye"
+    if fleet_entry.get("work_action"):
+        return "push"
+    return None
+
+
+def body_kind(kinds, roles, agent):
+    """ONE resolution of (fleet kind, ledger role tag) -> the
+    CINE_NOMINAL_BOX / CINE_PARTS key that agent's paint law uses —
+    the camera law (below), the builder, the burned name tags and
+    _diag's association check ALL call this; four hand-written if-
+    chains agreeing by luck is exactly how a camera ends up framing a
+    box no geometry has."""
+    k = (kinds or {}).get(agent)
+    if k in ("uav", "c2"):
+        return k
+    tag = (roles or {}).get(agent)
+    return "ground_" + (tag if tag in ("eye", "push") else "push")
+
+
+def nominal_box(pose, kind):
+    """the CINE_NOMINAL_BOX of a kind at a pose row (offset law, not a
+    guess: the offsets are pinned against the BUILT bodies by
+    --gfx-check)."""
+    lo, hi = CINE_NOMINAL_BOX[kind]
+    return ((pose[0] + lo[0], pose[1] + lo[1], pose[2] + lo[2]),
+            (pose[0] + hi[0], pose[1] + hi[1], pose[2] + hi[2]))
+
+
+def _candidate_pos(cx, cy, cz, az_deg, dh, elev_deg, ground):
+    """the pose of ONE candidate; the terrain clearance law RAISES the
+    lens (never buries it, never silently accepts): a candidate whose
+    computed height lands under (its ground + CAM_ABOVE_GROUND_M) is
+    lifted to exactly that floor. The lift rides the report as
+    lift_m; framing/visibility are re-MEASURED from the raised pose
+    below, so verdict and pixels still agree exactly — and if the
+    lift breaks the framing band the candidate FAILS like any other
+    (a hill the camera must climb over is scenery talking, and the
+    ladder keeps trying)."""
+    az = math.radians(az_deg)
+    el = math.radians(elev_deg)
+    pos = [cx + dh * math.cos(az), cy + dh * math.sin(az),
+           cz + dh * math.tan(el)]
+    lift = 0.0
+    if ground is not None:
+        gz = ground(pos[0], pos[1])
+        if gz < 1e8 and pos[2] < gz + CAM_ABOVE_GROUND_M:
+            lift = gz + CAM_ABOVE_GROUND_M - pos[2]
+            pos[2] = gz + CAM_ABOVE_GROUND_M
+    return tuple(pos), lift
+
+
+def place_closeup(center, box, base_az_deg, optics, res, mode="follow",
+                  ground=None, blockers=None, near=0.5, far=2.0e4):
+    """ONE close-up placement law (follow AND site — same law,
+    different base bearing/elevation). center/box = the measured
+    subject (window, recheck) or the nominal (video); optics =
+    (focal_mm, apw_h, apw_v) exactly as the renderer sets them;
+    blockers = scan rows [{path, lo, hi}] (None -> visibility check
+    SKIPPED, stated in the returned dict — a synthetic check without
+    a stage scan cannot claim it); ground = callable (x,y)->z (None
+    -> terrain check skipped, same rule).
+    -> dict {pos, look, az_deg, dh_m, cand, px, checks, failed,
+       visibility} — cand = (dist_idx, az_idx) INTO the ladder (the
+       recheck replays exactly this); checks is the six-check dict the
+       verdict rides; failed is [] only for a full pass.
+    Candidate order: base distance band first, ALL bearings before a
+    distance step — the camera stays behind the agent (follow) / at
+    the named site bearing as long as any bearing clears; distance
+    moves only when no bearing fits. Deterministic by construction."""
+    lo, hi = box
+    corners = aabb_corners(lo, hi)
+    span = max(hi[k] - lo[k] for k in range(3))
+    cx, cy = center[0], center[1]
+    cz = (lo[2] + hi[2]) / 2.0          # aim at the BOX center, not
+    focal, apw_h, apw_v = optics        # a hand-picked eye height —
+    look = (cx, cy, cz)                 # projected-bounds framing is
+    optics3 = (focal, apw_h, apw_v)    # the brief's law
+    elev = CLOSE_ELEV_DEG.get(mode, CLOSE_ELEV_DEG["follow"])
+    pts = [center] + corners
+    d0 = focal * span / (apw_h * CLOSE_TARGET_FRAC)
+    best = None
+    best_key = None
+    for di, md in enumerate(DIST_CANDS):
+        dh = d0 * md * math.cos(math.radians(elev))
+        for ai, off in enumerate(AZ_CANDS):
+            az = base_az_deg + off
+            pos, lift = _candidate_pos(cx, cy, cz, az, dh, elev,
+                                       ground)
+            px = project_bbox_px(corners, pos, look, optics3, res)
+            checks = {
+                "frustum": bool(px["frustum_ok"]),
+                "clip": bool(clip_ok(px, near, far)),
+                "framing": bool(framing_ok(px, res,
+                                           MIN_SUBJECT_MAXDIM_FRAC,
+                                           CLOSE_FRAC_HI)),
+                "centered": bool(centered_ok(px, res)),
+            }
+            vis = (rayset_clear(pos, pts, blockers, lo, hi, ground)
+                   if blockers is not None else None)
+            checks["visibility"] = (vis["ok"]
+                                    if vis is not None else True)
+            failed = sorted(k for k, v in checks.items() if not v)
+            key = (len(failed),
+                   abs(px["maxdim_frac"] - CLOSE_TARGET_FRAC), di, ai)
+            cand = {"pos": pos, "look": look, "az_deg": az,
+                    "dh_m": dh, "cand": (di, ai), "px": px, "lift_m":
+                    lift, "checks": checks, "failed": failed,
+                    "visibility": vis, "elev_deg": elev,
+                    "visibility_skipped": blockers is None,
+                    "terrain_skipped": ground is None}
+            if not failed:
+                return cand            # first full pass wins,
+                                       # ladder order — deterministic
+            if best is None or key < best_key:
+                best, best_key = cand, key
+    return best                        # a partial: failed names ride
+                                       # the report; never hidden
+
+
+def place_wide(box, optics, res, az_deg=180.0, elev_deg=25.0,
+               ground=None):
+    """the WIDE fit law, replaced whole (the 41b wide_cam fit the 2-D
+    radius but multiplied frame coverage by cos(elev) — the real
+    batch overflowed at onframe_frac 0.65 with framing_ok TRUE: the
+    union-AABB-corners lesson again, one notch up). BISECT the
+    ground distance so the projected cluster bbox spans <= WIDE_FIT_
+    FRAC of the long side: the CLOSEST pose that still fits, i.e. the
+    largest honest agents an overview of the whole cluster can show.
+    az 180 = the camera south of the cluster looking north (the 41b
+    presentation choice, kept); the FRAMING is ledger geometry."""
+    lo, hi = box
+    corners = aabb_corners(lo, hi)
+    cx, cy = (lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0
+    cz = (lo[2] + hi[2]) / 2.0
+    look = (cx, cy, cz)
+    el = math.radians(elev_deg)
+    azr = math.radians(az_deg)
+
+    def frac_at(dh):
+        pos = (cx + dh * math.cos(azr), cy + dh * math.sin(azr),
+               cz + dh * math.tan(el))
+        px = project_bbox_px(corners, pos, look, optics, res)
+        return px["maxdim_frac"] if px["frustum_ok"] else 9.0, pos, px
+
+    a, b = 20.0, 6000.0
+    fa, _, _ = frac_at(a)
+    fb, _, _ = frac_at(b)
+    if fa <= WIDE_FIT_FRAC:            # a tiny cluster fits at the
+        dh = a                         # nearest legal pose already
+    elif fb > WIDE_FIT_FRAC:           # even 6 km cannot fit it:
+        dh = b                         # land at the far edge and let
+    else:                              # the fit_ok check SHOUT (never
+        for _ in range(60):            # a silently broken fit)
+            m = (a + b) / 2.0
+            fm, _, _ = frac_at(m)
+            if fm > WIDE_FIT_FRAC:     # frac DECREASES with distance:
+                a = m                  # need FARTHER -> raise the low
+            else:                      # bound; else lower the high
+                b = m
+        dh = b
+    _, pos, px = frac_at(dh)
+    return {"pos": pos, "look": look, "az_deg": az_deg, "dh_m": dh,
+            "px": px, "elev_deg": elev_deg,
+            # frustum_ok first: at the far edge a cluster wider than
+            # the map has corners BEHIND the cam — project_bbox_px
+            # then yields an EMPTY bbox (maxdim_frac 0.0), which a
+            # naked frac compare would read as a perfect fit. An
+            # unprojectable wide shot is a fit FAILURE, named. (The
+            # huge-cluster tooth caught this of all places.)
+            "fit_ok": bool(px["frustum_ok"]) and px["maxdim_frac"]
+            <= WIDE_FIT_FRAC + 1e-9}
+
+
+def camera_for_shot(shot, mission, kinds, cine_res, box=None,
+                    ground=None, blockers=None, roles=None):
+    """thin wrapper over the placement laws returning the
+    (pos, look, focal, apw_h, apw_v) TUPLE the tuple-comparators
+    (window law-check, recheck camera law) consume; the placement
+    DICT (cand/failed/visibility) is what the report carries, and
+    place_closeup/place_wide return it. Same inputs -> same output at
+    BOTH call sites — that is the whole drift-proof design: pass the
+    SAME box/ground/blockers in and the recheck replays the window's
+    choice exactly."""
+    import cine_law
+    if "refused" in shot:
+        return None
+    t = shot["t"]
+    if shot["mode"] == "follow":
+        p = mission.pose_at(shot["subject"], t)
+        if p is None:
+            return None
+        # one mapping (body_kind): unknown-role rover -> the SHORTER
+        # push nominal — backing off more is recoverable, crowding a
+        # mast out of frame is not; stated in body_kind, not guessed
+        # here
+        bx = box if box is not None else nominal_box(
+            p, body_kind(kinds, roles, shot["subject"]))
+        center = ((bx[0][0] + bx[1][0]) / 2.0,
+                  (bx[0][1] + bx[1][1]) / 2.0,
+                  (bx[0][2] + bx[1][2]) / 2.0)
+        cand = place_closeup(center, bx, p[3] + 180.0,
+                             (cine_law.FOLLOW_FOCAL,
+                              cine_law.FOLLOW_APW_H,
+                              cine_law.apw_v(cine_law.FOLLOW_APW_H,
+                                             cine_res)),
+                             cine_res, mode="follow", ground=ground,
+                             blockers=blockers)
+        return (cand["pos"], cand["look"], cine_law.FOLLOW_FOCAL,
+                cine_law.FOLLOW_APW_H,
+                cine_law.apw_v(cine_law.FOLLOW_APW_H, cine_res))
+    if shot["mode"] == "site":
+        bx = box if box is not None else site_nominal_box(
+            mission, shot["subject"], t)
+        if bx is None:
+            return None
+        center = ((bx[0][0] + bx[1][0]) / 2.0,
+                  (bx[0][1] + bx[1][1]) / 2.0,
+                  (bx[0][2] + bx[1][2]) / 2.0)
+        # BASE bearing = the site bearing 41b chose (SITE_AZ_DEG): the
+        # cut's geography stays readable (the camera stands off the
+        # side the segment opened on) — but the fixed bearing is now
+        # candidate ZERO, not the answer: the rejected batch showed
+        # that exact bearing staring into House_6's glowing flank.
+        cand = place_closeup(center, bx, cine_law.SITE_AZ_DEG,
+            (cine_law.SITE_FOCAL, cine_law.SITE_APW_H,
+             cine_law.apw_v(cine_law.SITE_APW_H, cine_res)),
+            cine_res, mode="site", ground=ground, blockers=blockers)
+        return (cand["pos"], cand["look"], cine_law.SITE_FOCAL,
+                cine_law.SITE_APW_H,
+                cine_law.apw_v(cine_law.SITE_APW_H, cine_res))
+    # wide
+    import cine_law
+    ax, ay, az = cluster_lists(mission)
+    bx = box if box is not None else ((min(ax), min(ay), min(az)),
+                                      (max(ax), max(ay), max(az)))
+    cand = place_wide(bx, (cine_law.WIDE_FOCAL, cine_law.WIDE_APW_H,
+                           cine_law.apw_v(cine_law.WIDE_APW_H,
+                                          cine_res)),
+                      cine_res, ground=ground)
+    return (cand["pos"], cand["look"], cine_law.WIDE_FOCAL,
+            cine_law.WIDE_APW_H,
+            cine_law.apw_v(cine_law.WIDE_APW_H, cine_res))
+
+
 def write_report(diag_dir, meta, shots):
     """report.json (machine truth: every shot, every check, every
     path, every sha) + report.md (the human-readable table the author
@@ -487,9 +1130,17 @@ def write_report(diag_dir, meta, shots):
              f"- engine: {meta['decision_engine']}",
              f"- lighting: {meta['lighting']}",
              f"- laws: {', '.join(meta['law_files'])}  |  "
-             f"min subject: {meta['min_subject_maxdim_frac']} of the "
-             "frame long side  |  center band: "
-             f"±{meta['center_band_frac']}",
+             f"subject BAND: {meta['min_subject_maxdim_frac']}..{meta.get('close_frac_hi', '?')} of the frame long side "
+             f"(close-ups place toward {meta.get('close_target_frac', '?')}, the wide fits <= {meta.get('wide_fit_frac', '?')})  "
+             f"|  center band: ±{meta['center_band_frac']}  |  "
+             f"lens clearance: >= {meta.get('cam_above_ground_m', '?')} m over terrain under it  |  "
+             "cameras PLACED by a deterministic candidate ladder "
+             "(aperture-solved distance x bearing ladder) — the chosen "
+             "candidate index + every failed check ride report.json, "
+             "and the CPU recheck REPLAYS the same ladder from the "
+             "stored scan set (round three: fixed standoffs measured "
+             "13-15% subjects at green checks; the ladder replaces "
+             "them)",
              "- column meanings (the reader is a human/LLM with no "
              "repo access): px WxH = projected subject bbox (share "
              "of the frame's long side · share of that box sitting "
@@ -498,9 +1149,19 @@ def write_report(diag_dir, meta, shots):
              "FRONT of the camera (renderable) — NOT 'fits inside "
              "the frame': a multi-object subject is a UNION AABB "
              "whose corners are empty space, so a correct wide shot "
-             "can legitimately overrun; occlusion = cam->target "
-             "segment vs the manifest's occluder boxes (terrain "
-             "relief NOT modeled); luma mean = pixel brightness, "
+             "can legitimately overrun; occlusion = rays to the "
+             "subject center + all 8 bbox corners (corners under "
+             "the ground field are EXCLUDED and COUNTED as buried — "
+             "a ray to a buried corner is a ray underground) vs the "
+             "STAGE-SCANNED visible prims — scenery the geom_npz "
+             "never measured (trees/houses/benches) is tested too, "
+             "the subject's own box is excluded as content, and the "
+             "terrain height field is SAMPLED at 2 m along the ray "
+             "BETWEEN cam and subject (src/world.py's LOS law), so "
+             "relief is no longer a stated-only limit and the "
+             "ground a subject stands in never convicts its own "
+             "shot; "
+             "luma mean = pixel brightness, "
              "NO verdict attached — dark-but-watchable is a human "
              "call, this row is why PENDING below is honest.",
              "",
@@ -748,20 +1409,28 @@ def _self_check() -> int:
         # land UNDER it, the whole point of the camera law failed and
         # these teeth must shout BEFORE any GPU minute is spent.
         res = (1280, 720)
+        # the ROLE tags ride the fleet ledger through the ONE law
+        # (ground_tag) — same tags the builder paints and _diag
+        # associates, so this loop cannot frame a box the paint law
+        # never built
+        roles = {a: ground_tag(m.scen["fleet"][a])
+                 for a in m.scen["fleet"]}
         for s in rsp:
-            cam = camera_for_shot(s, m, k, res)
+            cam = camera_for_shot(s, m, k, res, roles=roles)
             say(cam is not None, f"{s['shot_id']}: the camera law "
                                  "recomputes from the ledgers")
             foc, aph, apv = cam[2], cam[3], cam[4]
             opt = (foc, aph, apv)
+            # THE SAME SUBJECT BOX THE PLACER AIMS AT (round three —
+            # this very block used to hand-build its own marker+-3 m /
+            # span-centered boxes and score the camera that
+            # camera_for_shot had placed against DIFFERENT boxes:
+            # 23.9% vs the ladder's real 61.8%, an XX that was a bug
+            # in the CHECK, not the law. One law, one box, both ends.)
             if s["mode"] == "follow":
                 p = m.pose_at(s["subject"], s["t"])
-                span = 4.3 if k.get(s["subject"]) == "uav" else 3.6
-                ctr = (p[0], p[1], p[2] + 1.2)
-                box = ((ctr[0] - span / 2, ctr[1] - span / 2,
-                        ctr[2] - 1.0),
-                       (ctr[0] + span / 2, ctr[1] + span / 2,
-                        ctr[2] + 1.4))
+                box = nominal_box(p, body_kind(k, roles,
+                                               s["subject"]))
             elif s["mode"] == "site":
                 # the measured SUBJECT is the physical crash content —
                 # the marker and the debris pile; the 90 m presentation
@@ -770,27 +1439,50 @@ def _self_check() -> int:
                 # checked for existence/position, never for clip/
                 # frustum (a law that a correct shot must fail is a
                 # wrong law — this one isn't).
-                mk = next(x for x in m.man["markers"]
-                          if x["name"] == s["subject"])
-                box = ((mk["pos"][0] - 3.0, mk["pos"][1] - 3.0,
-                        mk["pos"][2]),
-                       (mk["pos"][0] + 3.0, mk["pos"][1] + 3.0,
-                        mk["pos"][2] + 1.2))
+                box = site_nominal_box(m, s["subject"], s["t"])
             else:
                 ax, ay, az = cluster_lists(m)
                 box = ((min(ax), min(ay), min(az)),
                        (max(ax), max(ay), max(az)))
             px = project_bbox_px(aabb_corners(*box), cam[0], cam[1],
                                  opt, res)
-            say(framing_ok(px, res) and clip_ok(px, 0.5, 2.0e4),
+            # shot_id is "overview" but the PLAN's mode string is
+            # "wide" (seg modes are wide/follow/site) — an earlier
+            # draft of this line compared to "overview", never
+            # matched, and silently scored the wide shot against the
+            # CLOSE-UP ceiling (0.92 > 0.62 = the XX). Rode the mode
+            # set, not one literal.
+            hi_frac = (CLOSE_FRAC_HI if s["mode"] in ("follow", "site")
+                       else WIDE_FIT_FRAC)
+            say(framing_ok(px, res, max_dim_frac=hi_frac)
+                and clip_ok(px, 0.5, 2.0e4),
                 f"{s['shot_id']}: subject spans "
                 f"{100 * px['maxdim_frac']:.1f}% of the frame's long "
-                "side — OVER the 8% minimum-subject law (the rejected "
-                "v2_cut footage sat ~9x UNDER it)")
-            if s["mode"] != "overview":
+                f"side — inside the [{100 * MIN_SUBJECT_MAXDIM_FRAC:g}%,"
+                f" {100 * hi_frac:g}%] round-three law (the rejected "
+                "batch sat at 13-15% UNDER the old 8% floor and at "
+                "63.5% OVER what a close-up may be; the band exists "
+                "because BOTH edges were rejected in one review)")
+            if s["mode"] != "wide":
                 say(centered_ok(px, res),
                     f"{s['shot_id']}: subject bbox center inside the "
                     "middle band (edge-parked framing would FAIL here)")
+        # the ONE box both ends aim at (site_nominal_box, above): the
+        # pile is subject content ONLY while it is PRESENT — the
+        # v2_cut manifest carries exactly ONE edit (the t=245 clear
+        # of 4 boxes, read not assumed), so at the shot's t=205 the
+        # box carries the pile and after the clear it collapses to
+        # the marker point — exactly what the stage would DRAW.
+        s_before = site_nominal_box(m, "crash_w", 205.0)
+        s_after = site_nominal_box(m, "crash_w", 300.0)
+        mkp = next(x for x in m.man["markers"]
+                   if x["name"] == "crash_w")["pos"]
+        say(s_before and max(b - a for a, b in zip(s_before[0],
+                                                   s_before[1])) > 5.0
+            and s_after[0] == list(mkp) == s_after[1],
+            "site_nominal_box rides the EDIT law: marker+PILE (14 m) "
+            "at the shot instant, marker ALONE after the t=245 clear "
+            "— never a hand-fixed box that outlives its own edit")
     else:
         say(True, "real-ledger block SKIPPED (no out/x1_adaptive_live_"
                   "v2_cut here) — the synthetic law still ran")
@@ -814,9 +1506,13 @@ def _self_check() -> int:
         "the crash-site pile excludes as SUBJECT content (its own "
         "occlusion of the marker IS the mission's physical claim — "
         "stated in the report, not scored as a blocker)")
-    say(r2["limits"].startswith("boxed manifest"),
-        "the terrain-field limitation rides INSIDE every occlusion "
-        "result (analytic boxes only; stated, never a silent pass)")
+    say(r2["limits"] == OCCLUSION_LIMITS_NOTE,
+        "the occlusion PROVENANCE rides INSIDE every occlusion result "
+        "AS ONE CONSTANT — rayset_clear's 9-ray result, the report, "
+        "meta and the recheck all carry THIS spelling (four ends, one "
+        "string: a paragraph rewritten per call site is a law that "
+        "drifts; the 778-box set being the wrong world is stated in "
+        "the result itself, never a silent pass)")
 
     # ---- framing law edges (brief item 3 is a LAW, test it both ways)
     tiny = {"px_w": 12.0, "px_h": 9.0, "maxdim_frac": 12.0 / 1280,
@@ -827,12 +1523,35 @@ def _self_check() -> int:
         "a 12-px subject FAILS the law — this is precisely the "
         "'tiny dot' the author rejected; the verdict is arithmetic, "
         "not taste")
-    good = dict(tiny, px_w=200.0, px_h=150.0,
-                maxdim_frac=200.0 / 1280, bbox=[500, 300, 700, 450],
-                center=[600, 375])
+    # round three moved the floor to 30% — so the fixture moves WITH
+    # the law, and the REJECTED measurements become the teeth: the
+    # uav close-up the author rejected measured maxdim_frac 0.153
+    # (report.json, read not assumed); a law that PASSED it is what
+    # failed, so 0.156 must FAIL now, arithmetic not taste.
+    small = dict(tiny, px_w=200.0, px_h=150.0,
+                 maxdim_frac=200.0 / 1280)
+    say(not framing_ok(small, (1280, 720)),
+        "a 200-px subject (15.6% — the rejected uav still measured "
+        "15.3%) FAILS the raised floor: the old 8% law PASSED the "
+        "close-ups the author rejected as tiny dots, so the LAW was "
+        "the defect and its 'passing' measurement is this fixture")
+    good = dict(tiny, px_w=500.0, px_h=375.0,
+                maxdim_frac=500.0 / 1280, bbox=[390.0, 172.5, 890.0,
+                                                547.5],
+                center=[640.0, 360.0])
     say(framing_ok(good, (1280, 720)) and centered_ok(good, (1280, 720)),
-        "a 200-px centered subject passes")
-    edge = dict(good, center=[1270, 375])
+        f"a 500-px centered subject passes the "
+        f"[{100 * MIN_SUBJECT_MAXDIM_FRAC:g}%, "
+        f"{100 * CLOSE_FRAC_HI:g}%] band")
+    too_close = dict(good, px_w=900.0, px_h=675.0,
+                     maxdim_frac=900.0 / 1280)
+    say(not framing_ok(too_close, (1280, 720),
+                       max_dim_frac=CLOSE_FRAC_HI),
+        "900 px (70.3%) FAILS the close-up CEILING — the rejected "
+        "05_crash_site measured 63.5% ('excessively close to a huge "
+        "glowing yellow object'), and 62% is the ceiling that "
+        "convicts exactly that still")
+    edge = dict(good, center=[1270.0, 360.0])
     say(not centered_ok(edge, (1280, 720)),
         "a subject parked at the frame EDGE fails the center band even "
         "at passing size (framed-but-off-center is the author's "
@@ -875,6 +1594,278 @@ def _self_check() -> int:
                     0.5, 2.0e4),
         "a corner BEHIND the camera never passes (a clip failure draws "
         "NOTHING — invisible to any later pixel count)")
+
+    # ---- THE PLACEMENT laws (round three): the camera is a SEARCH
+    # over a deterministic ladder now, so the teeth pin the SEARCH —
+    # not one lucky answer. All pure CPU; the REAL composed-USD run of
+    # these functions happens in --gfx-check (fixture-that-is-not-
+    # production law, 41d, paid for at GPU cost once and never again).
+    res_p = (1280, 720)
+    opt_p = (30.0, 36.0, 36.0 * 720.0 / 1280.0)
+    cen_p = (0.0, 0.0, 40.0)
+    box_p = ((-2.7, -1.7, 38.0), (2.7, 1.7, 44.0))
+    p0 = place_closeup(cen_p, box_p, 0.0, opt_p, res_p)
+    p1 = place_closeup(cen_p, box_p, 0.0, opt_p, res_p)
+    say(p0["cand"] == (0, 0) and not p0["failed"],
+        "open ground, no blockers/ground: candidate (0,0) — base "
+        "bearing, base distance — wins, and the ladder's arithmetic "
+        f"lands the subject at {100 * p0['px']['maxdim_frac']:.1f}% "
+        "inside the band (this is the d0 SOLVE working, not luck)")
+    say((p0["pos"], p0["cand"], p0["failed"]) == (p1["pos"],
+       p1["cand"], p1["failed"]),
+        "determinism: the SAME inputs return the SAME pose and the "
+        "SAME candidate index — the window and the CPU recheck will "
+        "replay the SAME choice; a flaky placement law cannot be "
+        "audited and was never allowed to exist")
+    say(p0["visibility"] is None and p0["visibility_skipped"]
+        and p0["terrain_skipped"],
+        "a placement run WITHOUT a stage scan says so in its own "
+        "result (visibility_skipped/terrain_skipped) — checks the "
+        "inputs cannot make are never silently TRUE")
+    # a THIN column (1.4 m wide, y +-0.4) at mid-range: it blocks the
+    # base-bearing center ray exactly (y=0 is the subject centerline)
+    # and the 18-deg corner rays miss it by the corridor math — a
+    # fatter box would block every nearby bearing too and the tooth
+    # would silently test "no bearing fits" instead of "the ladder
+    # MOVED". The z band 40.6-44.8 is ROOF-height: RuralNE roof tops
+    # span 34.2-65.4 m on the real stage (veg_names.log). The path is
+    # a FIXTURE label, not a stage path — and honesty demands saying
+    # what this tooth does NOT prove: the stage has no RuralNE trees,
+    # and the probe that once claimed branch boxes on the rejected
+    # rays crashes before printing (veg_rerun.log).
+    tree = {"path": "/Fixture/Obstacle/Column_1",
+            "lo": [4.0, -0.4, 40.6], "hi": [4.6, 0.4, 44.8]}
+    say(not rayset_clear(p0["pos"], [cen_p] + aabb_corners(*box_p),
+                         [tree], box_p[0], box_p[1])["ok"],
+        "the candidate-(0,0) ray into a THIN roof-height obstacle IS "
+        "a hit — the rayset has teeth against tall narrow blockers at "
+        "CPU cost. The author's rejected-03 'tree branches' stay "
+        "HUMAN-PENDING (the honest corridor probe named ZERO scan "
+        "prims within 6 m of that ray); the fixture proves the LAW, "
+        "never the scene")
+    pT = place_closeup(cen_p, box_p, 0.0, opt_p, res_p,
+                       blockers=[tree])
+    say(pT["cand"] == (0, 1) and not pT["failed"]
+        and pT["visibility"]["ok"] and pT["visibility"]["hits"] == [],
+        "the SAME tree with the SAME inputs forces the ladder to the "
+        "NEXT bearing candidate (18 deg), which passes EVERYTHING "
+        "with a clear rayset — the fix for foliage occlusion is a "
+        "SEARCH that verifies, not a bigger standoff; and the "
+        "blocker-free run above kept (0,0): the tree moved the "
+        "choice, the inputs did not")
+    pile = {"path": "/root/World_v1/RuralNE/Village/House_6",
+            "lo": [-2.0, -1.5, 38.5], "hi": [2.0, 1.5, 43.5]}
+    say(box_interior((-2.0, 2.0, -1.5, 1.5, 38.5, 43.5),
+                     box_p[0], box_p[1]),
+        "a box entirely INSIDE the subject AABB reads as subject "
+        "content (the crash-site pile box sits inside the pile's own "
+        "measured box — scoring it as a blocker would convict the "
+        "mission's own physical claim, the entry-41c exclusion "
+        "law's round-three corner-case)")
+    pv = place_closeup(cen_p, box_p, 0.0, opt_p, res_p,
+                       blockers=[pile])
+    say(pv["cand"] == (0, 0) and pv["visibility"]["ok"]
+        and pv["visibility"]["hits"] == [],
+        "…so the interior box NEVER blocks (rays to corners pass "
+        "through it — skipped by the interior law, not by luck)")
+    flat = rayset_clear((0.0, 0.0, 10.0), [(10.0, 0.0, 10.0)], [],
+                        ground=lambda x, y: 6.0)
+    hill = rayset_clear((0.0, 0.0, 10.0), [(10.0, 0.0, 10.0)], [],
+                        ground=lambda x, y: 12.0)
+    off = rayset_clear((0.0, 0.0, 10.0), [(10.0, 0.0, 10.0)], [],
+                       ground=lambda x, y: 1e9)
+    say(flat["ok"] and not flat["terrain_hits"] and hill["terrain_hits"]
+        and not hill["ok"] and off["ok"] and not off["terrain_hits"],
+        "the terrain height field is TESTED, not just stated (2 m "
+        "samples, same law as src/world.py LOS): ground under the ray "
+        "clear, ground THROUGH the ray blocks, and OFF-GRID (the "
+        "World's own 1e9-outside value) never blocks — outside is "
+        "not underground")
+    # (THE mid-sample tooth — the one that would have caught my own
+    # indent bug: my first draft computed x,y,z,g OUTSIDE the sample
+    # loop, so each ray tested only its LAST interior sample. The
+    # flat/hill/off teeth all have near-constant z along the ray, so
+    # every one of them passed either way. A fixture that cannot
+    # distinguish "sampled every step" from "sampled once at the
+    # end" is the fixture-that-is-not-production lesson AGAIN,
+    # caught this time by the ridge tooth refusing to fail.)
+    _ridge = lambda x, y: (12.0 if 12.0 <= y <= 18.0  # noqa: E731
+                           else 6.0)
+    _mid = rayset_clear((0.0, 0.0, 10.0), [(0.0, 30.0, 10.0)], [],
+                        ground=_ridge)
+    say(_mid["terrain_hits"] and not _mid["ok"],
+        "a MIDDLE-of-ray dip blocks even though the LAST interior "
+        "sample (y=28, clear) is the only point the old single-"
+        "sample code ever evaluated: the law samples EVERY 2 m step "
+        "— pinned on the exact shape the indent bug hid")
+    # THE CLIP fixture, rebuilt against PHYSICS after my FIRST draft
+    # was wrong (the fixture convicted the clip, and the fixture was
+    # right): a corner sunk into a flat high field is not a phantom
+    # hill — the ray really does fly through solid ground on the way
+    # IN, and no clip may hide that. The real composed-USD failure
+    # was a dip ONLY at the subject's own edge: so the fixture is a
+    # LOW RIDGE (field 6.0 in a band, 5.0 outside) that overtakes
+    # the ray's line exactly inside the subject's footprint; the
+    # corner itself stays ABOVE the field (g(2,2)=5.0), so this
+    # tooth pins the CLIP alone, independent of the buried-point law
+    # next to it. (Two new laws, TWO independent fixtures — one
+    # fixture covering both would leave one of them untested the day
+    # the other is edited.)
+    _dep = lambda x, y: (6.0 if -1.5 <= x <= 1.5 and  # noqa: E731
+                         -2.0 <= y <= 2.0 else 5.0)   # low ridge
+    _bxr = ([-2.0, -2.0, 5.5], [2.0, 2.0, 7.5])
+    _cam = (0.0, -12.0, 7.0)
+    _crn = max((c for c in aabb_corners(*_bxr) if c[2] == 5.5),
+               key=lambda c: c[0] + c[1])     # the (2,2,5.5) corner:
+    _unc = rayset_clear(_cam, [_crn], [], ground=_dep)          # ray
+    _clp = rayset_clear(_cam, [_crn], [], _bxr[0], _bxr[1],      # dips
+                        ground=_dep)                             # IN
+    say(_unc["terrain_hits"] and not _unc["ok"] and _clp["ok"]
+        and not _clp["terrain_hits"] and _clp["buried"] == 0,
+        "the SAME ray to the SAME corner (itself ABOVE the field): "
+        "WITHOUT the subject box it BLOCKS — the ridge overtakes the "
+        "ray (bare-ray law above stays armed); WITH the box the "
+        "sampling CLIPS at the box-entry parameter 0.714 and the ray "
+        "is CLEAR: terrain occludes only BETWEEN cam and subject, "
+        "never the ground at the subject's own edge. Measured on the "
+        "real composed USD (the site ladder convicted on dips into "
+        "the pile's own footprint): box_interior's terrain twin")
+    # the buried-POINT law, its OWN fixture: the pile's bottom
+    # corners sit INSIDE a pit the pile occupies (field 6.5 under
+    # the footprint) — those corners are under ground and get
+    # EXCLUDED-and-COUNTED, while center + the 4 top corners are
+    # still fully tested. An all-buried subject is underground: ok
+    # FALSE with the reason NAMED, never a silent pass.
+    _pit = lambda x, y: (6.5 if -2.0 <= x <= 2.0 and  # noqa: E731
+                         -2.0 <= y <= 2.0 else 5.0)
+    _pbox = ([-2.0, -2.0, 5.5], [2.0, 2.0, 7.5])
+    _pcen = tuple((_pbox[0][k] + _pbox[1][k]) / 2.0
+                  for k in range(3))
+    _pv = rayset_clear((0.0, -12.0, 10.0),
+                       [_pcen] + aabb_corners(*_pbox), [],
+                       _pbox[0], _pbox[1], ground=_pit)
+    _ab = rayset_clear((0.0, -12.0, 10.0), [(0.0, 0.0, 2.0),
+                                            (2.0, 2.0, 1.0)], [],
+                       [-2.0, -2.0, 0.0], [2.0, 2.0, 3.0],
+                       ground=_pit)
+    say(_pv["buried"] == 4 and _pv["rays"] == 5 and _pv["ok"]
+        and not _pv["terrain_hits"]
+        and not _ab["ok"] and _ab["rays"] == 0 and _ab["buried"] == 2
+        and _ab["hits"] and "BURIED" in _ab["hits"][0]
+        and _pv["limits"] == _ab["limits"] == OCCLUSION_LIMITS_NOTE,
+        "4 sunk bottom corners EXCLUDED and COUNTED (rays 5: center "
+        "+ 4 top, ALL fully sampled to the box-entry clip), while an "
+        "ALL-buried subject FAILS LOUD with the reason named — the "
+        "real v2_cut site convicted every candidate on rays into "
+        "box corners the height field covers (pile bottom 27.69 vs "
+        "~28-30 there); the law states the exclusion, it never "
+        "silently relaxes the rayset")
+    say(abs(_seg_box_entry((0.0, 0.0, 10.0), (0.0, 0.0, 0.0),
+                           (-1.0, -1.0, 5.0), (1.0, 1.0, 7.0))
+            - 0.3) < 1e-9
+        and _seg_box_entry((0.0, 0.0, 10.0), (0.0, 0.0, 20.0),
+                           (-1.0, -1.0, 5.0), (1.0, 1.0, 7.0)) == 1.0
+        and _seg_box_entry((0.0, 0.0, 6.0), (0.0, 10.0, 6.0),
+                           (-1.0, -1.0, 5.0), (1.0, 1.0, 7.0)) == 0.0
+        and _seg_box_entry((0.0, -10.0, 0.0), (0.0, 10.0, 0.0),
+                           (-1.0, -1.0, 5.0), (1.0, 1.0, 7.0)) == 1.0,
+        "_seg_box_entry teeth, both ways: straight-down entry lands "
+        "t=(10-7)/10=0.3 exactly; a ray heading AWAY never enters; a "
+        "camera INSIDE the box enters at 0 (no ground samples at all "
+        "— degenerate, exempt like endpoints); a parallel ray "
+        "OUTSIDE the z-slab never enters. The clip's arithmetic is "
+        "pinned, not implied by the fixture above")
+    pg = place_closeup(cen_p, box_p, 0.0, opt_p, res_p,
+                       ground=lambda x, y: 45.0)
+    say(pg["lift_m"] > 0.0 and abs(pg["pos"][2] - (45.0
+        + CAM_ABOVE_GROUND_M)) < 1e-9,
+        "a lens computed UNDER (terrain + CAM_ABOVE_GROUND_M) is "
+        "RAISED to exactly that floor and the lift rides the report "
+        "(lift_m): the 41b standoffs NEVER read terrain, so on the "
+        "real height field a lens can sit AT or UNDER its own hill "
+        "(the site ladder's dip convicts on exactly this class: pile "
+        "bottom 27.69 vs field ~28-30). The old justification — "
+        "lenses 'UNDER canopy boxes' per veg_forensics — is STRICKEN: "
+        "that probe crashed before measuring anything (veg_rerun.log)")
+    # (the hill must be BIG enough to actually push the raised pose
+    # under the band: at 52 m the lens rides to 58 m and STILL lands
+    # in band — my first draft of this tooth asserted a break that
+    # never happened, caught only by running it. 60 m is the honest
+    # "hill the camera cannot shoot across" fixture.)
+    say(place_closeup(cen_p, box_p, 0.0, opt_p, res_p,
+                      ground=lambda x, y: 60.0)["failed"]
+        == ["framing"],
+        "when the terrain lift BREAKS the framing band the best "
+        "partial comes back with the check NAMED ('framing', every "
+        "candidate failed): a hill the camera must climb over is "
+        "scenery talking — the ladder tried them all, reported WHY, "
+        "and never hid a default")
+    cl_w = place_wide(((-300.0, -300.0, -10.0), (300.0, 300.0, 10.0)),
+                      (24.0, 36.0, 36.0 * 720.0 / 1280.0), res_p)
+    say(cl_w["fit_ok"] and cl_w["px"]["maxdim_frac"]
+        <= WIDE_FIT_FRAC + 1e-9,
+        f"the bisected wide fit lands at "
+        f"{100 * cl_w['px']['maxdim_frac']:.1f}% <= "
+        f"{100 * WIDE_FIT_FRAC:g}% (the 41b formula overflowed to "
+        "135%/0.65-onframe on the real cluster — a law a correct "
+        "shot must pass, now SEARCHED for by bisection)")
+    # the look-at is the cluster center (0,0,0), so HALF the pose IS
+    # half the distance (no hidden cz term — an earlier draft of this
+    # very expression carried one and would have tested a pose the
+    # law never places)
+    near_px = project_bbox_px(
+        aabb_corners((-300.0, -300.0, -10.0), (300.0, 300.0, 10.0)),
+        tuple(v * 0.5 for v in cl_w["pos"]),
+        (0.0, 0.0, 0.0), (24.0, 36.0, 36.0 * 720.0 / 1280.0), res_p)
+    say(near_px["maxdim_frac"] > WIDE_FIT_FRAC,
+        "HALF the chosen distance OVERFLOWS the fit law — the "
+        "bisect really landed on the CLOSEST pose that fits (the "
+        "brief's 'substantial, useful portion' for the OVERVIEW: "
+        "as big as it can be without clipping), not an arbitrary "
+        "one")
+    tiny_w = place_wide(((-5.0, -5.0, 0.0), (5.0, 5.0, 2.0)),
+                        (24.0, 36.0, 36.0 * 720.0 / 1280.0), res_p)
+    say(tiny_w["dh_m"] == 20.0 and tiny_w["fit_ok"],
+        "a tiny cluster takes the NEAREST legal pose (the bisection "
+        "never wanders when nothing needs fixing)")
+    huge_w = place_wide(((-10000.0, -10000.0, -100.0),
+                         (10000.0, 10000.0, 100.0)),
+                        (24.0, 36.0, 36.0 * 720.0 / 1280.0), res_p)
+    say(not huge_w["fit_ok"] and huge_w["dh_m"] == 6000.0,
+        "a cluster no pose can fit LANDS at the far edge with "
+        "fit_ok FALSE — a broken fit SHOUTS in the report; there is "
+        "no silently-accepted wide shot")
+    nb = nominal_box((10.0, 20.0, 30.0), "uav")
+    say(set(CINE_NOMINAL_BOX) == {"uav", "ground_push", "ground_eye",
+                                  "c2"}
+        and nb[0] == (6.8, 16.8, 28.75) and nb[1] == (13.2, 23.2,
+        30.65),
+        "the nominal boxes are ONE data table (uav / ground_push / "
+        "ground_eye / c2 — the paint law's own round-three "
+        "footprints, NO plain 'ground': a both-role nominal frames "
+        "1.7 m of nonexistent mast) offset by the pose row — "
+        "--gfx-check measures the BUILT prims of BOTH roles against "
+        "this same table (built-AABB within 0.25 m), so the camera "
+        "cannot be framing a box the geometry does not have")
+    say(body_kind({"x": "uav"}, {}, "x") == "uav"
+        and body_kind({"x": "c2"}, {}, "x") == "c2"
+        and body_kind({"x": "rover"}, {"x": "eye"}, "x") == "ground_eye"
+        and body_kind({"x": "rover"}, {}, "x") == "ground_push",
+        "body_kind: the ONE (fleet kind, ledger tag) -> nominal/PARTS "
+        "key mapping the camera, builder, tags and association share "
+        "(rover with no ledger role = push nominal, the recoverable "
+        "default)")
+    say(ground_tag({"isaac_eye": True, "work_action": {"kind": "x"}})
+        == "eye"
+        and ground_tag({"work_action": {"kind": "x"}}) == "push"
+        and ground_tag({"kind": "rover"}) is None,
+        "ground_tag: BOTH-flag entry = eye (the credited sensor is "
+        "the visual claim), work-only = push, neither = base — the "
+        "three fleet shapes v2_cut+history actually carry, read "
+        "from the flags not the shot label (rover_b is BOTH on "
+        "v2_cut — isaac_eye wins, and the camera_rover label "
+        "happens to ride it: coincidence THIS pin names rather "
+        "than relies on)")
 
     # ---- report skeleton: refusals still get their table line
     import json as _json
@@ -960,9 +1951,12 @@ def _self_check() -> int:
         Path(__file__).resolve().read_text(),
         ["lint_never_bound", "shot_plan", "camera_for_shot",
          "project_bbox_px", "occlusion_test", "write_report",
-         "wide_fit", "cluster_lists", "illegal_path_segments",
+         "cluster_lists", "illegal_path_segments",
          "missing_rendered_checks", "rendered_verdict_ok",
-         "tally_rendered_checks"])
+         "tally_rendered_checks", "site_nominal_box", "nominal_box",
+         "place_closeup", "place_wide", "_candidate_pos",
+         "rayset_clear", "_corridor_cross", "box_interior",
+         "_seg_box_entry", "ground_tag", "body_kind"])
     say(all(not v for v in self_lint.values()),
         f"diag_law's OWN functions are never-bound clean "
         f"({{k: v for k, v in self_lint.items() if v}})")

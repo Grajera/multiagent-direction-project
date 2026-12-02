@@ -96,21 +96,58 @@ def test_plan_on_the_real_v2_cut_ledger_is_the_story_the_brief_asks_for():
 
 
 def test_camera_positions_are_pure_functions_of_recorded_rows():
-    """the follow cam stands behind a pose_at ROW (nearest-row law),
-    the site cam at a MANIFEST marker — no invented pose anywhere."""
+    """ROUND THREE rewrote this pin WITH the law. The fixed-standoff
+    helpers (follow_cam/site_cam/FOLLOW_STANDOFF/SITE_LIFT) died with
+    the rejected 13-15%-dot batch — every camera is now the placement
+    LADDER's winner (the laws they left are pinned ABSENT in
+    cine_law). What still deserves guarding is the original claim:
+    NO INVENTED POSE ANYWHERE. The follow camera looks at the center
+    of the NOMINAL box hung off a pose_at ROW; the site box comes
+    from the MANIFEST marker + the run's own EDIT rows (marker+pile
+    before the clear, marker ALONE after — the edit law read, not a
+    fixed size); and the whole call is a pure function — same rows,
+    same winner."""
+    import diag_law
     m = replay_law.Mission(str(REAL))
+    kinds = {n: m.scen["fleet"][n].get("kind", "scripted")
+             for n in m.scen["fleet"]}
+    tools = {a: diag_law.ground_tag(f)
+             for a, f in m.scen["fleet"].items()}
     p = m.pose_at("rover_b", 150.0)
-    pos, look, (foc, apw) = cine_law.follow_cam(p, "ground")
-    assert look[0] == p[0] and look[1] == p[1]
-    import math
-    d = math.hypot(pos[0] - p[0], pos[1] - p[1])
-    assert abs(d - cine_law.FOLLOW_STANDOFF["ground"][0]) < 1e-6
+    bx = diag_law.nominal_box(p, diag_law.body_kind(kinds, tools,
+                                                   "rover_b"))
+    cen = tuple((bx[0][k] + bx[1][k]) / 2.0 for k in range(3))
+    call = lambda: diag_law.place_closeup(  # noqa: E731
+        cen, bx, p[3] + 180.0,
+        (cine_law.FOLLOW_FOCAL, cine_law.FOLLOW_APW_H,
+         cine_law.apw_v(cine_law.FOLLOW_APW_H, (1280, 720))),
+        (1280, 720), mode="follow")
+    cand = call()
+    assert abs(cand["look"][0] - cen[0]) < 1e-9 \
+        and abs(cand["look"][1] - cen[1]) < 1e-9, \
+        "the follow look is the pose ROW's nominal center — nothing invented"
+    cand2 = call()
+    assert cand["pos"] == cand2["pos"] and cand["cand"] == cand2["cand"], \
+        "pure function: the same rows give the same winner (the " \
+        "window and the CPU recheck must agree, and they can only if " \
+        "the law has no hidden state)"
     mk = {mk["name"]: mk["pos"] for mk in
           json.loads((REAL / "isaac_manifest.json").read_text())
           ["markers"]}
-    spos, slook, _ = cine_law.site_cam(mk["crash_w"])
-    assert abs(slook[0] - mk["crash_w"][0]) < 1e-9
-    assert abs(spos[2] - mk["crash_w"][2]) <= cine_law.SITE_LIFT + 1e-9
+    sbx = diag_law.site_nominal_box(m, "crash_w", 205.0)
+    assert sbx is not None
+    assert sbx[0][0] <= mk["crash_w"][0] <= sbx[1][0] \
+        and sbx[0][1] <= mk["crash_w"][1] <= sbx[1][1], \
+        "the site box brackets the MANIFEST marker — no invented site"
+    # the pile is EDIT state, not a constant: at t=205 (work_started,
+    # before the t=245 clear) marker+pile; at 260 (after) the marker
+    # alone — the box must shrink when the rows say the debris is gone:
+    sbx2 = diag_law.site_nominal_box(m, "crash_w", 260.0)
+    span_before = sbx[1][0] - sbx[0][0]
+    span_after = sbx2[1][0] - sbx2[0][0]
+    assert span_after < span_before, \
+        "site_nominal_box outlived its own edit — a hand-fixed box " \
+        "would frame debris the ledgers say is gone"
 
 
 def test_hud_texts_on_the_real_run_keep_attribution_and_honesty():
