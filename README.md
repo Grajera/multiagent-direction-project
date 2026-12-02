@@ -1290,6 +1290,65 @@ SUBMISSION + historical tags UNTOUCHED, keep-vs-upgrade decision
 recorded BOTH ways (§12.9.18b). Class submission UNCHANGED — see
 PROGRESS.md for the four scientific answers in one-liner form.
 
+**entry 41c — THE PRE-FINAL-VIDEO DIAGNOSTIC GATE: FIVE STILLS,
+MECHANICAL VERIFICATION ONLY, HUMAN INSPECTION PENDING, THE FINAL
+VIDEO WAITS (2026-12-01, DESIGN §12.9.19d)**: the author's correction
+binds: this session CANNOT see pixels, so it must not judge looks and
+must not claim verification from rendering/checksums/metadata —
+instead FIVE diagnostic stills (full overview, UAV, camera-rover,
+push-rover, crash-site) with the camera/clip/bbox/visibility/px-size/
+asset-association checks done PROGRAMMATICALLY, a labeled contact
+sheet for the ChatGPT upload, and a STOP before any final video.
+isaac/diag_law.py (DIAG_LAW_SELFCHECK_OK 45) makes the five views
+FIVE STATES of the 41b --cine cam at plan-derived times (wide at the
+first recorded row, follows at segment midpoints, site at the
+work_started instant); a ledger-unbacked view is a REFUSAL, never an
+invented shot; the brief's "camera rover / push-pull rover" labels
+ride the plan's ground-cut ORDER because this fleet holds no such
+class (fleet-role table prints the truth). THE anti-tiny-dot law:
+subject bbox >= 8% of the frame long side, center inside the middle
+band — the rejected footage sat ~9x under it; on the v2_cut ledgers
+the five subjects span 9.9–135.2% at the law's cameras. visual_playback
+--diag (VISUAL_PLAYBACK_CHECK 68, VIEW_GFX_CHECK 21 on the installed
+pxr) verifies IN-SESSION against the live stage: ops vs law, the
+camera prim's OWN frustum matrices mirrored against the tag law
+(0.000 px), REAL measured AABBs (child-prim BBoxCache trap pinned),
+clip planes vs corner depths, Liang-Barsky occlusion vs manifest
+boxes (terrain relief stated, pile excluded AS subject content),
+asset↔agent association by arithmetic (parts + material:binding +
+ops == that agent's OWN rows <1e-4 m + heading under the upright
+heading_orient law), and the minimum-subject verdict; PENDING rides
+print + meta + report.md; luma is REPORTED with NO verdict. THREE
+PHANTOM pxr APIs + ONE never-bound name were caught CPU-side BEFORE
+any GPU minute (no GetProjectionMatrix / no ComputeWorldToLocalTransform
+on this build — frustum accessors are the real path, phantoms pinned
+ABSENT; nearFar is a Range1d; len(tags) with no binding would have
+died at evidence-writing time) — answered permanently by
+diag_law.lint_never_bound, which the recheck tool then applied to
+ITSELF (it had committed the same mistake). tools/e41_diag_report.py
+(DIAG_RECHECK_SELFCHECK_OK 17) re-derives the ledgers' half of every
+stored claim from committed rows — plan, cameras, px sizes, all
+framing/clip/frustum/verdict booleans, occlusion, association
+AND-chains, png hashes, the PREP DIGEST binding, events cross-links —
+and its self-check proves teeth with TEN named perturbations
+(including a hand-HARDENED verdict and a key_event row that ate its
+own event-kind) over a fixture built from the REAL v2_cut ledgers.
+tools/e41_diag_contact_sheet.py (CONTACT_SHEET_SELFCHECK_OK 12):
+labeled mosaic, captions read EXCLUSIVELY from report.json, refusal
+cells labeled panels never black holes; PRESENT-1 byte-pair +
+measured-ink teeth. THE WINDOW tools/e41c_diag_window.sh is ONE
+author command (E41C_AUTHOR_WINDOW=yes — refusal EXECUTED): eight CPU
+preflights before any kill, TRAP-guarded Strata restore,
+./isaac/visual.sh out/x1_adaptive_live_v2_cut --diag (five stills,
+NO recording, NO encode — encode_video.py appears NOWHERE in the
+window), then recheck + HUD audit + deliverables/entry41_diag/<stamp>/
++ contact sheet, exact paths printed. GPU NEVER touched; NO still
+exists yet; NO visual claim made. The FINAL VIDEO renders only after
+the author's human/ChatGPT feedback on these stills. pytest +11 (NEW
+tests/test_e41c_diag.py, incl. the executed guard refusal and the
+recheck→sheet chain on one fixture). Class submission + checkpoints +
+pinned evidence UNTOUCHED; NO Entry 42 started.
+
 **entry 41b — THE VISUAL CORRECTION: A CAMERA LAW, A QUIETER HUD,
 SHORTER CARDS — AND THE GPU TRIGGER STAYS THE AUTHOR'S (2026-12-01,
 DESIGN §12.9.19c)**: the author WATCHED the entry-41-era v2_cut mp4s

@@ -2419,6 +2419,150 @@ E41B_AUTHOR_WINDOW=yes tools/e41b_cine_window.sh
                                     # until the author runs it; NO GPU
                                     # claim is made from this session.
 
+SINCE 2026-12-01 (entry 41c — DESIGN §12.9.19d) THE PRE-FINAL-VIDEO
+DIAGNOSTIC GATE — five labeled stills + mechanical verification, the
+FINAL VIDEO WAITS for the author's human feedback (brief item 8):
+python3 -I isaac/diag_law.py --self-check
+                                    # DIAG_LAW_SELFCHECK_OK (45): the
+                                    # five-view shot law (plan-derived
+                                    # t; REFUSALS never invented shots;
+                                    # v2_cut subjects [None,uav,rover_b,
+                                    # rover_a,crash_w] at t=0.1/42.55/
+                                    # 83.55/112/205), the minimum-
+                                    # subject law (>=8% long side +
+                                    # center band; rejected footage was
+                                    # ~9x under), frustum = front-of-cam
+                                    # (union-AABB corners are EMPTY
+                                    # SPACE; onframe_frac reports
+                                    # overflow, unscored), occlusion
+                                    # Liang-Barsky vs manifest boxes
+                                    # (terrain stated, site pile
+                                    # EXCLUDED as subject content),
+                                    # report.json/md laws (PENDING in
+                                    # both, refusals in both, column
+                                    # legend for a reader with no repo),
+                                    # and diag_law.lint_never_bound —
+                                    # the never-bound-name lint that
+                                    # entry 41c grew after catching
+                                    # len(tags) in --diag and `math` in
+                                    # the recheck tool the SAME session
+python3 isaac/visual_playback.py --self-check
+                                    # VISUAL_PLAYBACK_CHECK_OK (68):
+                                    # +--diag pins (ONE path forcing
+                                    # --cine+--offscreen+record OFF —
+                                    # five stills, no mission mp4, no
+                                    # stray empty recording dir); the
+                                    # frustum-matrix path pinned with
+                                    # THIS BUILD'S PHANTOM spellings
+                                    # pinned ABSENT (no GetProjection-
+                                    # Matrix on GfCamera, no Compute-
+                                    # WorldToLocalTransform on Xform-
+                                    # able — AttributeError'd while
+                                    # probing; frustum accessors are
+                                    # the real path); key_event rows
+                                    # carry row-kind and event-kind
+                                    # APART; PENDING on all three
+                                    # layers; encode_video.py still in
+                                    # EXACTLY its 3 pre-41c places —
+                                    # --diag adds NO final-video button
+"$VENV/bin/python" isaac/visual_playback.py --gfx-check
+                                    # VIEW_GFX_CHECK_OK (21) EXECUTED
+                                    # on the installed pxr with strata
+                                    # UP (no Isaac launch — an API typo
+                                    # must never cost a GPU minute):
+                                    # item 8 pins the BBoxCache child-
+                                    # prims LOCAL-range trap AND
+                                    # measures the body UPRIGHT (whole
+                                    # box above its origin under
+                                    # heading_orient — the 41b
+                                    # cone_orient toppling bug, with a
+                                    # rotor placed at the hand-
+                                    # computed world point); item 9
+                                    # mirrors the camera prim's OWN
+                                    # frustum matrices vs the tag law
+                                    # (look-at target dead-center,
+                                    # behind-cam w<0 REFUSED by the
+                                    # px helper — signed w, negative w
+                                    # would print plausible garbage)
+                                    # and asserts nearFar==clippingRange
+                                    # (a Range1d: GetMin/GetMax — the
+                                    # Vec2f assumption AttributeError'd)
+python3 -I tools/e41_diag_report.py --self-check
+                                    # DIAG_RECHECK_SELFCHECK_OK (17):
+                                    # the CPU re-auditor's fixture is
+                                    # built from the REAL v2_cut
+                                    # ledgers BY the diag law (never
+                                    # hand-stamped), and TEN named
+                                    # perturbations must be CAUGHT AND
+                                    # NAMED: px sizes edited, framing/
+                                    # clip verdicts flipped, png hash
+                                    # edited, camera moved 40 m off the
+                                    # ledgers, t drifted, PENDING
+                                    # erased (meta AND report.md),
+                                    # threshold zeroed, verdict hand-
+                                    # HARDENED on a passing still,
+                                    # key_event row that ate its event-
+                                    # kind. Recheck re-derives plan/
+                                    # cameras/px/verdict-ANDs/occlusion/
+                                    # assoc-AND-chains/png hashes/PREP
+                                    # digest/events cross-links from
+                                    # committed rows — never decodes
+                                    # pixels (that law is in its own
+                                    # text; the LOOK is PENDING work)
+python3 -I tools/e41_diag_contact_sheet.py --self-check
+                                    # CONTACT_SHEET_SELFCHECK_OK (12):
+                                    # labels read EXCLUSIVELY from
+                                    # report.json (zero new claims);
+                                    # PRESENT-1 teeth: labeled vs
+                                    # UNLABELED renders MUST differ in
+                                    # BYTES, and caption/refusal/
+                                    # banner bands carry MEASURED
+                                    # light-on-dark ink vs an ink-free
+                                    # unlabeled control; refusal cells
+                                    # are labeled panels, never black
+                                    # holes or stand-ins; sidecar
+                                    # hashes == report png hashes
+E41C_AUTHOR_WINDOW=yes tools/e41c_diag_window.sh
+                                    # AUTHOR-SIDE ONLY (the 41b lesson
+                                    # stands: the agent session IS the
+                                    # healthy Strata requester, so the
+                                    # FLAG is the guard — refusal
+                                    # EXECUTED in-session, rc 1,
+                                    # nothing killed). ONE trap-guarded
+                                    # run: EIGHT CPU preflights (all
+                                    # self-checks above + ui-check +
+                                    # hud_audit self-check) BEFORE any
+                                    # kill; strata kill + TRAP re-start
+                                    # +probe-verify on ANY abort;
+                                    # ./isaac/visual.sh
+                                    # out/x1_adaptive_live_v2_cut
+                                    # --diag (one Isaac session, five
+                                    # STATES of the --cine cam at the
+                                    # plan's times — NO recording, NO
+                                    # encode; encode_video.py appears
+                                    # NOWHERE in this script, pytest
+                                    # pins it); strata BACK VERIFIED
+                                    # BEFORE any CPU step; then
+                                    # tools/e41_diag_report.py + tools/
+                                    # e41_hud_audit.py on the fresh
+                                    # diag dir (HUD_AUDIT_OK expected
+                                    # — the diag events.jsonl carries
+                                    # the byte-comparable technical
+                                    # caption; a FAIL means the audit
+                                    # chain drifted and the entry is
+                                    # NOT done) -> copy to deliverables/
+                                    # entry41_diag/<stamp>/ + contact
+                                    # sheet THERE -> print exact paths.
+                                    # THEN THE AUTHOR UPLOADS
+                                    # contact_sheet.png + stills to
+                                    # ChatGPT (the brief's actual
+                                    # visual-inspection step); only
+                                    # THEIR feedback authorizes visual
+                                    # corrections and the final video
+                                    # render. NO still exists until the
+                                    # author runs the window; NO GPU
+                                    # claim from this session.
+
 SINCE 2026-11-27 (entry 30 — DESIGN §12.9) STAGE C IS OPEN — the FIRST
 RL COORDINATION EXPERIMENT, ENTIRELY CPU (no isaac, no GPU, no
 renderer, no Strata window; no pinned scenario or digest touched):

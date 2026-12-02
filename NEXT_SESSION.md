@@ -4615,3 +4615,50 @@ video_presented.mp4 (owed since entry 35, now covers the cine reel);
 (4) RL fork decisions unchanged (g5 polarity n=10; REFUSE-gap fork
 ready; qlearn/sarsa 3..9 ~9,600 s recorded NOT RUN). NO Entry 42
 started (brief law).
+
+## ENTRY 41c CLOSE (2026-12-01) — THE PRE-FINAL-VIDEO DIAGNOSTIC
+GATE: FIVE LEDGER-BACKED STILLS + MECHANICAL VERIFICATION ONLY, HUMAN
+INSPECTION PENDING, THE FINAL VIDEO WAITS (DESIGN §12.9.19d). The
+author's correction: this session cannot see pixels, so it judges
+nothing visual and claims nothing from rendering/checksums/metadata.
+BUILT, ALL CPU: isaac/diag_law.py (45 — the five requested views as
+FIVE STATES of the --cine cam at plan-derived times; REFUSALS never
+invented shots; labels ride ground-cut ORDER with the fleet-role
+table as truth; anti-tiny-dot 8%+center-band law; frustum redefined
+to front-of-cam, onframe_frac reports overflow; manifest-box
+occlusion, terrain stated; PENDING+legend+refusals in report.md;
+lint_never_bound — the shared AST law entry 41c grew the session it
+found len(tags) in --diag and `math` in its own auditor); --diag in
+visual_playback (CHECK 68, GFX 21 EXECUTED on installed pxr — frustum
+accessors are the REAL path, phantom getters pinned ABSENT, Range1d
+nearFar, upright-body + child-BBox traps pinned; association by
+arithmetic vs the agent's OWN rows; key_event rows keep event-kind
+apart from row-kind; PENDING on print/meta/report; NO fourth encode
+site); tools/e41_diag_report.py recheck (selfcheck 17, TEN named
+perturbations on a fixture built from the REAL v2_cut ledgers,
+digest-bound); tools/e41_diag_contact_sheet.py (selfcheck 12 —
+byte-pair + measured-ink teeth, captions ONLY from report.json);
+tools/e41c_diag_window.sh (E41C_AUTHOR_WINDOW=yes guard EXECUTED;
+8 CPU preflights; TRAP-guarded strata; --diag window; recheck +
+HUD_AUDIT + deliverables/entry41_diag/<stamp>/ + sheet; NO
+encode_video.py anywhere). PAPER PREVIEW: five subjects 9.9–135.2%
+of the long edge at the law's cameras (rejected footage ~1%) — law-
+level MECHANICALLY-OK x5. GPU NEVER touched; NO still exists yet;
+Strata NEVER stopped; pinned dirs READ not written; class submission
++ checkpoints untouched. TESTED: pytest 326/8 in 710.14 s (+11 NEW
+tests/test_e41c_diag.py incl. EXECUTED guard refusal that cleans its
+own log, the recheck->sheet chain with real-PNG swap, font law,
+lint over every 41c path); first full-suite attempt DIED at ~74%
+(Strata 47.5/59 GiB RSS — OOM-class; my compound wrapper reported
+tail's exit 0 — entry 40's rhyme caught ME), re-run with PYTEST_RC
+logged IN the log.
+NEXT (author's hands, in the brief's order): (1)
+E41C_AUTHOR_WINDOW=yes tools/e41c_diag_window.sh (prefix '!' inside
+a Claude Code terminal to run it as the author's own command) ->
+upload contact_sheet.png + five stills + report.md to ChatGPT;
+(2) THEIR feedback -> implement ONLY the necessary visual
+corrections -> THEN render the final video (nothing else first);
+(3) the --cine REEL window (e41b_cine_window.sh) stays open — the
+stills verify the SAME camera law, so 1 is cheaper insurance for it;
+(4) eyeball pass + older windows + RL forks unchanged. NO Entry 42
+started (brief law).

@@ -1,105 +1,139 @@
 # PROGRESS.md — where we left off (write this file fresh each close)
 
-written 2026-12-01, closing entry 41b (THE VISUAL CORRECTION, DESIGN
-§12.9.19c): THE REJECTED DEMO NOW HAS A CAMERA LAW. The author
-watched the v2_cut mp4s and said NOT ACCEPTABLE as a human-
-understandable SAR demonstration — fixed far-overhead view, enormous
-yellow burned text, no visual follow of the story, cards longer than
-the footage. What exists now, ALL CPU: isaac/cine_law.py (an edit
-plan derived ONLY from the run's key_events; CINE_LAW_SELFCHECK_OK
-37 incl. a PIXEL pass and the REAL-ledger beats), --cine in
-visual_playback (one added camera per segment, COMPOUND readable
-bodies — quadrotor uav, rover with a push BLADE, c2 mast — projected
-name tags; VISUAL_PLAYBACK_CHECK 58, VIEW_GFX_CHECK 13 EXECUTED on
-the installed pxr with strata UP), a minimal 3-row HUD (PLAYBACK+
-engine is row 1) replacing the giant caption IN THE PIXELS only — the
-4-line technical caption law is UNMOVED in every sidecar row, re-
-confirmed HUD_AUDIT_OK (366, pinned dir vs the era law) AND (198) on
-the reviewed 2026-12-01 recording vs the current law; the new text
-rides beside as "hud_burned". --compact-cards trims title/closing
-cards to cited lines (EXECUTED on a COPY: 22.8 s total vs the old
-~2.5 min near-still reel). NO GPU was touched, NO --cine pixels exist
-yet, NO pinned digest/ledger/frame/mp4 moved, class submission +
-checkpoints UNTOUCHED.
+written 2026-12-01, closing entry 41c (THE PRE-FINAL-VIDEO
+DIAGNOSTIC GATE, DESIGN §12.9.19d): THE BRIEF SAYS THIS SESSION
+CANNOT SEE PIXELS — SO IT BUILT THE INSTRUMENT THAT MAKES A HUMAN
+VIEW CHEAP AND THE AUDITOR THAT MAKES A FALSE MECHANICAL CLAIM
+EXPENSIVE. The author's correction: stop claiming anything visual;
+generate FIVE diagnostic stills (full overview, UAV, camera-rover,
+push-rover, crash-site); verify cameras/orientation/targets/
+projection matrices/clipping/bounding boxes/visibility
+PROGRAMMATICALLY; compute projected px sizes ("not a tiny dot");
+verify robot assets EXIST and are ASSOCIATED with the intended
+agents; save stills + a LABELED CONTACT SHEET to an accessible dir;
+report exact paths + mechanical results; mark HUMAN VISUAL
+INSPECTION explicitly PENDING; STOP before another final video. The
+author will upload the stills to ChatGPT; corrections follow THEIR
+feedback; only then the final video. What exists now, ALL CPU:
 
-THE BRIEF ANSWERS, one line each:
-1. WATCHABLE? THE LAW SAYS YES, THE PIXELS ARE THE AUTHOR'S TRIGGER:
-   wide -> uav at the comm cut -> rover_a THROUGH the tasking failure
-   (the camera stays on the dead node because the controller kept
-   tasking it) -> rover_b reassignment -> sticky SITE shot from
-   work_started through debris_cleared/confirmed -> wide at goal_met;
-   every cut cites its ledger row; sub-5-s cuts refused; the whole
-   plan rides meta.json. THE CAMERA MOVES; THE ROBOTS DO NOT — poses
-   only from pose_at rows (no invented movement). The ONE targeted
-   recording is tools/e41b_cine_window.sh, author-only guard
-   (E41B_AUTHOR_WINDOW=yes): CPU preflights BEFORE any kill, TRAP
-   restarts+verifies Strata on ANY abort, the render A/B probe first,
-   then ./isaac/visual.sh out/x1_adaptive_live_v2_cut --offscreen
-   --cine --speed 8 --cine-dt 0.5 (~800 frames, ~10-13 min), then
-   CPU encode --fps 12.5 --present --compact-cards --card-seconds 2
-   (~64 s demo for the 400 s mission, a STATED ~6.2x) + the HUD audit
-   + frame/t accounting. Strata SERVES this conversation, so the
-   window is author-side BY LAW; Strata NEVER stopped; NO GPU claim.
-2. APPEARANCE: compound geometric bodies (no asset-download project,
-   no robotics modeling), visible heading via the ONE-heading-Xform
-   law (the gfx-check EXECUTES the cone/camera orientation mirror to
-   1e-4), projected name tags, scale from the site/wide fits. v2_cut
-   lists BOTH rovers as push-capable — the footage shows BOTH
-   rovers, no rover is drawn camera-only.
-3. HUD + AUDIT: minimal mission HUD as the brief asked (mission/
-   time/objective, actual engine, current task, comms net, short
-   event band, outcome when it exists); full technical audit text
-   STAYS in the ledgers (every frame row) and in the audit tool.
-4. BATCH-CHECK / OBSERVATION "FAILURES" INVESTIGATED, SUPPRESSED
-   NOTHING (verified from the committed ledgers in-session): the
-   12-01 batch FAILED on exactly TWO entries — d0 + cam2_blind_u —
-   each unconverged=[rover_b/crash_w_t00243.00.png], the SAME
-   capture and the SAME frozen feed hash 771fa16b (bytes identical
-   across sessions = bytes never written, entry 29's class): real
-   GPU render-product flakiness, guarded not eliminated, now 2/173 —
-   and DESIGN's "the ONE remaining failure (cam2_blind_u)" sentence
-   is STALE (casualties moved dirs; this section is the 12-01 state).
-   The capture is a declared NEGATIVE CONTROL and re-renders CLEAN in
-   the warm probe — the A/B for BOTH dirs is scripted into the
-   window (writes only out/render_probe_*). The validators refusing
-   (pixel_audit refuses from the ledger; isaac_observations keeps
-   dead frames out of brackets AND fails loud) is the documented
-   honest state EXECUTING, not a defect: no threshold/law/FAILED
-   line touched. v2_cut — the dir the video is made from — is CLEAN:
-   23/23 AGREE. NEW fix this session: test_experiment_package
-   hardcoded ONE recording stamp while the packager indexes EVERY
-   section — the author's fresh recording's REAL stills looked like
-   phantoms; the TEST was the bug; fixed per-section, teeth kept.
+isaac/diag_law.py (DIAG_LAW_SELFCHECK_OK 45): the five views are FIVE
+STATES of the 41b --cine camera at plan-derived t (wide = first
+recorded row; follows = segment midpoints; site = the work_started
+instant, pile present, clear-edit not yet); a ledger-unbacked view is
+a REFUSAL, never an invented shot/t; the brief's "camera rover /
+push-pull rover" labels ride the plan's GROUND-CUT ORDER because this
+x1 fleet holds no such CLASS (the fleet-role table prints the truth);
+the v2_cut REAL plan pins [None,uav,rover_b,rover_a,crash_w] at
+t=0.1/42.55/83.55/112/205 (my early draft had rover_a first — the
+ROWS overruled it). Anti-tiny-dot law: subject bbox >= 8% of the
+frame long side + center in the middle band (thresholds in meta so
+the recheck re-derives identical verdicts); rejected footage was ~9x
+under. frustum_ok REDEFINED before any window ran: FRONT-of-cam
+(renderable), not in-frame — union-AABB corners are EMPTY SPACE, so
+correct wide shots legitimately overrun; onframe_frac reports the
+overflow unscored. Occlusion = Liang-Barsky vs manifest boxes, site
+pile EXCLUDED as subject content, terrain relief stated as a limit
+in every result. report.json/md: PENDING + refusals + a column-
+meanings legend for a reader with no repo; luma REPORTED, no verdict.
 
-GATES NOW: CINE_LAW 37 NEW, VISUAL_PLAYBACK 51->58, GFX 10->13,
-UI 20, REPLAY_LAW 44, PRESENTATION 19, ENCODE 18 (--compact-cards
-plumbing; self-check count unchanged), HUD_AUDIT re-confirmed 366/198
-+ selfcheck 5. SYSTEM pytest 315 passed / 8 skipped in 627.52 s
-(306+9 e41b pins; same 8 skips; the ffmpeg bodies also EXECUTED via
-the isaacsim venv on real bytes — the compact-card encode ran on the
-copy). .venv-RL pair NOT re-run: no RL file moved. NO training, NO
-scenario/digest/bill moved, NO RL numbers consumed.
+visual_playback --diag (VISUAL_PLAYBACK_CHECK 68; VIEW_GFX_CHECK 21
+EXECUTED on the installed pxr, strata up): forces --cine +
+--offscreen + record OFF (five stills, NO mission mp4, NO stray
+empty recording dir); per shot: apply() law -> orchestrator.step ->
+annotator frame (None = NOT-RENDERED row, never a black stand-in) ->
+burn 41b HUD + tags -> png + sha256/bytes -> camera ops vs law
+(<1e-2 m, orient <0.5 deg), the prim's OWN frustum matrices mirrored
+vs the tag law, REAL measured AABBs (child-prim BBoxCache trap
+pinned; body UPRIGHT measured under heading_orient — the 41b toppling
+bug stays measured-out), clip planes vs corner depths, occlusion,
+association by arithmetic (parts + material:binding + ops == THAT
+agent's own rows <1e-4 m + heading == heading_orient(derived yaw) +
+site marker really in the measured set), minimum-subject verdict;
+events.jsonl rows keep the technical 4x110 caption (byte law
+unchanged — tools/e41_hud_audit.py runs on the diag dir UNCHANGED)
+and key_event rows with row-kind and event-kind APART (the first
+draft would have eaten observe's kind).
 
-STANDING DEBTS at this close: (1) THE EYEBALL PASS — the author, by
-hand, now covering the CINE REEL when it exists + the entry41 demo
-package + the 25-figure corpus + the class PDF (submission_audit §5);
-(2) THE GPU WINDOWS — tools/e41b_cine_window.sh (one cine recording +
-the A/B probe) and tools/e41_gpu_window.sh (stage-B re-render + three
---offscreen D2 sessions, whose --speed 40->10 line is the author's,
-the parameter the reviewed recordings rode); (3) render-product
-flakiness stays BOUNDED-not-eliminated: if a future full stage-B
-re-render dies at the same t=245 step in multiple dirs, the prim-hide
-swap becomes the prime suspect and gets its own probe; (4) RL debts
-unchanged from entry 40 (g5 polarity at n=10 with polarity IN
-TRAINING; REFUSE-gap fork designed-ready; qlearn/sarsa 3..9 NOT RUN,
-~9,600 s recorded); (5) the isaac manifest still cannot PREP
-rl_coord empty-world maps (named blocker; why D1/D3 are 2-D
-replays); (6) class submission keep-vs-upgrade (recorded both ways,
-§12.9.18b).
+BUGS FOUND AND FIXED BEFORE ANY GPU MINUTE (the --gfx-check law,
+third time it pays): (1) this build's GfCamera has NO
+GetProjectionMatrix and Xformable NO ComputeWorldToLocalTransform —
+the frustum accessors are the real path; BOTH phantom spellings are
+pinned ABSENT; (2) frustum nearFar is a Gf.Range1d (GetMin/GetMax);
+(3) --diag referenced len(tags) with NO binding anywhere — a
+NameError at the evidence-writing line AT GPU TIME, past every
+preflight; answered by diag_law.lint_never_bound (ONE law; visual_
+playback + both 41c tools ride it; teeth pinned: flags never-bound
+names, fails loud on renamed gated functions, ClassDef-has-no-.args
+fixture; the recheck tool had committed the SAME mistake — caught
+the session it was written).
 
-WHAT THE AUTHOR CAN DO NEXT, concretely: run
-E41B_AUTHOR_WINDOW=yes tools/e41b_cine_window.sh in their own
-terminal, THEN watch the produced video_presented.mp4 — that single
-act discharges the targeted-probe debt AND starts the eyeball pass on
-the corrected demo. NO Entry 42 was started (brief law: do not start
-it automatically).
+tools/e41_diag_report.py (DIAG_RECHECK_SELFCHECK_OK 17): the CPU
+auditor re-derives from committed rows the plan, cameras, px sizes,
+every framing/clip/frustum/verdict boolean (the AND of stored flags),
+occlusion with stored exclusions, association AND-chains, png
+sha/bytes, the PREP DIGEST binding, meta<->report identity, events
+cross-links, and the PENDING + final-video law in BOTH layers; it
+NEVER decodes pixels and says so. Its fixture is built from the REAL
+v2_cut ledgers BY the diag law; TEN named perturbations must be
+caught+named (px edit, verdict flips, hash edit, 40-m camera move,
+t drift, PENDING erased in meta AND md, threshold zeroed, verdict
+hand-hardened, key_event event-kind eaten); the fixture must itself
+pass >= 3/5 — a fixture manufacturing failures trains the auditor on
+fakes (its own overview box once bracketed the whole-history cluster
+— a box the stage never holds at one instant — and that manufactured
+SEE-CHECKS).
+
+tools/e41_diag_contact_sheet.py (CONTACT_SHEET_SELFCHECK_OK 12):
+labeled 3x2 mosaic, captions read EXCLUSIVELY from report.json,
+refusal/unrendered cells are LABELED panels (never black holes,
+never stand-ins), PENDING banner; PRESENT-1 byte-pair teeth (labeled
+vs unlabeled MUST differ in bytes) + measured ink per band vs an
+ink-free control; sidecar hashes bind tiles to the report's png
+hashes; primary font == the video cards'.
+
+PAPER PREVIEW (fixture over real ledgers, NOT stage measurements):
+five subjects span 9.9–135.2% of the long edge at the law's cameras
+(uav 9.9%, rovers 13.6%, site 63.5%, wide 135.2% with overflow
+reported) vs the rejected ~1% — ALL FIVE MECHANICALLY-OK at law
+level. NO --diag pixel EXISTS: GPU NEVER touched, Strata NEVER
+stopped, zero visual claims. The window tools/e41c_diag_window.sh is
+ONE author command (E41C_AUTHOR_WINDOW=yes — refusal EXECUTED, rc 1):
+eight CPU preflights -> probes -> kill + TRAP restore/verify -> ./
+isaac/visual.sh out/x1_adaptive_live_v2_cut --diag -> strata
+VERIFIED back -> recheck + HUD audit + copy to deliverables/
+entry41_diag/<stamp>/ + contact sheet THERE + print exact paths.
+encode_video.py appears NOWHERE in the window (pytest pins it).
+
+GATES NOW: DIAG_LAW 45 NEW, VISUAL_PLAYBACK 58->68, GFX 13->21, UI
+20, REPLAY_LAW 44, CINE_LAW 37 (unmoved), HUD_AUDIT selfcheck 5,
+DIAG_RECHECK_SELFCHECK 17 NEW, CONTACT_SHEET_SELFCHECK 12 NEW.
+SYSTEM pytest 326 passed / 8 skipped in 710.14 s
+(315 + the 11 NEW e41c pins; same 8 skips) —
+the FIRST full run DIED at ~74%: Strata alone holds 47.5/59 GiB RSS
+and the suite peaked over the headroom (OOM-class kill); the
+compound wrapper's "exit 0" was TAIL'S — entry 40's "a notification
+is not a completion" rhyme caught ME this time; re-ran with
+PYTEST_RC logged inside the log. .venv-RL pair NOT re-run (no RL
+file moved). NO training, NO RL numbers consumed, NO scenario/
+digest/bill/hyper moved.
+
+STANDING DEBTS at this close: (1) THE WINDOW: the author runs
+E41C_AUTHOR_WINDOW=yes tools/e41c_diag_window.sh, then UPLOADS
+deliverables/entry41_diag/<stamp>/contact_sheet.png + stills to
+ChatGPT — the brief's actual visual-inspection step; (2) THE CHAIN
+THE BRIEF DEFINES: author feedback -> only the corrections THEY ask
+for -> THEN the final video render (nothing else first; Entry 42 NOT
+started, brief law); (3) the older windows stay open (e41b_cine_
+window.sh for the full --cine REEL — the --diag stills verify the
+SAME camera, so stills-first is also cheaper insurance for that
+window; e41_gpu_window.sh); (4) EYEBALL PASS still owed (now
+STARTS at the contact sheet); (5) render-product flakiness bounded
+not eliminated; (6) RL debts unchanged (g5 polarity n=10; REFUSE-gap
+fork ready; qlearn/sarsa 3..9 ~9,600 s recorded NOT RUN); (7)
+manifest cannot PREP rl_coord empty-world maps (named blocker).
+
+WHAT DID NOT MOVE: pinned digests/ledgers/frames/mp4s (the diag dir
+is NEW files BESIDE the pinned run dir — its ledgers are READ, never
+written); class submission + PPO checkpoints; the 4x110 caption law;
+the 41b --cine/HUD/tag laws (--diag RIDES them); validators/
+thresholds/FAILED lines; Strata NEVER stopped; GPU NEVER touched.

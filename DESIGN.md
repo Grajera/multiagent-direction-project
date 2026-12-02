@@ -6874,3 +6874,195 @@ caption law; the validators and their FAILED lines. tools/e41_gpu_
 window.sh's --speed 40->10 line (the author's, uncommitted at session
 start) rides this commit — it is the parameter the reviewed
 recordings actually rode.
+
+12.9.19d — ENTRY 41c (2026-12-01): THE PRE-FINAL-VIDEO DIAGNOSTIC
+GATE — FIVE STILLS, MECHANICAL VERIFICATION ONLY, HUMAN INSPECTION
+PENDING, AND THE FINAL VIDEO WAITS.
+
+(the author's correction, verbatim where it binds: "Your Strata-backed
+session cannot visually inspect image pixels... Do not attempt to judge
+whether screenshots or videos look good using tools that cannot provide
+actual pixels. Do not claim visual verification based on successful
+rendering, file existence, checksums, or metadata." The brief's eight
+items: five named close-up views; programmatic camera/clip/bbox/
+visibility verification; projected px sizes ("not a tiny dot"); asset<->
+agent association; stills + LABELED CONTACT SHEET to an accessible dir;
+exact paths + mechanical results reported; PENDING marked explicitly;
+"Stop before generating another final video.")
+
+THE CPU LAW (isaac/diag_law.py, DIAG_LAW_SELFCHECK_OK 45): the five
+requested views are FIVE STATES of the entry-41b --cine review camera
+at plan-derived t (wide shot rides the first wide segment's own t0 =
+the first recorded row; a follow rides its segment MIDPOINT; the site
+shot rides the site segment's t0 = the work_started instant, pile
+present, clear-edit not yet). shot_plan returns ONE entry per REQUESTED
+shot — a ledger-unbacked view is a REFUSAL naming why, never an
+invented t. AUTHOR_LABELS map the brief's words ("camera rover",
+"push/pull rover") onto the plan's GROUND-CUT ORDER because this x1
+fleet holds NO such class (scenario blocks give BOTH rovers a camera
+rig AND push_debris — the in-session fleet-role table + why-rows are
+the truth, not my labels). The v2_cut plan (REAL rows) pins subjects
+[None, uav, rover_b, rover_a, crash_w] at t = 0.1/42.55/83.55/112/205
+— my early draft assumed rover_a first and THE ROWS OVERRULED IT (the
+partition recut at 75.1 precedes the dead-radio tasking cut; the
+75.0 node_down cut is dropped by MIN_SEG). THE MINIMUM-SUBJECT LAW:
+subject projected bbox max-dim >= 8% of the frame long side + center
+inside the middle band (follow/site) — arithmetic, thresholds stated
+in meta so the recheck re-derives identical verdicts; the rejected
+v2_cut footage sat ~9x under it. Occlusion = Liang-Barsky vs the
+MANIFEST's occluder boxes with the site pile EXCLUDED (its blocking
+the marker IS the mission's physical claim); terrain height field NOT
+modeled — stated in every result, never a silent pass. report.json +
+report.md carry the PENDING line, the refusal rows, a column-meanings
+legend written for a reader with no repo access, and luma REPORTED
+with NO verdict attached (dark-but-watchable is a human call).
+frustum_ok REDEFINED before any window ran: front-of-cam (every AABB
+corner renderable), NOT in-frame — the subject of a multi-object shot
+is the UNION AABB whose corners are EMPTY SPACE, so a correct wide
+shot legitimately overruns the frame (onframe_frac reports the
+overflow, unscored). A law a CORRECT wide shot must fail is a wrong
+law, and the honest fixture caught it WITHOUT a GPU minute.
+
+THE IN-SESSION INSTRUMENT (visual_playback --diag, ONE path inside the
+ONE session, forcing --cine + --offscreen + record OFF — five stills,
+no mission mp4, no stray empty visual_recording dir): per shot, set
+state["t"] and run the SAME apply() the recording loop runs, step the
+orchestrator, take the annotator frame (None -> a NOT-RENDERED verdict
+row, never a black stand-in), burn the 41b HUD + name tags, save the
+png with sha256+bytes, then VERIFY against the installed bindings:
+camera ops vs the law-recomputed state (pos <1e-2 m, orient aims its
+look-at target <0.5 deg, optics exact, frustum nearFar == the
+clippingRange attr); the camera prim's OWN frustum matrices mirrored
+against cine_law.project (p * V_frustum * P_frustum row-vector;
+EXECUTED agreement 0.000 px; matrix-vs-law <=2 px per shot + a
+behind-cam AGREEMENT count so the None paths can't disagree silently);
+SUBJECT boxes measured by measured_world_aabb over REAL prims (the
+BBoxCache child-prims local-range trap pinned by --gfx item 8; the
+body box stands ENTIRELY ABOVE its origin under heading_orient — the
+41b cone_orient toppling bug measured out of the shipped law);
+framing/centered/clip/frustum re-derived per shot; occlusion vs the
+manifest; ASSOCIATION by arithmetic (expected parts exist, carry the
+material:binding relationship, the body ops equal THAT agent's own
+positions.jsonl row at t <1e-4 m, heading equals heading_orient(derived
+yaw); site shot: /Markers/ prim really in the measured set + WHO is at
+the site from the rows). meta.json + report + the session print ALL
+carry human_visual_inspection PENDING and final_video "NOT RENDERED —
+brief item 8"; the static gate pins that encode_video.py still appears
+in EXACTLY its three pre-41c places — --diag adds NO fourth encode
+site, so there is no final-video button in this path. events.jsonl
+rides diag_frame rows (byte-comparable technical caption -> the
+entry-41 HUD auditor runs on the diag dir UNCHANGED) and key_event
+rows with row-kind and EVENT-kind APART (the first draft's
+{**e, "kind": "key_event"} would have EATEN observe's own kind —
+the very index those rows exist to carry; pinned both sides).
+
+THREE PHANTOM APIs + ONE NAME ERROR, ALL CAUGHT CPU-SIDE (the --gfx-
+check law pays for itself a third time): (1) this build's GfCamera has
+NO GetProjectionMatrix and Xformable NO ComputeWorldToLocalTransform —
+both AttributeError'd while probing; the frustum accessors
+(ComputeViewMatrix/ComputeProjectionMatrix) are the REAL path, and the
+phantom spellings are pinned ABSENT by the static gate so a future
+edit cannot re-introduce an API that does not exist HERE; (2) frustum
+nearFar is a Gf.Range1d (GetMin/GetMax), not the Vec2f the
+clippingRange ATTR uses — subscripting AttributeError'd on first run;
+(3) --diag's row-writing block referenced len(tags) that NOTHING in
+the file bound — a NameError that would have died AFTER saving the
+stills, at the evidence-writing line, at GPU time, past every
+preflight. The static answer: diag_law.lint_never_bound (ONE law,
+both 41c tools + visual_playback ride it; teeth pinned in diag_law's
+self-check: names a never-bound LOAD, passes names bound elsewhere,
+FAILS LOUD on a renamed gated function, ClassDef-has-no-.args trap
+fixture-pinned). The lint caught the recheck tool's OWN first draft
+(math) the same session — the class is real twice, not once.
+
+THE CPU AUDITOR (tools/e41_diag_report.py, DIAG_RECHECK_SELFCHECK_OK
+17): re-derives EVERYTHING the report claims that the ledgers can
+reach — the plan (key_events -> segment_plan -> shot_plan), cameras
+(camera_for_shot), px sizes/center/depths/overflow from the stored
+AABB through the tag law, the framing/centered/clip/frustum VERDICTS
+from stored px + meta thresholds, the whole-shot verdict as the AND of
+its own stored flags, occlusion vs the manifest with stored
+exclusions, association AND-chains from stored per-agent fields, the
+site marker inside the stored subject_prims, png sha256+bytes, the
+PREP manifest DIGEST, meta<->report identity, events cross-links
+(diag_frame <-> report entries; key_event rows RECONSTRUCTED to
+observe rows), and the PENDING/final-video law in BOTH meta and
+report.md. Ten NAMED perturbations prove the teeth (px sizes edited,
+framing/clip verdicts flipped, png hash edited, camera moved 40 m off
+the ledgers, t drifted, PENDING erased in meta, threshold zeroed to
+pass everything, verdict hardened on a passing still, key_event row
+that ate its event-kind, PENDING erased from report.md); the fixture
+is built from the REAL v2_cut ledgers BY the diag law itself (never
+hand-stamped), and the fixture must itself pass >= 3/5 — a fixture
+that manufactures failures everywhere trains the auditor on fakes.
+The overview-box lesson rode WITH the measurement: the first fixture
+bracketed cluster_lists (every recorded t) — a box the stage never
+holds at ONE instant — which inflated the subject until a correct
+wide shot read SEE-CHECKS.
+
+THE SHEET (tools/e41_diag_contact_sheet.py, CONTACT_SHEET_SELFCHECK_OK
+12): labeled 3x2 mosaic (640x360 tiles, aspect-fit NEVER stretched) +
+PENDING banner INK + per-tile captions read EXCLUSIVELY from
+report.json (zero new claims); refused/unrendered cells are LABELED
+dark panels, never black holes or stand-ins. PRESENT-1 teeth: labeled
+vs UNLABELED renders DIFFER IN BYTES, and every caption band /
+refusal panel / banner has MEASURED light-on-dark ink, proven against
+an ink-free unlabeled control. Sidecar contact_sheet.meta.json hashes
+every tile source png (== the report's hashes, pinned in pytest) and
+the sheet itself. Primary font == presentation._CARD_FONTS[0]
+(one house face across the documents the author uploads).
+
+WHAT THE CPU SIDE PREDICTS (fixture over the real ledgers, NOT stage
+measurements): all five shots ledger-backed, t = 0.10/42.55/83.55/
+112.00/205.00, subject spans 9.9-135.2% of the long edge (uav 3-m box
+9.9%, rovers 13.6%, site marker+pile 63.5%, cluster wide 135.2% with
+on-frame overflow REPORTED) — vs the rejected footage's ~1%. ALL FIVE
+MECHANICALLY-OK at law level. THE PIXELS DO NOT EXIST: GPU NEVER
+touched, Strata NEVER stopped (it serves this conversation — the
+window is author-side BY LAW, guard refusal EXECUTED and logged), NO
+--diag still was rendered by this session, and no claim here says any
+still LOOKS acceptable.
+
+THE WINDOW (tools/e41c_diag_window.sh, ONE author command):
+E41C_AUTHOR_WINDOW=yes guard (refusal EXECUTED, rc 1, nothing killed)
+-> EIGHT CPU preflights with Strata UP (cine/diag/visual self-checks,
+ui-check, gfx-check on the venv pxr, recheck self-check, sheet
+self-check, hud_audit self-check) -> pre-kill probes -> kill + TRAP
+restart/verify on ANY abort -> ./isaac/visual.sh
+out/x1_adaptive_live_v2_cut --diag -> STRATA_VERIFIED_UP BEFORE any
+CPU step -> DIAG_RECHECK + HUD_AUDIT on the fresh rows (a FAIL means
+the audit chain drifted and the entry is NOT done) -> copy stills +
+reports to deliverables/entry41_diag/<stamp>/ + contact sheet THERE
+-> print exact paths + PENDING. encode_video.py appears NOWHERE in
+the script (pytest pins the invokable spelling absent; the honesty
+line saying so stays). The FINAL VIDEO render is authorized ONLY
+after the author's ChatGPT/eyeball feedback on these stills and the
+corrections they demand.
+
+tests/test_e41c_diag.py (x11): executed self-check gates x3, real-
+ledger shot law + minimum-subject arithmetic on v2_cut, the frustum
+redefinition both ways, the guard refusal EXECUTED (its log read as
+evidence then removed — a test that litters out/ teaches people to
+ignore out/), no-final-video-path + strata-law pins on the window
+script, font law, recheck->sheet CHAIN on one fixture dir (hashes
+cross-bound after swapping real 1280x720 PNGs — the recheck never
+decodes, the sheet decodes), and the never-bound lint over every 41c
+production path. (SYSTEM pytest 326 passed / 8 skipped in 710.14 s —
+and the FIRST full-suite attempt was KILLED at ~74%: Strata alone
+holds 47.5 of 59 GiB RSS, an OOM-class kill; my compound wrapper
+reported "exit 0" because that was TAIL'S exit — entry 40's "a
+notification is not a completion" rhyme caught ME this time; the
+re-run logged PYTEST_RC INSIDE the log (out/e41c_pytest_system_
+2.log; the killed first attempt rides on as out/e41c_pytest_system_
+OOMkill_incident.log).)
+
+WHAT DID NOT MOVE: every pinned digest/ledger/frame/mp4 (the diag
+stills, when they exist, are NEW files beside the pinned dirs — the
+run dir's ledgers/manifest are READ, never written); class submission
++ PPO checkpoints; the 4-line technical caption law; the --cine
+camera/HUD/tag laws of 41b (--diag RIDES them, adds no fourth
+renderer); validators/thresholds/FAILED lines; NO training, NO RL
+number consumed, NO hyper/reward/bill/draw moved; NO Entry 42
+started (brief law). GPU NEVER touched; NO claim of GPU execution;
+Strata NEVER stopped. EYEBALL PASS STILL OWED — it now starts at the
+contact sheet the author uploads.
