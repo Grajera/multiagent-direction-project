@@ -95,20 +95,72 @@ PAPER PREVIEW (fixture over real ledgers, NOT stage measurements):
 five subjects span 9.9–135.2% of the long edge at the law's cameras
 (uav 9.9%, rovers 13.6%, site 63.5%, wide 135.2% with overflow
 reported) vs the rejected ~1% — ALL FIVE MECHANICALLY-OK at law
-level. NO --diag pixel EXISTS: GPU NEVER touched, Strata NEVER
-stopped, zero visual claims. The window tools/e41c_diag_window.sh is
-ONE author command (E41C_AUTHOR_WINDOW=yes — refusal EXECUTED, rc 1):
-eight CPU preflights -> probes -> kill + TRAP restore/verify -> ./
-isaac/visual.sh out/x1_adaptive_live_v2_cut --diag -> strata
-VERIFIED back -> recheck + HUD audit + copy to deliverables/
-entry41_diag/<stamp>/ + contact sheet THERE + print exact paths.
-encode_video.py appears NOWHERE in the window (pytest pins it).
+level. NO --diag pixel EXISTS — and the first attempt at one FAILED CPU-
+side-of-view: the author ran the window (out/
+e41c_diag_window_20261201_215934/), eight preflights went green, the
+law swap completed, and then Isaac died at visual_playback.py:697 ->
+part():657 with pxr 'Path must be an absolute path: <>'. POST-MORTEM
+(DESIGN §12.9.19d post-mortem block, this session): 41b interpolated
+FLOATS into a prim NAME ("rotor_-1.6_-1.6") — an ill-formed SdfPath
+('.' is a separator, a segment may not start with '-') that pxr
+collapses to EMPTY (the Tf warning is MUTED by omni.usd, so the crash
+arrives frames from the cause); stage = the --cine uav body
+construction, BEFORE cameras/diag/render; nothing had ever executed
+those names because the gfx fixture named a plain "rotor". FIXES,
+all CPU, no cinematic change: index-based rotor names zipped over the
+ORIGINAL 41b layout (geometry identical); ONE name law CINE_PARTS
+read by builder + --diag association + gfx assert; diag_law.
+illegal_path_segments (pure-CPU law, teeth both ways); a _legal()
+guard in the builder that NAMES the law at the Define site; the whole
+--cine body block EXTRACTED to module-level build_cine_bodies (+
+ground_ring) so --gfx-check item 11 CALLS the production builder on
+an in-memory stage (children == CINE_PARTS exactly, 15/15 parts
+bound, every path legal, and the ill-formed spelling EXECUTED as a
+control: collapse + raise — the window error reproduced with zero
+GPU); REGRESSION PROOF EXECUTED on a deliberately-buggy copy (out/
+e41c_crash_regression/gfx_check_ON_buggy_copy.log: preflight E dies
+rc=1 at the guard BEFORE any kill). LAUNCHER hardened (author's item
+7): isaac/visual.sh was already clean (`exec` — rc IS python's); the
+risk was the window's own `… | tee log || say` (tee's exit, and a
+continue-on-crash) — now no pipe on the Isaac line, ISAAC_PROCESS_RC
+echoed into the log, nonzero rc ENDS the window (trap still restores
+strata), every CPU step gated on its OWN rc AND its named verdict
+token, the copy cmp-verified, zero stills = FAIL, WINDOW COMPLETE
+only at the end (bash -n EXECUTED in pytest). The window
+tools/e41c_diag_window.sh stays ONE author command
+(E41C_AUTHOR_WINDOW=yes — refusal EXECUTED, rc 1): eight CPU
+preflights -> probes -> kill + TRAP restore/verify -> ./isaac/
+visual.sh out/x1_adaptive_live_v2_cut --diag -> strata VERIFIED back
+-> recheck + HUD audit + copy to deliverables/entry41_diag/<stamp>/ +
+contact sheet THERE + print exact paths. encode_video.py appears
+NOWHERE in the window (pytest pins it).
 
-GATES NOW: DIAG_LAW 45 NEW, VISUAL_PLAYBACK 58->68, GFX 13->21, UI
-20, REPLAY_LAW 44, CINE_LAW 37 (unmoved), HUD_AUDIT selfcheck 5,
-DIAG_RECHECK_SELFCHECK 17 NEW, CONTACT_SHEET_SELFCHECK 12 NEW.
-SYSTEM pytest 326 passed / 8 skipped in 710.14 s
-(315 + the 11 NEW e41c pins; same 8 skips) —
+GATES NOW (post-post-mortem): DIAG_LAW 45->48 (the SdfPath segment
+law), VISUAL_PLAYBACK_CHECK 58->68->76 (the name law, the extraction,
+the spelling-absence + production-call pins), VIEW_GFX_CHECK
+13->21->28 (item 11 EXECUTES the production body builder on the
+installed pxr), UI 20, REPLAY_LAW 44, CINE_LAW 37 (unmoved),
+HUD_AUDIT selfcheck 5, DIAG_RECHECK_SELFCHECK 17, CONTACT_SHEET_
+SELFCHECK 12; tests/test_e41c_diag.py x11->x13 (the crash law in
+pure CPU + the launcher exit-code law, bash -n EXECUTED); the eight
+window preflights re-run green in sequence (out/
+e41c_preflight_rerun_223500/); targeted pytest files that pin the
+touched surfaces 53 passed / 2 skipped + referrers 15 passed / 5
+skipped (out/e41c_pytest_targeted_*.log, out/e41c_pytest_referrers_
+*.log). THE FULL SUITE: attempt #2 (this session) was OOM-KILLED
+AGAIN at ~70% — Strata now holds 55 of 59 GiB, 3 GiB free — incident
+log kept (out/e41c_pytest_system_full_OOMkill_incident_2.log; the
+harness "exit code 0" was the wrapper's, the child's was never
+written — a notification is not a completion, third time). The suite
+then ran IN HALVES, both green: 194 passed / 6 skipped in 164 s + 134
+passed / 2 skipped in 468 s = 328 passed / SAME 8 skips (326 + the 2
+NEW e41c pins), PYTEST_RC inside each log (out/e41c_pytest_halfA_
+225104.log, out/e41c_pytest_halfB_225615.log) — though my own
+wrapper slipped the very class it names: two $(date) evaluations put
+the RC echo in a SIBLING log (merged after; the child's rc was never
+in doubt). .venv-RL pair NOT re-run (no RL file moved). Earlier-close
+record: SYSTEM pytest 326 passed / 8 skipped in 710.14 s (315 + the
+11 e41c pins then; same 8 skips) —
 the FIRST full run DIED at ~74%: Strata alone holds 47.5/59 GiB RSS
 and the suite peaked over the headroom (OOM-class kill); the
 compound wrapper's "exit 0" was TAIL'S — entry 40's "a notification

@@ -29,12 +29,20 @@
 #      (one Isaac session, five STATES of the --cine camera at
 #      event-plan times; --diag forces --cine + --offscreen and turns
 #      recording OFF — no mission mp4 is produced by this process).
+#      THE Isaac process exit is captured OUTSIDE any pipe
+#      (ISAAC_PROCESS_RC echoed into the log); a NONZERO rc ENDS the
+#      window there — no tee/tail/cp/`|| say` may rename a dead
+#      process into success (the author's 2026-12-01 failed attempt:
+#      the old line piped through tee and CONTINUED, and the crash was
+#      an ill-formed prim name — see DESIGN 12.9.19d post-mortem).
 #   3. Strata BACK UP, verified, BEFORE anything CPU-side runs.
-#   4. CPU, Strata up: locate the newest diag dir -> DIAG_RECHECK
-#      (re-derives every stored number from the ledgers) -> HUD_AUDIT
-#      (the burned-caption byte law) -> copy stills + reports to
-#      deliverables/entry41_diag/<stamp>/ -> LABELED contact sheet ->
-#      print exact paths + PENDING. NO encode_video call ANYWHERE.
+#   4. CPU, Strata up: locate the newest diag dir (must contain
+#      report.json + meta.json) -> DIAG_RECHECK -> HUD_AUDIT -> copy
+#      (cmp-verified byte-identical) to deliverables/entry41_diag/
+#      <stamp>/ -> LABELED contact sheet -> print exact paths +
+#      PENDING. Every step is green ONLY on its OWN rc=0 AND its named
+#      verdict token in its log; anything else stops BEFORE the
+#      WINDOW COMPLETE line. NO encode_video call ANYWHERE.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 VENV=/home/michael/projects/Class/FinalProject/.venv-isaaclab
@@ -125,38 +133,102 @@ STRATA_UP=0
 sleep 5
 
 # ---- 2. THE five-still diagnostic window (no recording, no encode —
-# --diag forces --cine + --offscreen and record OFF inside main())
+# --diag forces --cine + --offscreen and record OFF inside main()).
+# THE EXIT-CODE LAW (the 2026-12-01 post-mortem, the author's item 7):
+# the FIRST version of this line was
+#     ./isaac/visual.sh ... | tee log || say "…will tell what survived"
+# — a pipe whose status is TEE'S, and an `|| say` that CONTINUED the
+# script after a dead Isaac process: a nonzero GPU-process exit was
+# one shell gesture away from printing "WINDOW COMPLETE" over an empty
+# dir. (isaac/visual.sh itself is clean — it ends in `exec python`, so
+# its rc IS the python rc.) Now: NO pipe on the Isaac line, the rc is
+# captured into VIS_RC on its own, echoed INTO the log, and a nonzero
+# rc ends the window there — the EXIT trap still restores strata, and
+# no audit, copy, sheet or COMPLETE line can run behind it.
 say "DIAG window: ./isaac/visual.sh out/x1_adaptive_live_v2_cut --diag"
-./isaac/visual.sh out/x1_adaptive_live_v2_cut --diag 2>&1 \
-    | tee "$LOGD/visual_diag.log" \
-    || say "visual --diag exited non-zero — meta.json clean_exit + the recheck below will tell what survived"
+./isaac/visual.sh out/x1_adaptive_live_v2_cut --diag \
+    > "$LOGD/visual_diag.log" 2>&1
+VIS_RC=$?
+echo "ISAAC_PROCESS_RC=$VIS_RC" >> "$LOGD/visual_diag.log"
+tail -6 "$LOGD/visual_diag.log"
+say "visual --diag process exit: rc=$VIS_RC (single writer, no pipe — nothing downstream can rename it)"
+if [ "$VIS_RC" -ne 0 ]; then
+    say "VISUAL_DIAG_FAILED (rc=$VIS_RC) — the Isaac process exited NON-ZERO."
+    say "NOTHING downstream runs: no recheck, no HUD audit, no copy, no"
+    say "contact sheet, no WINDOW COMPLETE. The python traceback rides"
+    say "the '[py stderr]' lines of $LOGD/visual_diag.log"
+    say "(the EXIT trap restores strata BEFORE this exit — it already"
+    say "did on the failed 2026-12-01 attempt: STRATA_VERIFIED_UP)."
+    exit 1
+fi
 
 # ---- 3. strata back up, VERIFIED, before any CPU step
 restore_strata
 trap - EXIT
 
-# ---- 4. CPU audits + accessible deliverables (strata up, no GPU)
+# ---- 4. CPU audits + accessible deliverables (strata up, no GPU).
+# run_step NAME EXPECTED_TOKEN cmd... — a step is green ONLY when its
+# OWN rc is 0 AND its named verdict line is in its log (the rc echo is
+# written INTO the log, entry-40's law: a wrapper's exit is not the
+# child's). Anything else stops the window BEFORE the COMPLETE line.
+run_step() {
+    local name=$1 tok=$2; shift 2
+    "$@" > "$LOGD/$name.log" 2>&1
+    local rc=$?
+    echo "RC=$rc" >> "$LOGD/$name.log"
+    tail -3 "$LOGD/$name.log"
+    if [ "$rc" -ne 0 ] || ! grep -q "$tok" "$LOGD/$name.log"; then
+        say "FAIL: $name (rc=$rc; verdict token '$tok' absent) — WINDOW"
+        say "INCOMPLETE, nothing further runs. Read $LOGD/$name.log"
+        exit 1
+    fi
+    say "  $name green: $(grep "$tok" "$LOGD/$name.log" | tail -1)"
+}
 NEW=$(ls -1dt out/x1_adaptive_live_v2_cut/isaac/diag_shots/*/ 2>/dev/null | head -1)
 NEW=${NEW%/}
 if [ -z "$NEW" ]; then
-    say "NO diag dir found — the window produced nothing; ending"
+    say "NO diag dir found although the Isaac process exited 0 — the"
+    say "process claimed success without producing evidence; treating"
+    say "that as a FAILURE (a success line is not an artifact)"
+    exit 1
+fi
+if [ ! -f "$NEW/report.json" ] || [ ! -f "$NEW/meta.json" ]; then
+    say "FAIL: $NEW holds no report.json/meta.json — the window wrote"
+    say "a dir but no evidence; WINDOW INCOMPLETE"
     exit 1
 fi
 say "diag dir: $NEW"
 say "recheck (every stored number re-derived from the ledgers):"
-python3 -I tools/e41_diag_report.py "$NEW" 2>&1 | tee "$LOGD/recheck.log" | tail -3
+run_step recheck DIAG_RECHECK_OK python3 -I tools/e41_diag_report.py "$NEW"
 say "HUD audit (the burned-caption byte law rides the same rows):"
-python3 -I tools/e41_hud_audit.py "$NEW" 2>&1 | tee "$LOGD/hud_audit.log" | tail -3
+run_step hud_audit HUD_AUDIT_OK python3 -I tools/e41_hud_audit.py "$NEW"
 DEST="deliverables/entry41_diag/$STAMP"
 mkdir -p "$DEST"
 cp -a "$NEW"/. "$DEST"/
+say "copy verified byte-identical (a cp that copies nothing is not success):"
+for f in report.json report.md meta.json events.jsonl; do
+    if [ -f "$NEW/$f" ]; then
+        cmp -s "$NEW/$f" "$DEST/$f" \
+            || { say "FAIL: $f differs between $NEW and $DEST"; exit 1; }
+    fi
+done
+say "  report.json/report.md/meta.json/events.jsonl cmp-clean"
 say "contact sheet (labeled mosaic; self-check proves label ink IN bytes):"
-python3 -I tools/e41_diag_contact_sheet.py "$NEW" \
-    --out "$DEST/contact_sheet.png" 2>&1 | tee "$LOGD/contact_sheet.log" | tail -2
+run_step contact_sheet CONTACT_SHEET_OK \
+    python3 -I tools/e41_diag_contact_sheet.py "$NEW" \
+    --out "$DEST/contact_sheet.png"
+NSHOTS=$(find "$DEST" -maxdepth 1 -name '*.png' ! -name 'contact_sheet*' | wc -l)
+if [ "$NSHOTS" -lt 1 ]; then
+    say "FAIL: zero stills in $DEST — report.json records the refusals;"
+    say "an empty artifact dir never reaches the ChatGPT upload"
+    exit 1
+fi
 say "=============================================================="
 say "ARTIFACTS (accessible): $DEST/"
 say "  contact_sheet.png + contact_sheet.meta.json   <- upload FIRST"
-say "  $(ls "$DEST"/*.png | grep -v contact | tr '\n' ' ')"
+say "  stills present: $NSHOTS/5 (report.json + report.md name any"
+say "  refusal and why — a refusal is the honest state, never a stand-in)"
+say "  $(find "$DEST" -maxdepth 1 -name '*.png' ! -name 'contact_sheet*' | sort | tr '\n' ' ')"
 say "  report.md report.json meta.json events.jsonl"
 say "=============================================================="
 say "WINDOW COMPLETE — strata up: $(tmux has-session -t strata 2>/dev/null && echo yes)"

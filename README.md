@@ -1299,7 +1299,8 @@ instead FIVE diagnostic stills (full overview, UAV, camera-rover,
 push-rover, crash-site) with the camera/clip/bbox/visibility/px-size/
 asset-association checks done PROGRAMMATICALLY, a labeled contact
 sheet for the ChatGPT upload, and a STOP before any final video.
-isaac/diag_law.py (DIAG_LAW_SELFCHECK_OK 45) makes the five views
+isaac/diag_law.py (DIAG_LAW_SELFCHECK_OK 45, 48 after the post-
+mortem) makes the five views
 FIVE STATES of the 41b --cine cam at plan-derived times (wide at the
 first recorded row, follows at segment midpoints, site at the
 work_started instant); a ledger-unbacked view is a REFUSAL, never an
@@ -1309,8 +1310,8 @@ class (fleet-role table prints the truth). THE anti-tiny-dot law:
 subject bbox >= 8% of the frame long side, center inside the middle
 band — the rejected footage sat ~9x under it; on the v2_cut ledgers
 the five subjects span 9.9–135.2% at the law's cameras. visual_playback
---diag (VISUAL_PLAYBACK_CHECK 68, VIEW_GFX_CHECK 21 on the installed
-pxr) verifies IN-SESSION against the live stage: ops vs law, the
+--diag (VISUAL_PLAYBACK_CHECK 68→76, VIEW_GFX_CHECK 21→28 on the
+installed pxr) verifies IN-SESSION against the live stage: ops vs law, the
 camera prim's OWN frustum matrices mirrored against the tag law
 (0.000 px), REAL measured AABBs (child-prim BBoxCache trap pinned),
 clip planes vs corner depths, Liang-Barsky occlusion vs manifest
@@ -1342,12 +1343,37 @@ preflights before any kill, TRAP-guarded Strata restore,
 ./isaac/visual.sh out/x1_adaptive_live_v2_cut --diag (five stills,
 NO recording, NO encode — encode_video.py appears NOWHERE in the
 window), then recheck + HUD audit + deliverables/entry41_diag/<stamp>/
-+ contact sheet, exact paths printed. GPU NEVER touched; NO still
-exists yet; NO visual claim made. The FINAL VIDEO renders only after
-the author's human/ChatGPT feedback on these stills. pytest +11 (NEW
-tests/test_e41c_diag.py, incl. the executed guard refusal and the
-recheck→sheet chain on one fixture). Class submission + checkpoints +
-pinned evidence UNTOUCHED; NO Entry 42 started.
++ contact sheet, exact paths printed. THE FIRST AUTHOR RUN OF THAT
+WINDOW FAILED, AND THE POST-MORTEM IS THE FIX (same day): eight
+preflights green, law swap OK, then pxr 'Path must be an absolute
+path: <>' at visual_playback.py:697→part():657 — 41b interpolated
+FLOATS into a prim name ("rotor_-1.6_-1.6": '.' is an SdfPath
+separator, a segment may not start with '-'), pxr collapsed it to the
+EMPTY path (the Tf warning is muted inside Kit), and the stage died
+in --cine BODY construction before cameras, diagnostic setup or any
+render. No check had ever executed production naming — the gfx
+fixture named a plain "rotor" (a check on a fixture that is not the
+production path certifies a fiction). Fixed, all CPU, geometry
+identical: index-based rotor names zipped over the original 41b
+layout; ONE name law CINE_PARTS read by builder, association check
+and gfx assert; diag_law.illegal_path_segments (pure CPU) + a
+_legal() guard that names the law at the Define site; the whole body
+block EXTRACTED to build_cine_bodies so --gfx item 11 CALLS it on an
+in-memory stage (children == CINE_PARTS, 15/15 bound, the ill-formed
+spelling executed as a control — the window's error reproduced with
+zero GPU; the buggy-copy regression probe in RUN.md dies at the
+guard BEFORE any kill). THE LAUNCHER, per the author's item 7: the
+Isaac rc is captured OUTSIDE any pipe (ISAAC_PROCESS_RC in the log),
+nonzero ENDS the window (trap still restores strata), every CPU step
+gated on its own rc AND named verdict token, the copy cmp-verified,
+WINDOW COMPLETE only afterwards. GPU NEVER touched by that session
+either; NO still exists yet; NO visual claim made. The FINAL VIDEO
+renders only after the author's human/ChatGPT feedback on these
+stills. pytest +13 (NEW tests/test_e41c_diag.py, incl. the executed
+guard refusal, the recheck→sheet chain on one fixture, the crash
+class pinned WITHOUT pxr, and the launcher exit-code law with bash -n
+executed). Class submission + checkpoints + pinned evidence
+UNTOUCHED; NO Entry 42 started.
 
 **entry 41b — THE VISUAL CORRECTION: A CAMERA LAW, A QUIETER HUD,
 SHORTER CARDS — AND THE GPU TRIGGER STAYS THE AUTHOR'S (2026-12-01,

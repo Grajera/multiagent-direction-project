@@ -544,6 +544,40 @@ def lint_never_bound(src: str, func_names):
     return out
 
 
+def illegal_path_segments(path):
+    """THE SdfPath LAW the author's 2026-12-01 GPU window paid a whole
+    Isaac session to teach (out/e41c_diag_window_20261201_215934/
+    visual_diag.log): the 41b rotor names interpolated FLOATS into a
+    prim path — f".../rotor_{sx}_{sy}" -> "rotor_-1.6_-1.6" — which is
+    ILL-FORMED, so pxr SILENTLY collapses it to the EMPTY path and
+    Define dies with 'Path must be an absolute path: <>' deep inside
+    UsdStage::_IsValidPathForCreatingPrim. USD's rules, as this build
+    enforces them (probed CPU-side on the installed pxr, no GPU):
+      * a prim path is '/'-separated; each segment must be a legal
+        identifier: start [A-Za-z_], then only [A-Za-z0-9_];
+      * '.' is a SEPARATOR (property namespace), never a character in
+        an identifier — a float interpolates a '.', which SPLITS the
+        segment, and the pieces after it start with '-' or a digit or
+        are empty: all illegal;
+      * Tf warns "Ill-formed SdfPath" but omni.usd MUTES warnings —
+        the crash arrives as the empty-path error, several frames away
+        from the f-string that caused it.
+    Returns the offending segments ([] = legal). Pure CPU, no pxr, so
+    the system pytest can pin it. Why nothing caught the 41b spelling:
+    the --gfx fixture named a plain "rotor" — production naming was
+    NEVER executed (the check must run on the production path or it
+    certifies a fiction)."""
+    bad = []
+    for s in str(path).split("/"):
+        if s == "":
+            continue
+        if not (s[0].isalpha() or s[0] == "_"):
+            bad.append(s)
+        elif not all(ch.isalnum() or ch == "_" for ch in s):
+            bad.append(s)
+    return bad
+
+
 # ------------------------------------------------------------ self-check
 def _self_check() -> int:
     ok = []
@@ -835,10 +869,33 @@ def _self_check() -> int:
         Path(__file__).resolve().read_text(),
         ["lint_never_bound", "shot_plan", "camera_for_shot",
          "project_bbox_px", "occlusion_test", "write_report",
-         "wide_fit", "cluster_lists"])
+         "wide_fit", "cluster_lists", "illegal_path_segments"])
     say(all(not v for v in self_lint.values()),
         f"diag_law's OWN functions are never-bound clean "
         f"({{k: v for k, v in self_lint.items() if v}})")
+
+    # ---- THE SdfPath law (the author's 2026-12-01 window crash):
+    say(illegal_path_segments("/PlaybackAgents/uav/rotor_-1.6_-1.6")
+        == ["rotor_-1.6_-1.6"]
+        and illegal_path_segments("rotor_-1.6") == ["rotor_-1.6"],
+        "the EXACT 41b spelling is named ILL-FORMED by this law — "
+        "'.' is a separator and a segment may not start with '-' or a "
+        "digit, so the float-interpolated name was THREE rule breaks "
+        "in one segment (probed on the installed pxr: Tf 'Ill-formed "
+        "SdfPath', then the empty-path crash at Define)")
+    say(illegal_path_segments("/PlaybackAgents/uav/rotor_0") == []
+        and illegal_path_segments("/PlaybackAgents/Mat_uav") == []
+        and illegal_path_segments("/PlaybackCams/overhead") == [],
+        "the FIXED production spelling (index names, geometry on the "
+        "translate ops) and every other prim path this view Defines "
+        "pass the law — the correction is executable, not prose")
+    say(illegal_path_segments("/a/6bad") == ["6bad"]
+        and illegal_path_segments("/a/-x") == ["-x"]
+        and illegal_path_segments("/a/b.c") == ["b.c"]
+        and illegal_path_segments("/") == [],
+        "teeth both ways: digit-start, dash-start and dot-inside "
+        "segments are each named; the root path '/' holds zero "
+        "segments and is legal (no phantom failure)")
 
     bad = [m for c, m in ok if not c]
     print(("DIAG_LAW_SELFCHECK_OK (%d)" % len(ok)) if not bad

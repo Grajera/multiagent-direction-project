@@ -2,9 +2,19 @@
 gate): five labeled stills, mechanical verification only, human visual
 inspection PENDING, NO final video. CPU-only, strata up, no GPU, no
 Isaac — the venv-side half of the camera/binding laws is
-`isaac/visual_playback.py --gfx-check` (21 items on the installed pxr),
-and the stills themselves wait for the author's guarded
+`isaac/visual_playback.py --gfx-check` (28 items on the installed pxr;
+item 11 EXECUTES the production body builder — see the post-mortem
+tests below), and the stills themselves wait for the author's guarded
 tools/e41c_diag_window.sh window.
+
+the post-mortem law (the author's 2026-12-01 failed window): the five
+stills never existed because a --cine rotor prim NAME interpolated
+floats ("rotor_-1.6_-1.6"), an ILL-FORMED SdfPath that pxr collapses
+to the EMPTY path — Define died with 'Path must be an absolute path:
+<>' after all eight CPU preflights passed. The tests below pin the
+name law, the production-path execution and the launcher's exit-code
+law (the author's item 7: no shell pipeline or cleanup command may
+convert a dead Isaac process into success).
 
 the laws these tests hold, from the author's 2026-12-01 brief:
   * "Do not claim visual verification based on rendering, checksums,
@@ -22,6 +32,7 @@ the laws these tests hold, from the author's 2026-12-01 brief:
     script contains NO encode call; the guard refusal EXECUTES in
     these tests without touching anything.
 """
+import ast
 import importlib.util
 import json
 import subprocess
@@ -245,7 +256,13 @@ def test_never_bound_lint_covers_every_41c_production_path():
     caught for every 41c function that runs after the GPU is paid
     for."""
     vp_src = (ROOT / "isaac" / "visual_playback.py").read_text()
-    bad = diag_law.lint_never_bound(vp_src, ["_diag"])
+    # build_cine_bodies + ground_ring joined the list in the
+    # post-mortem: the block that CRASHED the author's window runs
+    # ONLY inside the guarded window, so it must be linted statically
+    # AND executed on pxr at preflight (gfx item 11).
+    bad = diag_law.lint_never_bound(vp_src, ["_diag",
+                                             "build_cine_bodies",
+                                             "ground_ring"])
     assert not {k: v for k, v in bad.items() if v}, bad
     for tool, funcs in (("e41_diag_report",
                          ["recheck_diag_dir", "_fixture_diag"]),
@@ -254,3 +271,117 @@ def test_never_bound_lint_covers_every_41c_production_path():
         bad = diag_law.lint_never_bound(
             (ROOT / "tools" / f"{tool}.py").read_text(), funcs)
         assert not {k: v for k, v in bad.items() if v}, (tool, bad)
+
+
+# ---------------- entry 41c post-mortem: the crash, pinned CPU-side
+def test_prim_names_obey_the_sdfpath_law_and_the_crash_spelling_stays_out():
+    """THE regression for the failed 2026-12-01 window (the author's
+    items 5/6): a --cine rotor prim NAME interpolated float
+    coordinates — "rotor_-1.6_-1.6" — an ill-formed SdfPath segment
+    ('.' is a separator; a segment may not start with '-' or a digit),
+    which pxr collapses to the EMPTY path so Define dies with 'Path
+    must be an absolute path: <>'. No pxr needed here: the segment
+    law, the ONE part-name constant builder/association/gfx share, and
+    the absence of the buggy spelling are all checkable in system
+    python; the EXECUTED pxr half is --gfx-check item 11 (it CALLS
+    the production builder) and test_isaac's executed gfx gate runs
+    it."""
+    src = (ROOT / "isaac" / "visual_playback.py").read_text()
+    # the buggy f-string spelling, built apart so this test cannot
+    # self-satisfy its own absence pin (the repo's PARTS lesson):
+    bad_name = "rotor_" + "{s" + "x}_" + "{sy}"
+    assert bad_name not in src
+    # the SdfPath law itself (pure CPU — the system pytest pins the
+    # class even on a box with no pxr at all). val is the f-string's
+    # EVALUATED result, assembled apart so nothing here self-matches
+    # the absence pin above:
+    val = "rotor_" + "-1" + ".6_" + "-1" + ".6"
+    assert diag_law.illegal_path_segments(val) == [val]
+    assert diag_law.illegal_path_segments("/PlaybackAgents/uav/"
+                                          + val) == [val]
+    for good in ("rotor_0", "body", "arm_x", "nose", "skirt_l",
+                 "shelter", "mast", "Mat_gfx_uav",
+                 "/PlaybackAgents/uav/rotor_0"):
+        assert diag_law.illegal_path_segments(good) == [], good
+    # ONE name law, executed as WRITTEN (compile+exec the module's
+    # own assignments — CINE_PARTS references CINE_ROTORS, so a
+    # literal_eval of the BinOp would lie):
+    ns = {}
+    for nd in ast.parse(src).body:
+        if isinstance(nd, ast.Assign) and any(
+                isinstance(t, ast.Name) and t.id in
+                ("CINE_ROTORS", "CINE_ROTOR_XY", "CINE_PARTS")
+                for t in nd.targets):
+            exec(compile(ast.Module(body=[nd], type_ignores=[]),
+                         "<consts>", "exec"), ns)
+    # (exec hands every namespace __builtins__ — the three names are
+    # what we asked for, the fourth is the interpreter's gift)
+    assert set(ns) - {"__builtins__"} == {"CINE_ROTORS",
+                                          "CINE_ROTOR_XY",
+                                          "CINE_PARTS"}
+    for nm in (n for grp in ns["CINE_PARTS"].values() for n in grp):
+        assert diag_law.illegal_path_segments(nm) == [], nm
+    assert ns["CINE_PARTS"]["uav"][4:] == ns["CINE_ROTORS"]
+    assert ns["CINE_PARTS"]["uav"][:4] == ("body", "arm_x", "arm_y",
+                                           "nose")
+    assert len(ns["CINE_ROTOR_XY"]) == 4 == len(ns["CINE_ROTORS"])
+    assert ns["CINE_ROTOR_XY"] == ((-1.6, -1.6), (-1.6, 1.6),
+                                   (1.6, -1.6), (1.6, 1.6)), \
+        "the rotor layout is the ORIGINAL 41b loop order — the fix " \
+        "renamed, it did not redraw (no cinematic change)"
+    # the production path is ONE function both the window and the
+    # preflight call; the association check reads the same constant:
+    assert src.count("def build_cine_bodies(") == 1
+    ss = src.find("def _session(")
+    gs = src.find("def _gfx_check")
+    assert 0 < ss < gs
+    assert "ops, mops, marker_prims = build_cine_bodies(" \
+        in src[ss:gs]
+    assert "ops2, mops2, mk2 = build_cine_bodies(" in src[gs:]
+    ds = src.find("def _diag(")
+    assert ss < ds < gs
+    assert 'need = list(CINE_PARTS[' in src[ds:gs]
+
+
+def test_window_launcher_cannot_rename_a_dead_isaac_as_success():
+    """the author's item 7, pinned static AND executed (bash -n). The
+    failed 2026-12-01 attempt ran
+        ./isaac/visual.sh ... --diag 2>&1 | tee log || say "…"
+    — a PIPELINE whose exit belongs to TEE, and an `|| say` that
+    CONTINUED the script after a dead Isaac process: the window then
+    fell into the "no diag dir" branch and said "ending" only by
+    luck. Now the Isaac rc is captured outside any pipe, echoed into
+    the log, and a nonzero rc ENDS the window; every later step must
+    show its OWN rc=0 AND its named verdict token; the copy is
+    cmp-verified; WINDOW COMPLETE prints only after them all."""
+    p = ROOT / "tools" / "e41c_diag_window.sh"
+    src = p.read_text()
+    assert subprocess.run(["bash", "-n", str(p)]).returncode == 0, \
+        "the launcher must PARSE (a syntax rot is caught here, not " \
+        "when the author's GPU window is already open)"
+    assert "ISAAC_PROCESS_RC" in src
+    assert "VIS_RC=$?" in src
+    assert 'if [ "$VIS_RC" -ne 0 ]' in src
+    # the swallow pattern, assembled apart so this file cannot
+    # self-satisfy the pin:
+    swallow = '|| say "visual --diag ' + "exited"
+    assert swallow not in src
+    # no pipe may sit on the Isaac invocation (anchored at the LINE
+    # START so the header comments describing the old bug — which
+    # quote it honestly — cannot anchor this pin):
+    i = src.index("\n./isaac/visual.sh out/x1_adaptive_live_v2_cut"
+                  " --diag")
+    block = src[i:src.index("2>&1", i)]
+    assert "|" not in block, block
+    # every post-CPU step is rc- AND verdict-token-gated:
+    assert "run_step() {" in src and "RC=$?" in src
+    for gated in ("run_step recheck DIAG_RECHECK_OK",
+                  "run_step hud_audit HUD_AUDIT_OK",
+                  "run_step contact_sheet CONTACT_SHEET_OK"):
+        assert gated in src, gated
+    assert "cmp -s" in src                       # copy verified
+    assert "NSHOTS" in src                       # zero stills = FAIL
+    assert src.rindex("WINDOW COMPLETE") > src.rindex(
+        "run_step contact_sheet"), \
+        "COMPLETE must come AFTER every gate, never beside them " \
+        "(rindex: the header comments describe the law too)"

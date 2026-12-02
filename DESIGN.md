@@ -7056,13 +7056,113 @@ re-run logged PYTEST_RC INSIDE the log (out/e41c_pytest_system_
 2.log; the killed first attempt rides on as out/e41c_pytest_system_
 OOMkill_incident.log).)
 
+ENTRY 41c POST-MORTEM (same day, the author's failure report + a
+second CPU session): THE WINDOW RAN AND PRODUCED NOTHING. The author
+ran the guarded window; out/e41c_diag_window_20261201_215934/ carries
+eight GREEN preflights, the law swap ("778 map prims hidden behind
+778 cubes; 0 names unresolvable"), then a dead python and NOTHING
+ELSE: no diag dir, no deliverables/entry41_diag, strata restored by
+the trap (STRATA_VERIFIED_UP). (1) THE FIRST REAL EXCEPTION, read out
+of visual_diag.log rather than assumed — the libxml2 asset_converter
+errors are the DOCUMENTED startup noise (pinned NOTE, on no playback
+path), and the "law swap" line was NOT the cause, it SUCCEEDED:
+
+    File "…/isaac/visual_playback.py", line 2630, in main
+      rc = _session(app, mission, args)
+    File "…/isaac/visual_playback.py", line 697, in _session
+      rp = part(UsdGeom.Cylinder,
+    File "…/isaac/visual_playback.py", line 657, in part
+      g = geom_cls.Define(stage, path)
+    pxr.Tf.ErrorException: … UsdStage::_IsValidPathForCreatingPrim …
+      'Path must be an absolute path: <>'
+
+(2) FAILURE STAGE: stage creation, lighting and the law-swap all
+completed; the death sits in 41b's --cine ROBOT-BODY CONSTRUCTION
+(the uav rotor loop), BEFORE the cameras, before the --diag setup,
+before the first annotator frame — i.e. no diagnostic work of any
+kind had begun, let alone rendering. (3) ROOT CAUSE, SdfPath rules:
+the 41b loop interpolated FLOATS into the prim NAME — "rotor_" joined
+with sx,sy -> "rotor_-1.6_-1.6" — and in an SdfPath a '.' is a
+SEPARATOR while a segment may not START with '-' or a digit, so pxr
+Tf WARNS "Ill-formed SdfPath … at character 27 ('-'): expected end of
+path" (omni.usd MUTES warnings — the window's log shows only "USD
+Warnings … currently muted") and the path COLLAPSES TO EMPTY; Define
+then refuses the empty path, several frames away from the f-string
+that caused it. (4) WHY EVERY PREFLIGHT PASSED: the --cine body block
+had NEVER executed anywhere before this window — no --cine pixel ever
+existed — and the --gfx item that touched compound bodies built a
+fixture named a plain "rotor": PRODUCTION naming was never executed
+by any check (the entry-41 auditor's lesson, "the check must run on
+the production path or it certifies a fiction", re-earned — this time
+at GPU-session cost instead of figure cost).
+(5) REPRODUCED CPU-ONLY on the installed pxr (venv python, in-memory
+stage, no Isaac, strata up, seconds): Sdf.Path of the 41b spelling
+-> isEmpty, not absolute; Define raises the window's EXACT error
+text; the Tf warning prints visibly outside Kit. (6) THE FIX, as
+small as the bug is wide: names are index-based now (CINE_ROTORS =
+rotor_0..3 zipped with CINE_ROTOR_XY in the ORIGINAL 41b order —
+geometry identical to the millimetre, no cinematic change); ONE
+part-name law CINE_PARTS is read by the builder, by --diag's
+association check and by the --gfx assertion; diag_law gained
+illegal_path_segments (pure-CPU SdfPath segment law, teeth both ways:
+"rotor_-1.6_-1.6"/"-x"/"6bad"/"b.c" flagged, "rotor_0"/"/" legal);
+the builder Defines THROUGH a _legal() guard so a bad name fails
+with the LAW NAMED at the call site.
+(7) THE CHECK NOW RUNS ON THE PRODUCTION PATH: the whole --cine body
+block is extracted into module-level build_cine_bodies (+ module-
+level ground_ring); _session's --cine branch CALLS it and --gfx-check
+item 11 CALLS IT on an in-memory stage: built children EXACTLY equal
+CINE_PARTS, all 15 parts material-bound, the ops/mops/marker_prims
+driver contract intact, every produced prim path passes
+illegal_path_segments, and the ill-formed spelling is executed as a
+CONTROL (collapse + raise). REGRESSION PROOF, EXECUTED:
+out/e41c_crash_regression/visual_playback_buggy.py is the shipped
+file with the 41b loop RESTORED; running the preflight gfx-check on
+that copy dies rc=1 at the guard ("ILL-FORMED prim path '…
+rotor_-1.6_-1.6' … This exact bug killed the author's 2026-12-01
+--diag window…" — gfx_check_ON_buggy_copy.log), i.e. the author's
+retry aborts at preflight C (static spelling pin) and E (executed
+call) with NOTHING killed. (8) THE LAUNCHER, the author's item 7:
+isaac/visual.sh is CLEAN (it ends in `exec`, so its rc IS the
+python's); the conversion risk was THIS window's own line —
+`./isaac/visual.sh … --diag 2>&1 | tee log || say "…"` — a pipeline
+whose exit belongs to TEE plus an `|| say` that CONTINUED after a
+dead Isaac process; the failure then only "ended" because step 4
+happened to find no diag dir. Now: NO pipe on the Isaac line,
+VIS_RC=$? captured and ISAAC_PROCESS_RC echoed into the log, a
+nonzero rc ENDS the window (the EXIT trap still restores strata), and
+every CPU step is gated on its OWN rc=0 AND its named verdict token
+(DIAG_RECHECK_OK / HUD_AUDIT_OK / CONTACT_SHEET_OK) with RC= echoed
+inside each log, the deliverables copy cmp-verified byte-identical,
+zero stills = FAIL, and WINDOW COMPLETE printable only after all of
+them (bash -n EXECUTED in pytest; pins in test_e41c_diag.py). (9)
+THE CLASS BIT TWICE MORE, CPU-side and cheap, worth recording as the
+same lesson as the 41c phantom APIs: my new gfx item first wrote
+IsEmpty() then isEmpty() — both caught by the EXECUTED gate (the
+property/method split is this build's truth, now a comment); and my
+new "the buggy f-string is absent" static pin SELF-SATISFIED because
+my own explanatory comment reproduced the buggy literal — the repo's
+PARTS lesson, first time it has bitten a PIN. Gates after the fix:
+DIAG_LAW 45->48, VISUAL_PLAYBACK_CHECK 68->76, VIEW_GFX_CHECK
+21->28, e41c tests x11->x13; all eight window preflights re-run GREEN
+in sequence (out/e41c_preflight_rerun_223500/); the retry command is
+UNCHANGED: E41C_AUTHOR_WINDOW=yes tools/e41c_diag_window.sh. NO
+still exists yet; no visual claim; NO final video; the brief's chain
+(five stills -> author's ChatGPT upload -> their feedback -> the
+corrections they ask -> then the video) is exactly as binding as
+before, one fixed prim name away from starting.
+
 WHAT DID NOT MOVE: every pinned digest/ledger/frame/mp4 (the diag
 stills, when they exist, are NEW files beside the pinned dirs — the
 run dir's ledgers/manifest are READ, never written); class submission
 + PPO checkpoints; the 4-line technical caption law; the --cine
 camera/HUD/tag laws of 41b (--diag RIDES them, adds no fourth
-renderer); validators/thresholds/FAILED lines; NO training, NO RL
-number consumed, NO hyper/reward/bill/draw moved; NO Entry 42
-started (brief law). GPU NEVER touched; NO claim of GPU execution;
-Strata NEVER stopped. EYEBALL PASS STILL OWED — it now starts at the
-contact sheet the author uploads.
+renderer — build_cine_bodies is a RELOCATION, its geometry,
+materials, ops and print text are byte-identical to 41b apart from
+the rotor NAMES); validators/thresholds/FAILED lines; NO training, NO
+RL number consumed, NO hyper/reward/bill/draw moved; NO Entry 42
+started (brief law). GPU NEVER touched by this post-mortem session;
+NO claim of GPU execution; Strata NEVER stopped (the author's own
+window stopped it once, and the trap brought it back verified).
+EYEBALL PASS STILL OWED — it now starts at the contact sheet the
+author uploads.

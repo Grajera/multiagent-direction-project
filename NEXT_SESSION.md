@@ -4652,6 +4652,42 @@ lint over every 41c path); first full-suite attempt DIED at ~74%
 (Strata 47.5/59 GiB RSS — OOM-class; my compound wrapper reported
 tail's exit 0 — entry 40's rhyme caught ME), re-run with PYTEST_RC
 logged IN the log.
+ENTRY 41c POST-MORTEM (the author RAN the window; it produced
+NOTHING — fixed, all CPU, same day; full text DESIGN §12.9.19d post-
+mortem block): eight preflights green, law swap OK, then
+pxr.Tf.ErrorException 'Path must be an absolute path: <>' at
+visual_playback.py:697->part():657 — 41b interpolated FLOATS into a
+prim NAME ("rotor_-1.6_-1.6" is ill-formed: '.' is an SdfPath
+separator, a segment may not start with '-'), pxr collapsed it to
+EMPTY (Tf warning MUTED by omni.usd), and the stage died in --cine
+BODY CONSTRUCTION before cameras/diag/render ever began. No preflight
+could see it because no check ever EXECUTED production naming (the
+gfx fixture named a plain "rotor"). FIX: index-based rotor names over
+the ORIGINAL 41b layout (geometry identical, zero cinematic change);
+ONE name law CINE_PARTS read by builder + --diag association + gfx
+assert; diag_law.illegal_path_segments (pure CPU, teeth both ways);
+_legal() guard names the law at the Define site; the body block
+EXTRACTED to build_cine_bodies so --gfx-check item 11 CALLS the
+production path on an in-memory stage (children == CINE_PARTS, 15/15
+bound, ill-formed spelling EXECUTED as a control — the author's exact
+error reproduced with ZERO GPU); proof EXECUTED on a buggy copy:
+preflight E dies rc=1 at the guard before any kill (out/
+e41c_crash_regression/). LAUNCHER (the author's item 7): isaac/
+visual.sh is clean (`exec`), the window's own `| tee … || say` was
+the converter — now the Isaac rc is captured outside any pipe
+(ISAAC_PROCESS_RC in the log), nonzero ENDS the window (trap still
+restores strata), each CPU step needs its OWN rc=0 + named verdict
+token, copy cmp-verified, zero stills = FAIL, WINDOW COMPLETE only
+afterwards (bash -n executed in pytest). GATES: DIAG_LAW 48,
+VISUAL_PLAYBACK 76, GFX 28, e41c tests x13; all 8 preflights re-run
+green (out/e41c_preflight_rerun_223500/); targeted pytest 53/2 +
+referrers 15/5 green; the FULL suite OOM-died a SECOND time under
+Strata-loaded memory (incident kept, out/e41c_pytest_system_full_
+OOMkill_incident_2.log) so it ran IN HALVES: 194/6 + 134/2 = 328
+passed / same 8 skips, RC inside each log (out/e41c_pytest_halfA_
+225104.log, halfB_225615.log). STILL TRUE: no --diag pixel exists, no visual
+claim, GPU untouched by this session, Strata never stopped by this
+session. THE RETRY COMMAND IS UNCHANGED.
 NEXT (author's hands, in the brief's order): (1)
 E41C_AUTHOR_WINDOW=yes tools/e41c_diag_window.sh (prefix '!' inside
 a Claude Code terminal to run it as the author's own command) ->

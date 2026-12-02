@@ -2423,7 +2423,15 @@ SINCE 2026-12-01 (entry 41c — DESIGN §12.9.19d) THE PRE-FINAL-VIDEO
 DIAGNOSTIC GATE — five labeled stills + mechanical verification, the
 FINAL VIDEO WAITS for the author's human feedback (brief item 8):
 python3 -I isaac/diag_law.py --self-check
-                                    # DIAG_LAW_SELFCHECK_OK (45): the
+                                    # DIAG_LAW_SELFCHECK_OK (48 — was
+                                    # 45 at first close; the post-
+                                    # mortem added illegal_path_-
+                                    # segments, the pure-CPU SdfPath
+                                    # segment law: '.' is a separator,
+                                    # a segment may not start with '-'
+                                    # or a digit — the law the author's
+                                    # failed 12-01 window paid a GPU
+                                    # session to teach): the
                                     # five-view shot law (plan-derived
                                     # t; REFUSALS never invented shots;
                                     # v2_cut subjects [None,uav,rover_b,
@@ -2447,7 +2455,15 @@ python3 -I isaac/diag_law.py --self-check
                                     # len(tags) in --diag and `math` in
                                     # the recheck tool the SAME session
 python3 isaac/visual_playback.py --self-check
-                                    # VISUAL_PLAYBACK_CHECK_OK (68):
+                                    # VISUAL_PLAYBACK_CHECK_OK (76 —
+                                    # was 68; the post-mortem added
+                                    # the ONE part-name law CINE_PARTS,
+                                    # the spelling-absence pin for the
+                                    # 41b float-in-name f-string, the
+                                    # never-bound lint over the
+                                    # EXTRACTED builder, and pins that
+                                    # _session AND --gfx-check both
+                                    # CALL build_cine_bodies):
                                     # +--diag pins (ONE path forcing
                                     # --cine+--offscreen+record OFF —
                                     # five stills, no mission mp4, no
@@ -2466,7 +2482,8 @@ python3 isaac/visual_playback.py --self-check
                                     # EXACTLY its 3 pre-41c places —
                                     # --diag adds NO final-video button
 "$VENV/bin/python" isaac/visual_playback.py --gfx-check
-                                    # VIEW_GFX_CHECK_OK (21) EXECUTED
+                                    # VIEW_GFX_CHECK_OK (28 — was 21)
+                                    # EXECUTED
                                     # on the installed pxr with strata
                                     # UP (no Isaac launch — an API typo
                                     # must never cost a GPU minute):
@@ -2486,7 +2503,33 @@ python3 isaac/visual_playback.py --self-check
                                     # would print plausible garbage)
                                     # and asserts nearFar==clippingRange
                                     # (a Range1d: GetMin/GetMax — the
-                                    # Vec2f assumption AttributeError'd)
+                                    # Vec2f assumption AttributeError'd);
+                                    # item 11 (POST-MORTEM) CALLS the
+                                    # production build_cine_bodies on
+                                    # an in-memory stage: built
+                                    # children == CINE_PARTS exactly,
+                                    # 15/15 parts material-bound, the
+                                    # ops driver contract intact,
+                                    # every produced path legal — and
+                                    # EXECUTES the ill-formed 41b
+                                    # spelling as a control (SdfPath
+                                    # collapses to EMPTY, Define
+                                    # raises the window's exact error,
+                                    # the MUTED Tf warning prints in
+                                    # the clear): production naming
+                                    # now runs at CPU preflight
+PYTHONPATH=$PWD/isaac "$VENV/bin/python" \
+  out/e41c_crash_regression/visual_playback_buggy.py --gfx-check
+                                    # EXPECT FAIL (rc=1): the shipped
+                                    # builder restored to the 41b
+                                    # coordinate-name loop — the
+                                    # regression PROOF that preflight
+                                    # E now dies AT THE GUARD ("ILL-
+                                    # FORMED prim path …") BEFORE any
+                                    # kill; evidence kept at out/
+                                    # e41c_crash_regression/gfx_check_
+                                    # ON_buggy_copy.log (the shipped
+                                    # file is untouched by this probe)
 python3 -I tools/e41_diag_report.py --self-check
                                     # DIAG_RECHECK_SELFCHECK_OK (17):
                                     # the CPU re-auditor's fixture is
@@ -2541,7 +2584,27 @@ E41C_AUTHOR_WINDOW=yes tools/e41c_diag_window.sh
                                     # plan's times — NO recording, NO
                                     # encode; encode_video.py appears
                                     # NOWHERE in this script, pytest
-                                    # pins it); strata BACK VERIFIED
+                                    # pins it). THE ISAAC PROCESS EXIT
+                                    # RIDES NO PIPE (the author's item
+                                    # 7, after the failed 12-01 run):
+                                    # rc captured into VIS_RC outside
+                                    # any pipe, ISAAC_PROCESS_RC echoed
+                                    # into visual_diag.log, a NONZERO
+                                    # rc ENDS the window before any
+                                    # audit (the trap still restores
+                                    # strata) — the old line piped
+                                    # through tee (TEE owned the exit)
+                                    # and `|| say` CONTINUED past a
+                                    # dead Isaac. Every CPU step then
+                                    # needs its OWN rc=0 AND its named
+                                    # verdict token (DIAG_RECHECK_OK /
+                                    # HUD_AUDIT_OK / CONTACT_SHEET_OK;
+                                    # RC= echoed inside each log), the
+                                    # deliverables copy is cmp-
+                                    # verified, zero stills = FAIL,
+                                    # and WINDOW COMPLETE prints only
+                                    # after all of them; strata BACK
+                                    # VERIFIED
                                     # BEFORE any CPU step; then
                                     # tools/e41_diag_report.py + tools/
                                     # e41_hud_audit.py on the fresh

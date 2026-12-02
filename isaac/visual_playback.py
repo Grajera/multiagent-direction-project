@@ -559,6 +559,214 @@ def _burn_callout(im, lines):
                fill=(150, 230, 150), font=font)
 
 
+# ---- entry 41b/41c ONE part-NAME law, shared by the builder below,
+# --diag's association check and --gfx-check's executed probe. THE
+# BUG this replaces: the 41b block interpolated the LOOP COORDS into
+# prim names — "rotor_" joined with sx,sy -> "rotor_-1.6_-1.6" — and
+# in SdfPath
+# a '.' is a SEPARATOR while a segment may not START with '-' or a
+# digit, so pxr SILENTLY collapsed the path to EMPTY and the author's
+# 2026-12-01 GPU window died at Define with 'Path must be an absolute
+# path: <>' (out/e41c_diag_window_20261201_215934/visual_diag.log).
+# NAMES are identifiers; geometry rides the xform ops (the rotor
+# positions below are UNCHANGED from 41b — only the names changed).
+# If a builder literal and this tuple ever drift, --gfx-check item 11
+# BUILDS the production bodies and asserts children == these names,
+# so the drift FAILS the CPU preflight: the check runs ON the
+# production path, not on a lookalike fixture.
+CINE_ROTORS = ("rotor_0", "rotor_1", "rotor_2", "rotor_3")
+CINE_ROTOR_XY = ((-1.6, -1.6), (-1.6, 1.6),      # THE 41b layout, in
+                 (1.6, -1.6), (1.6, 1.6))         # the ORIGINAL loop order
+CINE_PARTS = {"uav": ("body", "arm_x", "arm_y", "nose") + CINE_ROTORS,
+              "c2": ("shelter", "mast"),
+              "ground": ("chassis", "cabin", "blade", "skirt_l",
+                         "skirt_r")}
+
+
+def ground_ring(stage, a, mat, UsdGeom, UsdShade):
+    """the overhead-readable ring, OUTSIDE the heading Xform (a ring
+    does not yaw). entry 41c post-mortem: moved from a _session closure
+    to module level so the production body builder AND --gfx-check call
+    the SAME function — the 41b gfx fixture named a plain "rotor", so
+    the production naming was NEVER executed anywhere before the
+    author's window paid a GPU session for it (a check must run on the
+    production path or it certifies a fiction)."""
+    ring = UsdGeom.Cylinder.Define(stage, f"/PlaybackAgents/{a}_ring")
+    ring.GetRadiusAttr().Set(4.5)
+    ring.GetHeightAttr().Set(0.4)
+    UsdShade.MaterialBindingAPI.Apply(ring.GetPrim()).Bind(mat)
+    return ring.GetPrim(), UsdGeom.Xformable(ring).AddTranslateOp()
+
+
+def build_cine_bodies(stage, agents, kinds, colors, rpmod,
+                      UsdGeom, UsdShade, Sdf, Gf):
+    """entry 41b's --cine RECOGNIZABLE BODIES, extracted into ONE
+    production function. WHY (the author's failed 2026-12-01 window):
+    the in-line version of this block died at its FIRST rotor Define —
+    a float-interpolated prim name collapsed to the empty SdfPath and
+    Isaac raised 'Path must be an absolute path: <>' before ONE
+    diagnostic still existed. The design law of the block is UNCHANGED
+    — no asset download, no robotics modeling: simple GEOMETRIC robots
+    at real scale (a rover ~3.6 m, a small quadrotor ~3 m tip-to-tip,
+    a c2 post a few metres), each on ONE heading Xform so the shape
+    turns with the derived yaw the eye cams already ride (visible
+    heading), plus the existing ring for overhead reads and the name
+    tag burned by the projection law. still PAINT only: positions.
+    jsonl drives every part; physics, the ledgers and the evidence
+    path never see them (the window-side law from entry 12 stays
+    whole). Returns (ops, mops, marker_prims) exactly as the in-line
+    block left them for _session's driver — and --gfx-check item 11
+    now CALLS this function on an in-memory stage with the installed
+    pxr, so production naming executes at CPU preflight, strata up,
+    at ZERO GPU cost."""
+    ops, mops, marker_prims = {}, {}, {}
+    dark = rpmod.preview_material(UsdShade, Sdf, Gf, stage,
+                                  "/PlaybackAgents/Mat_rotors",
+                                  (0.15, 0.15, 0.17))
+
+    def _legal(path):
+        """the crash law, applied AT the call: an ill-formed segment
+        does not error at the f-string — pxr collapses it to the EMPTY
+        path and Define dies several frames away from the cause, so
+        the guard names the LAW where the path is built."""
+        badp = diag_law.illegal_path_segments(path)
+        if badp:
+            raise ValueError(
+                f"ILL-FORMED prim path {path!r}: segments {badp} "
+                "violate SdfPath rules ('.' is a separator; a segment "
+                "may not start with '-' or a digit). Prim NAMES come "
+                "from CINE_PARTS/CINE_ROTORS; geometry rides the "
+                "xform ops. This exact bug killed the author's "
+                "2026-12-01 --diag window at Define after EVERY CPU "
+                "preflight passed — the fix lives HERE, and --gfx-"
+                "check item 11 executes THIS function CPU-side.")
+        return path
+
+    def part(geom_cls, path, **dims):
+        g = geom_cls.Define(stage, _legal(path))
+        for at, v in dims.items():
+            getattr(g, f"Get{at}Attr")().Set(float(v))
+        return g
+
+    def box_part(path, sx, sy, sz, ox, oy, oz):
+        # UNIT cube + [scale, translate] ops — the law_world lesson
+        # (a non-unit cube SCALED in place lands center x size off):
+        # define the unit, scale, then move. ops listed outer->inner,
+        # so a local point is scaled first, then offset — the box
+        # lands at (ox,oy,oz) in the BODY's local frame (the parent
+        # Xform's heading rotates the whole robot, blade included).
+        c = UsdGeom.Cube.Define(stage, _legal(path))
+        c.GetSizeAttr().Set(1.0)
+        xf = UsdGeom.Xformable(c)
+        xf.AddScaleOp().Set(Gf.Vec3f(sx, sy, sz))
+        xf.AddTranslateOp().Set(Gf.Vec3f(ox, oy, oz))
+        return c.GetPrim()
+
+    for a in agents:
+        col = colors[a][0]
+        mat = rpmod.preview_material(UsdShade, Sdf, Gf, stage,
+                                     f"/PlaybackAgents/Mat_{a}", col)
+        body = UsdGeom.Xform.Define(stage, f"/PlaybackAgents/{a}")
+        btr, bor = body.AddTranslateOp(), body.AddOrientOp()
+        k = kinds.get(a)
+        prims = []
+        if k == "uav":
+            # quadrotor silhouette: central body + two crossing
+            # arms + four rotor discs (a drone reads as a drone
+            # even mid-air against terrain)
+            prims.append(part(UsdGeom.Cylinder,
+                              f"/PlaybackAgents/{a}/body",
+                              Radius=0.9, Height=1.0).GetPrim())
+            prims.append(box_part(f"/PlaybackAgents/{a}/arm_x",
+                                  3.2, 0.4, 0.25, 0, 0, 0))
+            prims.append(box_part(f"/PlaybackAgents/{a}/arm_y",
+                                  0.4, 3.2, 0.25, 0, 0, 0))
+            # NAMES index-based (CINE_ROTORS), POSITIONS on the ops:
+            # the 41b spelling put the floats in the NAME and the
+            # empty-path crash in the window. The zip order is the
+            # ORIGINAL (-1.6,-1.6) (-1.6,1.6) (1.6,-1.6) (1.6,1.6),
+            # so the geometry is identical down to the millimetre.
+            for nm, (sx, sy) in zip(CINE_ROTORS, CINE_ROTOR_XY):
+                rp = part(UsdGeom.Cylinder,
+                          f"/PlaybackAgents/{a}/{nm}",
+                          Radius=1.05, Height=0.12)
+                UsdGeom.Xformable(rp).AddTranslateOp().Set(
+                    Gf.Vec3f(sx, sy, 0.45))
+                UsdShade.MaterialBindingAPI.Apply(
+                    rp.GetPrim()).Bind(dark)
+                prims.append(rp.GetPrim())
+            UsdShade.MaterialBindingAPI.Apply(
+                stage.GetPrimAtPath(f"/PlaybackAgents/{a}/body")
+            ).Bind(mat)
+            for nm in ("arm_x", "arm_y"):
+                UsdShade.MaterialBindingAPI.Apply(
+                    stage.GetPrimAtPath(f"/PlaybackAgents/{a}/{nm}"
+                                        )).Bind(mat)
+            cone = part(UsdGeom.Cone, f"/PlaybackAgents/{a}/nose",
+                        Radius=0.7, Height=2.4)
+            UsdGeom.Xformable(cone).AddTranslateOp().Set(
+                Gf.Vec3f(1.6, 0.0, 0.0))   # nose ALONG local +X =
+            prims.append(cone.GetPrim())   # heading (body yaw ops
+            # carry it). The cone's apex is its LOCAL +Z — a
+            # LOCAL Ry(90) brings it onto body +X (cone_orient(0)
+            # IS that Ry(90), the entry-9 marker law reused not
+            # reinvented), so the nose points where the UPRIGHT
+            # body faces (heading_orient keeps +Z up — entry 41c):
+            UsdGeom.Xformable(cone).AddOrientOp().Set(
+                cone_orient(0.0, Gf))
+            UsdShade.MaterialBindingAPI.Apply(
+                cone.GetPrim()).Bind(mat)
+        elif k == "c2":
+            # a command POST: a low shelter + mast (fixed node —
+            # the camera never needs to follow it, but the frame
+            # must say which marker is C2)
+            prims.append(box_part(f"/PlaybackAgents/{a}/shelter",
+                                  6.0, 6.0, 2.6, 0, 0, 1.3))
+            prims.append(part(UsdGeom.Cylinder,
+                              f"/PlaybackAgents/{a}/mast",
+                              Radius=0.25, Height=7.0).GetPrim())
+            UsdGeom.Xformable(stage.GetPrimAtPath(
+                f"/PlaybackAgents/{a}/mast")).AddTranslateOp().Set(
+                Gf.Vec3f(2.2, 2.2, 4.0))
+            UsdShade.MaterialBindingAPI.Apply(
+                stage.GetPrimAtPath(f"/PlaybackAgents/{a}/shelter")
+            ).Bind(mat)
+            UsdShade.MaterialBindingAPI.Apply(
+                stage.GetPrimAtPath(f"/PlaybackAgents/{a}/mast")
+            ).Bind(mat)
+        else:
+            # GROUND ROVER: chassis + cabin + a forward BLADE (the
+            # push_debris specialist is recognizable BY its tool)
+            # + heading; wheels read as skirt boxes at this scale.
+            prims.append(box_part(f"/PlaybackAgents/{a}/chassis",
+                                  3.6, 2.6, 1.4, 0, 0, 0.8))
+            prims.append(box_part(f"/PlaybackAgents/{a}/cabin",
+                                  1.8, 1.6, 1.1, -0.4, 0, 2.0))
+            prims.append(box_part(f"/PlaybackAgents/{a}/blade",
+                                  0.5, 2.4, 1.2, 2.2, 0, 0.7))
+            prims.append(box_part(f"/PlaybackAgents/{a}/skirt_l",
+                                  3.0, 0.5, 0.9, 0, 1.4, 0.5))
+            prims.append(box_part(f"/PlaybackAgents/{a}/skirt_r",
+                                  3.0, 0.5, 0.9, 0, -1.4, 0.5))
+            for pth in ("chassis", "cabin", "blade", "skirt_l",
+                        "skirt_r"):
+                UsdShade.MaterialBindingAPI.Apply(
+                    stage.GetPrimAtPath(
+                        f"/PlaybackAgents/{a}/{pth}")).Bind(mat)
+        ring_pr, ring_tr = ground_ring(stage, a, mat, UsdGeom, UsdShade)
+        ops[a] = (btr, bor)
+        mops[a] = (None, None, ring_tr)
+        # hiding the BODY Xform hides its whole subtree (UsdGeom
+        # imageable inheritance) — the eye-black law keeps working
+        # for compound bodies without naming every screw
+        marker_prims[a] = [body.GetPrim(), ring_pr]
+    print("agents: CINE bodies — uav=quadrotor (arms+rotors), "
+          "rovers=chassis+cabin+blade, c2=post+mast; scale ~real "
+          "metres, heading on the derived-yaw law, name tags "
+          "burned by the projection law", flush=True)
+    return ops, mops, marker_prims
+
+
 def _session(app, mission, args) -> int:
     """the window itself. main() OWNS the app lifecycle and the ONE
     shutdown law; _session owns the session and lets ANY exception
@@ -627,150 +835,25 @@ def _session(app, mission, args) -> int:
              for n in mission.scen["fleet"]}
     colors = agent_colors(mission)
 
-    def ground_ring(a, mat, UsdGeom, Gf):
-        """the overhead-readable ring, OUTSIDE the heading Xform (a ring
-        does not yaw) — shared by both body laws."""
-        ring = UsdGeom.Cylinder.Define(stage, f"/PlaybackAgents/{a}_ring")
-        ring.GetRadiusAttr().Set(4.5)
-        ring.GetHeightAttr().Set(0.4)
-        UsdShade.MaterialBindingAPI.Apply(ring.GetPrim()).Bind(mat)
-        return ring.GetPrim(), UsdGeom.Xformable(ring).AddTranslateOp()
-
     if args.cine:
-        # ---- entry 41b RECOGNIZABLE BODIES (--cine): the author's
-        # complaint was literal — "the agents are spheres/markers
-        # rather than recognizable robot representations". no asset
-        # download, no robotics modeling: simple GEOMETRIC robots at
-        # real scale (a rover is ~3.6 m long, a small quadrotor ~3 m
-        # tip-to-tip, a c2 post a few metres), each on ONE heading
-        # Xform so the shape turns with the derived yaw the eye cams
-        # already ride (visible heading), plus the existing ring for
-        # overhead reads and the name tag burned by the projection law.
-        # still PAINT only: positions.jsonl drives every part; physics,
-        # the ledgers and the evidence path never see them (the
-        # window-side law from entry 12 stays whole).
-        dark = rpmod.preview_material(UsdShade, Sdf, Gf, stage,
-                                      "/PlaybackAgents/Mat_rotors",
-                                      (0.15, 0.15, 0.17))
-
-        def part(geom_cls, path, **dims):
-            g = geom_cls.Define(stage, path)
-            for at, v in dims.items():
-                getattr(g, f"Get{at}Attr")().Set(float(v))
-            return g
-
-        def box_part(path, sx, sy, sz, ox, oy, oz):
-            # UNIT cube + [scale, translate] ops — the law_world lesson
-            # (a non-unit cube SCALED in place lands center x size off):
-            # define the unit, scale, then move. ops listed outer->inner,
-            # so a local point is scaled first, then offset — the box
-            # lands at (ox,oy,oz) in the BODY's local frame (the parent
-            # Xform's heading rotates the whole robot, blade included).
-            c = UsdGeom.Cube.Define(stage, path)
-            c.GetSizeAttr().Set(1.0)
-            xf = UsdGeom.Xformable(c)
-            xf.AddScaleOp().Set(Gf.Vec3f(sx, sy, sz))
-            xf.AddTranslateOp().Set(Gf.Vec3f(ox, oy, oz))
-            return c.GetPrim()
-
-        for a in mission.agents():
-            col = colors[a][0]
-            mat = rpmod.preview_material(UsdShade, Sdf, Gf, stage,
-                                         f"/PlaybackAgents/Mat_{a}", col)
-            body = UsdGeom.Xform.Define(stage, f"/PlaybackAgents/{a}")
-            btr, bor = body.AddTranslateOp(), body.AddOrientOp()
-            k = kinds.get(a)
-            prims = []
-            if k == "uav":
-                # quadrotor silhouette: central body + two crossing
-                # arms + four rotor discs (a drone reads as a drone
-                # even mid-air against terrain)
-                prims.append(part(UsdGeom.Cylinder,
-                                  f"/PlaybackAgents/{a}/body",
-                                  Radius=0.9, Height=1.0).GetPrim())
-                prims.append(box_part(f"/PlaybackAgents/{a}/arm_x",
-                                      3.2, 0.4, 0.25, 0, 0, 0))
-                prims.append(box_part(f"/PlaybackAgents/{a}/arm_y",
-                                      0.4, 3.2, 0.25, 0, 0, 0))
-                for sx in (-1.6, 1.6):
-                    for sy in (-1.6, 1.6):
-                        rp = part(UsdGeom.Cylinder,
-                                  f"/PlaybackAgents/{a}/rotor_{sx}_{sy}",
-                                  Radius=1.05, Height=0.12)
-                        UsdGeom.Xformable(rp).AddTranslateOp().Set(
-                            Gf.Vec3f(sx, sy, 0.45))
-                        UsdShade.MaterialBindingAPI.Apply(
-                            rp.GetPrim()).Bind(dark)
-                        prims.append(rp.GetPrim())
-                UsdShade.MaterialBindingAPI.Apply(
-                    stage.GetPrimAtPath(f"/PlaybackAgents/{a}/body")
-                ).Bind(mat)
-                for nm in ("arm_x", "arm_y"):
-                    UsdShade.MaterialBindingAPI.Apply(
-                        stage.GetPrimAtPath(f"/PlaybackAgents/{a}/{nm}"
-                                            )).Bind(mat)
-                cone = part(UsdGeom.Cone, f"/PlaybackAgents/{a}/nose",
-                            Radius=0.7, Height=2.4)
-                UsdGeom.Xformable(cone).AddTranslateOp().Set(
-                    Gf.Vec3f(1.6, 0.0, 0.0))   # nose ALONG local +X =
-                prims.append(cone.GetPrim())   # heading (body yaw ops
-                # carry it). The cone's apex is its LOCAL +Z — a
-                # LOCAL Ry(90) brings it onto body +X (cone_orient(0)
-                # IS that Ry(90), the entry-9 marker law reused not
-                # reinvented), so the nose points where the UPRIGHT
-                # body faces (heading_orient keeps +Z up — entry 41c):
-                UsdGeom.Xformable(cone).AddOrientOp().Set(
-                    cone_orient(0.0, Gf))
-                UsdShade.MaterialBindingAPI.Apply(
-                    cone.GetPrim()).Bind(mat)
-            elif k == "c2":
-                # a command POST: a low shelter + mast (fixed node —
-                # the camera never needs to follow it, but the frame
-                # must say which marker is C2)
-                prims.append(box_part(f"/PlaybackAgents/{a}/shelter",
-                                      6.0, 6.0, 2.6, 0, 0, 1.3))
-                prims.append(part(UsdGeom.Cylinder,
-                                  f"/PlaybackAgents/{a}/mast",
-                                  Radius=0.25, Height=7.0).GetPrim())
-                UsdGeom.Xformable(stage.GetPrimAtPath(
-                    f"/PlaybackAgents/{a}/mast")).AddTranslateOp().Set(
-                    Gf.Vec3f(2.2, 2.2, 4.0))
-                UsdShade.MaterialBindingAPI.Apply(
-                    stage.GetPrimAtPath(f"/PlaybackAgents/{a}/shelter")
-                ).Bind(mat)
-                UsdShade.MaterialBindingAPI.Apply(
-                    stage.GetPrimAtPath(f"/PlaybackAgents/{a}/mast")
-                ).Bind(mat)
-            else:
-                # GROUND ROVER: chassis + cabin + a forward BLADE (the
-                # push_debris specialist is recognizable BY its tool)
-                # + heading; wheels read as skirt boxes at this scale.
-                prims.append(box_part(f"/PlaybackAgents/{a}/chassis",
-                                      3.6, 2.6, 1.4, 0, 0, 0.8))
-                prims.append(box_part(f"/PlaybackAgents/{a}/cabin",
-                                      1.8, 1.6, 1.1, -0.4, 0, 2.0))
-                prims.append(box_part(f"/PlaybackAgents/{a}/blade",
-                                      0.5, 2.4, 1.2, 2.2, 0, 0.7))
-                prims.append(box_part(f"/PlaybackAgents/{a}/skirt_l",
-                                      3.0, 0.5, 0.9, 0, 1.4, 0.5))
-                prims.append(box_part(f"/PlaybackAgents/{a}/skirt_r",
-                                      3.0, 0.5, 0.9, 0, -1.4, 0.5))
-                for pth in ("chassis", "cabin", "blade", "skirt_l",
-                            "skirt_r"):
-                    UsdShade.MaterialBindingAPI.Apply(
-                        stage.GetPrimAtPath(
-                            f"/PlaybackAgents/{a}/{pth}")).Bind(mat)
-            ring_pr, ring_tr = ground_ring(a, mat, UsdGeom, Gf)
-            ops[a] = (btr, bor)
-            mops[a] = (None, None, ring_tr)
-            # hiding the BODY Xform hides its whole subtree (UsdGeom
-            # imageable inheritance) — the eye-black law keeps working
-            # for compound bodies without naming every screw
-            marker_prims[a] = [body.GetPrim(), ring_pr]
-        print("agents: CINE bodies — uav=quadrotor (arms+rotors), "
-              "rovers=chassis+cabin+blade, c2=post+mast; scale ~real "
-              "metres, heading on the derived-yaw law, name tags "
-              "burned by the projection law", flush=True)
+        # ---- entry 41b RECOGNIZABLE BODIES (--cine), NOW BUILT BY
+        # build_cine_bodies ABOVE (module level). WHY the extraction is
+        # not cosmetics: the author's 2026-12-01 GPU window died INSIDE
+        # the in-line version of this block — a rotor prim named
+        # "rotor_-1.6_-1.6" (floats interpolated into an SdfPath name)
+        # collapsed to the EMPTY path and Define raised 'Path must be
+        # an absolute path: <>' before one diagnostic still existed
+        # (visual_diag.log). The naming had NEVER been executed by any
+        # preflight because the old --gfx fixture named a plain
+        # "rotor". As ONE function, --gfx-check item 11 can CALL the
+        # production builder on an in-memory stage with the installed
+        # pxr: the class now dies CPU-side, strata up, for free. The
+        # geometry, materials, heading ops and prints are UNCHANGED
+        # from 41b (the comment law of the block lives in the
+        # function's docstring): only names lost their coordinates.
+        ops, mops, marker_prims = build_cine_bodies(
+            stage, mission.agents(), kinds, colors, rpmod,
+            UsdGeom, UsdShade, Sdf, Gf)
     else:
         for a in mission.agents():
             col = colors[a][0]
@@ -1933,11 +2016,16 @@ def _session(app, mission, args) -> int:
                 body = stage.GetPrimAtPath(f"/PlaybackAgents/{a2}")
                 kidnames = sorted(c.GetName() for c in body.GetChildren())
                 kk = kinds.get(a2)
-                need = (["body", "arm_x", "arm_y", "nose"]
-                        if kk == "uav" else
-                        ["shelter", "mast"] if kk == "c2" else
-                        ["chassis", "cabin", "blade", "skirt_l",
-                         "skirt_r"])
+                # ONE name law: the expected parts come from the SAME
+                # CINE_PARTS tuple build_cine_bodies built from (and
+                # which --gfx-check asserts the built children EQUAL,
+                # executed on the installed pxr) — "expected_parts" in
+                # report.json and the prims actually on the stage
+                # cannot silently drift apart (PRESENT-1's 3-D cousin:
+                # claimed in code, absent from the thing measured).
+                need = list(CINE_PARTS["uav" if kk == "uav" else
+                                       "c2" if kk == "c2" else
+                                       "ground"])
                 rotors = (sum(1 for kn in kidnames
                               if kn.startswith("rotor_"))
                           if kk == "uav" else None)
@@ -3070,10 +3158,13 @@ def _self_check() -> int:
         "--cine records on a stated SIM cadence (presentation-regular) "
         "while every row keeps its REAL wall capture time — the "
         "acceleration is named, never smuggled")
+    _breg41 = src[src.find(lit("def build_cine", "_bodies")):
+                  src.find("\ndef _session",
+                           src.find(lit("def build_cine", "_bodies")))]
     say(lit("def heading_orient", "(") in src
         and lit("bor.Set(heading_orient(", "p[3]") in src
-        and lit("AddOrientOp().Set(",
-                "\n                    cone_orient(0.0") in src,
+        and lit("AddOrientOp().Set(", "\n") in _breg41
+        and lit("cone_orient(0.0, Gf)") in _breg41,
         "the UPRIGHT-heading law (entry 41c's correction to 41b, "
         "found CPU-side by --gfx-check item 8 BEFORE any --cine "
         "pixel): the compound robot body spins about WORLD Z only "
@@ -3085,7 +3176,12 @@ def _self_check() -> int:
         "since the second stream session: item 7 proved the ops "
         "HELD the quaternion; item 8 measured where the geometry "
         "LANDED — a transform is a stage fact, and stage facts are "
-        "visible only by construction")
+        "visible only by construction. (the entry-41c post-mortem "
+        "EXTRACTED this block to module level; this pin now checks "
+        "the two calls INSIDE build_cine_bodies instead of ONE "
+        "whitespace-coupled literal — a pin that bakes in INDENTATION "
+        "breaks on a pure move, which is a fact about pins, not about "
+        "the law)")
     say(lit("cine_law.draw_tags(", "im") in src
         and lit("cine_law.project(", "(p[0]") in src,
         "name tags are PROJECTED from the same camera basis the USD "
@@ -3198,6 +3294,73 @@ def _self_check() -> int:
         "was caught by READING the row-writing block this session; "
         "this item is why the NEXT never-bound name dies CPU-side in "
         "the preflight instead of at GPU time mid-window")
+    unbound2 = diag_law.lint_never_bound(
+        src, ["build_cine_bodies", "ground_ring"])
+    say(all(not v for v in unbound2.values()),
+        f"the EXTRACTED production body path is never-bound clean "
+        f"({{k: v for k, v in unbound2.items() if v}}) — the lint that "
+        "caught len(tags) now covers the very block that CRASHED the "
+        "author's window: a preflight can only gate code that RUNS in "
+        "the preflight, so the in-window builder is now BOTH linted "
+        "statically AND executed on the installed pxr (item below)")
+    # ---- entry 41c post-mortem law. The author's 2026-12-01 --diag
+    # window died at visual_playback.py:697 -> part():657 with
+    # 'Path must be an absolute path: <>': a rotor prim NAME
+    # interpolated floats ("rotor_-1.6_-1.6" — '.' is an SdfPath
+    # separator, a segment may not start with '-'), pxr collapsed the
+    # path to EMPTY, and EVERY CPU preflight had already passed. The
+    # static teeth here keep the class out of the file; --gfx-check
+    # item 11 is the executed half (it CALLS the production builder).
+    say(lit("rotor_{", "sx}") not in src,
+        "the coordinate-interpolated prim-name f-string is ABSENT "
+        "from this file — the exact 41b spelling that killed the "
+        "window (lit() keeps this pin from self-matching)")
+    say(all(not diag_law.illegal_path_segments(nm)
+            for _grp in CINE_PARTS.values() for nm in _grp),
+        "every name in the ONE part-name law CINE_PARTS "
+        f"({ {k: len(v) for k, v in CINE_PARTS.items()} }) is a legal "
+        "SdfPath segment — rotors are index-named, their (x,y) layout "
+        "rides the translate ops, geometry IDENTICAL to 41b")
+    say(CINE_PARTS["uav"][4:] == CINE_ROTORS
+        and CINE_PARTS["uav"][:4] == ("body", "arm_x", "arm_y",
+                                      "nose"),
+        "the uav tuple carries EXACTLY the four rotor names --diag "
+        "counts by prefix and the four 41b part tails — builder and "
+        "association check read ONE tuple, drift impossible by data")
+    _bstart = src.find(lit("def build_cine", "_bodies"))
+    _bregion = src[_bstart:src.find("\ndef _session", _bstart)]
+    say(_bstart > 0 and _bregion
+        and lit("zip(CINE_ROTORS", ", CINE_ROTOR_XY)") in _bregion
+        and lit("Define(stage, _legal(", "path))") in _bregion
+        and lit("UsdGeom.Cube.Define(stage, ", "_legal(path))")
+        in _bregion
+        and lit("illegal_path_segments(", "path)") in _bregion,
+        "the builder zips CINE_ROTORS over the ORIGINAL 41b layout "
+        "and every Define passes THROUGH the legality guard — an ill-"
+        "formed name now fails with the LAW NAMED at the call site, "
+        "not as an empty-path error several frames from the cause")
+    _sstart = src.find(lit("def _session(", "app"))
+    _gstart = src.find(lit("def _gfx", "_check"))
+    say(0 < _bstart < _sstart < _gstart
+        and lit("ops, mops, marker_prims = build_",
+                "cine_bodies(") in src[_sstart:_gstart],
+        "_session's --cine branch CALLS the module-level builder — "
+        "one production path, not a copy the window runs and the "
+        "gates don't")
+    say(lit("ops2, mops2, mk2 = build_",
+            "cine_bodies(") in src[_gstart:],
+        "--gfx-check item 11 EXECUTES that same builder on an in-"
+        "memory stage with the installed pxr: production naming now "
+        "runs at CPU preflight, strata up, zero GPU (the 41b fixture "
+        "named a plain 'rotor' and certified a fiction the author's "
+        "window paid a session for)")
+    _dstart = src.find(lit("def _diag(", ")"))
+    say(_dstart > 0 and lit("need = list(CINE_", "PARTS[")
+        in src[_dstart:],
+        "--diag's association check reads CINE_PARTS directly — the "
+        "report's expected_parts and the builder's actual children "
+        "cannot silently drift apart (gfx item 11 asserts their "
+        "equality EXECUTED)")
     print(f"VISUAL_PLAYBACK_CHECK_OK ({len(ok)} items)")
     return 0
 
@@ -3773,6 +3936,121 @@ def _gfx_check() -> int:
         "(Bind -> IsDefined -> exactly 1 target): --diag's asset-"
         "existence check measures the bound material, not just a "
         "prim name that happened to Define without error")
+
+    # 11. THE PRODUCTION BODY PATH, EXECUTED — the entry-41c post-
+    #     mortem (the author's 2026-12-01 --diag window, out/
+    #     e41c_diag_window_20261201_215934/visual_diag.log): the FIRST
+    #     rotor Define of the --cine body block interpolated FLOATS
+    #     into the prim NAME ("rotor_-1.6_-1.6"). That is ill-formed
+    #     as an SdfPath ('.' is a separator; a segment may not start
+    #     with '-'), pxr SILENTLY collapsed it to the EMPTY path, and
+    #     Isaac died with 'Path must be an absolute path: <>' at
+    #     visual_playback.py:697 -> part():657 — after ALL EIGHT CPU
+    #     preflights passed, before one diagnostic still existed.
+    #     WHY nothing caught it: item 8's fixture named a plain
+    #     "rotor" — production naming was NEVER executed. A check on a
+    #     lookalike fixture certifies a fiction (the entry-41 auditor's
+    #     lesson, re-earned — this time at GPU-session cost). THE FIX
+    #     EXECUTED HERE: build_cine_bodies is a function, and this
+    #     item CALLS it on an in-memory stage.
+    import diag_law
+    st2 = Usd.Stage.CreateInMemory()
+    kinds2 = {"gfx_uav": "uav", "gfx_c2": "c2"}   # gfx_rover: NO kind
+    colors2 = {k2: ((0.4, 0.8, 0.9), "x") for k2 in
+               ("gfx_uav", "gfx_rover", "gfx_c2")}
+    ops2, mops2, mk2 = build_cine_bodies(
+        st2, ("gfx_uav", "gfx_rover", "gfx_c2"), kinds2, colors2,
+        rpmod, UsdGeom, UsdShade, Sdf, Gf)
+
+    def _kids3(p3):
+        pr3 = st2.GetPrimAtPath(p3)
+        return sorted(c.GetName() for c in pr3.GetChildren())
+
+    say(_kids3("/PlaybackAgents/gfx_uav") == sorted(CINE_PARTS["uav"])
+        and _kids3("/PlaybackAgents/gfx_c2") == sorted(CINE_PARTS["c2"])
+        and _kids3("/PlaybackAgents/gfx_rover")
+        == sorted(CINE_PARTS["ground"]),
+        "THE production builder EXECUTED on the installed pxr: the "
+        "uav/c2/rover children EXACTLY equal CINE_PARTS — the SAME "
+        "tuple --diag's association check reads. Names ride zero "
+        "coordinates (index-based rotors), the 41b layout's geometry "
+        "rides the ops; a rename that drifts the builder from the "
+        "association law FAILS this preflight, not the author's shot")
+    _bound3 = 0
+    for _a3, _grp in (("gfx_uav", CINE_PARTS["uav"]),
+                      ("gfx_c2", CINE_PARTS["c2"]),
+                      ("gfx_rover", CINE_PARTS["ground"])):
+        for _nm in _grp:
+            _p3 = st2.GetPrimAtPath(f"/PlaybackAgents/{_a3}/{_nm}")
+            _r3 = (_p3.GetRelationship("material:" + "binding")
+                   if _p3.IsValid() else None)
+            if _p3.IsValid() and _r3 is not None and _r3.IsDefined():
+                _bound3 += 1
+    say(_bound3 == sum(len(v) for v in CINE_PARTS.values()),
+        f"every part the production builder Defined is material-bound "
+        f"({_bound3}/{sum(len(v) for v in CINE_PARTS.values())}) — the "
+        "--diag association law's OTHER inputs (parts EXIST + BOUND) "
+        "were true of the 41b fixture and are now true of production")
+    ops2["gfx_uav"][0].Set(Gf.Vec3f(300.0, 240.0, 40.0))
+    ops2["gfx_uav"][1].Set(heading_orient(35.0, Gf))
+    say(len(UsdGeom.Xformable(
+            st2.GetPrimAtPath("/PlaybackAgents/gfx_uav")
+        ).GetOrderedXformOps()) == 2
+        and abs(ops2["gfx_uav"][0].Get()[0] - 300.0) < 1e-6
+        and abs(ops2["gfx_uav"][1].Get().GetReal()
+                - heading_orient(35.0, Gf).GetReal()) < 1e-9
+        and set(ops2) == set(mops2) == set(mk2)
+        == {"gfx_uav", "gfx_rover", "gfx_c2"}
+        and all(len(mk2[k2]) == 2 for k2 in mk2),
+        "the production ops/mops/marker_prims contract survives the "
+        "extraction: 2 body ops round-trip translate+heading_orient, "
+        "all three agents carry driver handles, each marker set is "
+        "body+ring — _session's driver could not ride a renamed op")
+    say(all(st2.GetPrimAtPath(f"/PlaybackAgents/{k2}_ring").IsValid()
+            for k2 in ("gfx_uav", "gfx_rover", "gfx_c2")),
+        "the ring sibling exists per agent — ground_ring is now ONE "
+        "module-level function both this EXECUTED path and the window "
+        "call (the closure version could only be 'tested' by a "
+        "fixture, which is exactly what the 41b fiction was)")
+    _bad3 = [p.GetPrimPath().pathString
+             for p in Usd.PrimRange(st2.GetPrimAtPath("/PlaybackAgents"))
+             if p.GetName() and diag_law.illegal_path_segments(
+                 p.GetPrimPath().pathString)]
+    say(not _bad3,
+        f"EVERY prim path the production builder created passes "
+        f"diag_law.illegal_path_segments (offenders: {_bad3 or 'none'}) "
+        "— including the Mat_* material prims; the name law is applied "
+        "to the whole produced subtree, not just to rotor_0..3")
+    badp = Sdf.Path("/PlaybackAgents/uav/rotor_-1.6_-1.6")
+    # `isEmpty` is a PROPERTY here and `IsAbsolutePath()` a METHOD —
+    # my first draft wrote IsEmpty() (AttributeError, caught by the
+    # executed gate) then isEmpty() (TypeError: 'bool' is not
+    # callable, caught by the SAME gate one run later). Two CPU runs,
+    # zero GPU: the same phantom-API class as the 41c GetProjection-
+    # Matrix catch, one entry later — probe the interface before the
+    # expensive resource pays for the typo.
+    say(badp.isEmpty and not badp.IsAbsolutePath()
+        and diag_law.illegal_path_segments(
+            "/PlaybackAgents/uav/rotor_-1.6_-1.6")
+        == ["rotor_-1.6_-1.6"],
+        "THE CRASH LAW EXECUTED: the 41b spelling collapses to the "
+        "EMPTY SdfPath at PARSE time (Tf warns 'Ill-formed SdfPath' — "
+        "omni.usd mutes warnings, so the window saw only the empty-"
+        "path error, frames away from the cause) AND diag_law's pure-"
+        "CPU law names the same string illegal, so the system pytest "
+        "pins the class WITHOUT pxr")
+    raised3 = None
+    try:
+        UsdGeom.Cylinder.Define(st2, badp)
+    except Exception as e:
+        raised3 = str(e)
+    say(raised3 is not None and "absolute path" in raised3,
+        "Define on the collapsed path RAISES 'Path must be an "
+        "absolute path: <>' — the author's exact window error, "
+        "REPRODUCED CPU-side on the installed pxr in this preflight, "
+        "no Isaac launch and zero GPU (item 10's lesson, final form: "
+        "the check must run on the production path, and the path must "
+        "run at preflight)")
 
     print(f"VIEW_GFX_CHECK_OK ({len(ok)} items)")
     return 0
