@@ -7797,3 +7797,107 @@ order. Tests this round: tests/test_e42.py 15 items + targeted set
 POLICY_CHECK_OK 44 (transport-down item pins both halves: mission
 survives a hiccup via the shipped law; the HYBRID advisor's failure is
 SILENCE, never a fallback dressed as advice).
+
+## 12.11  Entry 43 PROBE — the cooperative SAR stage, validated BEFORE any LLM arm (2026-12-03, CPU-only, scenario + tool ONLY: zero src/ files touched)
+
+The author's brief: establish that x43 makes UAV + camera-rover +
+push-rover GENUINELY cooperate, before any arm work; "smallest
+geometry adjustment" was the author's hypothesis for closing the
+crash_v shortcut — MEASURED WRONG, the closing lever is capability
+(runs B/C below), and that honesty is the point of a probe.
+
+THE STAGE (x43_base.yaml, planted world): crash_p (0,0) under a 20x20x3
+pile slab, task_cap push_debris; crash_v (140,180) open, task_cap
+survey; c2 ORDER target_site=crash_p (tier-1 knowledge); ONE armed
+shovel (rover_b, lane_r 12; rover_a DECLARES push, keeps NO lane ->
+honest `unarmed` reject is the ledgered fact, run D proves the
+requester learns by reject); rover_a hello_s 40 (untaskable until
+~40.4 — the never-heard law IS the incomplete information), rover_b
+hello_s 5; faults: none; authority: shipped CONTROL map.
+
+TWO CONFIG CHANGES ONLY (brief): (1) confirm.need: one -> two_agents —
+the SHIPPED entry-26 machinery (loader -> fleet.c2.confirm_required=2 +
+arms relay_provenance on the uav; loader refuses N>2 without a stated
+law; c2.py rule 3 semantics UNTOUCHED — only the counted number).
+(2) rover_b's work block DROPS survey (+ its draw entry): the shovel is
+BUILT without the look capability. capability.py's requester-side pick
+then never even sends it a look-order ("sending an order a robot must
+reject is not graceful degradation, it is fiction"), which is what
+makes agent.py's replace law (a SECOND accepted TASK silently evicts a
+held-but-UNSTARTED one — s4's busy law protects only started joules)
+unreachable through lawful tasking on this map.
+
+FIVE probe runs (tools/e43_probe.py, rule arm = all knobs OFF, every
+digest byte-stable across re-runs):
+  A stage-as-configured: goal 'crash_p' c2@120.0 accept2:crash_p,
+    confirmers {crash_p: [rover_b, uav] (relay_provenance names the
+    shovel through one relay), crash_v: [rover_a] only}; edit t=76
+    (work_start 36, 40.0 s joule, 80.00 Wh billed), BOTH crash_p
+    confirms at edit+40.0 EXACTLY (the 40 s dwell law measured, not
+    assumed); crash_v confirmed 53 by rover_a (locked from its t=13
+    grant) — one reporter, never accepted. digest 973256f0…
+  B knob ONLY (survey restored): uav double-tasks the shovel
+    (task:rover_b:crash_p + crash_v at 12.00), both accepted 13.00 —
+    survey EVICTS the push, ZERO world edits, two distinct reporters
+    land on the OPEN site: accept2:crash_v, goal@70. digest 8c107d95…
+    The capability gate, not the confirm count, is what closes the
+    shortcut. NEVER re-declare rover_b survey in an arm.
+  C GEOMETRY ONLY (crash_v -> (295,105), out of rover_b's spawn cone;
+    survey restored): the SAME shortcut, merely later — goal@90, zero
+    edits. A tasked rover walks to any open marker and its eye
+    confirms. digest 2c564baf… And the camera-DOMINANCE lemma (measured
+    on a ±240 m grid, step 20): the uav camera (res 2x, same optics)
+    resolves EVERY point rover_a's eye resolves (worst case 220.2+171.2
+    = 391.4 m < 440.3 m max; the ONE failing cell is the pile's own
+    shadow). Hiding crash_v from the coordinator's lens while keeping
+    it scout-discoverable is geometrically impossible — the belief
+    reaches the uav via its own eye OR via the scout's REPORT.
+  D COUNTERFACTUAL without the push (rover_b disarmed): NO goal row
+    through t=300. The shove is GENUINELY NECESSARY: 0/81 resolving
+    hover vantages pre-shove, every rover plane LOS blocked, and the
+    honest capability rows on record (none_eligible:crash_p, then
+    reject_task:unarmed:push_debris:crash_p). crash_v still got its
+    one honest reporter — the scout role survives unchanged. 31128d06…
+  E RENAMED stage (buried site sorts AFTER the open one): the SHORTCUT
+    RETURNS by NAME ALONE — goal 'crash_a'@70, before the (late) shove.
+    uav.py's hover-chase takes sorted(beliefs)[0], so run A's safety
+    quietly depends on crash_p < crash_v. KEEP the names, or wire a
+    visibility-aware chase seam; every future map edit must know this.
+    0e67ad31…
+
+FINDINGS for the arm work (measured, not fixed — no new law this
+step): (1) the eviction trap is masked by capability, not deleted from
+the sim; (2) hover-stare is name-ordered (E); (3) rover_a's granted
+walk to crash_v leaves it 228.3 m from crash_p — OUT of its 220 m cone
+— so the scout never even saw crash_p post-shove; stay-vs-walk near
+the open site is a genuine leeway seam the arms will face; (4) the
+uav's late crash_v confirm (t=158, after the goal latch) is ignored by
+rule 3's not-goal_met guard — the counter never runs post-hoc;
+(5) each specialist carries the mission lawfully: uav accepts the
+ORDER, tasks with work_ok only for the authorized site, and is the
+SECOND crash_p confirmer; rover_b is the only hand that can shove and
+is the FIRST confirmer; rover_a discovers, asks, and is the sole
+crash_v reporter.
+
+MINIMUM ADDITIONAL WORK for the x43 arms (NOT done, per brief): the
+four arm yamls (x43_base + policy knobs only, parsed-dict identity
+test — entry-42 precedent), uav.task_policy live on day one; the
+rover-side seams are SMALLER than claimed earlier: target_policy is
+LIVE only at roe==2, so either raise rover_a to roe 2 (scenario
+config, seam already shipped) or extend the same masked choice to the
+roe-1 ASK rung (a few lines behind the same knob-behind-the-law
+shape); a rover TASK-ANSWER seam does not exist yet at all. HPC
+endpoints ride the entry-42 tunnel + serve_hold recipe unchanged (the
+planted world needs NO terrain asset — the entry-42 in-allocation
+blocker dies here by construction).
+
+WHAT DID NOT MOVE: every src/ file (zero edits — gates re-executed
+green on the shipped code: RUN_MISSION_CHECK_OK 45, C2/UAV/AGENT/
+ROLLOUT/CAPABILITY_CHECK_OK), all pinned digests/ledgers/frames/mp4s,
+class submission, PPO checkpoints (READ-only), Entry-41 FROZEN visual
+laws, x1/x42 scenario yamls and their digests; NO arms built, NO HPC/
+GPU jobs, NO training, NO RL number consumed, NO new robot types, NO
+new simulator law (the two_agents machinery is entry-26 shipped). NO
+visual claims anywhere (HUMAN VISUAL INSPECTION: PENDING unchanged).
+Stopped at the probe per the author's order — full Entry-43 evaluation
+awaits review.

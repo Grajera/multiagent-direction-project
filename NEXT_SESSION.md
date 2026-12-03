@@ -1,6 +1,30 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-12-02 (latest) — ENTRY 42 EXECUTED END-TO-END: FOUR ARMS
+## 2026-12-03 (latest) — ENTRY 43 PROBE: THE COOPERATIVE SAR STAGE
+VALIDATED (DESIGN §12.11; scenarios/x43_base.yaml + tools/e43_probe.py;
+zero src/ edits). confirm.need: two_agents (shipped entry-26 machinery:
+c2 rule 3 counts DISTINCT reporters, relay_provenance armed) +
+rover_b BUILT WITHOUT survey — that capability gate, NOT geometry, is
+what closes the crash_v shortcut: run B (knob only) = the look-order
+EVICTS the unstarted push (agent.py replace law), zero edits,
+accept2:crash_v@70; run C (geometry only) = same shortcut at t=90;
+camera DOMINANCE (uav px = 2x rover px, separation 171 m) makes hiding
+crash_v from the coordinator geometrically impossible. Run A (rule
+arm): goal crash_p c2@120.0, confirmers {rover_b,uav}, edit@76, BOTH
+confirms edit+40.0 exact, crash_v ONE reporter (rover_a@53) never
+accepted; run D (no-push counterfactual): NO goal through t=300 — the
+shove is genuinely necessary; run E (renamed sites): the shortcut
+returns BY NAME ALONE (uav chase = sorted(beliefs)[0]) — KEEP crash_p
+< crash_v or wire a visibility-aware chase seam. Scout finding: its
+walk to crash_v leaves it 228.3 m > 220 m cone from crash_p (stay-vs-
+walk = an arm seam). Digests A-E 973256f0/8c107d95/2c564baf/31128d06/
+0e67ad31, all re-run stable. STOPPED for review per order — no arms,
+no HPC, no training; arms' minimum work listed in §12.11 (roe-2 seam
+already shipped vs roe-1 ask-rung extension). AUTHOR-SIDE DEBTS
+UNCHANGED: E41B_AUTHOR_WINDOW=yes tools/e41b_cine_window.sh + eyeball
+pass.
+
+## 2026-12-02 — ENTRY 42 EXECUTED END-TO-END: FOUR ARMS
 GREEN, THREE INDEPENDENT Qwen3-4B SERVERS ON THE HPC, HYBRID
 OVERRIDE MEASURED (DESIGN §12.10; report
 deliverables/entry42_report.md; compare + HPC logs under
