@@ -4,6 +4,7 @@
 #SBATCH -N 1
 #SBATCH -n 8
 #SBATCH --gres=gpu:1
+#SBATCH --mem=16G
 #SBATCH -t 02:00:00
 #SBATCH -o /home/mgrajera/e42_logs/setup_%x_%j.out
 # entry 42 SETUP on the compute node: conda env with CUDA toolkit +

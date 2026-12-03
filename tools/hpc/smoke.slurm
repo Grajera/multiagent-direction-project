@@ -4,6 +4,7 @@
 #SBATCH -N 1
 #SBATCH -n 4
 #SBATCH --gres=gpu:1
+#SBATCH --mem=4G
 #SBATCH -t 00:10:00
 #SBATCH -o /home/mgrajera/e42_logs/smoke_%x_%j.out
 # entry 42 SLURM SMOKE TEST (brief: "Start with a small SLURM smoke

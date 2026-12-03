@@ -1327,7 +1327,18 @@ pre-fix refusal run kept as evidence of both halves. Honest limits:
 seam; rover arms armed but never asked — §6 of the report), n=1 per
 arm: architecture + pipeline PROVEN, statistics not claimed. Full
 report deliverables/entry42_report.md; entry 43 candidates listed
-there, NOT started (author order).
+there, NOT started (author order). ACCOUNTING AUDIT (2026-12-03,
+deliverables/entry42_hpc/audit_20261203.md + DESIGN §12.10 (9)): all 23
+jobs 1781-1803 reconcile 9/13/1 with every failure classified from its
+own log; this cluster's sacct NEVER shows gres in Req/AllocTRES even
+though the requests are live — GPU proof now rides each job's own
+nvidia-smi samples (bench gpu_samples + setup CUDA-graph timings prove
+the inference WAS on-device); full-node RAM in AllocTRES was the
+reported default (DefMemPerNode=UNLIMITED, no --mem) — --mem now
+explicit on every script (verified on control job 1805, mem=4G);
+serve_run guards its mission steps (E42_ARMS_SIM_BLOCKED) instead of
+re-paying an allocation to die at the known terrain landmine; hold 1803
+was OUR deliberate post-mission release, not a cluster kill.
 
 **entry 41 CLOSED (2026-12-02, DESIGN §12.9.19h)**: the 18:47 author
 window ran end-to-end, the author's eyes ACCEPTED all five looks

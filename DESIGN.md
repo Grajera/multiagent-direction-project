@@ -7798,6 +7798,42 @@ POLICY_CHECK_OK 44 (transport-down item pins both halves: mission
 survives a hiccup via the shipped law; the HYBRID advisor's failure is
 SILENCE, never a fallback dressed as advice).
 
+(9) HPC ACCOUNTING AUDIT (2026-12-03, the author's sacct review of jobs
+1781-1803 + this session's verification; per-job table and the seven
+answers in deliverables/entry42_hpc/audit_20261203.md): the 23 IDs
+reconcile 9/13/1 EXACTLY; IDs 1784/1786/1796, missing from my own trail,
+are pinned by accounting (1786 bowser smoke + 1796 `--help` probe = the
+phantom-flag probe, both COMPLETED; 1784 an early --wrap-family probe
+killed at 0 s, exit 0:39). NEW CLUSTER LAWS, each EXECUTED not assumed:
+(a) THIS cluster's sacct ReqTRES/AllocTRES NEVER carry a gres token —
+not for our 23 jobs (whose submitted copies all DO request --gres=gpu:1)
+and not for a fresh control (job 1805); the request IS live (squeue %b
+shows gres/gpu:1) but the accounting DB drops it, so GPU use can only
+ever be proven by RUNTIME evidence inside the job (bench gpu_samples
+12.55 GiB @ 99-100 %, setup nvidia-smi + CUDA-graph timings, p50
+degradation 140/295/445 ms across 3 instances on ONE device) — the
+serving scripts now print nvidia-smi device + --query-compute-apps
+per-PID VRAM lines EVERY run; (b) the whole-node RAM in AllocTRES is the
+REPORTED default (debug is the ONLY partition, DefMemPerNode=UNLIMITED,
+no --mem passed; CR_CORE_MEMORY tracks-not-enforces memory: node
+AllocMem=0 at rest) — explicit --mem now on all four scripts (smoke 4G;
+setup/arms/hold 16G), verified by control 1805 showing mem=4G; (c) this
+login's sacct rejects -j 1781-1803 RANGE syntax ("Bad job/step") — list
+IDs explicitly (that is why a range query returned silently empty once);
+(d) hold 1803's CANCELLED+ exit 0:0 at 30:41 of a 150-min hold is OUR
+own post-mission release (commit 3a20418's record; scancel ran via
+non-interactive ssh, hence absent from .bash_history), not a cluster
+kill. Both arms failures READ per log: 1800 = env lacked pyyaml (fixed;
+HPC env now imports yaml+torch+sb3 — executed probe ENV_DEPS_OK), 1802 =
+the class-terrain asset law. FIX, NOT RETRY: serve_run.slurm now guards
+its mission steps — it asks the loaded world.py where the world lives,
+checks those files exist on the node, and exits CLEAN after the bench
+with E42_ARMS_SIM_BLOCKED + the pointer to the measured green path
+(hold+tunnel) when they do not; guard executed BOTH ways (PhDMachine
+blocked=0, HPC blocked=1, same paths printed). Audit's own
+responsible-use ledger: one held probe cancelled unseen-runtime + one
+~10 s control job, queue verified empty; no pinned artifact moved.
+
 ## 12.11  Entry 43 PROBE — the cooperative SAR stage, validated BEFORE any LLM arm (2026-12-03, CPU-only, scenario + tool ONLY: zero src/ files touched)
 
 The author's brief: establish that x43 makes UAV + camera-rover +

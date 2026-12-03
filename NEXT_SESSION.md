@@ -1,6 +1,37 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-12-03 (latest) — ENTRY 43 PROBE: THE COOPERATIVE SAR STAGE
+## 2026-12-03 (latest) — HPC INTEGRATION AUDIT: all 23 jobs reconciled, two cluster laws EXECUTED, the retry-the-landmine path killed (DESIGN §12.10 (9); record deliverables/entry42_hpc/audit_20261203.md)
+The author's sacct review (1781-1803) reconciles EXACTLY 9 COMPLETED /
+13 FAILED / 1 CANCELLED; the three IDs missing from my own trail are
+pinned (1786 bowser smoke + 1796 the --help phantom-flag probe, both
+COMPLETED; 1784 an early --wrap probe killed at 0 s). NEW CLUSTER LAWS,
+each verified by execution: (1) this cluster's sacct ReqTRES/AllocTRES
+NEVER show gres — our requests ARE live (squeue %b prints gres/gpu:1;
+control job 1805 COMPLETED with nvidia-smi inside) but the accounting DB
+drops the token, so GPU proof must ride each job's own runtime samples —
+the serving scripts now print nvidia-smi device + --query-compute-apps
+per-PID VRAM every run; the entry-42 GPU use WAS real (bench gpu_samples
+12.55 GiB @ 99-100 %; setup CUDA-graph timings; p50 140/295/445 ms = one
+device). (2) whole-node RAM in AllocTRES = reported default (only
+partition is debug, DefMemPerNode=UNLIMITED, no --mem passed;
+CR_CORE_MEMORY memory is tracked-not-enforced) — explicit --mem now on
+all four scripts (4G/16G), 1805 shows mem=4G. (3) login sacct rejects
+-j RANGE syntax — list IDs. Hold 1803 CANCELLED+ 0:0 @30:41 = OUR
+post-mission release (3a20418's record; non-interactive scancel), not a
+kill. Both arms deaths READ per log (1800 env lacked pyyaml — fixed +
+verified ENV_DEPS_OK; 1802 class-terrain asset law — placement solved).
+FIX not retry: serve_run now checks where the loaded world.py says the
+world lives; asset absent on the node -> clean exit after the bench
+with E42_ARMS_SIM_BLOCKED + hold+tunnel pointer (executed: PhDMachine
+blocked=0, HPC blocked=1). Audit's own footprint: 1804 (held, cancelled
+unseen) + 1805 (~10 s, mem=4G), queue verified empty. Gates: bash -n x4;
+NO src/, NO scenarios, NO pinned artifacts touched; x43 (§12.11,
+687694e) untouched. For entry-43 arms: an in-allocation run is NOW
+possible for planted maps (world.empty -> World.empty(), zero assets) —
+but then check the SCENARIO's world block, not world.py's constants.
+AUTHOR-SIDE DEBTS UNCHANGED: E41B_AUTHOR_WINDOW + eyeball pass.
+
+## 2026-12-03 — ENTRY 43 PROBE: THE COOPERATIVE SAR STAGE
 VALIDATED (DESIGN §12.11; scenarios/x43_base.yaml + tools/e43_probe.py;
 zero src/ edits). confirm.need: two_agents (shipped entry-26 machinery:
 c2 rule 3 counts DISTINCT reporters, relay_provenance armed) +

@@ -4,6 +4,7 @@
 #SBATCH -N 1
 #SBATCH -n 8
 #SBATCH --gres=gpu:1
+#SBATCH --mem=16G
 #SBATCH -t 04:00:00
 #SBATCH -o /home/mgrajera/e42_logs/hold_%x_%j.out
 # entry 42 HOLD job: keep THREE independent llama-server instances up
@@ -51,6 +52,11 @@ echo "HOLD_NODE $(hostname)"
 echo "HOLD_JOB $SLURM_JOB_ID"
 echo "HOLD_PORTS 8001 8002 8003"
 echo "THREE_SERVERS_UP"
+# RUNTIME GPU EVIDENCE inside the allocation (the accounting audit:
+# this cluster's sacct TRES columns never show gres — proof must ride
+# the job's own samples; see deliverables/entry42_hpc/audit_20261203.md)
+nvidia-smi --query-gpu=name,memory.used,memory.total,utilization.gpu --format=csv
+nvidia-smi --query-compute-apps=pid,used_gpu_memory --format=csv
 echo "holding $HOLD minutes — from PhDMachine: ssh -f -N -L 8001:$(hostname):8001 -L 8002:$(hostname):8002 -L 8003:$(hostname):8003 usu-hpc"
 sleep $((HOLD * 60))
 echo "HOLD_WINDOW_DONE"

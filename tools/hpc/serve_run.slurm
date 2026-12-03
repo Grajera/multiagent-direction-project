@@ -4,6 +4,7 @@
 #SBATCH -N 1
 #SBATCH -n 12
 #SBATCH --gres=gpu:1
+#SBATCH --mem=16G
 #SBATCH -t 02:00:00
 #SBATCH -o /home/mgrajera/e42_logs/arms_%x_%j.out
 # entry 42 MISSION job: THREE independent llama-server processes (one
@@ -51,14 +52,51 @@ for port in 8001 8002 8003; do
   echo "server :$port healthy (pid alive: $(pgrep -fc "port $port"))"
 done
 echo "THREE_SERVERS_UP"
+# RUNTIME GPU EVIDENCE printed INSIDE the allocation, every run — the
+# accounting audit (2026-12-03, deliverables/entry42_hpc/audit_20261203.md)
+# found THIS cluster's sacct ReqTRES/AllocTRES never show gres even
+# when the request is tracked live (squeue %b shows gres/gpu:1), so
+# GPU use can ONLY be proven by the job's own runtime samples:
+# device state + which PIDs hold VRAM (the three servers' own).
+nvidia-smi --query-gpu=name,memory.used,memory.total,utilization.gpu --format=csv
+nvidia-smi --query-compute-apps=pid,used_gpu_memory --format=csv
 
 # ---- benchmark: one, then two, then three instances (brief order) ----
 run_step bench_1_2_3 BENCH_OK python3 -I "$REPO/tools/hpc/bench.py" \
   --out "$ART/bench.json"
 cp "$ART/bench.json" "$REPO/bench.json" 2>/dev/null
 
-# ---- the real missions, sim unchanged, endpoints from the yaml ----
+# ---- the real missions, sim unchanged, endpoints from the yaml —
+# GUARDED by the job-1802 lesson, READ from its run log not assumed:
+# the x42 body is the CLASS terrain map and world.py's shipped default
+# asset paths are PhDMachine-local (/home/michael/... — compute nodes
+# have no such tree: FileNotFoundError on terrain_heights.npy).
+# Re-running the arms here with the asset absent just re-pays a GPU
+# allocation to die at a KNOWN landmine (the audit's "fix, don't
+# retry"). The guard ASKS the loaded code where the world lives and
+# checks those files EXIST here; if they do not, the job ENDS CLEAN
+# after the bench (which is real GPU inference either way) and points
+# at the measured green path: serve_hold.slurm + ssh tunnel, SAME
+# x42 yamls, SAME 127.0.0.1:800X endpoints, zero sim-code change.
+# (This guard names exactly the x42-class body it protects: the
+# shipped default world IS what those arms load. A planted map sets
+# world.empty: true — src/rollout.py takes World.empty() and never
+# touches these assets — so a future x43 in-allocation job must check
+# the SCENARIO's own world block instead, not these constants. An
+# import failure counts as BLOCKED, never as "run and find out".)
 cd "$REPO"
+ASSETS=$(/home/mgrajera/e42/env/bin/python -c \
+  "import sys; sys.path.insert(0,'src'); import world; print(world.TERRAIN_NPY, world.GEOM_NPZ)" \
+  2>/dev/null)   # env python WITHOUT -I: trusted repo code (the documented split)
+blocked=0
+[ -n "$ASSETS" ] || blocked=1
+for p in $ASSETS; do [ -f "$p" ] || blocked=1; done
+if [ $blocked -eq 1 ]; then
+  echo "E42_ARMS_SIM_BLOCKED on $(hostname): world.py's shipped world-asset paths are absent here (job-1802 class). The BENCH above ran real inference; run the x42 missions LOCALLY against servers held by serve_hold.slurm through the ssh tunnel (same yamls, same endpoints)."
+  du -sh "$ART"
+  echo "ARTIFACTS_AT $ART"
+  exit 0
+fi
 # llm arm runs stdlib-only (the sim core's zero-dep law) under -I;
 # the HYBRID arm imports torch+sb3 (conda env site-packages) — and
 # today's local lesson says isolated mode can strip env
