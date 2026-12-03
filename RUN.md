@@ -919,6 +919,37 @@ python3 -I tools/e42_run.py --scenario x42_rule      # REAL: the baseline twin o
 #   .venv-rl/bin/python3 tools/e42_run.py --scenario x42_hybrid
 # then: python3 -I tools/e42_compare.py <four run dirs> — one table from
 # the committed artifacts ONLY (refuses an llm arm with no recorded raw text).
+# ---- entry 44 (DESIGN §12.12): FINAL CLASS PACKAGING, REAL ----
+bash tools/run_grids_e44.sh     # REAL: GRID_RUNS_DONE — the gap-fill cells ONLY
+                             # (no retrain): e44_g1 = ra_c + g4b battery-VISIBLE
+                             # twins × 4 arms × seeds 0–9 (44 rows/RUN), e44_g2 =
+                             # the confirm-dwell probe (rl_coord_e2_l20/_l60,
+                             # lock_secs 40→20/60, ONE knob, labeled NOT-benchmark;
+                             # 16 rows/RUN); EACH grid twice, digest identity
+                             # between runs is the gate, manifest
+                             # out/e44_grid_dirs.txt. venv-bare + CUDA hidden
+                             # (entry-40 apparatus verbatim).
+python3 -I tools/e44_report.py  # REAL: E44_REPORT_OK — RESULTS_TABLES.md re-
+                             # derives every cell from committed rows (e44 grids
+                             # + e40_report.json + e40_g3 sweeps + e42 compare);
+                             # prints SKIPPED with a reason, never a invented cell.
+.venv-rl/bin/python3 tools/e44_figures.py   # REAL: E44_FIGURES_OK — matplotlib
+                             # lives in the VENV (BARE, no -I); two figures from
+                             # COMMITTED rows only; re-render sha-identical proven.
+python3 tools/e39_render_report.py --md deliverables/final_20261207/class_rl_report.md \
+      --out deliverables/final_20261207/class_rl_report.pdf --font 11 --margin 1.0
+                             # REAL: E39_RENDER_OK (5 pages @ 11pt/1.0in, two
+                             # counters agree) — SYSTEM python WITHOUT -I
+                             # (weasyprint is USER-site; -I strips it). The tool
+                             # ASSERTS the 3–5 bound.
+python3 -I tools/e41_demo_manifest.py --verify   # REAL: E41_DEMO_MANIFEST_VERIFIED
+                             # (21) — every demo artifact + ledger re-hashed,
+                             # every shown fact re-derived.
+# The submission itself: deliverables/final_20261207/ (CHECKLIST.md = the
+# eight-requirement map + the human-eyes list; REPRODUCE.md = every command;
+# CHECKSUMS.sha256 185 files -c clean). Gates battery:
+# out/e44_gates_full_20261203_120130.log + e44_pytest_*.log (halves + FULL
+# .venv-rl suite — the entry-41c pair debt PAID).
 # PLANNED, not implemented:
 python3 src/run_mission.py --scenario s3_uplink_cut --variant vote   # refuses AT LOAD,
                              # honestly: "vote" is not even a tier in authority.py, and

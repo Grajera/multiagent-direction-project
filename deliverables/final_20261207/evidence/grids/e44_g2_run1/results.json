@@ -1,0 +1,956 @@
+[
+ {
+  "arm": "rule_based",
+  "comms_bytes": 39303,
+  "comms_bytes_non_hello": 864,
+  "comms_sends": 459,
+  "comms_sends_non_hello": 9,
+  "completion_s": 180.0,
+  "decision_engine": "Rule-Based Baseline (rule_based arm of the policy seam)",
+  "digest": "7e907c7aa0b8b70d693bdfc16dfd237fc5e37fd057b3f1b618afcefeb713433e",
+  "energy_wh": {
+   "rover_a": 87.6602,
+   "rover_b": 4.851,
+   "uav": 6.864622
+  },
+  "energy_wh_total": 99.375822,
+  "gates": {
+   "AUTHORITY_OK": {
+    "msg": "16 decisions: map owners match, bases legal, every order cites a msg, no blind 'sight', every capped TASK names a declaring hand, every stale flag rides a real fix age inside its tasker's own window, every retry/timeout row sits behind its knob",
+    "ok": true
+   },
+   "COMMS_AUDIT_OK": {
+    "msg": "16 decisions, every cite landed first",
+    "ok": true
+   },
+   "CONFIRM_LAW_OK": {
+    "msg": "2 confirm(s) re-detected by geometry at every grid sample of the credited window (1 world edit(s) replayed + paired)",
+    "ok": true
+   },
+   "DETERMINISM": {
+    "msg": "replay == trace (7e907c7aa0b8), 12000 pos rows",
+    "ok": true
+   },
+   "ENERGY_HONEST": {
+    "msg": "3 batteries balanced; tx Wh == ledger sends (rover_a 62.34 Wh left, rover_b 145.15 Wh left, uav 493.14 Wh left)",
+    "ok": true
+   }
+  },
+  "gates_all_ok": true,
+  "goal_met_agent": "c2",
+  "hold_rows": 0,
+  "policy": {
+   "kind": "rule_based",
+   "n_select": 1,
+   "select_ms_max": 0.001734,
+   "select_ms_mean": 0.001734,
+   "spec": {
+    "name": "rule_based"
+   }
+  },
+  "reject_rows": 0,
+  "scenario": "rl_coord_e2_l20",
+  "shutdown_rows": 0,
+  "success": true,
+  "world_edits": 1
+ },
+ {
+  "arm": "feas",
+  "comms_bytes": 39303,
+  "comms_bytes_non_hello": 864,
+  "comms_sends": 459,
+  "comms_sends_non_hello": 9,
+  "completion_s": 180.0,
+  "decision_engine": "Battery-Feasibility Heuristic (hand-set, NOT RL, entry 37 \u00a712.9.15): names ONLY the hand whose lawfully visible (beacon-stamped, fix-age-lawed) battery_wh exceeds the DECLARED 85.0 Wh mandatory bill (rl_train.FEAS_BILL \u2014 the entry-36 measured bracket); nearest if both clear it, the honest HOLD if neither does; REFUSES a stage that never broadcast the number. This arm is the comparison the research question needs: does a LEARNED policy beat a rule that simply READS the observable resource?",
+  "digest": "7e907c7aa0b8b70d693bdfc16dfd237fc5e37fd057b3f1b618afcefeb713433e",
+  "energy_wh": {
+   "rover_a": 87.6602,
+   "rover_b": 4.851,
+   "uav": 6.864622
+  },
+  "energy_wh_total": 99.375822,
+  "gates": {
+   "AUTHORITY_OK": {
+    "msg": "16 decisions: map owners match, bases legal, every order cites a msg, no blind 'sight', every capped TASK names a declaring hand, every stale flag rides a real fix age inside its tasker's own window, every retry/timeout row sits behind its knob",
+    "ok": true
+   },
+   "COMMS_AUDIT_OK": {
+    "msg": "16 decisions, every cite landed first",
+    "ok": true
+   },
+   "CONFIRM_LAW_OK": {
+    "msg": "2 confirm(s) re-detected by geometry at every grid sample of the credited window (1 world edit(s) replayed + paired)",
+    "ok": true
+   },
+   "DETERMINISM": {
+    "msg": "replay == trace (7e907c7aa0b8), 12000 pos rows",
+    "ok": true
+   },
+   "ENERGY_HONEST": {
+    "msg": "3 batteries balanced; tx Wh == ledger sends (rover_a 62.34 Wh left, rover_b 145.15 Wh left, uav 493.14 Wh left)",
+    "ok": true
+   }
+  },
+  "gates_all_ok": true,
+  "goal_met_agent": "c2",
+  "hold_rows": 0,
+  "policy": {
+   "kind": "feas",
+   "n_select": 1,
+   "select_ms_max": 0.00536,
+   "select_ms_mean": 0.00536,
+   "spec": {
+    "bill_wh": 85.0,
+    "name": "feas"
+   }
+  },
+  "reject_rows": 0,
+  "scenario": "rl_coord_e2_l20",
+  "shutdown_rows": 0,
+  "success": true,
+  "world_edits": 1
+ },
+ {
+  "arm": "ppo:0",
+  "comms_bytes": 38796,
+  "comms_bytes_non_hello": 864,
+  "comms_sends": 459,
+  "comms_sends_non_hello": 9,
+  "completion_s": 180.0,
+  "decision_engine": "Trained RL \u2014 PPO (clipped on-policy policy gradient via SB3 MaskablePPO; MLP[64,64] over the SHIPPED observation fields (lawful channels only \u2014 the MLP adds capacity, never information), masked sampling + the shipped choose() mask law; STATED: this arm changes LEARNER AND REPRESENTATION together (the linear-class entries 31/32 isolated learning alone); reward/mask/observation/stages/budget scale identical; train stages a/b/c ONLY; training seed 0; checkpoint origin VERBATIM in the row)",
+  "digest": "ab4039eb7c96b5adea460073aecd94f4dc2082bf6ea88ccb9976dad0ceb3eebe",
+  "energy_wh": {
+   "rover_a": 4.851,
+   "rover_b": 87.663116,
+   "uav": 6.864622
+  },
+  "energy_wh_total": 99.378738,
+  "gates": {
+   "AUTHORITY_OK": {
+    "msg": "16 decisions: map owners match, bases legal, every order cites a msg, no blind 'sight', every capped TASK names a declaring hand, every stale flag rides a real fix age inside its tasker's own window, every retry/timeout row sits behind its knob",
+    "ok": true
+   },
+   "COMMS_AUDIT_OK": {
+    "msg": "16 decisions, every cite landed first",
+    "ok": true
+   },
+   "CONFIRM_LAW_OK": {
+    "msg": "2 confirm(s) re-detected by geometry at every grid sample of the credited window (1 world edit(s) replayed + paired)",
+    "ok": true
+   },
+   "DETERMINISM": {
+    "msg": "replay == trace (ab4039eb7c96), 12000 pos rows",
+    "ok": true
+   },
+   "ENERGY_HONEST": {
+    "msg": "3 batteries balanced; tx Wh == ledger sends (rover_a 145.15 Wh left, rover_b 62.34 Wh left, uav 493.14 Wh left)",
+    "ok": true
+   }
+  },
+  "gates_all_ok": true,
+  "goal_met_agent": "c2",
+  "hold_rows": 0,
+  "policy": {
+   "checkpoint_sha256": "5a902c8d040ecaeea89ba5ccb4244125848b21cd7316e552396303e792deaf22",
+   "kind": "ppo",
+   "n_select": 1,
+   "origin": "RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 0; train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out rl_coord_h1/h2 NEVER trained on. NOT hand-set; a real learning process produced this file.",
+   "policy_id": "rlcoord.ppo_v1_s0",
+   "select_ms_max": 1.031045,
+   "select_ms_mean": 1.031045,
+   "spec": {
+    "checkpoint": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_v1_s0.zip",
+    "name": "ppo",
+    "stats": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_v1_s0.stats.json"
+   },
+   "stats_sha256": "759c5d6b00a115f2d5b7001d6e6c96b99fade37eb17226ac25324adf5d33b8fc"
+  },
+  "reject_rows": 0,
+  "scenario": "rl_coord_e2_l20",
+  "shutdown_rows": 0,
+  "success": true,
+  "world_edits": 1
+ },
+ {
+  "arm": "ppo:1",
+  "comms_bytes": 38796,
+  "comms_bytes_non_hello": 864,
+  "comms_sends": 459,
+  "comms_sends_non_hello": 9,
+  "completion_s": 180.0,
+  "decision_engine": "Trained RL \u2014 PPO (clipped on-policy policy gradient via SB3 MaskablePPO; MLP[64,64] over the SHIPPED observation fields (lawful channels only \u2014 the MLP adds capacity, never information), masked sampling + the shipped choose() mask law; STATED: this arm changes LEARNER AND REPRESENTATION together (the linear-class entries 31/32 isolated learning alone); reward/mask/observation/stages/budget scale identical; train stages a/b/c ONLY; training seed 1; checkpoint origin VERBATIM in the row)",
+  "digest": "ab4039eb7c96b5adea460073aecd94f4dc2082bf6ea88ccb9976dad0ceb3eebe",
+  "energy_wh": {
+   "rover_a": 4.851,
+   "rover_b": 87.663116,
+   "uav": 6.864622
+  },
+  "energy_wh_total": 99.378738,
+  "gates": {
+   "AUTHORITY_OK": {
+    "msg": "16 decisions: map owners match, bases legal, every order cites a msg, no blind 'sight', every capped TASK names a declaring hand, every stale flag rides a real fix age inside its tasker's own window, every retry/timeout row sits behind its knob",
+    "ok": true
+   },
+   "COMMS_AUDIT_OK": {
+    "msg": "16 decisions, every cite landed first",
+    "ok": true
+   },
+   "CONFIRM_LAW_OK": {
+    "msg": "2 confirm(s) re-detected by geometry at every grid sample of the credited window (1 world edit(s) replayed + paired)",
+    "ok": true
+   },
+   "DETERMINISM": {
+    "msg": "replay == trace (ab4039eb7c96), 12000 pos rows",
+    "ok": true
+   },
+   "ENERGY_HONEST": {
+    "msg": "3 batteries balanced; tx Wh == ledger sends (rover_a 145.15 Wh left, rover_b 62.34 Wh left, uav 493.14 Wh left)",
+    "ok": true
+   }
+  },
+  "gates_all_ok": true,
+  "goal_met_agent": "c2",
+  "hold_rows": 0,
+  "policy": {
+   "checkpoint_sha256": "508b2ffe4ce8e1011d71c98667dac3d68a08b27f2d7f2246fd4d77e417ac5eed",
+   "kind": "ppo",
+   "n_select": 1,
+   "origin": "RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 1; train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out rl_coord_h1/h2 NEVER trained on. NOT hand-set; a real learning process produced this file.",
+   "policy_id": "rlcoord.ppo_v1_s1",
+   "select_ms_max": 0.661869,
+   "select_ms_mean": 0.661869,
+   "spec": {
+    "checkpoint": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_v1_s1.zip",
+    "name": "ppo",
+    "stats": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_v1_s1.stats.json"
+   },
+   "stats_sha256": "afa77a5d8e0be23efd7ddac31a29caad4f6e3702fb06c4d05e0ec017b712b617"
+  },
+  "reject_rows": 0,
+  "scenario": "rl_coord_e2_l20",
+  "shutdown_rows": 0,
+  "success": true,
+  "world_edits": 1
+ },
+ {
+  "arm": "ppo:2",
+  "comms_bytes": 38796,
+  "comms_bytes_non_hello": 864,
+  "comms_sends": 459,
+  "comms_sends_non_hello": 9,
+  "completion_s": 180.0,
+  "decision_engine": "Trained RL \u2014 PPO (clipped on-policy policy gradient via SB3 MaskablePPO; MLP[64,64] over the SHIPPED observation fields (lawful channels only \u2014 the MLP adds capacity, never information), masked sampling + the shipped choose() mask law; STATED: this arm changes LEARNER AND REPRESENTATION together (the linear-class entries 31/32 isolated learning alone); reward/mask/observation/stages/budget scale identical; train stages a/b/c ONLY; training seed 2; checkpoint origin VERBATIM in the row)",
+  "digest": "ab4039eb7c96b5adea460073aecd94f4dc2082bf6ea88ccb9976dad0ceb3eebe",
+  "energy_wh": {
+   "rover_a": 4.851,
+   "rover_b": 87.663116,
+   "uav": 6.864622
+  },
+  "energy_wh_total": 99.378738,
+  "gates": {
+   "AUTHORITY_OK": {
+    "msg": "16 decisions: map owners match, bases legal, every order cites a msg, no blind 'sight', every capped TASK names a declaring hand, every stale flag rides a real fix age inside its tasker's own window, every retry/timeout row sits behind its knob",
+    "ok": true
+   },
+   "COMMS_AUDIT_OK": {
+    "msg": "16 decisions, every cite landed first",
+    "ok": true
+   },
+   "CONFIRM_LAW_OK": {
+    "msg": "2 confirm(s) re-detected by geometry at every grid sample of the credited window (1 world edit(s) replayed + paired)",
+    "ok": true
+   },
+   "DETERMINISM": {
+    "msg": "replay == trace (ab4039eb7c96), 12000 pos rows",
+    "ok": true
+   },
+   "ENERGY_HONEST": {
+    "msg": "3 batteries balanced; tx Wh == ledger sends (rover_a 145.15 Wh left, rover_b 62.34 Wh left, uav 493.14 Wh left)",
+    "ok": true
+   }
+  },
+  "gates_all_ok": true,
+  "goal_met_agent": "c2",
+  "hold_rows": 0,
+  "policy": {
+   "checkpoint_sha256": "51ca448dee57271925c14dd1265fc29418012f5f0af75c3db7c56dd0edc96176",
+   "kind": "ppo",
+   "n_select": 1,
+   "origin": "RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 2; train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out rl_coord_h1/h2 NEVER trained on. NOT hand-set; a real learning process produced this file.",
+   "policy_id": "rlcoord.ppo_v1_s2",
+   "select_ms_max": 0.756234,
+   "select_ms_mean": 0.756234,
+   "spec": {
+    "checkpoint": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_v1_s2.zip",
+    "name": "ppo",
+    "stats": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_v1_s2.stats.json"
+   },
+   "stats_sha256": "5f53171de58b3b880627f8e6ff47b5d9239deefac4200fda78b284eb27dbe1f0"
+  },
+  "reject_rows": 0,
+  "scenario": "rl_coord_e2_l20",
+  "shutdown_rows": 0,
+  "success": true,
+  "world_edits": 1
+ },
+ {
+  "arm": "ppo_bc:0",
+  "comms_bytes": 38796,
+  "comms_bytes_non_hello": 864,
+  "comms_sends": 459,
+  "comms_sends_non_hello": 9,
+  "completion_s": 180.0,
+  "decision_engine": "Trained RL \u2014 PPO, BATTERY-CROSSOVER DISTRIBUTION (entry 37 \u00a712.9.15): trained on rl_coord_e2 \u2014 the certified mandatory-push stage where EITHER hand can be the pack-risky one \u2014 with the packs drawn PER EPISODE from the declared E2_DRAWS list (battery the ONLY mutated field, cycled by episode index; the sim stays zero-RNG) and the lawful battery_wh channel read; objective/net/mask/budget/seam IDENTICAL to ppo_v1 (the entry-35 PRICING is NOT moved \u2014 the distribution + channel are the whole treatment); held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 grid NEVER trained on; training seed 0; checkpoint origin VERBATIM in the row)",
+  "digest": "ab4039eb7c96b5adea460073aecd94f4dc2082bf6ea88ccb9976dad0ceb3eebe",
+  "energy_wh": {
+   "rover_a": 4.851,
+   "rover_b": 87.663116,
+   "uav": 6.864622
+  },
+  "energy_wh_total": 99.378738,
+  "gates": {
+   "AUTHORITY_OK": {
+    "msg": "16 decisions: map owners match, bases legal, every order cites a msg, no blind 'sight', every capped TASK names a declaring hand, every stale flag rides a real fix age inside its tasker's own window, every retry/timeout row sits behind its knob",
+    "ok": true
+   },
+   "COMMS_AUDIT_OK": {
+    "msg": "16 decisions, every cite landed first",
+    "ok": true
+   },
+   "CONFIRM_LAW_OK": {
+    "msg": "2 confirm(s) re-detected by geometry at every grid sample of the credited window (1 world edit(s) replayed + paired)",
+    "ok": true
+   },
+   "DETERMINISM": {
+    "msg": "replay == trace (ab4039eb7c96), 12000 pos rows",
+    "ok": true
+   },
+   "ENERGY_HONEST": {
+    "msg": "3 batteries balanced; tx Wh == ledger sends (rover_a 145.15 Wh left, rover_b 62.34 Wh left, uav 493.14 Wh left)",
+    "ok": true
+   }
+  },
+  "gates_all_ok": true,
+  "goal_met_agent": "c2",
+  "hold_rows": 0,
+  "policy": {
+   "checkpoint_sha256": "27d14be4f207b4e34646f765bea9f71345ad1f5369105c0e7e2df2aaa87bd1f4",
+   "kind": "ppo",
+   "n_select": 1,
+   "origin": "BATTERY-CROSSOVER DISTRIBUTION (ppo_bc, entry 37 \u00a712.9.15): trains on rl_coord_e2 (the certified mandatory-push stage where EITHER hand can be the pack-risky one), with the packs drawn PER EPISODE from the declared 12-draw list [{'rover_a': 50.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 50.0}, {'rover_a': 50.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 50.0}, {'rover_a': 65.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 65.0}, {'rover_a': 65.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 65.0}, {'rover_a': 80.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 80.0}, {'rover_a': 80.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 80.0}] (battery the ONLY mutated field, cycled by episode index \u2014 sim stays zero-RNG), and reads the lawful battery_wh candidate channel; objective, net, mask, budget and seam IDENTICAL to ppo_v1 \u2014 the distribution + the channel are the entire treatment; held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 pack grid NEVER trained on; RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only, PLUS the lawful battery_wh candidate field \u2014 the ra_* scenarios broadcast each rover's remaining Wh in its HELLO beacon, and cand_extra reads it (sidecar cand_extra records the channel)), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 0; train stages ['rl_coord_e2'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out [] NEVER trained on. NOT hand-set; a real learning process produced this file.",
+   "policy_id": "rlcoord.ppo_bc_v1_s0",
+   "select_ms_max": 0.603952,
+   "select_ms_mean": 0.603952,
+   "spec": {
+    "checkpoint": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_bc_v1_s0.zip",
+    "name": "ppo",
+    "stats": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_bc_v1_s0.stats.json"
+   },
+   "stats_sha256": "6db005b66fd466ee5308c3539203e6dcd5a91fbaf052865e41bfd22275bb8bf0"
+  },
+  "reject_rows": 0,
+  "scenario": "rl_coord_e2_l20",
+  "shutdown_rows": 0,
+  "success": true,
+  "world_edits": 1
+ },
+ {
+  "arm": "ppo_bc:1",
+  "comms_bytes": 39303,
+  "comms_bytes_non_hello": 864,
+  "comms_sends": 459,
+  "comms_sends_non_hello": 9,
+  "completion_s": 180.0,
+  "decision_engine": "Trained RL \u2014 PPO, BATTERY-CROSSOVER DISTRIBUTION (entry 37 \u00a712.9.15): trained on rl_coord_e2 \u2014 the certified mandatory-push stage where EITHER hand can be the pack-risky one \u2014 with the packs drawn PER EPISODE from the declared E2_DRAWS list (battery the ONLY mutated field, cycled by episode index; the sim stays zero-RNG) and the lawful battery_wh channel read; objective/net/mask/budget/seam IDENTICAL to ppo_v1 (the entry-35 PRICING is NOT moved \u2014 the distribution + channel are the whole treatment); held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 grid NEVER trained on; training seed 1; checkpoint origin VERBATIM in the row)",
+  "digest": "7e907c7aa0b8b70d693bdfc16dfd237fc5e37fd057b3f1b618afcefeb713433e",
+  "energy_wh": {
+   "rover_a": 87.6602,
+   "rover_b": 4.851,
+   "uav": 6.864622
+  },
+  "energy_wh_total": 99.375822,
+  "gates": {
+   "AUTHORITY_OK": {
+    "msg": "16 decisions: map owners match, bases legal, every order cites a msg, no blind 'sight', every capped TASK names a declaring hand, every stale flag rides a real fix age inside its tasker's own window, every retry/timeout row sits behind its knob",
+    "ok": true
+   },
+   "COMMS_AUDIT_OK": {
+    "msg": "16 decisions, every cite landed first",
+    "ok": true
+   },
+   "CONFIRM_LAW_OK": {
+    "msg": "2 confirm(s) re-detected by geometry at every grid sample of the credited window (1 world edit(s) replayed + paired)",
+    "ok": true
+   },
+   "DETERMINISM": {
+    "msg": "replay == trace (7e907c7aa0b8), 12000 pos rows",
+    "ok": true
+   },
+   "ENERGY_HONEST": {
+    "msg": "3 batteries balanced; tx Wh == ledger sends (rover_a 62.34 Wh left, rover_b 145.15 Wh left, uav 493.14 Wh left)",
+    "ok": true
+   }
+  },
+  "gates_all_ok": true,
+  "goal_met_agent": "c2",
+  "hold_rows": 0,
+  "policy": {
+   "checkpoint_sha256": "4e7a72538e1ed38dfceabaf7077d96f3f25d5d45950da0d3d2dff98912c1fc08",
+   "kind": "ppo",
+   "n_select": 1,
+   "origin": "BATTERY-CROSSOVER DISTRIBUTION (ppo_bc, entry 37 \u00a712.9.15): trains on rl_coord_e2 (the certified mandatory-push stage where EITHER hand can be the pack-risky one), with the packs drawn PER EPISODE from the declared 12-draw list [{'rover_a': 50.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 50.0}, {'rover_a': 50.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 50.0}, {'rover_a': 65.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 65.0}, {'rover_a': 65.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 65.0}, {'rover_a': 80.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 80.0}, {'rover_a': 80.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 80.0}] (battery the ONLY mutated field, cycled by episode index \u2014 sim stays zero-RNG), and reads the lawful battery_wh candidate channel; objective, net, mask, budget and seam IDENTICAL to ppo_v1 \u2014 the distribution + the channel are the entire treatment; held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 pack grid NEVER trained on; RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only, PLUS the lawful battery_wh candidate field \u2014 the ra_* scenarios broadcast each rover's remaining Wh in its HELLO beacon, and cand_extra reads it (sidecar cand_extra records the channel)), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 1; train stages ['rl_coord_e2'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out [] NEVER trained on. NOT hand-set; a real learning process produced this file.",
+   "policy_id": "rlcoord.ppo_bc_v1_s1",
+   "select_ms_max": 0.536697,
+   "select_ms_mean": 0.536697,
+   "spec": {
+    "checkpoint": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_bc_v1_s1.zip",
+    "name": "ppo",
+    "stats": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_bc_v1_s1.stats.json"
+   },
+   "stats_sha256": "e24fc07b511357c5106a2c335ff6e8fc88ab0ded1476776a953753626aa48423"
+  },
+  "reject_rows": 0,
+  "scenario": "rl_coord_e2_l20",
+  "shutdown_rows": 0,
+  "success": true,
+  "world_edits": 1
+ },
+ {
+  "arm": "ppo_bc:2",
+  "comms_bytes": 38796,
+  "comms_bytes_non_hello": 864,
+  "comms_sends": 459,
+  "comms_sends_non_hello": 9,
+  "completion_s": 180.0,
+  "decision_engine": "Trained RL \u2014 PPO, BATTERY-CROSSOVER DISTRIBUTION (entry 37 \u00a712.9.15): trained on rl_coord_e2 \u2014 the certified mandatory-push stage where EITHER hand can be the pack-risky one \u2014 with the packs drawn PER EPISODE from the declared E2_DRAWS list (battery the ONLY mutated field, cycled by episode index; the sim stays zero-RNG) and the lawful battery_wh channel read; objective/net/mask/budget/seam IDENTICAL to ppo_v1 (the entry-35 PRICING is NOT moved \u2014 the distribution + channel are the whole treatment); held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 grid NEVER trained on; training seed 2; checkpoint origin VERBATIM in the row)",
+  "digest": "ab4039eb7c96b5adea460073aecd94f4dc2082bf6ea88ccb9976dad0ceb3eebe",
+  "energy_wh": {
+   "rover_a": 4.851,
+   "rover_b": 87.663116,
+   "uav": 6.864622
+  },
+  "energy_wh_total": 99.378738,
+  "gates": {
+   "AUTHORITY_OK": {
+    "msg": "16 decisions: map owners match, bases legal, every order cites a msg, no blind 'sight', every capped TASK names a declaring hand, every stale flag rides a real fix age inside its tasker's own window, every retry/timeout row sits behind its knob",
+    "ok": true
+   },
+   "COMMS_AUDIT_OK": {
+    "msg": "16 decisions, every cite landed first",
+    "ok": true
+   },
+   "CONFIRM_LAW_OK": {
+    "msg": "2 confirm(s) re-detected by geometry at every grid sample of the credited window (1 world edit(s) replayed + paired)",
+    "ok": true
+   },
+   "DETERMINISM": {
+    "msg": "replay == trace (ab4039eb7c96), 12000 pos rows",
+    "ok": true
+   },
+   "ENERGY_HONEST": {
+    "msg": "3 batteries balanced; tx Wh == ledger sends (rover_a 145.15 Wh left, rover_b 62.34 Wh left, uav 493.14 Wh left)",
+    "ok": true
+   }
+  },
+  "gates_all_ok": true,
+  "goal_met_agent": "c2",
+  "hold_rows": 0,
+  "policy": {
+   "checkpoint_sha256": "e22d8615650dad09dbf09272bdd69a3d062cf39a4883043d9a3cf247a11f7d92",
+   "kind": "ppo",
+   "n_select": 1,
+   "origin": "BATTERY-CROSSOVER DISTRIBUTION (ppo_bc, entry 37 \u00a712.9.15): trains on rl_coord_e2 (the certified mandatory-push stage where EITHER hand can be the pack-risky one), with the packs drawn PER EPISODE from the declared 12-draw list [{'rover_a': 50.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 50.0}, {'rover_a': 50.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 50.0}, {'rover_a': 65.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 65.0}, {'rover_a': 65.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 65.0}, {'rover_a': 80.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 80.0}, {'rover_a': 80.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 80.0}] (battery the ONLY mutated field, cycled by episode index \u2014 sim stays zero-RNG), and reads the lawful battery_wh candidate channel; objective, net, mask, budget and seam IDENTICAL to ppo_v1 \u2014 the distribution + the channel are the entire treatment; held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 pack grid NEVER trained on; RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only, PLUS the lawful battery_wh candidate field \u2014 the ra_* scenarios broadcast each rover's remaining Wh in its HELLO beacon, and cand_extra reads it (sidecar cand_extra records the channel)), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 2; train stages ['rl_coord_e2'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out [] NEVER trained on. NOT hand-set; a real learning process produced this file.",
+   "policy_id": "rlcoord.ppo_bc_v1_s2",
+   "select_ms_max": 0.670876,
+   "select_ms_mean": 0.670876,
+   "spec": {
+    "checkpoint": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_bc_v1_s2.zip",
+    "name": "ppo",
+    "stats": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_bc_v1_s2.stats.json"
+   },
+   "stats_sha256": "64a2ede0b277a2eb160b62e24d19e7364f18cbfb866310b1f748cbb2d0539861"
+  },
+  "reject_rows": 0,
+  "scenario": "rl_coord_e2_l20",
+  "shutdown_rows": 0,
+  "success": true,
+  "world_edits": 1
+ },
+ {
+  "arm": "rule_based",
+  "comms_bytes": 39303,
+  "comms_bytes_non_hello": 864,
+  "comms_sends": 459,
+  "comms_sends_non_hello": 9,
+  "completion_s": 220.0,
+  "decision_engine": "Rule-Based Baseline (rule_based arm of the policy seam)",
+  "digest": "26e5f269f09571920b1fc58edff4215675e5a91326450500d84f1d25ca70cf67",
+  "energy_wh": {
+   "rover_a": 87.6602,
+   "rover_b": 4.851,
+   "uav": 6.864622
+  },
+  "energy_wh_total": 99.375822,
+  "gates": {
+   "AUTHORITY_OK": {
+    "msg": "16 decisions: map owners match, bases legal, every order cites a msg, no blind 'sight', every capped TASK names a declaring hand, every stale flag rides a real fix age inside its tasker's own window, every retry/timeout row sits behind its knob",
+    "ok": true
+   },
+   "COMMS_AUDIT_OK": {
+    "msg": "16 decisions, every cite landed first",
+    "ok": true
+   },
+   "CONFIRM_LAW_OK": {
+    "msg": "2 confirm(s) re-detected by geometry at every grid sample of the credited window (1 world edit(s) replayed + paired)",
+    "ok": true
+   },
+   "DETERMINISM": {
+    "msg": "replay == trace (26e5f269f095), 12000 pos rows",
+    "ok": true
+   },
+   "ENERGY_HONEST": {
+    "msg": "3 batteries balanced; tx Wh == ledger sends (rover_a 62.34 Wh left, rover_b 145.15 Wh left, uav 493.14 Wh left)",
+    "ok": true
+   }
+  },
+  "gates_all_ok": true,
+  "goal_met_agent": "c2",
+  "hold_rows": 0,
+  "policy": {
+   "kind": "rule_based",
+   "n_select": 1,
+   "select_ms_max": 0.002104,
+   "select_ms_mean": 0.002104,
+   "spec": {
+    "name": "rule_based"
+   }
+  },
+  "reject_rows": 0,
+  "scenario": "rl_coord_e2_l60",
+  "shutdown_rows": 0,
+  "success": true,
+  "world_edits": 1
+ },
+ {
+  "arm": "feas",
+  "comms_bytes": 39303,
+  "comms_bytes_non_hello": 864,
+  "comms_sends": 459,
+  "comms_sends_non_hello": 9,
+  "completion_s": 220.0,
+  "decision_engine": "Battery-Feasibility Heuristic (hand-set, NOT RL, entry 37 \u00a712.9.15): names ONLY the hand whose lawfully visible (beacon-stamped, fix-age-lawed) battery_wh exceeds the DECLARED 85.0 Wh mandatory bill (rl_train.FEAS_BILL \u2014 the entry-36 measured bracket); nearest if both clear it, the honest HOLD if neither does; REFUSES a stage that never broadcast the number. This arm is the comparison the research question needs: does a LEARNED policy beat a rule that simply READS the observable resource?",
+  "digest": "26e5f269f09571920b1fc58edff4215675e5a91326450500d84f1d25ca70cf67",
+  "energy_wh": {
+   "rover_a": 87.6602,
+   "rover_b": 4.851,
+   "uav": 6.864622
+  },
+  "energy_wh_total": 99.375822,
+  "gates": {
+   "AUTHORITY_OK": {
+    "msg": "16 decisions: map owners match, bases legal, every order cites a msg, no blind 'sight', every capped TASK names a declaring hand, every stale flag rides a real fix age inside its tasker's own window, every retry/timeout row sits behind its knob",
+    "ok": true
+   },
+   "COMMS_AUDIT_OK": {
+    "msg": "16 decisions, every cite landed first",
+    "ok": true
+   },
+   "CONFIRM_LAW_OK": {
+    "msg": "2 confirm(s) re-detected by geometry at every grid sample of the credited window (1 world edit(s) replayed + paired)",
+    "ok": true
+   },
+   "DETERMINISM": {
+    "msg": "replay == trace (26e5f269f095), 12000 pos rows",
+    "ok": true
+   },
+   "ENERGY_HONEST": {
+    "msg": "3 batteries balanced; tx Wh == ledger sends (rover_a 62.34 Wh left, rover_b 145.15 Wh left, uav 493.14 Wh left)",
+    "ok": true
+   }
+  },
+  "gates_all_ok": true,
+  "goal_met_agent": "c2",
+  "hold_rows": 0,
+  "policy": {
+   "kind": "feas",
+   "n_select": 1,
+   "select_ms_max": 0.003847,
+   "select_ms_mean": 0.003847,
+   "spec": {
+    "bill_wh": 85.0,
+    "name": "feas"
+   }
+  },
+  "reject_rows": 0,
+  "scenario": "rl_coord_e2_l60",
+  "shutdown_rows": 0,
+  "success": true,
+  "world_edits": 1
+ },
+ {
+  "arm": "ppo:0",
+  "comms_bytes": 38796,
+  "comms_bytes_non_hello": 864,
+  "comms_sends": 459,
+  "comms_sends_non_hello": 9,
+  "completion_s": 220.0,
+  "decision_engine": "Trained RL \u2014 PPO (clipped on-policy policy gradient via SB3 MaskablePPO; MLP[64,64] over the SHIPPED observation fields (lawful channels only \u2014 the MLP adds capacity, never information), masked sampling + the shipped choose() mask law; STATED: this arm changes LEARNER AND REPRESENTATION together (the linear-class entries 31/32 isolated learning alone); reward/mask/observation/stages/budget scale identical; train stages a/b/c ONLY; training seed 0; checkpoint origin VERBATIM in the row)",
+  "digest": "bdd28179536c5bcfbe127cb0bbe2ee5c8c993046c80714e780b01adbef588738",
+  "energy_wh": {
+   "rover_a": 4.851,
+   "rover_b": 87.663116,
+   "uav": 6.864622
+  },
+  "energy_wh_total": 99.378738,
+  "gates": {
+   "AUTHORITY_OK": {
+    "msg": "16 decisions: map owners match, bases legal, every order cites a msg, no blind 'sight', every capped TASK names a declaring hand, every stale flag rides a real fix age inside its tasker's own window, every retry/timeout row sits behind its knob",
+    "ok": true
+   },
+   "COMMS_AUDIT_OK": {
+    "msg": "16 decisions, every cite landed first",
+    "ok": true
+   },
+   "CONFIRM_LAW_OK": {
+    "msg": "2 confirm(s) re-detected by geometry at every grid sample of the credited window (1 world edit(s) replayed + paired)",
+    "ok": true
+   },
+   "DETERMINISM": {
+    "msg": "replay == trace (bdd28179536c), 12000 pos rows",
+    "ok": true
+   },
+   "ENERGY_HONEST": {
+    "msg": "3 batteries balanced; tx Wh == ledger sends (rover_a 145.15 Wh left, rover_b 62.34 Wh left, uav 493.14 Wh left)",
+    "ok": true
+   }
+  },
+  "gates_all_ok": true,
+  "goal_met_agent": "c2",
+  "hold_rows": 0,
+  "policy": {
+   "checkpoint_sha256": "5a902c8d040ecaeea89ba5ccb4244125848b21cd7316e552396303e792deaf22",
+   "kind": "ppo",
+   "n_select": 1,
+   "origin": "RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 0; train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out rl_coord_h1/h2 NEVER trained on. NOT hand-set; a real learning process produced this file.",
+   "policy_id": "rlcoord.ppo_v1_s0",
+   "select_ms_max": 0.655979,
+   "select_ms_mean": 0.655979,
+   "spec": {
+    "checkpoint": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_v1_s0.zip",
+    "name": "ppo",
+    "stats": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_v1_s0.stats.json"
+   },
+   "stats_sha256": "759c5d6b00a115f2d5b7001d6e6c96b99fade37eb17226ac25324adf5d33b8fc"
+  },
+  "reject_rows": 0,
+  "scenario": "rl_coord_e2_l60",
+  "shutdown_rows": 0,
+  "success": true,
+  "world_edits": 1
+ },
+ {
+  "arm": "ppo:1",
+  "comms_bytes": 38796,
+  "comms_bytes_non_hello": 864,
+  "comms_sends": 459,
+  "comms_sends_non_hello": 9,
+  "completion_s": 220.0,
+  "decision_engine": "Trained RL \u2014 PPO (clipped on-policy policy gradient via SB3 MaskablePPO; MLP[64,64] over the SHIPPED observation fields (lawful channels only \u2014 the MLP adds capacity, never information), masked sampling + the shipped choose() mask law; STATED: this arm changes LEARNER AND REPRESENTATION together (the linear-class entries 31/32 isolated learning alone); reward/mask/observation/stages/budget scale identical; train stages a/b/c ONLY; training seed 1; checkpoint origin VERBATIM in the row)",
+  "digest": "bdd28179536c5bcfbe127cb0bbe2ee5c8c993046c80714e780b01adbef588738",
+  "energy_wh": {
+   "rover_a": 4.851,
+   "rover_b": 87.663116,
+   "uav": 6.864622
+  },
+  "energy_wh_total": 99.378738,
+  "gates": {
+   "AUTHORITY_OK": {
+    "msg": "16 decisions: map owners match, bases legal, every order cites a msg, no blind 'sight', every capped TASK names a declaring hand, every stale flag rides a real fix age inside its tasker's own window, every retry/timeout row sits behind its knob",
+    "ok": true
+   },
+   "COMMS_AUDIT_OK": {
+    "msg": "16 decisions, every cite landed first",
+    "ok": true
+   },
+   "CONFIRM_LAW_OK": {
+    "msg": "2 confirm(s) re-detected by geometry at every grid sample of the credited window (1 world edit(s) replayed + paired)",
+    "ok": true
+   },
+   "DETERMINISM": {
+    "msg": "replay == trace (bdd28179536c), 12000 pos rows",
+    "ok": true
+   },
+   "ENERGY_HONEST": {
+    "msg": "3 batteries balanced; tx Wh == ledger sends (rover_a 145.15 Wh left, rover_b 62.34 Wh left, uav 493.14 Wh left)",
+    "ok": true
+   }
+  },
+  "gates_all_ok": true,
+  "goal_met_agent": "c2",
+  "hold_rows": 0,
+  "policy": {
+   "checkpoint_sha256": "508b2ffe4ce8e1011d71c98667dac3d68a08b27f2d7f2246fd4d77e417ac5eed",
+   "kind": "ppo",
+   "n_select": 1,
+   "origin": "RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 1; train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out rl_coord_h1/h2 NEVER trained on. NOT hand-set; a real learning process produced this file.",
+   "policy_id": "rlcoord.ppo_v1_s1",
+   "select_ms_max": 0.423366,
+   "select_ms_mean": 0.423366,
+   "spec": {
+    "checkpoint": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_v1_s1.zip",
+    "name": "ppo",
+    "stats": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_v1_s1.stats.json"
+   },
+   "stats_sha256": "afa77a5d8e0be23efd7ddac31a29caad4f6e3702fb06c4d05e0ec017b712b617"
+  },
+  "reject_rows": 0,
+  "scenario": "rl_coord_e2_l60",
+  "shutdown_rows": 0,
+  "success": true,
+  "world_edits": 1
+ },
+ {
+  "arm": "ppo:2",
+  "comms_bytes": 38796,
+  "comms_bytes_non_hello": 864,
+  "comms_sends": 459,
+  "comms_sends_non_hello": 9,
+  "completion_s": 220.0,
+  "decision_engine": "Trained RL \u2014 PPO (clipped on-policy policy gradient via SB3 MaskablePPO; MLP[64,64] over the SHIPPED observation fields (lawful channels only \u2014 the MLP adds capacity, never information), masked sampling + the shipped choose() mask law; STATED: this arm changes LEARNER AND REPRESENTATION together (the linear-class entries 31/32 isolated learning alone); reward/mask/observation/stages/budget scale identical; train stages a/b/c ONLY; training seed 2; checkpoint origin VERBATIM in the row)",
+  "digest": "bdd28179536c5bcfbe127cb0bbe2ee5c8c993046c80714e780b01adbef588738",
+  "energy_wh": {
+   "rover_a": 4.851,
+   "rover_b": 87.663116,
+   "uav": 6.864622
+  },
+  "energy_wh_total": 99.378738,
+  "gates": {
+   "AUTHORITY_OK": {
+    "msg": "16 decisions: map owners match, bases legal, every order cites a msg, no blind 'sight', every capped TASK names a declaring hand, every stale flag rides a real fix age inside its tasker's own window, every retry/timeout row sits behind its knob",
+    "ok": true
+   },
+   "COMMS_AUDIT_OK": {
+    "msg": "16 decisions, every cite landed first",
+    "ok": true
+   },
+   "CONFIRM_LAW_OK": {
+    "msg": "2 confirm(s) re-detected by geometry at every grid sample of the credited window (1 world edit(s) replayed + paired)",
+    "ok": true
+   },
+   "DETERMINISM": {
+    "msg": "replay == trace (bdd28179536c), 12000 pos rows",
+    "ok": true
+   },
+   "ENERGY_HONEST": {
+    "msg": "3 batteries balanced; tx Wh == ledger sends (rover_a 145.15 Wh left, rover_b 62.34 Wh left, uav 493.14 Wh left)",
+    "ok": true
+   }
+  },
+  "gates_all_ok": true,
+  "goal_met_agent": "c2",
+  "hold_rows": 0,
+  "policy": {
+   "checkpoint_sha256": "51ca448dee57271925c14dd1265fc29418012f5f0af75c3db7c56dd0edc96176",
+   "kind": "ppo",
+   "n_select": 1,
+   "origin": "RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 2; train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out rl_coord_h1/h2 NEVER trained on. NOT hand-set; a real learning process produced this file.",
+   "policy_id": "rlcoord.ppo_v1_s2",
+   "select_ms_max": 0.610614,
+   "select_ms_mean": 0.610614,
+   "spec": {
+    "checkpoint": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_v1_s2.zip",
+    "name": "ppo",
+    "stats": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_v1_s2.stats.json"
+   },
+   "stats_sha256": "5f53171de58b3b880627f8e6ff47b5d9239deefac4200fda78b284eb27dbe1f0"
+  },
+  "reject_rows": 0,
+  "scenario": "rl_coord_e2_l60",
+  "shutdown_rows": 0,
+  "success": true,
+  "world_edits": 1
+ },
+ {
+  "arm": "ppo_bc:0",
+  "comms_bytes": 38796,
+  "comms_bytes_non_hello": 864,
+  "comms_sends": 459,
+  "comms_sends_non_hello": 9,
+  "completion_s": 220.0,
+  "decision_engine": "Trained RL \u2014 PPO, BATTERY-CROSSOVER DISTRIBUTION (entry 37 \u00a712.9.15): trained on rl_coord_e2 \u2014 the certified mandatory-push stage where EITHER hand can be the pack-risky one \u2014 with the packs drawn PER EPISODE from the declared E2_DRAWS list (battery the ONLY mutated field, cycled by episode index; the sim stays zero-RNG) and the lawful battery_wh channel read; objective/net/mask/budget/seam IDENTICAL to ppo_v1 (the entry-35 PRICING is NOT moved \u2014 the distribution + channel are the whole treatment); held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 grid NEVER trained on; training seed 0; checkpoint origin VERBATIM in the row)",
+  "digest": "bdd28179536c5bcfbe127cb0bbe2ee5c8c993046c80714e780b01adbef588738",
+  "energy_wh": {
+   "rover_a": 4.851,
+   "rover_b": 87.663116,
+   "uav": 6.864622
+  },
+  "energy_wh_total": 99.378738,
+  "gates": {
+   "AUTHORITY_OK": {
+    "msg": "16 decisions: map owners match, bases legal, every order cites a msg, no blind 'sight', every capped TASK names a declaring hand, every stale flag rides a real fix age inside its tasker's own window, every retry/timeout row sits behind its knob",
+    "ok": true
+   },
+   "COMMS_AUDIT_OK": {
+    "msg": "16 decisions, every cite landed first",
+    "ok": true
+   },
+   "CONFIRM_LAW_OK": {
+    "msg": "2 confirm(s) re-detected by geometry at every grid sample of the credited window (1 world edit(s) replayed + paired)",
+    "ok": true
+   },
+   "DETERMINISM": {
+    "msg": "replay == trace (bdd28179536c), 12000 pos rows",
+    "ok": true
+   },
+   "ENERGY_HONEST": {
+    "msg": "3 batteries balanced; tx Wh == ledger sends (rover_a 145.15 Wh left, rover_b 62.34 Wh left, uav 493.14 Wh left)",
+    "ok": true
+   }
+  },
+  "gates_all_ok": true,
+  "goal_met_agent": "c2",
+  "hold_rows": 0,
+  "policy": {
+   "checkpoint_sha256": "27d14be4f207b4e34646f765bea9f71345ad1f5369105c0e7e2df2aaa87bd1f4",
+   "kind": "ppo",
+   "n_select": 1,
+   "origin": "BATTERY-CROSSOVER DISTRIBUTION (ppo_bc, entry 37 \u00a712.9.15): trains on rl_coord_e2 (the certified mandatory-push stage where EITHER hand can be the pack-risky one), with the packs drawn PER EPISODE from the declared 12-draw list [{'rover_a': 50.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 50.0}, {'rover_a': 50.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 50.0}, {'rover_a': 65.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 65.0}, {'rover_a': 65.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 65.0}, {'rover_a': 80.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 80.0}, {'rover_a': 80.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 80.0}] (battery the ONLY mutated field, cycled by episode index \u2014 sim stays zero-RNG), and reads the lawful battery_wh candidate channel; objective, net, mask, budget and seam IDENTICAL to ppo_v1 \u2014 the distribution + the channel are the entire treatment; held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 pack grid NEVER trained on; RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only, PLUS the lawful battery_wh candidate field \u2014 the ra_* scenarios broadcast each rover's remaining Wh in its HELLO beacon, and cand_extra reads it (sidecar cand_extra records the channel)), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 0; train stages ['rl_coord_e2'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out [] NEVER trained on. NOT hand-set; a real learning process produced this file.",
+   "policy_id": "rlcoord.ppo_bc_v1_s0",
+   "select_ms_max": 0.486233,
+   "select_ms_mean": 0.486233,
+   "spec": {
+    "checkpoint": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_bc_v1_s0.zip",
+    "name": "ppo",
+    "stats": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_bc_v1_s0.stats.json"
+   },
+   "stats_sha256": "6db005b66fd466ee5308c3539203e6dcd5a91fbaf052865e41bfd22275bb8bf0"
+  },
+  "reject_rows": 0,
+  "scenario": "rl_coord_e2_l60",
+  "shutdown_rows": 0,
+  "success": true,
+  "world_edits": 1
+ },
+ {
+  "arm": "ppo_bc:1",
+  "comms_bytes": 39303,
+  "comms_bytes_non_hello": 864,
+  "comms_sends": 459,
+  "comms_sends_non_hello": 9,
+  "completion_s": 220.0,
+  "decision_engine": "Trained RL \u2014 PPO, BATTERY-CROSSOVER DISTRIBUTION (entry 37 \u00a712.9.15): trained on rl_coord_e2 \u2014 the certified mandatory-push stage where EITHER hand can be the pack-risky one \u2014 with the packs drawn PER EPISODE from the declared E2_DRAWS list (battery the ONLY mutated field, cycled by episode index; the sim stays zero-RNG) and the lawful battery_wh channel read; objective/net/mask/budget/seam IDENTICAL to ppo_v1 (the entry-35 PRICING is NOT moved \u2014 the distribution + channel are the whole treatment); held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 grid NEVER trained on; training seed 1; checkpoint origin VERBATIM in the row)",
+  "digest": "26e5f269f09571920b1fc58edff4215675e5a91326450500d84f1d25ca70cf67",
+  "energy_wh": {
+   "rover_a": 87.6602,
+   "rover_b": 4.851,
+   "uav": 6.864622
+  },
+  "energy_wh_total": 99.375822,
+  "gates": {
+   "AUTHORITY_OK": {
+    "msg": "16 decisions: map owners match, bases legal, every order cites a msg, no blind 'sight', every capped TASK names a declaring hand, every stale flag rides a real fix age inside its tasker's own window, every retry/timeout row sits behind its knob",
+    "ok": true
+   },
+   "COMMS_AUDIT_OK": {
+    "msg": "16 decisions, every cite landed first",
+    "ok": true
+   },
+   "CONFIRM_LAW_OK": {
+    "msg": "2 confirm(s) re-detected by geometry at every grid sample of the credited window (1 world edit(s) replayed + paired)",
+    "ok": true
+   },
+   "DETERMINISM": {
+    "msg": "replay == trace (26e5f269f095), 12000 pos rows",
+    "ok": true
+   },
+   "ENERGY_HONEST": {
+    "msg": "3 batteries balanced; tx Wh == ledger sends (rover_a 62.34 Wh left, rover_b 145.15 Wh left, uav 493.14 Wh left)",
+    "ok": true
+   }
+  },
+  "gates_all_ok": true,
+  "goal_met_agent": "c2",
+  "hold_rows": 0,
+  "policy": {
+   "checkpoint_sha256": "4e7a72538e1ed38dfceabaf7077d96f3f25d5d45950da0d3d2dff98912c1fc08",
+   "kind": "ppo",
+   "n_select": 1,
+   "origin": "BATTERY-CROSSOVER DISTRIBUTION (ppo_bc, entry 37 \u00a712.9.15): trains on rl_coord_e2 (the certified mandatory-push stage where EITHER hand can be the pack-risky one), with the packs drawn PER EPISODE from the declared 12-draw list [{'rover_a': 50.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 50.0}, {'rover_a': 50.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 50.0}, {'rover_a': 65.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 65.0}, {'rover_a': 65.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 65.0}, {'rover_a': 80.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 80.0}, {'rover_a': 80.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 80.0}] (battery the ONLY mutated field, cycled by episode index \u2014 sim stays zero-RNG), and reads the lawful battery_wh candidate channel; objective, net, mask, budget and seam IDENTICAL to ppo_v1 \u2014 the distribution + the channel are the entire treatment; held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 pack grid NEVER trained on; RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only, PLUS the lawful battery_wh candidate field \u2014 the ra_* scenarios broadcast each rover's remaining Wh in its HELLO beacon, and cand_extra reads it (sidecar cand_extra records the channel)), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 1; train stages ['rl_coord_e2'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out [] NEVER trained on. NOT hand-set; a real learning process produced this file.",
+   "policy_id": "rlcoord.ppo_bc_v1_s1",
+   "select_ms_max": 0.727381,
+   "select_ms_mean": 0.727381,
+   "spec": {
+    "checkpoint": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_bc_v1_s1.zip",
+    "name": "ppo",
+    "stats": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_bc_v1_s1.stats.json"
+   },
+   "stats_sha256": "e24fc07b511357c5106a2c335ff6e8fc88ab0ded1476776a953753626aa48423"
+  },
+  "reject_rows": 0,
+  "scenario": "rl_coord_e2_l60",
+  "shutdown_rows": 0,
+  "success": true,
+  "world_edits": 1
+ },
+ {
+  "arm": "ppo_bc:2",
+  "comms_bytes": 38796,
+  "comms_bytes_non_hello": 864,
+  "comms_sends": 459,
+  "comms_sends_non_hello": 9,
+  "completion_s": 220.0,
+  "decision_engine": "Trained RL \u2014 PPO, BATTERY-CROSSOVER DISTRIBUTION (entry 37 \u00a712.9.15): trained on rl_coord_e2 \u2014 the certified mandatory-push stage where EITHER hand can be the pack-risky one \u2014 with the packs drawn PER EPISODE from the declared E2_DRAWS list (battery the ONLY mutated field, cycled by episode index; the sim stays zero-RNG) and the lawful battery_wh channel read; objective/net/mask/budget/seam IDENTICAL to ppo_v1 (the entry-35 PRICING is NOT moved \u2014 the distribution + channel are the whole treatment); held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 grid NEVER trained on; training seed 2; checkpoint origin VERBATIM in the row)",
+  "digest": "bdd28179536c5bcfbe127cb0bbe2ee5c8c993046c80714e780b01adbef588738",
+  "energy_wh": {
+   "rover_a": 4.851,
+   "rover_b": 87.663116,
+   "uav": 6.864622
+  },
+  "energy_wh_total": 99.378738,
+  "gates": {
+   "AUTHORITY_OK": {
+    "msg": "16 decisions: map owners match, bases legal, every order cites a msg, no blind 'sight', every capped TASK names a declaring hand, every stale flag rides a real fix age inside its tasker's own window, every retry/timeout row sits behind its knob",
+    "ok": true
+   },
+   "COMMS_AUDIT_OK": {
+    "msg": "16 decisions, every cite landed first",
+    "ok": true
+   },
+   "CONFIRM_LAW_OK": {
+    "msg": "2 confirm(s) re-detected by geometry at every grid sample of the credited window (1 world edit(s) replayed + paired)",
+    "ok": true
+   },
+   "DETERMINISM": {
+    "msg": "replay == trace (bdd28179536c), 12000 pos rows",
+    "ok": true
+   },
+   "ENERGY_HONEST": {
+    "msg": "3 batteries balanced; tx Wh == ledger sends (rover_a 145.15 Wh left, rover_b 62.34 Wh left, uav 493.14 Wh left)",
+    "ok": true
+   }
+  },
+  "gates_all_ok": true,
+  "goal_met_agent": "c2",
+  "hold_rows": 0,
+  "policy": {
+   "checkpoint_sha256": "e22d8615650dad09dbf09272bdd69a3d062cf39a4883043d9a3cf247a11f7d92",
+   "kind": "ppo",
+   "n_select": 1,
+   "origin": "BATTERY-CROSSOVER DISTRIBUTION (ppo_bc, entry 37 \u00a712.9.15): trains on rl_coord_e2 (the certified mandatory-push stage where EITHER hand can be the pack-risky one), with the packs drawn PER EPISODE from the declared 12-draw list [{'rover_a': 50.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 50.0}, {'rover_a': 50.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 50.0}, {'rover_a': 65.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 65.0}, {'rover_a': 65.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 65.0}, {'rover_a': 80.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 80.0}, {'rover_a': 80.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 80.0}] (battery the ONLY mutated field, cycled by episode index \u2014 sim stays zero-RNG), and reads the lawful battery_wh candidate channel; objective, net, mask, budget and seam IDENTICAL to ppo_v1 \u2014 the distribution + the channel are the entire treatment; held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 pack grid NEVER trained on; RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only, PLUS the lawful battery_wh candidate field \u2014 the ra_* scenarios broadcast each rover's remaining Wh in its HELLO beacon, and cand_extra reads it (sidecar cand_extra records the channel)), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 2; train stages ['rl_coord_e2'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out [] NEVER trained on. NOT hand-set; a real learning process produced this file.",
+   "policy_id": "rlcoord.ppo_bc_v1_s2",
+   "select_ms_max": 0.660748,
+   "select_ms_mean": 0.660748,
+   "spec": {
+    "checkpoint": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_bc_v1_s2.zip",
+    "name": "ppo",
+    "stats": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_bc_v1_s2.stats.json"
+   },
+   "stats_sha256": "64a2ede0b277a2eb160b62e24d19e7364f18cbfb866310b1f748cbb2d0539861"
+  },
+  "reject_rows": 0,
+  "scenario": "rl_coord_e2_l60",
+  "shutdown_rows": 0,
+  "success": true,
+  "world_edits": 1
+ }
+]

@@ -1,0 +1,299 @@
+{
+  "artifacts": [
+    {
+      "claim": "H1 stage-b pair at n=10: this pair is ONE of ten; every seed's paired delta is -20.0 s (DESIGN 12.9.18b)",
+      "file": "d1_ppo_vs_rule_stageb.mp4",
+      "kind": "2-D ledger replay (tools/ppo_demo.py)",
+      "runs": {
+        "ppo": {
+          "dir": "out/e40_g1_run1/runs/rl_coord_b/ppo_0",
+          "facts": {
+            "deaths": [],
+            "goal_met_t": 60.0,
+            "mission_s": 300,
+            "policy_holds": 1,
+            "policy_tasks": 2,
+            "scenario": "rl_coord",
+            "variant": "b"
+          },
+          "ledger_sha256": {
+            "decisions.jsonl": "b7a0997d086aa7b8ba9cf2ae633234ec7452b0afe21137f0885b58335df80ccf",
+            "positions.jsonl": "c196987d49622bafbf98098a35ab1319e81dc1d513e80402b9cf2fe76f7f3d8e",
+            "scenario.json": "725af071c6a4039719217d2ea6aa8bf0101d68d3f91bced40b94f01dc2a6ba94",
+            "shutdowns.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        "rule": {
+          "dir": "out/e40_g1_run1/runs/rl_coord_b/rule_based",
+          "facts": {
+            "deaths": [],
+            "goal_met_t": 80.0,
+            "mission_s": 300,
+            "policy_holds": 1,
+            "policy_tasks": 3,
+            "scenario": "rl_coord",
+            "variant": "b"
+          },
+          "ledger_sha256": {
+            "decisions.jsonl": "5fa0dcc4314fc3328adc66297cbd1fdb1f0d24ee33db0e030264932c0f626cda",
+            "positions.jsonl": "3c215d9ca6597d2537ced4b79e70c7c2bf500bbba536b51b4b10fbff1e466598",
+            "scenario.json": "236fd451986f5df014d077fea3488ba88879f2338e14ffed07ef502e46157551",
+            "shutdowns.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      },
+      "sha256": "03998b327c7a756e304d6c84462256b239b96088f55b0ec6184df2489421ea41",
+      "title": "D1 trained PPO vs rule-based: same task, same stage, 60 s vs 80 s"
+    },
+    {
+      "claim": "scenario-declared GROUND-TRUTH cut + the mission's own response, fault bands labeled as declared, never as a decision",
+      "file": "d2_live_comms_cut_replay.mp4",
+      "kind": "2-D ledger replay (live_seam family)",
+      "runs": {
+        "v2_cut": {
+          "dir": "out/x1_adaptive_live_v2_cut",
+          "facts": {
+            "deaths": [],
+            "goal_met_t": 310.0,
+            "mission_s": 400,
+            "policy_holds": 0,
+            "policy_tasks": 3,
+            "scenario": "x1_adaptive",
+            "variant": "v2_cut"
+          },
+          "ledger_sha256": {
+            "decisions.jsonl": "ce582de2f4b9eb98e3a62514e0e6b194cd0d2a818c282b89b6f4ab19be78bc2f",
+            "positions.jsonl": "5f0ce4ed3ad2c8d8cb86dbdb6906e593db092c11091c48d1e505bbc1d44335b9",
+            "scenario.json": "756da6f695b950dd05ceb62222f2fc9b8fe50a7a611e99bf998849ab6c29323f",
+            "shutdowns.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        "v2_d0": {
+          "dir": "out/x1_adaptive_live_v2_d0",
+          "facts": {
+            "deaths": [],
+            "goal_met_t": 290.0,
+            "mission_s": 400,
+            "policy_holds": 0,
+            "policy_tasks": 3,
+            "scenario": "x1_adaptive",
+            "variant": "v2_d0"
+          },
+          "ledger_sha256": {
+            "decisions.jsonl": "cf524cd2617767a51cb63b2ebd9fed045c57379c998d82e6cafb05cc641ab612",
+            "positions.jsonl": "5f0ce4ed3ad2c8d8cb86dbdb6906e593db092c11091c48d1e505bbc1d44335b9",
+            "scenario.json": "508624491b85622c1e5d99e54ea8a8617b5d50a0f4a9a20ed1f2ba2b1dd4a0cb",
+            "shutdowns.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      },
+      "sha256": "99c7bf95d862a5ac5ffa6b9f9b879db652543e8f47b6bb8bc5c7308e815f847e",
+      "title": "D2 authority + comms failure: c2<->uav uplink cut 284-300 s"
+    },
+    {
+      "claim": "the trained net's REFUSE gap at a both-infeasible cell: it tasks a 70 Wh hand and LOSES IT (death row rides the panel as an X); the 85 Wh heuristic holds",
+      "file": "d3_refuse_cell_ppo_bc_vs_feas.mp4",
+      "kind": "2-D ledger replay",
+      "runs": {
+        "feas": {
+          "dir": "out/rl_budget_sweep_p55_135-135_55-72_110-110_72-150_150-60_70_20261201_015507/runs/rl_coord_e2__feas__b60_70",
+          "facts": {
+            "deaths": [],
+            "goal_met_t": null,
+            "mission_s": 300,
+            "policy_holds": 145,
+            "policy_tasks": 0,
+            "scenario": "rl_coord",
+            "variant": "e2"
+          },
+          "ledger_sha256": {
+            "decisions.jsonl": "8c37c919a3e14c2c1b9185dde8c3f0e74c47b0447256e33fea6e8c6dc28ce9e6",
+            "positions.jsonl": "e93fffef20cd1cc97c746a4a9c5a56e346e73eb7c5821f1331cbfaceb8f95583",
+            "scenario.json": "c69d36358d72383787688614a3d353994d5c02284a179ce753bdf076b9e0189b",
+            "shutdowns.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        "ppo_bc": {
+          "dir": "out/rl_budget_sweep_p55_135-135_55-72_110-110_72-150_150-60_70_20261201_015507/runs/rl_coord_e2__ppo_bc_0__b60_70",
+          "facts": {
+            "deaths": [
+              {
+                "name": "rover_b",
+                "t": 146.4,
+                "wh_capacity": 70.0
+              }
+            ],
+            "goal_met_t": null,
+            "mission_s": 300,
+            "policy_holds": 0,
+            "policy_tasks": 1,
+            "scenario": "rl_coord",
+            "variant": "e2"
+          },
+          "ledger_sha256": {
+            "decisions.jsonl": "5c520eda3adfb655b33072c38924293fca9e413e10e00ff6803126bb7076a35f",
+            "positions.jsonl": "182e9e242868480adb4baa6b03852341ed6b8f7d213a122ba1c91428561a4f03",
+            "scenario.json": "6e5d417d727a5881d7bfac084d1a4c8d8cfb19bb4890e122cf063f36ec851c35",
+            "shutdowns.jsonl": "80579f2444fda420cdd1a6aa51ec1025d273e47af66ba33681c1891ac4bc1438"
+          }
+        }
+      },
+      "sha256": "d8993439af68d53b8f4f4981636912716715a154e046c87faae9c04cd8aee4f9",
+      "title": "D3 REFUSE cell (60,70) at stage e2: PPO-BC tasks, feasibility heuristic holds"
+    },
+    {
+      "claim": "H4 measured in the pre-declared SIGN-FLIPPED direction: the same memorized threshold either kills a hand or loses payable work \u2014 a threshold cannot know which",
+      "file": "d3b_frozen_bill_two_failures.mp4",
+      "kind": "2-D ledger replay",
+      "runs": {
+        "feas_e100": {
+          "dir": "out/rl_budget_sweep_p150_150-95_150-150_95-95_135-135_95-85_90_20261201_021037/runs/rl_coord_e2v_e100__feas__b85_90",
+          "facts": {
+            "deaths": [
+              {
+                "name": "rover_b",
+                "t": 147.9,
+                "wh_capacity": 90.0
+              }
+            ],
+            "goal_met_t": null,
+            "mission_s": 300,
+            "policy_holds": 0,
+            "policy_tasks": 1,
+            "scenario": "rl_coord",
+            "variant": "e2v_e100"
+          },
+          "ledger_sha256": {
+            "decisions.jsonl": "5c520eda3adfb655b33072c38924293fca9e413e10e00ff6803126bb7076a35f",
+            "positions.jsonl": "e51534c910a7cac78efeadb39e7c2d640c7e656ab4aa2d579a450fd8a104d3ae",
+            "scenario.json": "bf9e4120d0c75aae15b2a6e44ac6434179f3a5d2ab6f06a55e542593cbf946c0",
+            "shutdowns.jsonl": "3b6f625da8696378b4158df259a893856a8728f29ca4ea3a5435b31730a6e39d"
+          }
+        },
+        "feas_e60": {
+          "dir": "out/rl_budget_sweep_p150_150-45_120-120_45-75_40-40_75-40_52_20261201_020644/runs/rl_coord_e2v_e60__feas__b40_75",
+          "facts": {
+            "deaths": [],
+            "goal_met_t": null,
+            "mission_s": 300,
+            "policy_holds": 145,
+            "policy_tasks": 0,
+            "scenario": "rl_coord",
+            "variant": "e2v_e60"
+          },
+          "ledger_sha256": {
+            "decisions.jsonl": "8c37c919a3e14c2c1b9185dde8c3f0e74c47b0447256e33fea6e8c6dc28ce9e6",
+            "positions.jsonl": "9d5d8699960070d1ae14612dcb4751c01af680e227ce72f6007f198479153a08",
+            "scenario.json": "cce04cfc97c824583a7e045fccf37a198a9f2121a3ae687b2f9c4209a5826dc4",
+            "shutdowns.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      },
+      "sha256": "02dec257654d4193c183381a20c69e5d1a89416d433e590f57b4580d41ddd42b",
+      "title": "D3b one frozen bill (85 Wh), two unseen stages: DEATH at e100, LOST WORK at e60"
+    },
+    {
+      "claim": "366 recorded caption rows audit BYTE-CLEAN against the HUD law of their era (HUD_AUDIT_OK 366 via out/e41_era/replay_law_entry40.py = git 80eee2b); the PANEL text is re-derived at each frame's own sim t by isaac/replay_law; raw frames byte-identical to the pinned recording (sha-checked at build)",
+      "file": "isaac_hud_review_clip.mp4",
+      "kind": "isaac 3-D footage + HUD side panel (encode_video --present --hud)",
+      "recording": {
+        "caption_rows": 366,
+        "capture": "author GPU window 2026-11-23 (entry 22 era); NOT rendered by entry 41 \u2014 entry 41 ENCODED and AUDITED it",
+        "dir": "out/e41_d2_x1_adaptive_base/isaac/visual_recording/20261123_221210",
+        "events_sha256": "6e3b9a0d7cef5dbac846040115858852ac96ae4f351a28f21378c7e0e34c7cac",
+        "meta": {
+          "caption_law": "first 4 HUD lines from isaac/replay_law burned top-left of every frame",
+          "clean_exit": true,
+          "event_shots": 35,
+          "events": "events.jsonl: per-frame caption rows (event shots carry row_t + the event text) + the full key-event index (observe.key_events \u2014 the same rows the shots fire on) + the merged mission feed (decisions + comms + net; HELLOs ride the fix view)",
+          "frames": 331,
+          "ledgers_at_record": {
+            "decisions": 23,
+            "feed_events": 103,
+            "notes_instrumented": 0,
+            "world_edits": 1
+          },
+          "manifest_digest": "9fc08928cb12fa757cc77c8c9671104bd3ac4351ddab9a718f6459a4e9642346",
+          "mode": "LEVEL-2 PLAYBACK (visual_playback.py) \u2014 NOT live agent control (level 3 not built)",
+          "out_dir": "out/x1_adaptive_base_20261122_134046",
+          "speed_start": 5.0
+        }
+      },
+      "runs": {
+        "run": {
+          "dir": "out/x1_adaptive_base_20261122_134046",
+          "facts": {
+            "deaths": [],
+            "goal_met_t": 290.0,
+            "mission_s": 400,
+            "policy_holds": 0,
+            "policy_tasks": 3,
+            "scenario": "x1_adaptive",
+            "variant": "base"
+          },
+          "ledger_sha256": {
+            "decisions.jsonl": "08d4b64bd6c90f7717076aab522c8c8c9bf6d7154174ccc0c13843d096100d27",
+            "positions.jsonl": "5f0ce4ed3ad2c8d8cb86dbdb6906e593db092c11091c48d1e505bbc1d44335b9",
+            "scenario.json": "081cbe807d459f76311a68067ee4fa87c9dcfab0e10cff3623760c24ceb2fa73",
+            "shutdowns.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      },
+      "sha256": "e6c761e2ff0e6984df1b6663dc26ef3099fa868727a1f59ae976600703d81665",
+      "title": "isaac PLAYBACK review clip: real 3-D frames (author's 2026-11-23 window) + ledger-derived HUD panel per frame"
+    },
+    {
+      "claim": "order D1, D3, D3b, D2, isaac-clip; frames scaled to 1280x720, no content between clips",
+      "file": "combined_demo.mp4",
+      "kind": "concatenation of the four clips above (scaled, no re-timing)",
+      "runs": {},
+      "sha256": "1fc62f42087d25a142f3860d919b4f673b7f33d8ea315ce571380921565f7b67",
+      "title": "combined ~2-3 min demo reel"
+    }
+  ],
+  "hud_law_versions": {
+    "capture_era": "git 80eee2b isaac/replay_law.py (out/e41_era/replay_law_entry40.py) \u2014 the law that burned the 20261123 captions; HUD_AUDIT_OK(366) with it",
+    "current": "working-tree isaac/replay_law.py (44-item gate)"
+  },
+  "kind": "e41_demo_manifest",
+  "law": "every outcome fact RE-DERIVED from ledger rows at build time; every artifact + linked ledger sha256'd; verify-mode re-reads rows and re-hashes \u2014 an edit anywhere breaks the manifest loudly",
+  "level": "ALL footage here is LEVEL-2 PLAYBACK (decisions made headless/2-D before rendering); level-3 closed-loop isaac control is NOT BUILT and is never claimed by any artifact",
+  "stills": [
+    {
+      "file": "stills/event_discovery_t000245.0_rover_b.png",
+      "meaning": "rover_b's eye at its OWN discovery crossing (t=245.0)",
+      "sha256": "fe75090212dcac55734de02e19c22b11d90770d5ba421ad7b5769d00dcbe8c16",
+      "source": "out/x1_adaptive_base_20261122_134046/isaac/visual_recording/20261123_221210/events/event_discovery_t000245.0_rover_b.png"
+    },
+    {
+      "file": "stills/event_comms_cut_t000075.1_rover_a_uav.png",
+      "meaning": "the comms cut row crossing (GROUND TRUTH: node_down@75.0)",
+      "sha256": "6a39725f76515c60132f4e179b7769451f8e6d8a3af88e245587fe64ef346c40",
+      "source": "out/x1_adaptive_base_20261122_134046/isaac/visual_recording/20261123_221210/events/event_comms_cut_t000075.1_rover_a_uav.png"
+    },
+    {
+      "file": "stills/event_partition_t000191.1_['c2', 'uav'],['rover_b'].png",
+      "meaning": "network partition \u2014 component lists verbatim from the row",
+      "sha256": "101b79dcfc8619b4901948b27145158395e637ff57eb73043a41c498d7c760da",
+      "source": "out/x1_adaptive_base_20261122_134046/isaac/visual_recording/20261123_221210/events/event_partition_t000191.1_['c2', 'uav'],['rover_b'].png"
+    },
+    {
+      "file": "stills/event_debris_cleared_t000245.0_rover_b.png",
+      "meaning": "world_edit debris_cleared (the goal latch), rover_b's eye",
+      "sha256": "1ed64442a224637061691e2240c8cc853107a04ceb3440b2c9142bf8cb2066a5",
+      "source": "out/x1_adaptive_base_20261122_134046/isaac/visual_recording/20261123_221210/events/event_debris_cleared_t000245.0_rover_b.png"
+    },
+    {
+      "file": "stills/event_confirmed_t000285.0_rover_b.png",
+      "meaning": "rover_b confirms \u2014 the verification milestone (confirm_required 2)",
+      "sha256": "c7a45d9186b508a1a367bf94b0494a638a974d8a984233cb5ff7820ed4d149fc",
+      "source": "out/x1_adaptive_base_20261122_134046/isaac/visual_recording/20261123_221210/events/event_confirmed_t000285.0_rover_b.png"
+    },
+    {
+      "file": "stills/event_mission_complete_t000290.0_c2.png",
+      "meaning": "mission_complete t=290.0 \u2014 the SUCCESS status line's row",
+      "sha256": "d67e0d84af0c16feb47ba4f1ef741814654270736d88a6c645853a6bb441664d",
+      "source": "out/x1_adaptive_base_20261122_134046/isaac/visual_recording/20261123_221210/events/event_mission_complete_t000290.0_c2.png"
+    }
+  ]
+}

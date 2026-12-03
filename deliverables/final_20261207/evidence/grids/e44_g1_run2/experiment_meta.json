@@ -1,0 +1,229 @@
+{
+ "checkpoint": {
+  "origin": "hand_set(entry 30, 2026-11-27) \u2014 NOT reinforcement learning. No learning process has run to produce this file; the weights were set by hand from the shipped laws' own omissions (do not double-task a hand; prefer the hand nearer the SITE; mild fix-age preference; never wait when a hand is lawful). It is the pre-training sanity arm that proves the comparison can MEASURE a choice-driven difference. A learned checkpoint replaces this file only when DESIGN \u00a712.9.8's training gate has passed.",
+  "path": "/home/michael/projects/direction-2-agent-sim/tools/rl_weights_parallel_v0.json",
+  "policy_id": "rlcoord.parallel-heuristic.v0",
+  "sha256": "c5a732c05b3c66dd0e67515e363d1589d5e1986d2ac8ae87e5ab3d3bd4059cac"
+ },
+ "decision_surface_audit": {
+  "rl_coord_g4b": {
+   "decisions": 2,
+   "decisions_with_2plus_hands": 2,
+   "decisions_with_2plus_hands_mixed_grades": 0,
+   "hand_count_histogram": {
+    "2": 2
+   },
+   "sites": [
+    "crash_w",
+    "crash_y"
+   ]
+  },
+  "rl_coord_ra_c": {
+   "decisions": 2,
+   "decisions_with_2plus_hands": 2,
+   "decisions_with_2plus_hands_mixed_grades": 2,
+   "hand_count_histogram": {
+    "2": 2
+   },
+   "sites": [
+    "crash_w",
+    "crash_y"
+   ]
+  }
+ },
+ "engine_labels": {
+  "feas": "Battery-Feasibility Heuristic (hand-set, NOT RL, entry 37 \u00a712.9.15): names ONLY the hand whose lawfully visible (beacon-stamped, fix-age-lawed) battery_wh exceeds the DECLARED 85.0 Wh mandatory bill (rl_train.FEAS_BILL \u2014 the entry-36 measured bracket); nearest if both clear it, the honest HOLD if neither does; REFUSES a stage that never broadcast the number. This arm is the comparison the research question needs: does a LEARNED policy beat a rule that simply READS the observable resource?",
+  "ppo:0": "Trained RL \u2014 PPO (clipped on-policy policy gradient via SB3 MaskablePPO; MLP[64,64] over the SHIPPED observation fields (lawful channels only \u2014 the MLP adds capacity, never information), masked sampling + the shipped choose() mask law; STATED: this arm changes LEARNER AND REPRESENTATION together (the linear-class entries 31/32 isolated learning alone); reward/mask/observation/stages/budget scale identical; train stages a/b/c ONLY; training seed 0; checkpoint origin VERBATIM in the row)",
+  "ppo:1": "Trained RL \u2014 PPO (clipped on-policy policy gradient via SB3 MaskablePPO; MLP[64,64] over the SHIPPED observation fields (lawful channels only \u2014 the MLP adds capacity, never information), masked sampling + the shipped choose() mask law; STATED: this arm changes LEARNER AND REPRESENTATION together (the linear-class entries 31/32 isolated learning alone); reward/mask/observation/stages/budget scale identical; train stages a/b/c ONLY; training seed 1; checkpoint origin VERBATIM in the row)",
+  "ppo:2": "Trained RL \u2014 PPO (clipped on-policy policy gradient via SB3 MaskablePPO; MLP[64,64] over the SHIPPED observation fields (lawful channels only \u2014 the MLP adds capacity, never information), masked sampling + the shipped choose() mask law; STATED: this arm changes LEARNER AND REPRESENTATION together (the linear-class entries 31/32 isolated learning alone); reward/mask/observation/stages/budget scale identical; train stages a/b/c ONLY; training seed 2; checkpoint origin VERBATIM in the row)",
+  "ppo:3": "Trained RL \u2014 PPO (clipped on-policy policy gradient via SB3 MaskablePPO; MLP[64,64] over the SHIPPED observation fields (lawful channels only \u2014 the MLP adds capacity, never information), masked sampling + the shipped choose() mask law; STATED: this arm changes LEARNER AND REPRESENTATION together (the linear-class entries 31/32 isolated learning alone); reward/mask/observation/stages/budget scale identical; train stages a/b/c ONLY; training seed 3; checkpoint origin VERBATIM in the row)",
+  "ppo:4": "Trained RL \u2014 PPO (clipped on-policy policy gradient via SB3 MaskablePPO; MLP[64,64] over the SHIPPED observation fields (lawful channels only \u2014 the MLP adds capacity, never information), masked sampling + the shipped choose() mask law; STATED: this arm changes LEARNER AND REPRESENTATION together (the linear-class entries 31/32 isolated learning alone); reward/mask/observation/stages/budget scale identical; train stages a/b/c ONLY; training seed 4; checkpoint origin VERBATIM in the row)",
+  "ppo:5": "Trained RL \u2014 PPO (clipped on-policy policy gradient via SB3 MaskablePPO; MLP[64,64] over the SHIPPED observation fields (lawful channels only \u2014 the MLP adds capacity, never information), masked sampling + the shipped choose() mask law; STATED: this arm changes LEARNER AND REPRESENTATION together (the linear-class entries 31/32 isolated learning alone); reward/mask/observation/stages/budget scale identical; train stages a/b/c ONLY; training seed 5; checkpoint origin VERBATIM in the row)",
+  "ppo:6": "Trained RL \u2014 PPO (clipped on-policy policy gradient via SB3 MaskablePPO; MLP[64,64] over the SHIPPED observation fields (lawful channels only \u2014 the MLP adds capacity, never information), masked sampling + the shipped choose() mask law; STATED: this arm changes LEARNER AND REPRESENTATION together (the linear-class entries 31/32 isolated learning alone); reward/mask/observation/stages/budget scale identical; train stages a/b/c ONLY; training seed 6; checkpoint origin VERBATIM in the row)",
+  "ppo:7": "Trained RL \u2014 PPO (clipped on-policy policy gradient via SB3 MaskablePPO; MLP[64,64] over the SHIPPED observation fields (lawful channels only \u2014 the MLP adds capacity, never information), masked sampling + the shipped choose() mask law; STATED: this arm changes LEARNER AND REPRESENTATION together (the linear-class entries 31/32 isolated learning alone); reward/mask/observation/stages/budget scale identical; train stages a/b/c ONLY; training seed 7; checkpoint origin VERBATIM in the row)",
+  "ppo:8": "Trained RL \u2014 PPO (clipped on-policy policy gradient via SB3 MaskablePPO; MLP[64,64] over the SHIPPED observation fields (lawful channels only \u2014 the MLP adds capacity, never information), masked sampling + the shipped choose() mask law; STATED: this arm changes LEARNER AND REPRESENTATION together (the linear-class entries 31/32 isolated learning alone); reward/mask/observation/stages/budget scale identical; train stages a/b/c ONLY; training seed 8; checkpoint origin VERBATIM in the row)",
+  "ppo:9": "Trained RL \u2014 PPO (clipped on-policy policy gradient via SB3 MaskablePPO; MLP[64,64] over the SHIPPED observation fields (lawful channels only \u2014 the MLP adds capacity, never information), masked sampling + the shipped choose() mask law; STATED: this arm changes LEARNER AND REPRESENTATION together (the linear-class entries 31/32 isolated learning alone); reward/mask/observation/stages/budget scale identical; train stages a/b/c ONLY; training seed 9; checkpoint origin VERBATIM in the row)",
+  "ppo_bc:0": "Trained RL \u2014 PPO, BATTERY-CROSSOVER DISTRIBUTION (entry 37 \u00a712.9.15): trained on rl_coord_e2 \u2014 the certified mandatory-push stage where EITHER hand can be the pack-risky one \u2014 with the packs drawn PER EPISODE from the declared E2_DRAWS list (battery the ONLY mutated field, cycled by episode index; the sim stays zero-RNG) and the lawful battery_wh channel read; objective/net/mask/budget/seam IDENTICAL to ppo_v1 (the entry-35 PRICING is NOT moved \u2014 the distribution + channel are the whole treatment); held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 grid NEVER trained on; training seed 0; checkpoint origin VERBATIM in the row)",
+  "ppo_bc:1": "Trained RL \u2014 PPO, BATTERY-CROSSOVER DISTRIBUTION (entry 37 \u00a712.9.15): trained on rl_coord_e2 \u2014 the certified mandatory-push stage where EITHER hand can be the pack-risky one \u2014 with the packs drawn PER EPISODE from the declared E2_DRAWS list (battery the ONLY mutated field, cycled by episode index; the sim stays zero-RNG) and the lawful battery_wh channel read; objective/net/mask/budget/seam IDENTICAL to ppo_v1 (the entry-35 PRICING is NOT moved \u2014 the distribution + channel are the whole treatment); held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 grid NEVER trained on; training seed 1; checkpoint origin VERBATIM in the row)",
+  "ppo_bc:2": "Trained RL \u2014 PPO, BATTERY-CROSSOVER DISTRIBUTION (entry 37 \u00a712.9.15): trained on rl_coord_e2 \u2014 the certified mandatory-push stage where EITHER hand can be the pack-risky one \u2014 with the packs drawn PER EPISODE from the declared E2_DRAWS list (battery the ONLY mutated field, cycled by episode index; the sim stays zero-RNG) and the lawful battery_wh channel read; objective/net/mask/budget/seam IDENTICAL to ppo_v1 (the entry-35 PRICING is NOT moved \u2014 the distribution + channel are the whole treatment); held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 grid NEVER trained on; training seed 2; checkpoint origin VERBATIM in the row)",
+  "ppo_bc:3": "Trained RL \u2014 PPO, BATTERY-CROSSOVER DISTRIBUTION (entry 37 \u00a712.9.15): trained on rl_coord_e2 \u2014 the certified mandatory-push stage where EITHER hand can be the pack-risky one \u2014 with the packs drawn PER EPISODE from the declared E2_DRAWS list (battery the ONLY mutated field, cycled by episode index; the sim stays zero-RNG) and the lawful battery_wh channel read; objective/net/mask/budget/seam IDENTICAL to ppo_v1 (the entry-35 PRICING is NOT moved \u2014 the distribution + channel are the whole treatment); held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 grid NEVER trained on; training seed 3; checkpoint origin VERBATIM in the row)",
+  "ppo_bc:4": "Trained RL \u2014 PPO, BATTERY-CROSSOVER DISTRIBUTION (entry 37 \u00a712.9.15): trained on rl_coord_e2 \u2014 the certified mandatory-push stage where EITHER hand can be the pack-risky one \u2014 with the packs drawn PER EPISODE from the declared E2_DRAWS list (battery the ONLY mutated field, cycled by episode index; the sim stays zero-RNG) and the lawful battery_wh channel read; objective/net/mask/budget/seam IDENTICAL to ppo_v1 (the entry-35 PRICING is NOT moved \u2014 the distribution + channel are the whole treatment); held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 grid NEVER trained on; training seed 4; checkpoint origin VERBATIM in the row)",
+  "ppo_bc:5": "Trained RL \u2014 PPO, BATTERY-CROSSOVER DISTRIBUTION (entry 37 \u00a712.9.15): trained on rl_coord_e2 \u2014 the certified mandatory-push stage where EITHER hand can be the pack-risky one \u2014 with the packs drawn PER EPISODE from the declared E2_DRAWS list (battery the ONLY mutated field, cycled by episode index; the sim stays zero-RNG) and the lawful battery_wh channel read; objective/net/mask/budget/seam IDENTICAL to ppo_v1 (the entry-35 PRICING is NOT moved \u2014 the distribution + channel are the whole treatment); held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 grid NEVER trained on; training seed 5; checkpoint origin VERBATIM in the row)",
+  "ppo_bc:6": "Trained RL \u2014 PPO, BATTERY-CROSSOVER DISTRIBUTION (entry 37 \u00a712.9.15): trained on rl_coord_e2 \u2014 the certified mandatory-push stage where EITHER hand can be the pack-risky one \u2014 with the packs drawn PER EPISODE from the declared E2_DRAWS list (battery the ONLY mutated field, cycled by episode index; the sim stays zero-RNG) and the lawful battery_wh channel read; objective/net/mask/budget/seam IDENTICAL to ppo_v1 (the entry-35 PRICING is NOT moved \u2014 the distribution + channel are the whole treatment); held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 grid NEVER trained on; training seed 6; checkpoint origin VERBATIM in the row)",
+  "ppo_bc:7": "Trained RL \u2014 PPO, BATTERY-CROSSOVER DISTRIBUTION (entry 37 \u00a712.9.15): trained on rl_coord_e2 \u2014 the certified mandatory-push stage where EITHER hand can be the pack-risky one \u2014 with the packs drawn PER EPISODE from the declared E2_DRAWS list (battery the ONLY mutated field, cycled by episode index; the sim stays zero-RNG) and the lawful battery_wh channel read; objective/net/mask/budget/seam IDENTICAL to ppo_v1 (the entry-35 PRICING is NOT moved \u2014 the distribution + channel are the whole treatment); held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 grid NEVER trained on; training seed 7; checkpoint origin VERBATIM in the row)",
+  "ppo_bc:8": "Trained RL \u2014 PPO, BATTERY-CROSSOVER DISTRIBUTION (entry 37 \u00a712.9.15): trained on rl_coord_e2 \u2014 the certified mandatory-push stage where EITHER hand can be the pack-risky one \u2014 with the packs drawn PER EPISODE from the declared E2_DRAWS list (battery the ONLY mutated field, cycled by episode index; the sim stays zero-RNG) and the lawful battery_wh channel read; objective/net/mask/budget/seam IDENTICAL to ppo_v1 (the entry-35 PRICING is NOT moved \u2014 the distribution + channel are the whole treatment); held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 grid NEVER trained on; training seed 8; checkpoint origin VERBATIM in the row)",
+  "ppo_bc:9": "Trained RL \u2014 PPO, BATTERY-CROSSOVER DISTRIBUTION (entry 37 \u00a712.9.15): trained on rl_coord_e2 \u2014 the certified mandatory-push stage where EITHER hand can be the pack-risky one \u2014 with the packs drawn PER EPISODE from the declared E2_DRAWS list (battery the ONLY mutated field, cycled by episode index; the sim stays zero-RNG) and the lawful battery_wh channel read; objective/net/mask/budget/seam IDENTICAL to ppo_v1 (the entry-35 PRICING is NOT moved \u2014 the distribution + channel are the whole treatment); held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 grid NEVER trained on; training seed 9; checkpoint origin VERBATIM in the row)",
+  "rule_based": "Rule-Based Baseline (rule_based arm of the policy seam)"
+ },
+ "heldout_scenarios": [
+  "rl_coord_h1",
+  "rl_coord_h2"
+ ],
+ "isaac": "NONE \u2014 CPU-side deterministic sim only; no isaac frames, no GPU, no renderer touched; pinned scenarios/digests untouched",
+ "kind": "first RL coordination experiment (DESIGN \u00a712.9)",
+ "policy_code_sha256": "179196dcd3439dfa119747e7bbc5b1781a62cba5e51fa48d7578deb72d257b8c",
+ "research_question": "Can an RL-based UAV coordination policy outperform the rule-based UAV task-delegation policy under communication failures, varying agent availability, and limited resources?",
+ "rl_arm": {
+  "arms": [
+   "ppo:0",
+   "ppo:1",
+   "ppo:2",
+   "ppo:3",
+   "ppo:4",
+   "ppo:5",
+   "ppo:6",
+   "ppo:7",
+   "ppo:8",
+   "ppo:9",
+   "ppo_bc:0",
+   "ppo_bc:1",
+   "ppo_bc:2",
+   "ppo_bc:3",
+   "ppo_bc:4",
+   "ppo_bc:5",
+   "ppo_bc:6",
+   "ppo_bc:7",
+   "ppo_bc:8",
+   "ppo_bc:9"
+  ],
+  "checkpoints": {
+   "ppo:0": {
+    "origin": "RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 0; train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out rl_coord_h1/h2 NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_v1_s0.zip",
+    "policy_id": "rlcoord.ppo_v1_s0",
+    "sha256": "5a902c8d040ecaeea89ba5ccb4244125848b21cd7316e552396303e792deaf22"
+   },
+   "ppo:1": {
+    "origin": "RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 1; train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out rl_coord_h1/h2 NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_v1_s1.zip",
+    "policy_id": "rlcoord.ppo_v1_s1",
+    "sha256": "508b2ffe4ce8e1011d71c98667dac3d68a08b27f2d7f2246fd4d77e417ac5eed"
+   },
+   "ppo:2": {
+    "origin": "RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 2; train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out rl_coord_h1/h2 NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_v1_s2.zip",
+    "policy_id": "rlcoord.ppo_v1_s2",
+    "sha256": "51ca448dee57271925c14dd1265fc29418012f5f0af75c3db7c56dd0edc96176"
+   },
+   "ppo:3": {
+    "origin": "RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 3; train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out ['rl_coord_h1', 'rl_coord_h2'] NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_v1_s3.zip",
+    "policy_id": "rlcoord.ppo_v1_s3",
+    "sha256": "1168bc3eb14bc1bb9df6da540ff2a9162fb5f6826bdfec16be850daeff9e6bc6"
+   },
+   "ppo:4": {
+    "origin": "RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 4; train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out ['rl_coord_h1', 'rl_coord_h2'] NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_v1_s4.zip",
+    "policy_id": "rlcoord.ppo_v1_s4",
+    "sha256": "4c0022cc9a851d59979820651dbb429ba77451c842cb654d2d63d5b975c2b5cb"
+   },
+   "ppo:5": {
+    "origin": "RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 5; train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out ['rl_coord_h1', 'rl_coord_h2'] NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_v1_s5.zip",
+    "policy_id": "rlcoord.ppo_v1_s5",
+    "sha256": "bd488340a5b90d03282117bf802f78ee19d7aa862b51d678bb14b8e26b50e6bc"
+   },
+   "ppo:6": {
+    "origin": "RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 6; train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out ['rl_coord_h1', 'rl_coord_h2'] NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_v1_s6.zip",
+    "policy_id": "rlcoord.ppo_v1_s6",
+    "sha256": "fcafbc7a2d3893aba85c0d92203ffecdf8edb55887a4ddd45eb81e37b66a8015"
+   },
+   "ppo:7": {
+    "origin": "RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 7; train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out ['rl_coord_h1', 'rl_coord_h2'] NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_v1_s7.zip",
+    "policy_id": "rlcoord.ppo_v1_s7",
+    "sha256": "f9ed73cdd99cad23bf8b0ae168b38987fe849f8da62f18c63af3d92b92384f3f"
+   },
+   "ppo:8": {
+    "origin": "RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 8; train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out ['rl_coord_h1', 'rl_coord_h2'] NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_v1_s8.zip",
+    "policy_id": "rlcoord.ppo_v1_s8",
+    "sha256": "66cdedd1625c9d9746bb8920191f13e5007eaf4b02480c8b20cf53b08cdeb2c1"
+   },
+   "ppo:9": {
+    "origin": "RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 9; train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out ['rl_coord_h1', 'rl_coord_h2'] NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_v1_s9.zip",
+    "policy_id": "rlcoord.ppo_v1_s9",
+    "sha256": "5b35d708433678836729070b5e4392d3bb42c3a8bab9d12e7bc8ddf01b3db153"
+   },
+   "ppo_bc:0": {
+    "origin": "BATTERY-CROSSOVER DISTRIBUTION (ppo_bc, entry 37 \u00a712.9.15): trains on rl_coord_e2 (the certified mandatory-push stage where EITHER hand can be the pack-risky one), with the packs drawn PER EPISODE from the declared 12-draw list [{'rover_a': 50.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 50.0}, {'rover_a': 50.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 50.0}, {'rover_a': 65.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 65.0}, {'rover_a': 65.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 65.0}, {'rover_a': 80.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 80.0}, {'rover_a': 80.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 80.0}] (battery the ONLY mutated field, cycled by episode index \u2014 sim stays zero-RNG), and reads the lawful battery_wh candidate channel; objective, net, mask, budget and seam IDENTICAL to ppo_v1 \u2014 the distribution + the channel are the entire treatment; held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 pack grid NEVER trained on; RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only, PLUS the lawful battery_wh candidate field \u2014 the ra_* scenarios broadcast each rover's remaining Wh in its HELLO beacon, and cand_extra reads it (sidecar cand_extra records the channel)), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 0; train stages ['rl_coord_e2'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out [] NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_bc_v1_s0.zip",
+    "policy_id": "rlcoord.ppo_bc_v1_s0",
+    "sha256": "27d14be4f207b4e34646f765bea9f71345ad1f5369105c0e7e2df2aaa87bd1f4"
+   },
+   "ppo_bc:1": {
+    "origin": "BATTERY-CROSSOVER DISTRIBUTION (ppo_bc, entry 37 \u00a712.9.15): trains on rl_coord_e2 (the certified mandatory-push stage where EITHER hand can be the pack-risky one), with the packs drawn PER EPISODE from the declared 12-draw list [{'rover_a': 50.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 50.0}, {'rover_a': 50.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 50.0}, {'rover_a': 65.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 65.0}, {'rover_a': 65.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 65.0}, {'rover_a': 80.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 80.0}, {'rover_a': 80.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 80.0}] (battery the ONLY mutated field, cycled by episode index \u2014 sim stays zero-RNG), and reads the lawful battery_wh candidate channel; objective, net, mask, budget and seam IDENTICAL to ppo_v1 \u2014 the distribution + the channel are the entire treatment; held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 pack grid NEVER trained on; RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only, PLUS the lawful battery_wh candidate field \u2014 the ra_* scenarios broadcast each rover's remaining Wh in its HELLO beacon, and cand_extra reads it (sidecar cand_extra records the channel)), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 1; train stages ['rl_coord_e2'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out [] NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_bc_v1_s1.zip",
+    "policy_id": "rlcoord.ppo_bc_v1_s1",
+    "sha256": "4e7a72538e1ed38dfceabaf7077d96f3f25d5d45950da0d3d2dff98912c1fc08"
+   },
+   "ppo_bc:2": {
+    "origin": "BATTERY-CROSSOVER DISTRIBUTION (ppo_bc, entry 37 \u00a712.9.15): trains on rl_coord_e2 (the certified mandatory-push stage where EITHER hand can be the pack-risky one), with the packs drawn PER EPISODE from the declared 12-draw list [{'rover_a': 50.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 50.0}, {'rover_a': 50.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 50.0}, {'rover_a': 65.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 65.0}, {'rover_a': 65.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 65.0}, {'rover_a': 80.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 80.0}, {'rover_a': 80.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 80.0}] (battery the ONLY mutated field, cycled by episode index \u2014 sim stays zero-RNG), and reads the lawful battery_wh candidate channel; objective, net, mask, budget and seam IDENTICAL to ppo_v1 \u2014 the distribution + the channel are the entire treatment; held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 pack grid NEVER trained on; RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only, PLUS the lawful battery_wh candidate field \u2014 the ra_* scenarios broadcast each rover's remaining Wh in its HELLO beacon, and cand_extra reads it (sidecar cand_extra records the channel)), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 2; train stages ['rl_coord_e2'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out [] NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_bc_v1_s2.zip",
+    "policy_id": "rlcoord.ppo_bc_v1_s2",
+    "sha256": "e22d8615650dad09dbf09272bdd69a3d062cf39a4883043d9a3cf247a11f7d92"
+   },
+   "ppo_bc:3": {
+    "origin": "BATTERY-CROSSOVER DISTRIBUTION (ppo_bc, entry 37 \u00a712.9.15): trains on rl_coord_e2 (the certified mandatory-push stage where EITHER hand can be the pack-risky one), with the packs drawn PER EPISODE from the declared 12-draw list [{'rover_a': 50.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 50.0}, {'rover_a': 50.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 50.0}, {'rover_a': 65.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 65.0}, {'rover_a': 65.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 65.0}, {'rover_a': 80.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 80.0}, {'rover_a': 80.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 80.0}] (battery the ONLY mutated field, cycled by episode index \u2014 sim stays zero-RNG), and reads the lawful battery_wh candidate channel; objective, net, mask, budget and seam IDENTICAL to ppo_v1 \u2014 the distribution + the channel are the entire treatment; held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 pack grid NEVER trained on; RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only, PLUS the lawful battery_wh candidate field \u2014 the ra_* scenarios broadcast each rover's remaining Wh in its HELLO beacon, and cand_extra reads it (sidecar cand_extra records the channel)), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 3; train stages ['rl_coord_e2'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out [] NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_bc_v1_s3.zip",
+    "policy_id": "rlcoord.ppo_bc_v1_s3",
+    "sha256": "d4ed85c43b680d9546622e840a9828b83a04d35fb35e5e474430df78738d4e9f"
+   },
+   "ppo_bc:4": {
+    "origin": "BATTERY-CROSSOVER DISTRIBUTION (ppo_bc, entry 37 \u00a712.9.15): trains on rl_coord_e2 (the certified mandatory-push stage where EITHER hand can be the pack-risky one), with the packs drawn PER EPISODE from the declared 12-draw list [{'rover_a': 50.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 50.0}, {'rover_a': 50.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 50.0}, {'rover_a': 65.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 65.0}, {'rover_a': 65.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 65.0}, {'rover_a': 80.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 80.0}, {'rover_a': 80.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 80.0}] (battery the ONLY mutated field, cycled by episode index \u2014 sim stays zero-RNG), and reads the lawful battery_wh candidate channel; objective, net, mask, budget and seam IDENTICAL to ppo_v1 \u2014 the distribution + the channel are the entire treatment; held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 pack grid NEVER trained on; RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only, PLUS the lawful battery_wh candidate field \u2014 the ra_* scenarios broadcast each rover's remaining Wh in its HELLO beacon, and cand_extra reads it (sidecar cand_extra records the channel)), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 4; train stages ['rl_coord_e2'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out [] NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_bc_v1_s4.zip",
+    "policy_id": "rlcoord.ppo_bc_v1_s4",
+    "sha256": "8639537021daaac7d59bc176ba28909a93a831d50bb5280909f51fe6c2291304"
+   },
+   "ppo_bc:5": {
+    "origin": "BATTERY-CROSSOVER DISTRIBUTION (ppo_bc, entry 37 \u00a712.9.15): trains on rl_coord_e2 (the certified mandatory-push stage where EITHER hand can be the pack-risky one), with the packs drawn PER EPISODE from the declared 12-draw list [{'rover_a': 50.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 50.0}, {'rover_a': 50.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 50.0}, {'rover_a': 65.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 65.0}, {'rover_a': 65.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 65.0}, {'rover_a': 80.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 80.0}, {'rover_a': 80.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 80.0}] (battery the ONLY mutated field, cycled by episode index \u2014 sim stays zero-RNG), and reads the lawful battery_wh candidate channel; objective, net, mask, budget and seam IDENTICAL to ppo_v1 \u2014 the distribution + the channel are the entire treatment; held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 pack grid NEVER trained on; RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only, PLUS the lawful battery_wh candidate field \u2014 the ra_* scenarios broadcast each rover's remaining Wh in its HELLO beacon, and cand_extra reads it (sidecar cand_extra records the channel)), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 5; train stages ['rl_coord_e2'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out [] NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_bc_v1_s5.zip",
+    "policy_id": "rlcoord.ppo_bc_v1_s5",
+    "sha256": "8a152e57cedb7930ca417de88a817b0c1b889f663b902593a3111c02fa641610"
+   },
+   "ppo_bc:6": {
+    "origin": "BATTERY-CROSSOVER DISTRIBUTION (ppo_bc, entry 37 \u00a712.9.15): trains on rl_coord_e2 (the certified mandatory-push stage where EITHER hand can be the pack-risky one), with the packs drawn PER EPISODE from the declared 12-draw list [{'rover_a': 50.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 50.0}, {'rover_a': 50.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 50.0}, {'rover_a': 65.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 65.0}, {'rover_a': 65.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 65.0}, {'rover_a': 80.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 80.0}, {'rover_a': 80.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 80.0}] (battery the ONLY mutated field, cycled by episode index \u2014 sim stays zero-RNG), and reads the lawful battery_wh candidate channel; objective, net, mask, budget and seam IDENTICAL to ppo_v1 \u2014 the distribution + the channel are the entire treatment; held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 pack grid NEVER trained on; RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only, PLUS the lawful battery_wh candidate field \u2014 the ra_* scenarios broadcast each rover's remaining Wh in its HELLO beacon, and cand_extra reads it (sidecar cand_extra records the channel)), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 6; train stages ['rl_coord_e2'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out [] NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_bc_v1_s6.zip",
+    "policy_id": "rlcoord.ppo_bc_v1_s6",
+    "sha256": "4d371f8fca6d975e2f20d1fc9b39ab628e38acc808100e9bcd2889a5bab4d1e9"
+   },
+   "ppo_bc:7": {
+    "origin": "BATTERY-CROSSOVER DISTRIBUTION (ppo_bc, entry 37 \u00a712.9.15): trains on rl_coord_e2 (the certified mandatory-push stage where EITHER hand can be the pack-risky one), with the packs drawn PER EPISODE from the declared 12-draw list [{'rover_a': 50.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 50.0}, {'rover_a': 50.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 50.0}, {'rover_a': 65.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 65.0}, {'rover_a': 65.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 65.0}, {'rover_a': 80.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 80.0}, {'rover_a': 80.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 80.0}] (battery the ONLY mutated field, cycled by episode index \u2014 sim stays zero-RNG), and reads the lawful battery_wh candidate channel; objective, net, mask, budget and seam IDENTICAL to ppo_v1 \u2014 the distribution + the channel are the entire treatment; held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 pack grid NEVER trained on; RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only, PLUS the lawful battery_wh candidate field \u2014 the ra_* scenarios broadcast each rover's remaining Wh in its HELLO beacon, and cand_extra reads it (sidecar cand_extra records the channel)), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 7; train stages ['rl_coord_e2'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out [] NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_bc_v1_s7.zip",
+    "policy_id": "rlcoord.ppo_bc_v1_s7",
+    "sha256": "d1b2e970c2132e49f5f7ea159c8990bd6da625ff363793fc0eefb9f78725b4ad"
+   },
+   "ppo_bc:8": {
+    "origin": "BATTERY-CROSSOVER DISTRIBUTION (ppo_bc, entry 37 \u00a712.9.15): trains on rl_coord_e2 (the certified mandatory-push stage where EITHER hand can be the pack-risky one), with the packs drawn PER EPISODE from the declared 12-draw list [{'rover_a': 50.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 50.0}, {'rover_a': 50.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 50.0}, {'rover_a': 65.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 65.0}, {'rover_a': 65.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 65.0}, {'rover_a': 80.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 80.0}, {'rover_a': 80.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 80.0}] (battery the ONLY mutated field, cycled by episode index \u2014 sim stays zero-RNG), and reads the lawful battery_wh candidate channel; objective, net, mask, budget and seam IDENTICAL to ppo_v1 \u2014 the distribution + the channel are the entire treatment; held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 pack grid NEVER trained on; RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only, PLUS the lawful battery_wh candidate field \u2014 the ra_* scenarios broadcast each rover's remaining Wh in its HELLO beacon, and cand_extra reads it (sidecar cand_extra records the channel)), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 8; train stages ['rl_coord_e2'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out [] NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_bc_v1_s8.zip",
+    "policy_id": "rlcoord.ppo_bc_v1_s8",
+    "sha256": "bc1275eee3cf1496255081d9830b548e5a505f2af8ae0c958cbc23f1ec79bd0c"
+   },
+   "ppo_bc:9": {
+    "origin": "BATTERY-CROSSOVER DISTRIBUTION (ppo_bc, entry 37 \u00a712.9.15): trains on rl_coord_e2 (the certified mandatory-push stage where EITHER hand can be the pack-risky one), with the packs drawn PER EPISODE from the declared 12-draw list [{'rover_a': 50.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 50.0}, {'rover_a': 50.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 50.0}, {'rover_a': 65.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 65.0}, {'rover_a': 65.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 65.0}, {'rover_a': 80.0, 'rover_b': 100.0}, {'rover_a': 100.0, 'rover_b': 80.0}, {'rover_a': 80.0, 'rover_b': 150.0}, {'rover_a': 150.0, 'rover_b': 80.0}] (battery the ONLY mutated field, cycled by episode index \u2014 sim stays zero-RNG), and reads the lawful battery_wh candidate channel; objective, net, mask, budget and seam IDENTICAL to ppo_v1 \u2014 the distribution + the channel are the entire treatment; held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 pack grid NEVER trained on; RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only, PLUS the lawful battery_wh candidate field \u2014 the ra_* scenarios broadcast each rover's remaining Wh in its HELLO beacon, and cand_extra reads it (sidecar cand_extra records the channel)), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 9; train stages ['rl_coord_e2'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out [] NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/tools/checkpoints/ppo_bc_v1_s9.zip",
+    "policy_id": "rlcoord.ppo_bc_v1_s9",
+    "sha256": "28f1168fed3c77e435e6b3e7968abc1e8a9758aa5e341c255671340edf6c2460"
+   }
+  },
+  "note": "k in rl:<k>/ctrl_*:<k> (and the _sarsa and ppo* families) is a TRAINING seed (each a fully independent learning run); the greedy eval trajectory is deterministic, so spread comes across training seeds (uncertainty.json); training stages are per-FAMILY and ride each checkpoint's sidecar VERBATIM: qlearn/sarsa/ppo/ppo_ra/ablations/init trained on rl_coord_a/b/c ONLY; ppo_ev (entry 35) trained on rl_coord_ra_a/b/c ONLY; ppo_bc (entry 37) trained on rl_coord_e2 ONLY with packs drawn per-episode from the declared E2_DRAWS list (battery the ONLY mutated field, cycled by episode index); ppo_bh trained on rl_coord_e2h ONLY under the SAME draw list; EVERY family's held-out stages (h1/h2 or ra_h1/ra_h2) plus the g_* generalization stages, entry 37's held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 pack grid NEVER saw a training episode; fixed_a/fixed_b/feas are HAND-SET (no training, no checkpoint) (entry 32 wording fix: the old note garbled train vs held-out stage names; meta notes are not digested, NO measured value moved)",
+  "ppo_trainer": {
+   "path": "/home/michael/projects/direction-2-agent-sim/tools/rl_ppo.py",
+   "sha256": "b98b14725bfb71bf68f8d5f6c6a28a8463a952de0397f7699649a89fccbe46f6"
+  },
+  "status": "RUN",
+  "trainer": {
+   "path": "/home/michael/projects/direction-2-agent-sim/tools/rl_train.py",
+   "sha256": "aa96944fb3c42987a5305d7e5309b426fd4ae1b5b78b74ebc728d8be50a73cc2"
+  }
+ },
+ "sim_rng": "zero-RNG by law (run_mission refuses a scenario seed); stochastic POLICIES own their seeded streams (fleet spec), and check.py's DETERMINISM gate replays every arm byte-identically from scenario.json",
+ "stamp": "e44_g1_run2",
+ "train_scenarios": [
+  "rl_coord_a",
+  "rl_coord_b",
+  "rl_coord_c"
+ ]
+}

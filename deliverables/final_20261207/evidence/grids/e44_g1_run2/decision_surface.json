@@ -1,0 +1,26 @@
+{
+ "rl_coord_g4b": {
+  "decisions": 2,
+  "decisions_with_2plus_hands": 2,
+  "decisions_with_2plus_hands_mixed_grades": 0,
+  "hand_count_histogram": {
+   "2": 2
+  },
+  "sites": [
+   "crash_w",
+   "crash_y"
+  ]
+ },
+ "rl_coord_ra_c": {
+  "decisions": 2,
+  "decisions_with_2plus_hands": 2,
+  "decisions_with_2plus_hands_mixed_grades": 2,
+  "hand_count_histogram": {
+   "2": 2
+  },
+  "sites": [
+   "crash_w",
+   "crash_y"
+  ]
+ }
+}

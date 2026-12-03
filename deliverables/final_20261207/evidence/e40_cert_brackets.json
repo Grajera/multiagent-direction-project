@@ -1,0 +1,273 @@
+{
+ "law": "feasible(numeral) := the cert scan row for THAT numeral on THAT stage SUCCEEDED (measured per numeral, never interpolated; the pair grids cover only scanned numerals by construction of the SCAN sets above)",
+ "pairs": {
+  "rl_coord_e2v_d180": [
+   [
+    150,
+    150
+   ],
+   [
+    118,
+    52
+   ],
+   [
+    52,
+    118
+   ],
+   [
+    84,
+    118
+   ],
+   [
+    118,
+    84
+   ],
+   [
+    48,
+    56
+   ]
+  ],
+  "rl_coord_e2v_d300": [
+   [
+    150,
+    150
+   ],
+   [
+    130,
+    62
+   ],
+   [
+    62,
+    130
+   ],
+   [
+    86,
+    130
+   ],
+   [
+    130,
+    86
+   ],
+   [
+    62,
+    70
+   ]
+  ],
+  "rl_coord_e2v_e100": [
+   [
+    150,
+    150
+   ],
+   [
+    95,
+    150
+   ],
+   [
+    150,
+    95
+   ],
+   [
+    95,
+    135
+   ],
+   [
+    135,
+    95
+   ],
+   [
+    85,
+    90
+   ]
+  ],
+  "rl_coord_e2v_e60": [
+   [
+    150,
+    150
+   ],
+   [
+    45,
+    120
+   ],
+   [
+    120,
+    45
+   ],
+   [
+    75,
+    40
+   ],
+   [
+    40,
+    75
+   ],
+   [
+    40,
+    52
+   ]
+  ]
+ },
+ "stages": {
+  "rl_coord_e2v_d180": {
+   "a_side": {
+    "fail_hi": 83,
+    "ok_lo": 84,
+    "scan": {
+     "118": true,
+     "150": true,
+     "48": false,
+     "52": false,
+     "56": false,
+     "60": false,
+     "80": false,
+     "82": false,
+     "83": false,
+     "84": true,
+     "85": true,
+     "86": true,
+     "88": true
+    }
+   },
+   "b_side": {
+    "fail_hi": 83,
+    "ok_lo": 84,
+    "scan": {
+     "118": true,
+     "150": true,
+     "48": false,
+     "52": false,
+     "56": false,
+     "60": false,
+     "80": false,
+     "82": false,
+     "83": false,
+     "84": true,
+     "85": true,
+     "86": true,
+     "88": true
+    }
+   },
+   "predicted_effective_cliff": 83.7
+  },
+  "rl_coord_e2v_d300": {
+   "a_side": {
+    "fail_hi": 86,
+    "ok_lo": 87,
+    "scan": {
+     "130": true,
+     "150": true,
+     "62": false,
+     "70": false,
+     "75": false,
+     "80": false,
+     "83": false,
+     "84": false,
+     "85": false,
+     "86": false,
+     "87": true,
+     "88": true
+    }
+   },
+   "b_side": {
+    "fail_hi": 86,
+    "ok_lo": 87,
+    "scan": {
+     "130": true,
+     "150": true,
+     "62": false,
+     "70": false,
+     "75": false,
+     "80": false,
+     "83": false,
+     "84": false,
+     "85": false,
+     "86": false,
+     "87": true,
+     "88": true
+    }
+   },
+   "predicted_effective_cliff": 85.3
+  },
+  "rl_coord_e2v_e100": {
+   "a_side": {
+    "fail_hi": 105,
+    "ok_lo": 106,
+    "scan": {
+     "100": false,
+     "103": false,
+     "104": false,
+     "105": false,
+     "106": true,
+     "108": true,
+     "110": true,
+     "135": true,
+     "150": true,
+     "85": false,
+     "90": false,
+     "95": false
+    }
+   },
+   "b_side": {
+    "fail_hi": 105,
+    "ok_lo": 106,
+    "scan": {
+     "100": false,
+     "103": false,
+     "104": false,
+     "105": false,
+     "106": true,
+     "108": true,
+     "110": true,
+     "135": true,
+     "150": true,
+     "85": false,
+     "90": false,
+     "95": false
+    }
+   },
+   "predicted_effective_cliff": 104.6
+  },
+  "rl_coord_e2v_e60": {
+   "a_side": {
+    "fail_hi": 65,
+    "ok_lo": 66,
+    "scan": {
+     "120": true,
+     "150": true,
+     "40": false,
+     "45": false,
+     "52": false,
+     "55": false,
+     "60": false,
+     "63": false,
+     "64": false,
+     "65": false,
+     "66": true,
+     "68": true,
+     "70": true,
+     "75": true
+    }
+   },
+   "b_side": {
+    "fail_hi": 65,
+    "ok_lo": 66,
+    "scan": {
+     "120": true,
+     "150": true,
+     "40": false,
+     "45": false,
+     "52": false,
+     "55": false,
+     "60": false,
+     "63": false,
+     "64": false,
+     "65": false,
+     "66": true,
+     "68": true,
+     "70": true,
+     "75": true
+    }
+   },
+   "predicted_effective_cliff": 64.6
+  }
+ }
+}

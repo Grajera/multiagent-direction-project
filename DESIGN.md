@@ -7937,3 +7937,132 @@ new simulator law (the two_agents machinery is entry-26 shipped). NO
 visual claims anywhere (HUMAN VISUAL INSPECTION: PENDING unchanged).
 Stopped at the probe per the author's order — full Entry-43 evaluation
 awaits review.
+
+## 12.12  Entry 44 — FINAL CLASS PACKAGING: results roll-up verified, submission built, every gate re-executed (2026-12-07 deadline; CPU-only; NO new experiment beyond the gap-fill grids already run this entry)
+
+SCOPE LAW: finish the existing work — no new policy, model,
+physical law, scenario or HPC infra; the protected baseline
+(submission/ + deliverables/class_rl_report.md + every pinned
+digest) stays UNTOUCHED as fallback; entry numbering unchanged.
+
+(1) THE GAP-FILL GRIDS (run TWICE per the digest-identity law at
+10:41–10:43 this morning, tools/run_grids_e44.sh, apparatus
+VERBATIM entry-40: bare .venv-rl python, CUDA hidden, zero-RNG,
+seeds 0–9): out/e44_g1_run{1,2} = 44 rows (ra_c + g4b × 4 arms,
+the never-run battery-visible cells under a comms cut),
+out/e44_g2_run{1,2} = 16 rows (confirm-dwell probe: the two new
+ONE-KNOB scenario copies rl_coord_e2_l20/_l60 = e2 baseline
+(150,150) with confirm.lock_secs 40→20/60 — labeled NOT-benchmark
+in the yaml header). ALL 120 rows gates_all_ok; run1≡run2 digest
+identity TRUE for both grids. run-2 is the identity re-verification
+apparatus, NOT an independent sample — the report and tables say
+so in those words.
+
+(2) THE ROLL-UP + THE VERIFICATION PASS (tools/e44_report.py ->
+deliverables/final_20261207/RESULTS_TABLES.md): every TABLE cell
+independently RE-COMPUTED from the raw JSONs by an inline audit
+(cell-by-cell match). TWO PROSE CLAIMS FOUND WRONG AND FIXED in
+the tool (then re-run): (a) "4/10 pay +20/+110 s" at ra_c — the
+LEDGERS SAY 5/10: seeds 2/3/5 land on 140 s (+20, riding the rule
+arm's OWN digest 31adf457), seeds 6/9 land on 230 s (+110); the
+other 5 close at 120 s — three on the blind digest, 7/8 on their
+OWN 120 s digest 59c449a0 (different sends, same clock); (b) the
+blind-twin citation "rule 140 / ppo 120 at c, g4 low pack" — g4's
+committed twins are 80/60, not 140/120; line rewritten to state
+each stage's verified values. A THIRD defect was caught in MY OWN
+CORRECTION: I first wrote "(VERIFIED here:" into a tool that does
+not verify — tools may not claim verification they do not perform;
+fixed to "(committed:". Also re-derived row-count keys: g1=44
+(22 arms × 2 stages), g2=16 (8 arms × 2) — my first glance at
+summary.txt (40 lines) mis-added; results.json is the authority.
+
+(3) THE ENTRY-34 HEADLINE GRID RE-VERIFIED ROW-FOR-ROW (the §5
+table rides into the final report): out/rl_experiment_20261127_
+ppo_eval{1,2}, 100 rows each, all gates OK, run1≡run2 digests —
+rule 80/80/140/80/80, weights 60/270/120/60/60, ppo ×3 ALL
+60/60/120/60/60, ppo_init 190/80/140/80/190, qlearn family rides
+the arm names rl:0/1/2 = {1/5, 0/5, 5/5@360} EXACTLY as the
+entry-39 erratum states, sarsa 570/570/550. My own check script
+briefly "found" a sarsa:2 mismatch — it was MY transcription of
+the table (60/60 vs 80/80 at h1/h2), the report was RIGHT; the
+near-miss is recorded so the auditor can trust the pass.
+G5 NOW AT n=10 (entry-40 certified G2_descriptive): 6/10 PPO
+seeds close at 60 s, 4/10 (0/5/6/7) pay the inverted-habit 270 s
+vs rule 80 — the earlier n=3 record understated the split; the
+final report prints the n=10 numbers and §8 says the mechanism is
+ledger-attributed, not ablation-separated.
+
+(4) THE PACKAGE: deliverables/final_20261207/ — THE submission
+(protected baseline kept beside it). class_rl_report.md/.pdf: NEW
+body (10 sections: framing + declared-physics disclosure FIRST —
+80 Wh/40 s push = ASSUMED 7200 W, 40 s confirmation dwell
+declared-not-measured, synthetic-not-accident framing up front;
+§4 FOUR reward experiments (γ/λ NULL, energy-pricing ppo_ra,
+seeing-vs-using ppo_ev + ppo_bc); §6 three robustness families
+with exact n (comms n=10 incl. the ra_c staleness mechanism +
+g5 split; battery: e1 0 deaths, e2 4/4×10/10, refuse gap 0/10;
+work-energy: measured cliff moves EXACTLY the declared Δ —
+85.5→105.5 at 100 Wh, trap-clean 0/10 MEMORIZED vs geometry 10/10
++ 8/10 RELATIONAL; dwell-invariance) + entry-42 LLM kept as
+n=1/arm preliminary future work; §8 limitations carry the honesty
+ceilings). RENDERED + MEASURED: E39_RENDER_OK 5 pages @ 11pt/
+1.0in Letter, weasyprint count == pdfinfo count; the bound is
+ASSERTED by the tool — an intermediate render hit 6 pages and was
+TRIMMED, not re-sized around (one -I-strips-user-site interpreter
+miss on the renderer itself: weasyprint lives in USER site; the
+fix, not the flag, was shipped). figures/: 6 entry-39 ppo_* +
+2 e44 figures RE-RENDERED in the venv and sha256-BYTE-IDENTICAL
+to the shipped copies (c9f91a85…, 695761b8…). checkpoints/: 31
+zip+stats+diagnostics triples (ppo s0–9, ppo_bc s0–9, ppo_ra/
+ppo_ev s0–2, ppo_g99/ppo_l100 s0–1, ppo_init s0) — every file
+byte-identical to tools/checkpoints/ (sha-compared), zipfile
+testzip 31/31 clean; READ+COPY only, training NEVER re-run.
+demo/: the six accepted clips + 6 stills + source_manifest —
+`e41_demo_manifest.py --verify` RE-RAN: E41_DEMO_MANIFEST_
+VERIFIED (21 items). evidence/: both e44 grids' results/summary/
+meta/surfaces, the ra_c mechanism ledgers (ppo_bc_0/6/9), the
+D1 stage-b pair ledgers, e40_report.json + cert brackets + the
+e40_g3 lock-40 sweeps, the entry-42 compare table, and ALL 25
+tested rl_coord_*.yaml scenario configs. CHECKSUMS.sha256 over
+185 files: `sha256sum -c` CLEAN (an xargs space-splitting slip
+dropped one bracket-in-filename still from the first pass —
+caught by file count, redone NUL-safe). REPRODUCE.md carries
+every command; CITED_ARTIFACTS.md maps every report claim to its
+committed rows; CHECKLIST.md maps package->the brief's EIGHT
+requirements + the human-eyes list.
+
+(5) THE FINAL GATE BATTERY (repo logs out/e44_gates_full_
+20261203_120130.log + the four pytest logs, PYTEST_RC inside
+each): CHECK 19, OBSERVE 21, RUN_MISSION 45, POLICY 44, AGENT/
+UAV/C2/COMMS/ROLLOUT/LLM_CLIENT OK, CAPABILITY 11,
+RL_EXPERIMENT 18, RL_TRAIN 16, RL_BPROBE 7, PPO_TRAIN_CHECK 20,
+E40_REPORT_SELFCHECK 18, E41_DEMO_MANIFEST_VERIFIED 21,
+REPLAY_LAW 44 (the demo label law), E44_REPORT_OK, E44_FIGURES_OK,
+E39_RENDER_OK. pytest: SYSTEM interpreter in HALVES (entry-41c
+law kept: Strata holds 47.5 GiB, suite stays halved, RC inside
+the log): 324+22 passed / 8 skipped, rc=0+0; THE .venv-RL PAIR
+DEBT FROM ENTRY 41c NOW PAID: full suite on the venv 365 passed,
+rc=0. ONE RC=1 sits in the log honestly: MY `python3 -I
+tools/e44_figures.py` attempt — the tool imports matplotlib and
+needs the BARE VENV (its own docstring said so; my REPRODUCE line
+carried the wrong interpreter — fixed in the package text; the
+phantom-interpreter family strikes a fourth time: I re-earned the
+lesson by executing it). NOT re-run with reason: E40_FIGCHECK
+(20) — it audits e40 research figures NOT shipped in this package;
+it was green at entry-40 close, and the package's OWN figures are
+proven by identical re-render. NO GPU/HPC/Isaac job run for
+packaging (the isaac clip rides as the accepted artifact with its
+HUD audit recorded in the manifest).
+
+(6) WHAT DID NOT MOVE: every src/ file; every pinned digest/
+ledger/frame/mp4; submission/ + deliverables/class_rl_report.md
+(the fallback baseline, git-clean); every pre-existing scenario
+yaml (the two e2_l20/_l60 files are NEW one-knob probe copies,
+labeled NOT-benchmark, never mixed into a benchmark claim); all
+PPO checkpoints (READ+COPY); hyper/reward/bill/draw constants;
+NO training, NO new law, NO new robot type, NO HPC job, NO RL
+number consumed by anything outside the class packaging. Run
+grids NOT re-run (completed runs stand; experiments already
+green are not repeated). NO VISUAL CLAIMS: the PDF, the 8
+figures, the 6 clips and 6 stills need the author's eyeball pass
+(CHECKLIST §4) — HUMAN VISUAL INSPECTION: PENDING.

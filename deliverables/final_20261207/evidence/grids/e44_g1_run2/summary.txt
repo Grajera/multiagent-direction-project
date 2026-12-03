@@ -1,0 +1,52 @@
+scenario       arm          success   done_s  energyWh  sends   bytes  rej  hold  sdn  gates  digest
+rl_coord_ra_c  rule_based   YES        140.0     16.74    303   26485    0     0    0     OK  31adf457dcde
+rl_coord_ra_c  feas         YES        140.0     16.74    303   26485    0     0    0     OK  31adf457dcde
+rl_coord_ra_c  ppo:0        YES        120.0     96.50    310   26752    1     0    0     OK  0c284f1c7c01
+rl_coord_ra_c  ppo:1        YES        120.0     96.50    310   26752    1     0    0     OK  0c284f1c7c01
+rl_coord_ra_c  ppo:2        YES        120.0     96.50    310   26752    1     0    0     OK  0c284f1c7c01
+rl_coord_ra_c  ppo:3        YES        120.0     96.50    310   26752    1     0    0     OK  0c284f1c7c01
+rl_coord_ra_c  ppo:4        YES        120.0     96.50    310   26752    1     0    0     OK  0c284f1c7c01
+rl_coord_ra_c  ppo:5        YES        120.0     96.50    310   26752    1     0    0     OK  0c284f1c7c01
+rl_coord_ra_c  ppo:6        YES        120.0     96.50    310   26752    1     0    0     OK  0c284f1c7c01
+rl_coord_ra_c  ppo:7        YES        120.0     96.50    310   26752    1     0    0     OK  0c284f1c7c01
+rl_coord_ra_c  ppo:8        YES        120.0     96.50    310   26752    1     0    0     OK  0c284f1c7c01
+rl_coord_ra_c  ppo:9        YES        120.0     96.50    310   26752    1     0    0     OK  0c284f1c7c01
+rl_coord_ra_c  ppo_bc:0     YES        120.0     96.50    310   26752    1     0    0     OK  0c284f1c7c01
+rl_coord_ra_c  ppo_bc:1     YES        120.0     96.50    310   26752    1     0    0     OK  0c284f1c7c01
+rl_coord_ra_c  ppo_bc:2     YES        140.0     16.74    303   26485    0     0    0     OK  31adf457dcde
+rl_coord_ra_c  ppo_bc:3     YES        140.0     16.74    303   26485    0     0    0     OK  31adf457dcde
+rl_coord_ra_c  ppo_bc:4     YES        120.0     96.50    310   26752    1     0    0     OK  0c284f1c7c01
+rl_coord_ra_c  ppo_bc:5     YES        140.0     16.74    303   26485    0     0    0     OK  31adf457dcde
+rl_coord_ra_c  ppo_bc:6     YES        230.0     96.54    308   26505    1     0    0     OK  6296a2e5af03
+rl_coord_ra_c  ppo_bc:7     YES        120.0     96.43    308   26514    0     0    0     OK  59c449a00141
+rl_coord_ra_c  ppo_bc:8     YES        120.0     96.43    308   26514    0     0    0     OK  59c449a00141
+rl_coord_ra_c  ppo_bc:9     YES        230.0     96.54    308   26505    1     0    0     OK  6296a2e5af03
+rl_coord_g4b   rule_based   YES         80.0     19.92    462   40460    0     0    0     OK  496328d5acae
+rl_coord_g4b   feas         YES         80.0     19.92    462   40460    0     0    0     OK  496328d5acae
+rl_coord_g4b   ppo:0        YES         60.0     99.61    467   40262    0     0    0     OK  1ed82d8529dd
+rl_coord_g4b   ppo:1        YES         60.0     99.61    467   40262    0     0    0     OK  1ed82d8529dd
+rl_coord_g4b   ppo:2        YES         60.0     99.61    467   40262    0     0    0     OK  1ed82d8529dd
+rl_coord_g4b   ppo:3        YES         60.0     99.61    467   40262    0     0    0     OK  1ed82d8529dd
+rl_coord_g4b   ppo:4        YES         60.0     99.61    467   40262    0     0    0     OK  1ed82d8529dd
+rl_coord_g4b   ppo:5        YES         60.0     99.61    467   40262    0     0    0     OK  1ed82d8529dd
+rl_coord_g4b   ppo:6        YES         60.0     99.61    467   40262    0     0    0     OK  1ed82d8529dd
+rl_coord_g4b   ppo:7        YES         60.0     99.61    467   40262    0     0    0     OK  1ed82d8529dd
+rl_coord_g4b   ppo:8        YES         60.0     99.61    467   40262    0     0    0     OK  1ed82d8529dd
+rl_coord_g4b   ppo:9        YES         60.0     99.61    467   40262    0     0    0     OK  1ed82d8529dd
+rl_coord_g4b   ppo_bc:0     YES         60.0     99.68    469   40459    1     0    0     OK  045c5d12221a
+rl_coord_g4b   ppo_bc:1     YES         60.0     99.68    469   40459    1     0    0     OK  045c5d12221a
+rl_coord_g4b   ppo_bc:2     YES         60.0     99.68    469   40459    1     0    0     OK  045c5d12221a
+rl_coord_g4b   ppo_bc:3     YES         60.0     99.68    469   40459    1     0    0     OK  045c5d12221a
+rl_coord_g4b   ppo_bc:4     YES         60.0     99.68    469   40459    1     0    0     OK  045c5d12221a
+rl_coord_g4b   ppo_bc:5     YES         60.0     99.68    469   40459    1     0    0     OK  045c5d12221a
+rl_coord_g4b   ppo_bc:6     YES         60.0     99.68    469   40459    1     0    0     OK  045c5d12221a
+rl_coord_g4b   ppo_bc:7     YES         60.0     99.68    469   40459    1     0    0     OK  045c5d12221a
+rl_coord_g4b   ppo_bc:8     YES         60.0     99.68    469   40459    1     0    0     OK  045c5d12221a
+rl_coord_g4b   ppo_bc:9     YES         60.0     99.68    469   40459    1     0    0     OK  045c5d12221a
+
+surface rl_coord_ra_c  decisions=  2  2+-hand decisions=  2  mixed-grade=  2  hist={2: 2}
+surface rl_coord_g4b   decisions=  2  2+-hand decisions=  2  mixed-grade=  0  hist={2: 2}
+unc ppo        rl_coord_g4b   seeds=10  succ=10/10  done mean=60.0 std=0.0  min=60.0  max=60.0  energyMean=99.6122  sendsMean=467.0  pairedDeltaVsRule=[-20.0, -20.0, -20.0, -20.0, -20.0, -20.0, -20.0, -20.0, -20.0, -20.0]
+unc ppo        rl_coord_ra_c  seeds=10  succ=10/10  done mean=120.0 std=0.0  min=120.0  max=120.0  energyMean=96.5022  sendsMean=310.0  pairedDeltaVsRule=[-20.0, -20.0, -20.0, -20.0, -20.0, -20.0, -20.0, -20.0, -20.0, -20.0]
+unc ppo_bc     rl_coord_g4b   seeds=10  succ=10/10  done mean=60.0 std=0.0  min=60.0  max=60.0  energyMean=99.6822  sendsMean=469.0  pairedDeltaVsRule=[-20.0, -20.0, -20.0, -20.0, -20.0, -20.0, -20.0, -20.0, -20.0, -20.0]
+unc ppo_bc     rl_coord_ra_c  seeds=10  succ=10/10  done mean=148.0 std=41.9047  min=120.0  max=230.0  energyMean=72.567  sendsMean=307.1  pairedDeltaVsRule=[-20.0, -20.0, 0.0, 0.0, -20.0, 0.0, 90.0, -20.0, -20.0, 90.0]

@@ -1,5 +1,37 @@
 # NEXT_SESSION.md — journal, newest first
 
+## 2026-12-03 (latest) — ENTRY 44 FINAL PACKAGING: the class submission is BUILT and VERIFIED (DESIGN §12.12)
+deliverables/final_20261207/ = THE submission; submission/ + the
+entry-39 report stay UNTOUCHED as fallback. The interrupted-session
+grids (out/e44_g1/g2 ×2 run this morning: ra_c/g4b battery-visible
+comms cells n=10 + the lock_secs 20/60 dwell probe on two one-knob
+NOT-benchmark copies) were NOT re-run — completed runs stand. The
+roll-up tool got CELL-FOR-CELL verification against the raw JSONs:
+two prose claims were WRONG in it (ra_c payers are 5/10 not 4/10:
+seeds 2/3/5 +20 riding the rule digest, 6/9 +110; g4 twins 80/60
+not 140/120) — fixed, tool re-run; my own first fix also over-
+claimed ("VERIFIED here" in a tool that merely CITES) — caught and
+corrected to "(committed:". The entry-34 §5 grid re-verified row-
+for-row (qlearn = the arm names rl:0/1/2); g5 now certified at
+n=10 (6/10 at 60 s, 4/10 pay the 270 s inverted habit — in the
+report now). FINAL report: NEW body, SAR framing + synthetic-
+not-accident + 80 Wh/40 s=7200 W + 40 s dwell disclosures UP
+FRONT, four reward experiments §4, three robustness families §6
+with exact n, entry-42 LLM as n=1/arm preliminary only; PDF 5
+pages @ 11/1.0 MEASURED twice (an intermediate 6-page render was
+TRIMMED, not resized around). Package: 8 figures (2 re-rendered
+sha-IDENTICAL), 31 checkpoint triples byte-identical (never
+retrained), demo = 6 clips + manifest VERIFIED(21), evidence =
+grid rows + cited ledgers + 25 scenario yamls, 185-file CHECKSUMS
+clean, REPRODUCE/CITED_ARTIFACTS/CHECKLIST written. Gates ALL re-
+executed (14 self-check tokens, PPO_TRAIN 20, REPLAY_LAW 44,
+pytest system-halves 324+22/8 + FULL venv suite 365 — 41c debt
+PAID); one RC=1 honestly logged (MY -I slip on e44_figures — venv
+tool, fixed in REPRODUCE text too). AUTHOR DEBT: the EYEBALL PASS
+over the PDF + 8 figures + 6 clips + 6 stills (CHECKLIST §4) —
+HUMAN VISUAL INSPECTION: PENDING, no visual claims made. No
+training, no GPU/HPC/Isaac job, no pinned artifact moved.
+
 ## 2026-12-03 (latest) — HPC INTEGRATION AUDIT: all 23 jobs reconciled, two cluster laws EXECUTED, the retry-the-landmine path killed (DESIGN §12.10 (9); record deliverables/entry42_hpc/audit_20261203.md)
 The author's sacct review (1781-1803) reconciles EXACTLY 9 COMPLETED /
 13 FAILED / 1 CANCELLED; the three IDs missing from my own trail are

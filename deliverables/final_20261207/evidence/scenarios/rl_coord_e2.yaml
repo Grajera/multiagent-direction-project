@@ -1,0 +1,218 @@
+# rl_coord_e2 — THE BATTERY-CROSSOVER stage (DESIGN §12.9.15,
+# entry 37; NEW, unpinned, CERTIFIED BY MEASUREMENT before use).
+#
+# THE ONE FACTOR vs e1: EITHER hand can be the pack-risky one.
+# e1 squeezed ONE pack (rover_a) with rover_b at a comfortable 600;
+# every policy that survived did so by a CONSTANT pick. e2 exists so
+# a constant CANNOT be right: the training grid (DESIGN §12.9.15
+# part 2) draws the two rovers' packs PER EPISODE from the declared
+# 12-draw list (lows {50,65,80} x highs {100,150} x BOTH
+# directions), so which rover is feasible FLIPS with the pack — the
+# preferred legal action genuinely changes with the resource, and
+# identity / candidate order / position carry NO information about
+# which way. Battery fields are the ONLY fields the training env
+# mutates (in-memory, the entry-35/36 sweep law); this yaml carries
+# the UNMOVED baseline pair.
+#
+# EVERYTHING ELSE IS e1's CERTIFIED MECHANISM VERBATIM (entry 30/36
+# law — the certification history below is carried, not re-derived):
+#   * the wreck slab over crash_e blocks the uav's LOS (WORLD gate's
+#     slab-LOS law) so ONLY an ARMED push opens the objective;
+#   * BOTH rovers declare the ARMED push
+#     {secs:40, wh:80, lane_r_m:12.0} and BOTH sit EXACTLY 250 m
+#     from the site — the energy cost of a CHOICE is the PACK, not
+#     the map (equal site_dist_m);
+#   * rover_a is the NEAREST fix (312/317 m 2D; 322/327 3D — equal
+#     z terms, no antenna offset flips it), so the shipped nearest-
+#     fix law deterministically picks rover_a at ANY pack — the
+#     asymmetry that decides the rule's pick is RECORDED, and it is
+#     UNINFORMATIVE about feasibility (the shortcut analysis rides
+#     §12.9.15 part 1: fix distance carries zero battery information
+#     here);
+#   * hello_battery: true — the pack is LAWFULLY visible (beacon
+#     level stamped at SEND time, fix-age tier, half-knobs REFUSE —
+#     entry 35's laws re-pinned on this stage by tests/test_rl_e2.py);
+#   * the SPAWNS are e1's certified positions unchanged: the
+#     loader's SHOVELED-PLANE law checks every armed rover against
+#     the REAL terrain map even for empty-world scenarios (entry 36
+#     CORRECTION #2) — rover_a (250,0) on the 15.5 m hill, rover_b
+#     (-249.392,17.445) clearing it by ~0.65 m, STILL exactly 250.0 m
+#     from the site. The nominal pack does not touch that law.
+#
+# THE MANDATORY BILL (the COMMITTED draw model, identical both
+# hands): push 80 Wh + drive 250 m = 120 W x 100 s = 3.33 Wh +
+# idle/beacon ~0.1 Wh -> ~83.4 Wh predicted; entry 36 MEASURED the
+# a-side effective cliff at 86 ok / 85 fail (~84.6 effective). The
+# b-side bracket is RE-CERTIFIED by scan (§12.9.15 part 6). Below
+# the cliff the tasked hand dies MID-PUSH (capped draw tops the
+# ledger AT capacity; SHUTDOWN row; node_down fault), the SLAB
+# STAYS (world_edits 0 -> the site is unresolvable by ANYONE), and
+# the retry cannot finish 100 s + 40 s + 40 s inside the 300 s
+# clock -> NEVER. A dead hand spends FEWER Wh and LOSES — NEVER is
+# never a saving (the row carries it; the figures print it).
+#
+# BASELINE (the unmoved pair (150,150)): BOTH-SUFFICIENT control —
+# rover_b's nominal pack is 150 Wh, NOT e1's 600, so the unmutated
+# stage is a real both-feasible cell and e2 is not a byte-clone of
+# e1 (nominal 150 vs 600 moves the HELLO battery numerals — and a
+# mid-push death at 150 is impossible for BOTH hands, so the
+# baseline closes with the push whichever hand the law picks).
+scenario: rl_coord
+variant: e2
+mission_s: 300
+dt_s: 0.1
+seed: null                                  # zero-RNG law; stochastic
+                                            # POLICIES carry their own
+                                            # seed in the fleet spec
+
+hello_battery: true                         # the LAWFUL battery channel
+                                            # (entry 35): the loader
+                                            # pairs battery_watch on
+                                            # the uav; a candidate's
+                                            # stated level is the LAST
+                                            # beacon level, stamped at
+                                            # send time — a picture,
+                                            # not a live tap. The
+                                            # hidden mirror is
+                                            # rl_coord_e2h (same file
+                                            # with this knob OFF).
+
+world:
+  empty: true                               # flat world, no maps:
+  boxes:                                    # THE SLAB over crash_e —
+    - [[-10.0, -10.0, 0.0],                 # e1/stage-a's own shape;
+      [10.0, 10.0, 3.0]]                    # it blocks the uav's LOS
+                                            # so the site CANNOT be
+                                            # resolved until a push
+                                            # removes it. world_edits
+                                            # == 0 means the
+                                            # MANDATORY objective
+                                            # failed.
+
+fleet:
+  c2:
+    pos: [-400.0, 150.0]
+    tempo_s: 10
+    goal: locate_and_confirm_crash
+    target_site: crash_e                    # the ORDER seeds the belief
+    uplink: {to: uav, r_m: 1500, bitrate_bps: 4800, latency_s: 0.5}
+  uav:
+    start: [10.0, 200.0]                    # 200 m from the site —
+                                            # inside its own ~440 m
+                                            # eye, BUT THE SLAB
+                                            # BLOCKS THE SIGHT. Its
+                                            # parking law parks it
+                                            # over the dispatched
+                                            # site; rover_a's fix is
+                                            # the NEARER one (312/322
+                                            # 2D/3D vs 317/327) — the
+                                            # shipped law's constant
+                                            # pick; the grid FLIPS
+                                            # which pack makes that
+                                            # pick fatal.
+    z_m: 80.0
+    tempo_s: 2
+    speed_m_s: 15
+    move_mode: hover
+    max_fix_age_s: 30                       # the tier that ages a DEAD
+                                            # rover out of the
+                                            # candidate set ~35 s
+                                            # after silence (the
+                                            # staleness law §12.9.15
+                                            # part 2 pins on e2)
+    stale_task_ok_s: 60
+    battery_wh: 500
+    draw_w: {idle: 20, hover: 140, drive: 90, tx_wh_per_msg: 0.05}
+    radio: {r_m: 450, bitrate_bps: 9600, latency_s: 0.2, hello_s: 10}
+    camera: {focal_mm: 8.0, res_x: 1920, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+  rover_a:
+    start: [250.0, 0.0]                     # EXACTLY 250 m from the
+                                            # site; the NEAREST fix —
+                                            # the law's deterministic
+                                            # pick. Its pack is one
+                                            # of the TWO swept
+                                            # fields (never alone
+                                            # again — that was e1).
+    z_m: 2.0
+    tempo_s: 1
+    speed_m_s: 2.5
+    roe: 0
+    up: uav
+    battery_wh: 150                         # baseline pair (150,150):
+                                            # the both-sufficient
+                                            # control. Grids mutate
+                                            # BOTH packs; the
+                                            # training draws cycle
+                                            # §12.9.15 part 2.
+    draw_w: {idle: 15, drive: 120, tx_wh_per_msg: 0.02}
+    radio: {r_m: 500, bitrate_bps: 9600, latency_s: 0.2, hello_s: 5}
+    camera: {focal_mm: 8.0, res_x: 960, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+    work: {push_debris: {secs: 40, wh: 80, lane_r_m: 12.0}}
+                                            # ARMED (the lane arms it
+                                            # — the e1 DRAFT's
+                                            # lane-less survey died
+                                            # on reject_task:unarmed;
+                                            # this is the ONLY
+                                            # mechanism the sim ships
+                                            # where a rover MUST act
+                                            # for the objective to
+                                            # exist at all)
+  rover_b:
+    start: [-249.392, 17.445]               # e1's certified spot
+                                            # (shoveled-plane law vs
+                                            # the REAL map, entry 36
+                                            # CORRECTION #2): still
+                                            # EXACTLY 250.0 m from
+                                            # the site, farther fix
+                                            # (317/327) so the
+                                            # shipped rule never
+                                            # picks it — while the
+                                            # GRID makes it the
+                                            # feasible hand on half
+                                            # the episodes.
+    z_m: 2.0
+    tempo_s: 1
+    speed_m_s: 2.5
+    roe: 0
+    up: uav
+    battery_wh: 150                         # NOT e1's 600: at 150 the
+                                            # baseline is a true both-
+                                            # sufficient cell, and the
+                                            # draw list puts THIS pack
+                                            # low on half the episodes
+                                            # (50/65/80) — the flip is
+                                            # what kills every constant.
+    draw_w: {idle: 15, drive: 120, tx_wh_per_msg: 0.02}
+    radio: {r_m: 500, bitrate_bps: 9600, latency_s: 0.2, hello_s: 5}
+    camera: {focal_mm: 8.0, res_x: 960, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+    work: {push_debris: {secs: 40, wh: 80, lane_r_m: 12.0}}
+
+sites:
+  - {name: crash_e, kind: crash, pos: [0.0, 0.0], task_cap: push_debris}
+
+faults: []                                  # the resource stress lives
+                                            # in the DECLARED packs, not
+                                            # in a hidden fault; comms
+                                            # stays healthy so a
+                                            # confirm failure can ONLY
+                                            # come from the hand that
+                                            # never finished its push.
+
+authority:                                  # the shipped control map —
+  mission_goal: c2                          # e2 moves NOTHING here:
+  assignment: uav                           # the mandatory objective
+  route: agent                              # must be COMPLETED AND
+  discrimination: agent                     # REPORTED to c2 (confirm
+  confirm_accept: c2                        # law below), exactly the
+  work_action: uav                          # brief's requirement
+                                            # (same objectives,
+                                            # authority, confirmation
+                                            # as every rl_coord stage).
+
+confirm: {lock_secs: 40, law: continuous, need: one}
+
+instrument: true                            # the seventh ledger: the
+                                            # decision-surface audit
+                                            # reads the policy seam's
+                                            # notes (rule names, legal
+                                            # masks); never hashed

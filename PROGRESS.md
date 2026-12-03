@@ -189,3 +189,46 @@ is NEW files BESIDE the pinned run dir — its ledgers are READ, never
 written); class submission + PPO checkpoints; the 4x110 caption law;
 the 41b --cine/HUD/tag laws (--diag RIDES them); validators/
 thresholds/FAILED lines; Strata NEVER stopped; GPU NEVER touched.
+
+ENTRY 44 (2026-12-03, DESIGN §12.12) — FINAL CLASS PACKAGING,
+CPU-ONLY, deadline-first. The submission was BUILT at
+deliverables/final_20261207/ (protected baseline submission/ kept
+untouched beside it): new 5-page report (two independent page
+counters; SAR framing + the synthetic-not-accident law + the
+80 Wh/40 s = 7200 W and 40 s dwell disclosures UP FRONT; four
+reward experiments; three robustness families with exact seed
+counts; entry-42 LLM kept preliminary at n=1/arm), 8 figures (the
+two e44 panels RE-RENDERED sha256-IDENTICAL), 31 PPO checkpoint
+triples copied byte-identical (NO retrain), the six accepted demo
+clips + stills with the manifest RE-VERIFIED (E41_DEMO_MANIFEST_
+VERIFIED 21 — ledger-driven PLAYBACK labeled, no closed-loop
+claim), evidence rows + cited per-seed ledgers + all 25 tested
+scenario yamls, and a 185-file CHECKSUMS.sha256 that verifies
+clean (one xargs space-split slip caught by file COUNT, redone
+NUL-safe). VERIFICATION CAUGHT REAL WRITING ERRORS before
+submission: the roll-up tool's "4/10 pay +20/+110" is 5/10 in the
+ledgers, and "g4 twins 140/120" are actually 80/60 — both fixed
+in the tool and the tables re-run; a third catch was my OWN
+correction over-claiming "VERIFIED here" inside a citing tool.
+The entry-34 §5 grid was re-derived row-for-row (my check script's
+sarsa:2 "mismatch" was MY transcription, the report was right);
+g5 is now certified at n=10 — 6/10 close at 60 s, 4/10 pay the
+270 s inverted habit — and the report says the FAILURE transfers.
+GATES: every src/tools self-check re-executed green (CHECK 19,
+OBSERVE 21, RUN_MISSION 45, POLICY 44, CAPABILITY 11,
+RL_EXPERIMENT 18, RL_TRAIN 16, RL_BPROBE 7, PPO_TRAIN 20,
+E40_REPORT_SELFCHECK 18, REPLAY_LAW 44), pytest SYSTEM in halves
+(324+22 passed / 8 skipped, RC inside each log — 41c law kept)
+plus the FULL .venv-rl suite (365 passed — the entry-41c pair
+DEBT PAID); the one RC=1 in the log is MY -I-vs-venv slip on
+tools/e44_figures.py (matplotlib lives in the venv — the tool's
+own docstring said so; fixed in REPRODUCE too). NOT re-run with
+reason: the e44 grids (completed this morning stand), E40_FIGCHECK
+(its figures are not in this package; green at entry-40 close).
+NO training, NO GPU/HPC/Isaac job, NO pinned digest/scenario/
+checkpoint moved, NO new law/robot/scenario beyond the two one-
+knob dwell probes (labeled NOT-benchmark). STANDING DEBT: the
+author's EYEBALL PASS over the PDF, 8 figures, 6 clips and 6
+stills (CHECKLIST §4) — HUMAN VISUAL INSPECTION: PENDING; the
+older windows (e41b reel etc.) stay open and are NOT needed for
+this submission.

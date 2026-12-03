@@ -1,0 +1,273 @@
+{
+ "generated": "20261202_225546",
+ "runs": [
+  {
+   "arm": "x42_rule",
+   "battery_left_wh": {
+    "rover_a": 597.91,
+    "rover_b": 514.59,
+    "uav": 232.76
+   },
+   "comms": {
+    "bytes_delivered": 11222,
+    "delivered": 166,
+    "delivered_kinds": {
+     "ANSWER": 2,
+     "HELLO": 155,
+     "ORDER": 1,
+     "REPORT": 6,
+     "TASK": 2
+    },
+    "dropped": 36,
+    "mean_delivery_lag_s": 0.729,
+    "sends": 208
+   },
+   "digest": "cf50e65936ef92ed946754756a3b175485604eda316f5ac7fd1cd08fb0e9bbef",
+   "git_sha": "9041ad62ae29bcdde6f0e4a4311a6ced29e2a9a7",
+   "goal_met": {
+    "at_s": 290.0,
+    "by": "c2"
+   },
+   "host": "PhDMachine",
+   "policies": {},
+   "python": "3.14.4",
+   "run_dir": "out/x42_rule_20261202_212647",
+   "scenario": "x1_adaptive",
+   "tx_wh": {
+    "rover_b": 0.04,
+    "uav": 0.1
+   },
+   "wall_s": 1.38
+  },
+  {
+   "arm": "x42_ppo",
+   "battery_left_wh": {
+    "rover_a": 597.91,
+    "rover_b": 514.59,
+    "uav": 232.76
+   },
+   "comms": {
+    "bytes_delivered": 11222,
+    "delivered": 166,
+    "delivered_kinds": {
+     "ANSWER": 2,
+     "HELLO": 155,
+     "ORDER": 1,
+     "REPORT": 6,
+     "TASK": 2
+    },
+    "dropped": 36,
+    "mean_delivery_lag_s": 0.729,
+    "sends": 208
+   },
+   "digest": "cf50e65936ef92ed946754756a3b175485604eda316f5ac7fd1cd08fb0e9bbef",
+   "git_sha": "9041ad62ae29bcdde6f0e4a4311a6ced29e2a9a7",
+   "goal_met": {
+    "at_s": 290.0,
+    "by": "c2"
+   },
+   "host": "PhDMachine",
+   "policies": {
+    "uav": {
+     "kind": "ppo",
+     "n_select": 2,
+     "select_ms_max": 0.646404,
+     "select_ms_mean": 0.452908
+    }
+   },
+   "python": "3.14.4",
+   "run_dir": "out/x42_ppo_20261202_212650",
+   "scenario": "x1_adaptive",
+   "tx_wh": {
+    "rover_b": 0.04,
+    "uav": 0.1
+   },
+   "wall_s": 2.15
+  },
+  {
+   "arm": "x42_llm",
+   "battery_left_wh": {
+    "rover_a": 597.91,
+    "rover_b": 514.59,
+    "uav": 232.86
+   },
+   "comms": {
+    "bytes_delivered": 11212,
+    "delivered": 166,
+    "delivered_kinds": {
+     "ANSWER": 2,
+     "HELLO": 155,
+     "ORDER": 1,
+     "REPORT": 6,
+     "TASK": 2
+    },
+    "dropped": 36,
+    "mean_delivery_lag_s": 0.699,
+    "sends": 206
+   },
+   "digest": "f0ec22ae85a381e9c1bbae1514199de0f4744eb6fedf4a7e3ce85350af50a381",
+   "git_sha": "bd30f89e59ce555235bcdf7301cab3bf34d20f84",
+   "goal_met": {
+    "at_s": 250.0,
+    "by": "c2"
+   },
+   "host": "PhDMachine",
+   "llm_measured": {
+    "by_agent": {
+     "uav": {
+      "calls": 1,
+      "fallback": 0
+     }
+    },
+    "latency_ms_p50": 421.1,
+    "latency_ms_p95": 421.1,
+    "mean_tok_out": 73,
+    "n_error_rows": 0,
+    "n_fallback_rows": 0,
+    "n_rows": 1
+   },
+   "policies": {
+    "rover_a": {
+     "kind": "llm",
+     "mode_seen_in_spec": "live",
+     "n_calls": 0,
+     "n_content_retry": 0,
+     "n_fallback": 0,
+     "n_select": 0,
+     "select_ms_max": null,
+     "select_ms_mean": null,
+     "tokens_completion": 0,
+     "tokens_prompt": 0
+    },
+    "rover_b": {
+     "kind": "llm",
+     "mode_seen_in_spec": "live",
+     "n_calls": 0,
+     "n_content_retry": 0,
+     "n_fallback": 0,
+     "n_select": 0,
+     "select_ms_max": null,
+     "select_ms_mean": null,
+     "tokens_completion": 0,
+     "tokens_prompt": 0
+    },
+    "uav": {
+     "kind": "llm",
+     "mode_seen_in_spec": "live",
+     "n_calls": 1,
+     "n_content_retry": 0,
+     "n_fallback": 0,
+     "n_select": 1,
+     "select_ms_max": 421.161796,
+     "select_ms_mean": 421.161796,
+     "tokens_completion": 73,
+     "tokens_prompt": 326
+    }
+   },
+   "python": "3.14.4",
+   "run_dir": "out/x42_llm_20261202_225105",
+   "scenario": "x1_adaptive",
+   "tx_wh": {
+    "rover_b": 0.04,
+    "uav": 0.1
+   },
+   "wall_s": 1.78
+  },
+  {
+   "arm": "x42_hybrid",
+   "battery_left_wh": {
+    "rover_a": 597.91,
+    "rover_b": 514.59,
+    "uav": 232.76
+   },
+   "comms": {
+    "bytes_delivered": 11222,
+    "delivered": 166,
+    "delivered_kinds": {
+     "ANSWER": 2,
+     "HELLO": 155,
+     "ORDER": 1,
+     "REPORT": 6,
+     "TASK": 2
+    },
+    "dropped": 36,
+    "mean_delivery_lag_s": 0.729,
+    "sends": 208
+   },
+   "digest": "cf50e65936ef92ed946754756a3b175485604eda316f5ac7fd1cd08fb0e9bbef",
+   "git_sha": "bd30f89e59ce555235bcdf7301cab3bf34d20f84",
+   "goal_met": {
+    "at_s": 290.0,
+    "by": "c2"
+   },
+   "host": "PhDMachine",
+   "hybrid_arbitration": {
+    "agree_below_min": 1,
+    "ppo_default": 1
+   },
+   "llm_measured": {
+    "by_agent": {
+     "uav": {
+      "calls": 2,
+      "fallback": 0
+     }
+    },
+    "latency_ms_p50": 271.9,
+    "latency_ms_p95": 466.5,
+    "mean_tok_out": 61,
+    "n_error_rows": 0,
+    "n_fallback_rows": 0,
+    "n_rows": 2
+   },
+   "policies": {
+    "rover_a": {
+     "kind": "llm",
+     "mode_seen_in_spec": "live",
+     "n_calls": 0,
+     "n_content_retry": 0,
+     "n_fallback": 0,
+     "n_select": 0,
+     "select_ms_max": null,
+     "select_ms_mean": null,
+     "tokens_completion": 0,
+     "tokens_prompt": 0
+    },
+    "rover_b": {
+     "kind": "llm",
+     "mode_seen_in_spec": "live",
+     "n_calls": 0,
+     "n_content_retry": 0,
+     "n_fallback": 0,
+     "n_select": 0,
+     "select_ms_max": null,
+     "select_ms_mean": null,
+     "tokens_completion": 0,
+     "tokens_prompt": 0
+    },
+    "uav": {
+     "conf_min": 0.8,
+     "kind": "hybrid",
+     "llm": {
+      "n_calls": 2,
+      "n_content_retry": 0,
+      "n_fallback": 0
+     },
+     "n_agree": 1,
+     "n_arbitrated": 2,
+     "n_llm_override": 0,
+     "n_select": 2,
+     "select_ms_max": 467.332352,
+     "select_ms_mean": 369.918967
+    }
+   },
+   "python": "3.14.4",
+   "run_dir": "out/x42_hybrid_20261202_225411",
+   "scenario": "x1_adaptive",
+   "tx_wh": {
+    "rover_b": 0.04,
+    "uav": 0.1
+   },
+   "wall_s": 2.9
+  }
+ ]
+}

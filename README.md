@@ -1290,6 +1290,36 @@ SUBMISSION + historical tags UNTOUCHED, keep-vs-upgrade decision
 recorded BOTH ways (§12.9.18b). Class submission UNCHANGED — see
 PROGRESS.md for the four scientific answers in one-liner form.
 
+**entry 44 — FINAL CLASS PACKAGING (2026-12-07 deadline; CPU-only;
+DESIGN §12.12)**: THE SUBMISSION IS BUILT AND VERIFIED at
+deliverables/final_20261207/ — protected baseline (submission/) kept
+untouched as fallback. Gap-fill grids run TWICE (out/e44_g1/g2:
+battery-visible arms under the comms cut ra_c/g4b at n=10, plus the
+confirm-dwell probe lock_secs 40→20/60 on the two one-knob copies
+rl_coord_e2_l20/_l60 labeled NOT-benchmark): 120 rows, all gates OK,
+run1≡run2 digests identical. The roll-up (tools/e44_report.py ->
+RESULTS_TABLES.md) was audited CELL-FOR-CELL against the raw JSONs;
+TWO prose claims caught wrong and fixed (ra_c delay-payers are 5/10
+not 4/10 — seeds 2/3/5 at +20 riding the rule digest, 6/9 at +110;
+g4's committed twins are 80/60 not 140/120). The entry-34 headline
+grid re-verified row-for-row (qlearn rides the arm names rl:0/1/2).
+g5 now certified at n=10: PPO splits 6/10 at 60 s vs 4/10 at the
+270 s inverted habit — the report says the FAILURE transfers too.
+Final report = NEW 10-section body, synthetic-SAR framing + the
+80 Wh/40 s = 7200 W and 40 s dwell disclosures UP FRONT; PDF
+MEASURED 5 pages @ 11pt/1.0in (two counters); 8 figures (2 e44
+re-rendered sha-IDENTICAL); 31 PPO checkpoint triples copied
+byte-identical (never retrained); demo = six accepted clips +
+manifest re-VERIFIED (21 items), Isaac clip labeled ledger-driven
+PLAYBACK; evidence/ carries grid rows + cited per-seed ledgers +
+all 25 tested scenario yamls; 185 files sha256'd clean. Gates ALL
+re-executed (14 src/tools self-checks, PPO_TRAIN_CHECK 20,
+REPLAY_LAW 44, pytest halves 324+22 system + FULL .venv-rl suite
+365 — entry-41c's unpaid pair-DEBT PAID); one RC=1 in the log is
+MY -I-vs-venv slip on e44_figures, fixed not hidden. HUMAN VISUAL
+INSPECTION of PDF/figures/clips STILL OWED to the author
+(CHECKLIST §4) — no visual claims made.
+
 **entry 42 — DISTRIBUTED LLM INTELLIGENCE: RULE / PPO / ALL-LLM /
 HYBRID ON ONE MAP, THREE INDEPENDENT SMALL MODELS ON THE DIRECT LAB
 HPC, AND AN ARBITRATED HYBRID THAT OVERRIDES — AND BEATS — THE

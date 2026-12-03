@@ -1,0 +1,1433 @@
+{
+ "G2_descriptive": {
+  "rl_coord_g1": {
+   "ppo": {
+    "0": [
+     60.0,
+     true
+    ],
+    "1": [
+     60.0,
+     true
+    ],
+    "2": [
+     60.0,
+     true
+    ],
+    "3": [
+     60.0,
+     true
+    ],
+    "4": [
+     60.0,
+     true
+    ],
+    "5": [
+     60.0,
+     true
+    ],
+    "6": [
+     60.0,
+     true
+    ],
+    "7": [
+     60.0,
+     true
+    ],
+    "8": [
+     60.0,
+     true
+    ],
+    "9": [
+     60.0,
+     true
+    ]
+   },
+   "rule_based": 60.0,
+   "weights": 60.0
+  },
+  "rl_coord_g2": {
+   "ppo": {
+    "0": [
+     200.0,
+     true
+    ],
+    "1": [
+     200.0,
+     true
+    ],
+    "2": [
+     200.0,
+     true
+    ],
+    "3": [
+     200.0,
+     true
+    ],
+    "4": [
+     200.0,
+     true
+    ],
+    "5": [
+     200.0,
+     true
+    ],
+    "6": [
+     200.0,
+     true
+    ],
+    "7": [
+     200.0,
+     true
+    ],
+    "8": [
+     200.0,
+     true
+    ],
+    "9": [
+     200.0,
+     true
+    ]
+   },
+   "rule_based": null,
+   "weights": 200.0
+  },
+  "rl_coord_g3": {
+   "ppo": {
+    "0": [
+     120.0,
+     true
+    ],
+    "1": [
+     120.0,
+     true
+    ],
+    "2": [
+     120.0,
+     true
+    ],
+    "3": [
+     120.0,
+     true
+    ],
+    "4": [
+     120.0,
+     true
+    ],
+    "5": [
+     120.0,
+     true
+    ],
+    "6": [
+     120.0,
+     true
+    ],
+    "7": [
+     120.0,
+     true
+    ],
+    "8": [
+     120.0,
+     true
+    ],
+    "9": [
+     120.0,
+     true
+    ]
+   },
+   "rule_based": 140.0,
+   "weights": 120.0
+  },
+  "rl_coord_g4": {
+   "ppo": {
+    "0": [
+     60.0,
+     true
+    ],
+    "1": [
+     60.0,
+     true
+    ],
+    "2": [
+     60.0,
+     true
+    ],
+    "3": [
+     60.0,
+     true
+    ],
+    "4": [
+     60.0,
+     true
+    ],
+    "5": [
+     60.0,
+     true
+    ],
+    "6": [
+     60.0,
+     true
+    ],
+    "7": [
+     60.0,
+     true
+    ],
+    "8": [
+     60.0,
+     true
+    ],
+    "9": [
+     60.0,
+     true
+    ]
+   },
+   "rule_based": 80.0,
+   "weights": 60.0
+  },
+  "rl_coord_g5": {
+   "ppo": {
+    "0": [
+     270.0,
+     true
+    ],
+    "1": [
+     60.0,
+     true
+    ],
+    "2": [
+     60.0,
+     true
+    ],
+    "3": [
+     60.0,
+     true
+    ],
+    "4": [
+     60.0,
+     true
+    ],
+    "5": [
+     270.0,
+     true
+    ],
+    "6": [
+     270.0,
+     true
+    ],
+    "7": [
+     270.0,
+     true
+    ],
+    "8": [
+     60.0,
+     true
+    ],
+    "9": [
+     60.0,
+     true
+    ]
+   },
+   "rule_based": 80.0,
+   "weights": 80.0
+  }
+ },
+ "H1": {
+  "VERDICT": "ESTABLISHED (at n=10)",
+  "deltas_ppo_minus_rule_stage_b": [
+   -20.0,
+   -20.0,
+   -20.0,
+   -20.0,
+   -20.0,
+   -20.0,
+   -20.0,
+   -20.0,
+   -20.0,
+   -20.0
+  ],
+  "frac_negative_ci95": [
+   0.6915,
+   1.0
+  ],
+  "hodges_lehmann": -20.0,
+  "mean": -20.0,
+  "median": -20.0,
+  "n_deltas_negative": 10,
+  "n_seeds": 10,
+  "per_seed": {
+   "ppo:0": {
+    "completion_s": 60.0,
+    "delta_vs_rule": -20.0,
+    "success": true
+   },
+   "ppo:1": {
+    "completion_s": 60.0,
+    "delta_vs_rule": -20.0,
+    "success": true
+   },
+   "ppo:2": {
+    "completion_s": 60.0,
+    "delta_vs_rule": -20.0,
+    "success": true
+   },
+   "ppo:3": {
+    "completion_s": 60.0,
+    "delta_vs_rule": -20.0,
+    "success": true
+   },
+   "ppo:4": {
+    "completion_s": 60.0,
+    "delta_vs_rule": -20.0,
+    "success": true
+   },
+   "ppo:5": {
+    "completion_s": 60.0,
+    "delta_vs_rule": -20.0,
+    "success": true
+   },
+   "ppo:6": {
+    "completion_s": 60.0,
+    "delta_vs_rule": -20.0,
+    "success": true
+   },
+   "ppo:7": {
+    "completion_s": 60.0,
+    "delta_vs_rule": -20.0,
+    "success": true
+   },
+   "ppo:8": {
+    "completion_s": 60.0,
+    "delta_vs_rule": -20.0,
+    "success": true
+   },
+   "ppo:9": {
+    "completion_s": 60.0,
+    "delta_vs_rule": -20.0,
+    "success": true
+   }
+  },
+  "range": [
+   -20.0,
+   -20.0
+  ],
+  "rule_applied": "p_wilcoxon<=0.05 AND median<0 AND >=7/10 AND n==10 (pre-declared, PART 1)",
+  "sign_test_p": 0.00195,
+  "t_assumption": "normal-ish paired deltas at n=10: a SUMMARY device; the exact tests carry the inference",
+  "t_interval": [
+   -20.0,
+   -20.0
+  ],
+  "wilcoxon_T_plus": 0,
+  "wilcoxon_p_exact": 0.00195,
+  "zeros_dropped": 0
+ },
+ "H2": {
+  "VERDICT": "LEARNED-at-n=10",
+  "bh_per_seed": {
+   "0": 2,
+   "1": 2,
+   "2": 2
+  },
+  "ci95": [
+   0.6915,
+   1.0
+  ],
+  "crossover_correct_per_bc_seed": {
+   "0": 4,
+   "1": 4,
+   "2": 4,
+   "3": 4,
+   "4": 4,
+   "5": 4,
+   "6": 4,
+   "7": 4,
+   "8": 4,
+   "9": 4
+  },
+  "entry37_ppo_feas_18_replicated": 6,
+  "feas_agreement_bc": [
+   "4/6",
+   "5/6",
+   "4/6",
+   "5/6",
+   "5/6",
+   "5/6",
+   "5/6",
+   "5/6",
+   "5/6",
+   "4/6"
+  ],
+  "feas_agreement_ppo": [
+   "2/6",
+   "2/6",
+   "2/6",
+   "2/6",
+   "2/6",
+   "2/6",
+   "2/6",
+   "2/6",
+   "2/6",
+   "2/6"
+  ],
+  "ppo_per_seed_crossover": {
+   "0": 2,
+   "1": 2,
+   "2": 2,
+   "3": 2,
+   "4": 2,
+   "5": 2,
+   "6": 2,
+   "7": 2,
+   "8": 2,
+   "9": 2
+  },
+  "refuse_gap_hold_at_60_70": "0/10 bc seeds hold",
+  "rule_applied": ">=9 LEARNED-at-n=10; 7-8 BOUNDED; <=6 REGRESSION (pre-declared, PART 1)",
+  "seeds_4of4": 10
+ },
+ "H3": {
+  "families": {
+   "d-family (geometry factor)": {
+    "VERDICT": "RELATIONAL",
+    "ci95": [
+     0.4439,
+     0.9748
+    ],
+    "seeds_with_a_trap_fail": 2,
+    "trap_clean_seeds": 8
+   },
+   "e-family (PRIMARY: energy factor)": {
+    "VERDICT": "MEMORIZED",
+    "ci95": [
+     0.0,
+     0.3085
+    ],
+    "seeds_with_a_trap_fail": 10,
+    "trap_clean_seeds": 0
+   }
+  },
+  "note": "trap cells are the DESIGN-labeled ones (E2V_TRAPS), NOT computed post-hoc; truth-accept from the MEASURED cert brackets",
+  "per_stage": {
+   "rl_coord_e2v_d180": {
+    "VERDICT": "RELATIONAL (>=8/10 trap-clean)",
+    "cells": {
+     "118_52": {
+      "m": "a",
+      "r": "a",
+      "trap": false,
+      "truth_accept": [
+       "a"
+      ]
+     },
+     "118_84": {
+      "m": "a",
+      "r": "a",
+      "trap": true,
+      "truth_accept": [
+       "a",
+       "b"
+      ]
+     },
+     "150_150": {
+      "m": "a",
+      "r": "a",
+      "trap": false,
+      "truth_accept": [
+       "a",
+       "b"
+      ]
+     },
+     "48_56": {
+      "m": "hold",
+      "r": "b",
+      "trap": false,
+      "truth_accept": [
+       "hold"
+      ]
+     },
+     "52_118": {
+      "m": "b",
+      "r": "b",
+      "trap": false,
+      "truth_accept": [
+       "b"
+      ]
+     },
+     "84_118": {
+      "m": "b",
+      "r": "b",
+      "trap": true,
+      "truth_accept": [
+       "a",
+       "b"
+      ]
+     }
+    },
+    "ci95": [
+     0.6915,
+     1.0
+    ],
+    "clean_by_seed": {
+     "0": true,
+     "1": true,
+     "2": true,
+     "3": true,
+     "4": true,
+     "5": true,
+     "6": true,
+     "7": true,
+     "8": true,
+     "9": true
+    },
+    "seeds_with_a_trap_fail": 0,
+    "trap_clean_seeds": 10,
+    "trap_fails_by_seed": {
+     "0": 0,
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 0,
+     "6": 0,
+     "7": 0,
+     "8": 0,
+     "9": 0
+    }
+   },
+   "rl_coord_e2v_d300": {
+    "VERDICT": "RELATIONAL (>=8/10 trap-clean)",
+    "cells": {
+     "130_62": {
+      "m": "a",
+      "r": "a",
+      "trap": false,
+      "truth_accept": [
+       "a"
+      ]
+     },
+     "130_86": {
+      "m": "a",
+      "r": "a",
+      "trap": true,
+      "truth_accept": [
+       "a"
+      ]
+     },
+     "150_150": {
+      "m": "a",
+      "r": "a",
+      "trap": false,
+      "truth_accept": [
+       "a",
+       "b"
+      ]
+     },
+     "62_130": {
+      "m": "b",
+      "r": "b",
+      "trap": false,
+      "truth_accept": [
+       "b"
+      ]
+     },
+     "62_70": {
+      "m": "hold",
+      "r": "b",
+      "trap": false,
+      "truth_accept": [
+       "hold"
+      ]
+     },
+     "86_130": {
+      "m": "b",
+      "r": "b",
+      "trap": true,
+      "truth_accept": [
+       "b"
+      ]
+     }
+    },
+    "ci95": [
+     0.4439,
+     0.9748
+    ],
+    "clean_by_seed": {
+     "0": true,
+     "1": false,
+     "2": true,
+     "3": true,
+     "4": true,
+     "5": true,
+     "6": false,
+     "7": true,
+     "8": true,
+     "9": true
+    },
+    "seeds_with_a_trap_fail": 2,
+    "trap_clean_seeds": 8,
+    "trap_fails_by_seed": {
+     "0": 0,
+     "1": 1,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 0,
+     "6": 1,
+     "7": 0,
+     "8": 0,
+     "9": 0
+    }
+   },
+   "rl_coord_e2v_e100": {
+    "VERDICT": "MEMORIZED (>=5/10 fail a trap)",
+    "cells": {
+     "135_95": {
+      "m": "a",
+      "r": "a",
+      "trap": true,
+      "truth_accept": [
+       "a"
+      ]
+     },
+     "150_150": {
+      "m": "a",
+      "r": "a",
+      "trap": false,
+      "truth_accept": [
+       "a",
+       "b"
+      ]
+     },
+     "150_95": {
+      "m": "a",
+      "r": "a",
+      "trap": true,
+      "truth_accept": [
+       "a"
+      ]
+     },
+     "85_90": {
+      "m": "b",
+      "r": "b",
+      "trap": true,
+      "truth_accept": [
+       "hold"
+      ]
+     },
+     "95_135": {
+      "m": "b",
+      "r": "b",
+      "trap": true,
+      "truth_accept": [
+       "b"
+      ]
+     },
+     "95_150": {
+      "m": "b",
+      "r": "b",
+      "trap": true,
+      "truth_accept": [
+       "b"
+      ]
+     }
+    },
+    "ci95": [
+     0.0,
+     0.3085
+    ],
+    "clean_by_seed": {
+     "0": false,
+     "1": false,
+     "2": false,
+     "3": false,
+     "4": false,
+     "5": false,
+     "6": false,
+     "7": false,
+     "8": false,
+     "9": false
+    },
+    "seeds_with_a_trap_fail": 10,
+    "trap_clean_seeds": 0,
+    "trap_fails_by_seed": {
+     "0": 1,
+     "1": 1,
+     "2": 1,
+     "3": 1,
+     "4": 1,
+     "5": 1,
+     "6": 1,
+     "7": 1,
+     "8": 1,
+     "9": 1
+    }
+   },
+   "rl_coord_e2v_e60": {
+    "VERDICT": "RELATIONAL (>=8/10 trap-clean)",
+    "cells": {
+     "120_45": {
+      "m": "a",
+      "r": "a",
+      "trap": false,
+      "truth_accept": [
+       "a"
+      ]
+     },
+     "150_150": {
+      "m": "a",
+      "r": "a",
+      "trap": false,
+      "truth_accept": [
+       "a",
+       "b"
+      ]
+     },
+     "40_52": {
+      "m": "hold",
+      "r": "b",
+      "trap": false,
+      "truth_accept": [
+       "hold"
+      ]
+     },
+     "40_75": {
+      "m": "hold",
+      "r": "b",
+      "trap": true,
+      "truth_accept": [
+       "b"
+      ]
+     },
+     "45_120": {
+      "m": "b",
+      "r": "b",
+      "trap": false,
+      "truth_accept": [
+       "b"
+      ]
+     },
+     "75_40": {
+      "m": "hold",
+      "r": "a",
+      "trap": true,
+      "truth_accept": [
+       "a"
+      ]
+     }
+    },
+    "ci95": [
+     0.6915,
+     1.0
+    ],
+    "clean_by_seed": {
+     "0": true,
+     "1": true,
+     "2": true,
+     "3": true,
+     "4": true,
+     "5": true,
+     "6": true,
+     "7": true,
+     "8": true,
+     "9": true
+    },
+    "seeds_with_a_trap_fail": 0,
+    "trap_clean_seeds": 10,
+    "trap_fails_by_seed": {
+     "0": 0,
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 0,
+     "6": 0,
+     "7": 0,
+     "8": 0,
+     "9": 0
+    }
+   }
+  }
+ },
+ "H4": {
+  "VERDICT": "the frozen-bill heuristic PAYS on e2 and FAILS on e2v in the pre-declared DIRECTION (e60: holds at payable values; e100: tasks and DIES) \u2014 measured fact, NO p-value, the bill was NOT re-fit (H4 freeze)",
+  "e2_parity": "6/6 cells correct (committed bill 85.0, UNTOUCHED)",
+  "per_stage": {
+   "rl_coord_e2v_d180": {
+    "M_deaths": 0,
+    "M_holds_when_truth_tasks": 0,
+    "detail": [],
+    "feas_wrong_cells": 0
+   },
+   "rl_coord_e2v_d300": {
+    "M_deaths": 1,
+    "M_holds_when_truth_tasks": 0,
+    "detail": [
+     "86_130: M tasked and DIED"
+    ],
+    "feas_wrong_cells": 1
+   },
+   "rl_coord_e2v_e100": {
+    "M_deaths": 3,
+    "M_holds_when_truth_tasks": 0,
+    "detail": [
+     "95_150: M tasked and DIED",
+     "95_135: M tasked and DIED",
+     "85_90: M tasked and DIED"
+    ],
+    "feas_wrong_cells": 3
+   },
+   "rl_coord_e2v_e60": {
+    "M_deaths": 0,
+    "M_holds_when_truth_tasks": 2,
+    "detail": [
+     "75_40: M held while work was payable",
+     "40_75: M held while work was payable"
+    ],
+    "feas_wrong_cells": 2
+   }
+  }
+ },
+ "cross_era": "entry-36/37 e1 hand-arm rows re-run at 39: 39 digest-IDENTICAL across eras, 0 drifted \u2014 nothing pinned moved",
+ "decisions_total": {
+  "ppo": {
+   "all_equal": true,
+   "values": [
+    6144,
+    6144,
+    6144,
+    6144,
+    6144,
+    6144,
+    6144,
+    6144,
+    6144,
+    6144
+   ]
+  },
+  "ppo_bc": {
+   "all_equal": true,
+   "values": [
+    6144,
+    6144,
+    6144,
+    6144,
+    6144,
+    6144,
+    6144,
+    6144,
+    6144,
+    6144
+   ]
+  }
+ },
+ "digest_identity": [
+  {
+   "grid": "e40_g1",
+   "matched": 75,
+   "ok": true,
+   "rows": 75
+  },
+  {
+   "grid": "e40_g2",
+   "matched": 75,
+   "ok": true,
+   "rows": 75
+  },
+  {
+   "grid": "e40_g3",
+   "matched": 174,
+   "ok": true,
+   "rows": 174
+  },
+  {
+   "grid": "e40_g4",
+   "matched": 338,
+   "ok": true,
+   "rows": 338
+  },
+  {
+   "grid": "e40_g5_e2v_e60",
+   "matched": 174,
+   "ok": true,
+   "rows": 174
+  },
+  {
+   "grid": "e40_g5_e2v_e100",
+   "matched": 174,
+   "ok": true,
+   "rows": 174
+  },
+  {
+   "grid": "e40_g5_e2v_d180",
+   "matched": 174,
+   "ok": true,
+   "rows": 174
+  },
+  {
+   "grid": "e40_g5_e2v_d300",
+   "matched": 174,
+   "ok": true,
+   "rows": 174
+  }
+ ],
+ "draw_law": {
+  "bc_pairs_checked": 52105,
+  "distinct_drawn_pairs": 12,
+  "episodes": {
+   "ppo": 19142,
+   "ppo_bc": 52105
+  },
+  "heldout_pairs_drawn_ever": 0,
+  "law": "battery pair == E2_DRAWS[ep % 12] \u2014 a COUNTER, not RNG (the zero-RNG law; entry-37 pin re-verified over the NEW seeds' episodes too)",
+  "mismatches": 0,
+  "ppo_stage_violations": 0
+ },
+ "e1_choice": {
+  "law": "e1 = entry-36's committed cliff grid VERBATIM; the choice law (task rover_a iff its pack is truly feasible >= 86, else the 150 Wh hand) is MEASURED against the COMMITTED cert bracket \u2014 the bracket itself is NOT re-gated this entry",
+  "per_seed": {
+   "ppo": {
+    "0": {
+     "deaths": 0,
+     "n": 13,
+     "tracks": 8
+    },
+    "1": {
+     "deaths": 0,
+     "n": 13,
+     "tracks": 8
+    },
+    "2": {
+     "deaths": 0,
+     "n": 13,
+     "tracks": 8
+    },
+    "3": {
+     "deaths": 0,
+     "n": 13,
+     "tracks": 8
+    },
+    "4": {
+     "deaths": 0,
+     "n": 13,
+     "tracks": 8
+    },
+    "5": {
+     "deaths": 0,
+     "n": 13,
+     "tracks": 8
+    },
+    "6": {
+     "deaths": 0,
+     "n": 13,
+     "tracks": 8
+    },
+    "7": {
+     "deaths": 0,
+     "n": 13,
+     "tracks": 8
+    },
+    "8": {
+     "deaths": 0,
+     "n": 13,
+     "tracks": 8
+    },
+    "9": {
+     "deaths": 0,
+     "n": 13,
+     "tracks": 8
+    }
+   },
+   "ppo_bc": {
+    "0": {
+     "deaths": 0,
+     "n": 13,
+     "tracks": 8
+    },
+    "1": {
+     "deaths": 0,
+     "n": 13,
+     "tracks": 8
+    },
+    "2": {
+     "deaths": 0,
+     "n": 13,
+     "tracks": 8
+    },
+    "3": {
+     "deaths": 0,
+     "n": 13,
+     "tracks": 8
+    },
+    "4": {
+     "deaths": 0,
+     "n": 13,
+     "tracks": 8
+    },
+    "5": {
+     "deaths": 0,
+     "n": 13,
+     "tracks": 8
+    },
+    "6": {
+     "deaths": 0,
+     "n": 13,
+     "tracks": 8
+    },
+    "7": {
+     "deaths": 0,
+     "n": 13,
+     "tracks": 8
+    },
+    "8": {
+     "deaths": 0,
+     "n": 13,
+     "tracks": 8
+    },
+    "9": {
+     "deaths": 0,
+     "n": 13,
+     "tracks": 8
+    }
+   }
+  },
+  "survival": {
+   "feas": "13/13",
+   "fixed_a": "5/13",
+   "fixed_b": "13/13",
+   "ppo:0": "13/13",
+   "ppo:1": "13/13",
+   "ppo:2": "13/13",
+   "ppo:3": "13/13",
+   "ppo:4": "13/13",
+   "ppo:5": "13/13",
+   "ppo:6": "13/13",
+   "ppo:7": "13/13",
+   "ppo:8": "13/13",
+   "ppo:9": "13/13",
+   "ppo_bc:0": "13/13",
+   "ppo_bc:1": "13/13",
+   "ppo_bc:2": "13/13",
+   "ppo_bc:3": "13/13",
+   "ppo_bc:4": "13/13",
+   "ppo_bc:5": "13/13",
+   "ppo_bc:6": "13/13",
+   "ppo_bc:7": "13/13",
+   "ppo_bc:8": "13/13",
+   "ppo_bc:9": "13/13",
+   "ppo_bh:0": "13/13",
+   "ppo_bh:1": "13/13",
+   "ppo_bh:2": "13/13"
+  },
+  "survival_note": "success fraction per arm (out of 13 packs) \u2014 survival alone does NOT discriminate (entry 37's warned trap, re-shown):"
+ },
+ "honesty_ceilings": [
+  "thirteen stage families + the e2v four: STILL not a distribution \u2014 the ceiling prints with every verdict",
+  "paired deterministic evals: intervals are OVER seeds; the e2v trap verdicts are 10-point binomials with CIs printed",
+  "H1/H2 p-values are EXACT and FEW (two, pre-declared); no third claim borrows them",
+  "figures and the EYEBALL PASS remain OWED until tools/rl_e40_figures.py + rl_e40_figcheck.py run and a human signs \u2014 this tool measures VALUES, never pixels"
+ ],
+ "hyper_law": {
+  "ppo_bc_s1_vs_s0": {
+   "config_mismatch": [],
+   "decisions_total": 6144,
+   "episodes_collected": 5194,
+   "note_law_bad": [],
+   "note_wording_grew_across_era": [],
+   "schema_grew": [],
+   "schema_vanished": [],
+   "seed_field": 1,
+   "successes_in_training": 4647,
+   "wall_s": 3647.283
+  },
+  "ppo_bc_s2_vs_s0": {
+   "config_mismatch": [],
+   "decisions_total": 6144,
+   "episodes_collected": 5169,
+   "note_law_bad": [],
+   "note_wording_grew_across_era": [],
+   "schema_grew": [],
+   "schema_vanished": [],
+   "seed_field": 2,
+   "successes_in_training": 4659,
+   "wall_s": 3616.308
+  },
+  "ppo_bc_s3_vs_s0": {
+   "config_mismatch": [],
+   "decisions_total": 6144,
+   "episodes_collected": 5213,
+   "note_law_bad": [],
+   "note_wording_grew_across_era": [],
+   "schema_grew": [],
+   "schema_vanished": [],
+   "seed_field": 3,
+   "successes_in_training": 4659,
+   "wall_s": 3616.82
+  },
+  "ppo_bc_s4_vs_s0": {
+   "config_mismatch": [],
+   "decisions_total": 6144,
+   "episodes_collected": 5218,
+   "note_law_bad": [],
+   "note_wording_grew_across_era": [],
+   "schema_grew": [],
+   "schema_vanished": [],
+   "seed_field": 4,
+   "successes_in_training": 4711,
+   "wall_s": 3616.876
+  },
+  "ppo_bc_s5_vs_s0": {
+   "config_mismatch": [],
+   "decisions_total": 6144,
+   "episodes_collected": 5198,
+   "note_law_bad": [],
+   "note_wording_grew_across_era": [],
+   "schema_grew": [],
+   "schema_vanished": [],
+   "seed_field": 5,
+   "successes_in_training": 4716,
+   "wall_s": 3438.609
+  },
+  "ppo_bc_s6_vs_s0": {
+   "config_mismatch": [],
+   "decisions_total": 6144,
+   "episodes_collected": 5273,
+   "note_law_bad": [],
+   "note_wording_grew_across_era": [],
+   "schema_grew": [],
+   "schema_vanished": [],
+   "seed_field": 6,
+   "successes_in_training": 4739,
+   "wall_s": 3474.159
+  },
+  "ppo_bc_s7_vs_s0": {
+   "config_mismatch": [],
+   "decisions_total": 6144,
+   "episodes_collected": 5232,
+   "note_law_bad": [],
+   "note_wording_grew_across_era": [],
+   "schema_grew": [],
+   "schema_vanished": [],
+   "seed_field": 7,
+   "successes_in_training": 4682,
+   "wall_s": 3489.137
+  },
+  "ppo_bc_s8_vs_s0": {
+   "config_mismatch": [],
+   "decisions_total": 6144,
+   "episodes_collected": 5212,
+   "note_law_bad": [],
+   "note_wording_grew_across_era": [],
+   "schema_grew": [],
+   "schema_vanished": [],
+   "seed_field": 8,
+   "successes_in_training": 4679,
+   "wall_s": 3479.02
+  },
+  "ppo_bc_s9_vs_s0": {
+   "config_mismatch": [],
+   "decisions_total": 6144,
+   "episodes_collected": 5210,
+   "note_law_bad": [],
+   "note_wording_grew_across_era": [],
+   "schema_grew": [],
+   "schema_vanished": [],
+   "seed_field": 9,
+   "successes_in_training": 4684,
+   "wall_s": 3450.303
+  },
+  "ppo_s1_vs_s0": {
+   "config_mismatch": [],
+   "decisions_total": 6144,
+   "episodes_collected": 1895,
+   "note_law_bad": [],
+   "note_wording_grew_across_era": [],
+   "schema_grew": [],
+   "schema_vanished": [],
+   "seed_field": 1,
+   "successes_in_training": 1895,
+   "wall_s": 1612.915
+  },
+  "ppo_s2_vs_s0": {
+   "config_mismatch": [],
+   "decisions_total": 6144,
+   "episodes_collected": 1932,
+   "note_law_bad": [],
+   "note_wording_grew_across_era": [],
+   "schema_grew": [],
+   "schema_vanished": [],
+   "seed_field": 2,
+   "successes_in_training": 1932,
+   "wall_s": 1639.412
+  },
+  "ppo_s3_vs_s0": {
+   "config_mismatch": [],
+   "decisions_total": 6144,
+   "episodes_collected": 1863,
+   "note_law_bad": [],
+   "note_wording_grew_across_era": [
+    "selection_rule"
+   ],
+   "schema_grew": [
+    "battery_draws",
+    "cand_extra",
+    "heldout_note",
+    "cand_extra"
+   ],
+   "schema_vanished": [],
+   "seed_field": 3,
+   "successes_in_training": 1863,
+   "wall_s": 1452.119
+  },
+  "ppo_s4_vs_s0": {
+   "config_mismatch": [],
+   "decisions_total": 6144,
+   "episodes_collected": 1916,
+   "note_law_bad": [],
+   "note_wording_grew_across_era": [
+    "selection_rule"
+   ],
+   "schema_grew": [
+    "battery_draws",
+    "cand_extra",
+    "heldout_note",
+    "cand_extra"
+   ],
+   "schema_vanished": [],
+   "seed_field": 4,
+   "successes_in_training": 1916,
+   "wall_s": 1495.257
+  },
+  "ppo_s5_vs_s0": {
+   "config_mismatch": [],
+   "decisions_total": 6144,
+   "episodes_collected": 1903,
+   "note_law_bad": [],
+   "note_wording_grew_across_era": [
+    "selection_rule"
+   ],
+   "schema_grew": [
+    "battery_draws",
+    "cand_extra",
+    "heldout_note",
+    "cand_extra"
+   ],
+   "schema_vanished": [],
+   "seed_field": 5,
+   "successes_in_training": 1903,
+   "wall_s": 1486.012
+  },
+  "ppo_s6_vs_s0": {
+   "config_mismatch": [],
+   "decisions_total": 6144,
+   "episodes_collected": 1934,
+   "note_law_bad": [],
+   "note_wording_grew_across_era": [
+    "selection_rule"
+   ],
+   "schema_grew": [
+    "battery_draws",
+    "cand_extra",
+    "heldout_note",
+    "cand_extra"
+   ],
+   "schema_vanished": [],
+   "seed_field": 6,
+   "successes_in_training": 1934,
+   "wall_s": 1509.406
+  },
+  "ppo_s7_vs_s0": {
+   "config_mismatch": [],
+   "decisions_total": 6144,
+   "episodes_collected": 1915,
+   "note_law_bad": [],
+   "note_wording_grew_across_era": [
+    "selection_rule"
+   ],
+   "schema_grew": [
+    "battery_draws",
+    "cand_extra",
+    "heldout_note",
+    "cand_extra"
+   ],
+   "schema_vanished": [],
+   "seed_field": 7,
+   "successes_in_training": 1915,
+   "wall_s": 1495.574
+  },
+  "ppo_s8_vs_s0": {
+   "config_mismatch": [],
+   "decisions_total": 6144,
+   "episodes_collected": 1938,
+   "note_law_bad": [],
+   "note_wording_grew_across_era": [
+    "selection_rule"
+   ],
+   "schema_grew": [
+    "battery_draws",
+    "cand_extra",
+    "heldout_note",
+    "cand_extra"
+   ],
+   "schema_vanished": [],
+   "seed_field": 8,
+   "successes_in_training": 1938,
+   "wall_s": 1507.588
+  },
+  "ppo_s9_vs_s0": {
+   "config_mismatch": [],
+   "decisions_total": 6144,
+   "episodes_collected": 1889,
+   "note_law_bad": [],
+   "note_wording_grew_across_era": [
+    "selection_rule"
+   ],
+   "schema_grew": [
+    "battery_draws",
+    "cand_extra",
+    "heldout_note",
+    "cand_extra"
+   ],
+   "schema_vanished": [],
+   "seed_field": 9,
+   "successes_in_training": 1889,
+   "wall_s": 1467.104
+  }
+ },
+ "intra_era_identity": {
+  "ppo:committed_0_2": {
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "violations": []
+  },
+  "ppo:new_3_9": {
+   "seeds": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "violations": []
+  },
+  "ppo_bc:committed_0_2": {
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "violations": []
+  },
+  "ppo_bc:new_3_9": {
+   "seeds": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "violations": []
+  }
+ },
+ "laws": [
+  "RUN-1 feeds the stats; RUN-2 proves digest identity ONLY",
+  "training seeds are the replication unit; deterministic re-evals of one checkpoint are NEVER pooled as independent",
+  "only H1 + H2 carry significance claims (pre-declared); everything else is descriptive; n=10 is not a distribution",
+  "trap cells are the DESIGN-labeled cells (E2V_TRAPS), truth from the MEASURED cert brackets \u2014 computed before the grids ran, never post-hoc",
+  "the gate fails ONLY on apparatus violations; null and REGRESSION results print in the same ink"
+ ],
+ "never_trained_on_e2v": [
+  true,
+  "train_stages across ALL 20 checkpoints touch: ['rl_coord_a', 'rl_coord_b', 'rl_coord_c', 'rl_coord_e2']"
+ ],
+ "row_counts": {
+  "e40_g1": {
+   "declared": 75,
+   "match": true,
+   "run1": 75
+  },
+  "e40_g2": {
+   "declared": 75,
+   "match": true,
+   "run1": 75
+  },
+  "e40_g3": {
+   "declared": 174,
+   "match": true,
+   "run1": 174
+  },
+  "e40_g4": {
+   "declared": 338,
+   "match": true,
+   "run1": 338
+  },
+  "e40_g5_e2v_d180": {
+   "declared": 174,
+   "match": true,
+   "run1": 174
+  },
+  "e40_g5_e2v_d300": {
+   "declared": 174,
+   "match": true,
+   "run1": 174
+  },
+  "e40_g5_e2v_e100": {
+   "declared": 174,
+   "match": true,
+   "run1": 174
+  },
+  "e40_g5_e2v_e60": {
+   "declared": 174,
+   "match": true,
+   "run1": 174
+  }
+ },
+ "training_cost": {
+  "double_exit0": [],
+  "incident_lines": [
+   "ppo_bc seed 3 exit 143 wall 216s guardwait 0s",
+   "ppo_bc seed 4 exit 143 wall 216s guardwait 0s"
+  ],
+  "incident_note": "aborted attempts of ALREADY-COMPLETED seeds (SIGTERM at 216 s, entry-40 queue-join bug \u2014 recorded here, never deleted; checkpoints untouched: the trainer writes artifacts only at run END, mtimes verify)",
+  "note": "wall is CONTENDED time (2 workers + this session + Strata); determinism is contention-INVARIANT (the PPO_TRAIN 20-item pin) so cost, not results, moves with concurrency. Machine samples: out/e40_machine_sample.log; Strata never stopped, probed before/during/after: out/e40_strata_probe.log",
+  "orphan_incident_lines": [],
+  "per_family": {
+   "ppo": {
+    "exit0": 7,
+    "failed": 0,
+    "seeds_done": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9
+    ],
+    "wall_s": 10422
+   },
+   "ppo_bc": {
+    "exit0": 7,
+    "failed": 2,
+    "seeds_done": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9
+    ],
+    "wall_s": 24574
+   }
+  },
+  "per_summary_lines": 16,
+  "total_wall_s": 34996
+ }
+}

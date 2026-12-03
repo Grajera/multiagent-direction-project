@@ -1,0 +1,88 @@
+{
+ "generated": "20261202_212748",
+ "runs": [
+  {
+   "arm": "x42_rule",
+   "battery_left_wh": {
+    "rover_a": 597.91,
+    "rover_b": 514.59,
+    "uav": 232.76
+   },
+   "comms": {
+    "bytes_delivered": 11222,
+    "delivered": 166,
+    "delivered_kinds": {
+     "ANSWER": 2,
+     "HELLO": 155,
+     "ORDER": 1,
+     "REPORT": 6,
+     "TASK": 2
+    },
+    "dropped": 0,
+    "mean_delivery_lag_s": 0.729,
+    "sends": 208
+   },
+   "digest": "cf50e65936ef92ed946754756a3b175485604eda316f5ac7fd1cd08fb0e9bbef",
+   "git_sha": "9041ad62ae29bcdde6f0e4a4311a6ced29e2a9a7",
+   "goal_met": {
+    "at_s": 290.0,
+    "by": "c2"
+   },
+   "host": "PhDMachine",
+   "policies": {},
+   "python": "3.14.4",
+   "run_dir": "out/x42_rule_20261202_212647",
+   "scenario": "x1_adaptive",
+   "tx_wh": {
+    "rover_b": 0.04,
+    "uav": 0.1
+   },
+   "wall_s": 1.38
+  },
+  {
+   "arm": "x42_ppo",
+   "battery_left_wh": {
+    "rover_a": 597.91,
+    "rover_b": 514.59,
+    "uav": 232.76
+   },
+   "comms": {
+    "bytes_delivered": 11222,
+    "delivered": 166,
+    "delivered_kinds": {
+     "ANSWER": 2,
+     "HELLO": 155,
+     "ORDER": 1,
+     "REPORT": 6,
+     "TASK": 2
+    },
+    "dropped": 0,
+    "mean_delivery_lag_s": 0.729,
+    "sends": 208
+   },
+   "digest": "cf50e65936ef92ed946754756a3b175485604eda316f5ac7fd1cd08fb0e9bbef",
+   "git_sha": "9041ad62ae29bcdde6f0e4a4311a6ced29e2a9a7",
+   "goal_met": {
+    "at_s": 290.0,
+    "by": "c2"
+   },
+   "host": "PhDMachine",
+   "policies": {
+    "uav": {
+     "kind": "ppo",
+     "n_select": 2,
+     "select_ms_max": 0.646404,
+     "select_ms_mean": 0.452908
+    }
+   },
+   "python": "3.14.4",
+   "run_dir": "out/x42_ppo_20261202_212650",
+   "scenario": "x1_adaptive",
+   "tx_wh": {
+    "rover_b": 0.04,
+    "uav": 0.1
+   },
+   "wall_s": 2.15
+  }
+ ]
+}
