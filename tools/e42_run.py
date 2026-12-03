@@ -137,10 +137,19 @@ def run(scenario: str, outdir: str | None) -> int:
                                                  None) else "target_policy"
         original = scen["fleet"][n][spec_key]
         scen["fleet"][n][spec_key] = _replay_spec(p, original)
+    gm_agent, gm_t = run_mission.goal_met(ro)
     scen["e42"] = {
         "arm": scenario, "git_sha": _git_sha(), "python": sys.version.split()[0],
         "wall_s": wall_s, "host": os.uname().nodename,
-        "policy_stats": {n: p.stats() for n, p in pols},
+        # the outcome rides the ARTIFACT, not just my terminal (the
+        # compare tool reads scenario.json, never my scrollback):
+        "goal_met": {"by": gm_agent, "at_s": gm_t},
+        # the six-ledger digest rides the artifact too (compare reads
+        # it from scenario.json — scenario.json is NOT one of the six,
+        # so writing the digest into it cannot move the digest)
+        "digest": ro.digest(),
+        "policy_stats": {**{n: p.stats() for n, p in ppo_pols},
+                         **{n: p.stats() for n, p in pols}},
     }
     with open(os.path.join(outdir, "scenario.json"), "w") as f:
         json.dump({"source_path": path, "scen": scen}, f, sort_keys=True,
@@ -150,7 +159,6 @@ def run(scenario: str, outdir: str | None) -> int:
     # whole mission INCLUDING the replayed LLM calls)
     ok, lines = check.score(outdir, quiet=True)
     audit = ro.audit_decisions()
-    goal = run_mission.goal_met(ro)
 
     print(f"run dir    {outdir}")
     print(f"wall       {wall_s} s   mission sim t up to {ro.mission_s}")
@@ -171,7 +179,8 @@ def run(scenario: str, outdir: str | None) -> int:
     print("digest     ", ro.digest())
     verdict = ok and not audit
     print(f"E42_RUN_{'OK' if verdict else 'FAILED'} scenario={scenario} "
-          f"goal_met={goal} policies={len(pols)}")
+          f"goal_met={(gm_agent, gm_t)} policies={len(pols)} "
+          f"ppo_policies={len(ppo_pols)}")
     return 0 if verdict else 1
 
 

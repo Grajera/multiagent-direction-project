@@ -5,7 +5,7 @@
 #SBATCH -n 12
 #SBATCH --gres=gpu:1
 #SBATCH -t 02:00:00
-#SBATCH -o /scratch/mgrajera/e42_logs/arms_%x_%j.out
+#SBATCH -o /home/mgrajera/e42_logs/arms_%x_%j.out
 # entry 42 MISSION job: THREE independent llama-server processes (one
 # per model worker — the brief's "three independently running
 # instances"), then the real all-LLM SAR mission + the hybrid arm
@@ -16,7 +16,7 @@
 # server or a red gate can never be laundered into the artifact set
 # (the 41c window law, ported to the HPC).
 set -u
-E42=/scratch/mgrajera/e42
+E42=/home/mgrajera/e42
 REPO=$E42/repo
 M=$E42/model/Qwen3-4B-Instruct-2507-Q4_K_M.gguf
 STAMP=$(date +%Y%m%d_%H%M%S)

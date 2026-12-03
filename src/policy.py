@@ -849,8 +849,15 @@ class LLMPolicy(Policy):
             try:
                 r = self.client.chat(msgs)
             except llm_client.LLMError as e:
+                # the door is down: the SHIPPED law's pick answers
+                # (choose() RAISES on a non-legal pick — an action of
+                # None here would crash the mission at the first
+                # network hiccup; the docstring's promise is a
+                # fallback, ledgered, never a crash and never a
+                # silent default)
                 row.update({"raw": None, "error": str(e),
-                            "parsed_ok": False, "action": None,
+                            "parsed_ok": False,
+                            "action": self._fallback(obs, legal),
                             "confidence": None, "reason": ""})
                 row["fallback"] = True
                 self.n_fallback += 1
@@ -1439,6 +1446,29 @@ def _check() -> bool:
     cond(a == "crash_w" and lp4._role_of(rv_obs) == "rover",
          "rover observations ride the SAME arm (role read from the "
          "observation shape — candidates vs unconfirmed), mask enforced")
+
+    # transport-down arm: the pytest suite caught that the LLMError row
+    # once carried action None — choose() RAISES on a non-legal pick,
+    # so a network hiccup would have CRASHED a live HPC mission. The
+    # door being down means the SHIPPED law answers, ledgered.
+    import llm_client as _lc
+
+    class _DownClient:
+        def chat(self, msgs):
+            raise _lc.LLMError("gate stub: door down")
+
+    lp5 = LLMPolicy({"name": "llm", "endpoint": "http://gate.stub/x",
+                     "model": "stub-gate"})
+    lp5.client = _DownClient()
+    a = lp5.choose(_tasker_obs(), ["rover_a", "wait"])
+    er = lp5.calls[-1]
+    adv = lp5.advise(_tasker_obs(), ["rover_a", "rover_b", "wait"], "rover_a")
+    cond(a == "rover_a" and er["fallback"] and "error" in er
+         and adv.get("advice") is None and adv.get("fallback"),
+         "endpoint down -> shipped nearest-law answers (mission SURVIVES "
+         "a hiccup, row names the error); for the HYBRID advisor the same "
+         "failure is SILENCE (advice None = the ppo action stands), never "
+         "a fallback presented as model advice")
 
     # hybrid arbitration law — ppo stubbed INSIDE the gate (the sb3
     # half is exercised live by the e42 arms, not by this gate).

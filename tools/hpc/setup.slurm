@@ -5,7 +5,7 @@
 #SBATCH -n 8
 #SBATCH --gres=gpu:1
 #SBATCH -t 02:00:00
-#SBATCH -o /scratch/mgrajera/e42_logs/setup_%x_%j.out
+#SBATCH -o /home/mgrajera/e42_logs/setup_%x_%j.out
 # entry 42 SETUP on the compute node: conda env with CUDA toolkit +
 # gcc 12 (system gcc is 14, too new for nvcc 12.8), build llama.cpp
 # for sm_120 (RTX 5090 = Blackwell; verified by smoke job 1781), pull
@@ -14,13 +14,27 @@
 # the serving path is proven before the mission job depends on it.
 # Nothing here is assumed: every step's rc decides the verdict token.
 set -u
-E42=/scratch/mgrajera/e42
+E42=/home/mgrajera/e42
 source /home/software/miniforge3/etc/profile.d/conda.sh
 step() { "$@"; rc=$?; echo "RC=$rc  $*"; [ $rc -eq 0 ] || { echo "E42_SETUP_FAILED at: $*"; exit 1; }; }
 
 mkdir -p "$E42/logs" "$E42/model"
 
 # ---- 1. conda env (prefix env: no writes to shared conda base) ----
+# EXECUTED failure (job 1789): the SHARED pkgs dir is corrupt
+# (CondaVerificationError: krb5 sbin/kadmin.local missing from the
+# package cache at /home/software/miniforge3/pkgs — lab infra, I fix
+# it by AVOIDANCE not mutation) and the cuda-* packages share LICENSE
+# paths (ClobberError). Both die with a PRIVATE pkgs dir +
+# allow_clobber in a private condarc — the shared install stays
+# byte-untouched.
+cat > "$E42/condarc" <<'EOF'
+pkgs_dirs:
+  - /home/mgrajera/e42/pkgs
+allow_clobber: true
+EOF
+export CONDA_CONFIG_FILE="$E42/condarc"
+rm -rf "$E42/env"   # the 1789 rollback residue — clean start, verified rc
 step conda create -y -p "$E42/env" python=3.11 cmake ninja gxx_linux-64=12 cuda-toolkit=12.8
 step conda activate "$E42/env"
 step which nvcc
