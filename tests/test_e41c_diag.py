@@ -37,7 +37,10 @@ the laws these tests hold, from the author's 2026-12-01 brief:
   * "Verify ... programmatically / calculate projected object sizes"
     -> the five shots and their cameras come from the run's OWN
     key_events through the three-law chain (replay_law -> cine_law ->
-    diag_law); the px law (>= 8% of the long edge) is arithmetic.
+    diag_law); the px size law is arithmetic — it started as ">= 8%
+    of the long edge", the author's pixels convicted THAT as too
+    small AND on the wrong axis, and it is now the PER-AXIS band
+    [30%, 62%] (max of w/res_w, h/res_h) with wide bisected to 92%.
   * "camera rover ... push/pull rover" -> labels ride the plan's
     ground-cut ORDER (this x1 fleet holds no such CLASS — the fleet
     roles print in-session and the why-rows name the ledger rows).
@@ -54,6 +57,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "isaac"))
+sys.path.insert(0, str(ROOT))   # `from src.world import World` — the
+                                # SAME sampler the placement laws and
+                                # the recheck ride (one spelling; and
+                                # under `python3 -I -m pytest` the CWD
+                                # is NOT on the path, so a test that
+                                # needs the sim's OWN terrain must
+                                # name it)
 
 import diag_law                                    # noqa: E402
 import presentation                                # noqa: E402
@@ -120,16 +130,18 @@ def test_the_five_requested_views_are_ledger_backed_on_v2_cut():
 
 
 def test_minimum_subject_law_is_arithmetic_not_taste():
-    """ROUND THREE moved this pin WITH the law. The old draft framed
-    a hand-approximated 3 m cube while camera_for_shot framed the
-    NOMINAL box the paint law builds — when the band floor rose to
-    30% the mismatch made the honest ladder read 25.6% and the TEST,
-    not the law, was wrong (the fixture-that-is-not-production
-    lesson wearing pytest clothes). Now: place with the sim's OWN
-    terrain, frame the SAME nominal box the builder bounds, and
-    score the FULL band [30%, 62%] — the author's one review rejected
-    BOTH edges (13-15% dots AND the 63.5% too-close pile), so the
-    pin carries both edges too."""
+    """ROUND THREE moved this pin WITH the law, ROUND FOUR keeps it
+    riding (per-axis framing, the 0.35 target, the sun-side walk and
+    the CLOSE_ELEV_DEG pair all run through camera_for_shot HERE).
+    The old draft framed a hand-approximated 3 m cube while
+    camera_for_shot framed the NOMINAL box the paint law builds —
+    when the band floor rose to 30% the mismatch made the honest
+    ladder read 25.6% and the TEST, not the law, was wrong (the
+    fixture-that-is-not-production lesson wearing pytest clothes).
+    Now: place with the sim's OWN terrain, frame the SAME nominal box
+    the builder bounds, and score the FULL per-axis band [30%, 62%] —
+    the author's one review rejected BOTH edges (13-15% dots AND the
+    63.5% too-close pile), so the pin carries both edges too."""
     m = replay_law.Mission(REAL)
     kinds = {n: m.scen["fleet"][n].get("kind", "scripted")
              for n in m.scen["fleet"]}
@@ -158,8 +170,8 @@ def test_minimum_subject_law_is_arithmetic_not_taste():
         assert diag_law.framing_ok(px, (1280, 720),
                                    max_dim_frac=diag_law.CLOSE_FRAC_HI), (
             f"{s['shot_id']}: subject spans "
-            f"{100 * px['maxdim_frac']:.1f}% of the long edge — "
-            "OUTSIDE the [30%, 62%] round-three band; the floor "
+            f"{100 * px['maxdim_frac']:.1f}% across its fullest axis "
+            "(per-axis) — OUTSIDE the [30%, 62%] band; the floor "
             "convicts the tiny-dot the author rejected, the ceiling "
             "convicts the too-close pile, and BOTH were rejected in "
             "one review — the verdict is arithmetic at plan time, "

@@ -168,14 +168,49 @@ def test_hud_texts_on_the_real_run_keep_attribution_and_honesty():
     assert "t=150.0" in hud["top"][1] and "x1_adaptive_live_v2_cut" \
         in hud["top"][1]
     assert hud["top"][2].startswith("task:")
-    assert hud["band"][-1].startswith("status: running")
-    # after goal_met the outcome line rides the band, cited:
+    # ROUND FOUR band law on the REAL run (author's item 6): while
+    # the ledgers are still moving, the band is the TWO newest
+    # events and NOTHING else — the old filler said row 2's t twice,
+    # and the terminal branch it guarded was dead code anyway
+    # (startswith('SUCCESS') vs replay_law's 'status: SUCCESS'):
+    assert evs and not any(b.startswith("status:")
+                           for b in hud["band"]), \
+        "no status row while the mission runs"
+    assert hud["band"][-1].startswith("t="), \
+        "the newest event rides the last band row on the real run"
+    # the author's ellipsis complaint, on the real strings (15:51
+    # pixels: '... at crash…' / '... last msg…'): clause selection
+    # happens BEFORE any fit clips, on EVERY row at EVERY reviewed
+    # shot time — zero '…' anywhere:
+    assert all("…" not in r for r in hud["top"] + hud["band"]), \
+        "a real-ledger HUD row is never chopped mid-clause"
+    for tt in (0.1, 42.55, 83.55, 112.0, 205.0, 310.0):
+        stt = m.state_at(tt)
+        hv = cine_law.hud_texts(tt, m.t_end, "x1_adaptive_live_v2_cut",
+                                m.engine_note(), m.objective_line(),
+                                m.status_line(stt), m.net_line(tt),
+                                stt["tasks"],
+                                [e for e in m.key_events()
+                                 if e["t"] <= tt][-2:])
+        assert all("…" not in r for r in hv["top"] + hv["band"]), \
+            f"no ellipsis at shot time t={tt}"
+        assert "goal: locate_and_confirm_crash at crash_w" \
+            in hv["top"][1], f"the objective clause survives whole " \
+                             f"at t={tt} (policy clause dropped)"
+    # after goal_met the outcome line rides the band — EXACTLY now,
+    # never with the contradicting filler appended to it:
     st2 = m.state_at(320.0)
     hud2 = cine_law.hud_texts(320.0, m.t_end, "x1_adaptive_live_v2_cut",
                               m.engine_note(), m.objective_line(),
                               m.status_line(st2), m.net_line(320.0),
                               st2["tasks"], [])
-    assert any("SUCCESS" in r for r in hud2["band"])
+    assert hud2["band"] and hud2["band"][-1].startswith(
+        "status: SUCCESS"), "the terminal line rides the band whole"
+    assert all("still running" not in r for r in hud2["top"]
+               + hud2["band"]), (
+        "a goal_met ledger must never say 'still running' (the "
+        "round-three dead branch did exactly that, and the loose "
+        "tooth passed anyway)")
     assert all(len(r) <= cine_law.HUD_HONESTY_COLS
                and (len(r) <= cine_law.HUD_MAX_COLS or i == 0)
                for i, r in enumerate(

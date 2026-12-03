@@ -1,11 +1,26 @@
 #!/usr/bin/env python3
-"""entry 41c ROUND THREE (DESIGN 12.9.19f) — the DIAG RECHECK: a
+"""entry 41c ROUND FOUR (DESIGN 12.9.19f) — the DIAG RECHECK: a
 CPU-side auditor for the five diagnostic stills, run AFTER the
 author's GPU window, with Strata UP and zero isaacsim.
 
 Question it answers: does what report.json CLAIMS still follow from
 the ledgers, recomputed here from scratch? ROUND THREE raised the
-bar with the placement laws it audits:
+bar with the placement laws it audits; ROUND FOUR moves the audit
+WITH the laws that moved:
+  * the WIDE inputs box is wide_box (hands' yaw-rotated nominal
+    boxes at the shot's t + marker cubes — cluster_lists died with
+    the c2-node lesson), and the measured-vs-nominal WIDE EXEMPTION
+    died with its excuse: one body law, one tolerance, all five;
+  * the sun-side walk is an INPUT (inputs carry sun_az_deg; the
+    ladder replays with it) and the wide's base bearing is the sun
+    bearing — an az no law passes is a hand-edit;
+  * the ERA is a PRINTED stamp (meta.laws_era == diag_law.LAWS_ERA),
+    not an absence the auditor infers — pointing this auditor at a
+    rejected batch prints "predates ROUND FOUR" naming the stored
+    era, never a mystery failure;
+  * meta.wreckage_prims re-derives from the manifest's own edits
+    (edit_site -> /Wreckage/<site>, earliest clear_t) — the beams
+    the site box brackets are ledger arithmetic, not a paint claim.
 
   * PLACEMENT REPLAY (new): the pixels obeyed a SEARCH, so the
     report must carry the winner (placement.chosen) AND its inputs.
@@ -60,12 +75,13 @@ bar with the placement laws it audits:
     refusal.
 
 ERA LAW (the HUD auditor's 2026-11-23 lesson, re-earned here before
-anyone re-runs this tool on the REJECTED 2026-12-02 09:17 batch):
-this file audits ROUND-THREE evidence. The 09:17 dir predates the
-placement/scan storage — auditing it with round-three law would
-convict evidence for a law change, so the absence of
-meta.visibility_scan / placement is NAMED as an era refusal, never a
-mystery failure. That batch was audited by the auditor of its era
+anyone re-runs this tool on the REJECTED 2026-12-02 batches): this
+file audits ROUND-FOUR evidence, and round four prints its era —
+meta.laws_era is COMPARED to diag_law.LAWS_ERA first, so pointing
+this auditor at the 09:17 or 15:51 dir (or any older batch) prints
+"predates ROUND FOUR" naming the stored stamp, never a mystery
+failure three checks deeper. A hand-edited stamp is caught by the
+same compare. That old footage was audited by the auditor OF ITS ERA
 inside its own window; it is kept as evidence of what was REJECTED.
 
 usage:
@@ -154,9 +170,14 @@ def _law_optics(mode, res):
 def _law_inputs_box(mode, mission, kinds, tools, shot):
     """(1) of the placement double-sided pin: the inputs box must
     FOLLOW FROM the ledgers — nominal_box(pose, body_kind) for a
-    follow, site_nominal_box(marker+present pile) for a site,
-    cluster_lists for the wide. A stored box that no ledger law
-    produces is a hand-edit, not evidence."""
+    follow, site_nominal_box(marker+present pile+beams) for a site,
+    wide_box(hands' YAW-ROTATED nominal boxes at the shot instant +
+    marker cubes) for the wide. ROUND FOUR: cluster_lists died with
+    the c2-node lesson (its 300 m off-screen cluster made an empty
+    map), and with it the measured-vs-nominal EXEMPTION below — the
+    wide's nominal box is now built from the SAME body law the stage
+    draws, so one tolerance serves every mode. A stored box that no
+    ledger law produces is a hand-edit, not evidence."""
     if mode == "follow":
         p = mission.pose_at(shot["subject"], shot["t"])
         if p is None:
@@ -166,22 +187,23 @@ def _law_inputs_box(mode, mission, kinds, tools, shot):
     if mode == "site":
         return diag_law.site_nominal_box(mission, shot["subject"],
                                          shot["t"])
-    ax, ay, az = diag_law.cluster_lists(mission)
-    return ((min(ax), min(ay), min(az)),
-            (max(ax), max(ay), max(az)))
+    return diag_law.wide_box(mission, kinds, tools, shot["t"])
 
 
 def _law_base_az(mode, mission, shot):
-    """the close-up law's BASE bearing, re-derived: follow = behind
-    the agent on its OWN derived heading; site = the named site
-    bearing (candidate zero, not the answer — the rejected batch rode
-    exactly that bearing into the pile's flank)."""
+    """the law's BASE bearing, re-derived: follow = behind the agent
+    on its OWN derived heading; site = the named site bearing
+    (candidate zero, not the answer — the rejected batch rode exactly
+    that bearing into the pile's flank); wide = the SUN bearing (round
+    four: the production wide call passes az_deg = SUN_AZ_DEG — one
+    lighting story across all five looks — and an az the law never
+    passes is a hand-edit)."""
     if mode == "follow":
         p = mission.pose_at(shot["subject"], shot["t"])
         return None if p is None else p[3] + 180.0
     if mode == "site":
         return cine_law.SITE_AZ_DEG
-    return None
+    return diag_law.SUN_AZ_DEG
 
 
 def _find_run_dir(diag_dir: Path, meta):
@@ -257,17 +279,30 @@ def recheck_diag_dir(diag_dir: Path) -> int | None:
         "meta.final_video must read NOT RENDERED (brief item 8 — this "
         "gate exists precisely because no final video was made yet)")
 
-    # ---- ERA GATE (HUD auditor's era-law rhyme): round-two dirs have
-    # no placement record and no stored scan — auditing them with the
-    # round-three law would convict EVIDENCE for a LAW change ----
-    _chk("visibility_scan" in meta,
-         f"{diag_dir}: meta.visibility_scan absent — this dir "
-         "predates ROUND THREE (no stage scan was stored). ERA LAW "
+    # ---- ERA GATE (HUD auditor's era-law rhyme, ROUND FOUR form):
+    # the era is a PRINTED string the window writes and the auditor
+    # compares — not an absence the auditor infers. Pointing this
+    # auditor at the rejected 09:17/15:51 dirs (or a round-two dir)
+    # must print "predates ROUND FOUR" with the STORED era named,
+    # never a mystery failure three checks deeper. A hand-edited
+    # era string is caught by the same compare. ----
+    _era = str(meta.get("laws_era") or "")
+    _chk(_era == diag_law.LAWS_ERA,
+         f"{diag_dir}: meta.laws_era {_era!r} != "
+         f"diag_law.LAWS_ERA {diag_law.LAWS_ERA!r} — this dir "
+         "predates ROUND FOUR (or its era stamp was edited). ERA LAW "
          "(learned auditing 2026-11-23 HUD captions against an "
-         "evolved layout): this auditor audits round-three evidence; "
-         "an older batch was audited by the auditor OF ITS ERA inside "
-         "its own window, and stays as evidence of what was REJECTED "
-         "— never re-judged by laws it never saw")
+         "evolved layout, executed for round three and re-earned as "
+         "a printed stamp this round): this auditor audits ROUND-FOUR "
+         "evidence; an older batch was audited by the auditor OF ITS "
+         "ERA inside its own window, and stays as evidence of what "
+         "was REJECTED — never re-judged by laws it never saw")
+    _chk("visibility_scan" in meta,
+         f"{diag_dir}: meta.visibility_scan absent — no stage scan "
+         "was stored, so the occlusion replay has NO rows to run "
+         "over. REFUSE, never re-derive boxes from the manifest set "
+         "(the 778-box set was the round-two blind spot this whole "
+         "round closes)")
     scan = meta.get("visibility_scan")
     _chk(isinstance(scan, list) and all(
         isinstance(r, dict) and {"path", "lo", "hi"} <= set(r)
@@ -291,11 +326,22 @@ def recheck_diag_dir(diag_dir: Path) -> int | None:
         and diag_law.CAM_ABOVE_GROUND_M == meta.get(
             "cam_above_ground_m")
         and list(diag_law.AZ_CANDS) == meta.get("az_cands")
-        and list(diag_law.DIST_CANDS) == meta.get("dist_cands"),
-        "meta must carry the SAME band/target/clearance/ladder "
-        "constants the diag law states, or the recheck would "
-        "re-derive verdicts under different laws than the session "
-        "applied (and the ladder replay could not mean the same walk)")
+        and list(diag_law.DIST_CANDS) == meta.get("dist_cands")
+        and {str(k): float(v) for k, v in
+             (meta.get("close_elev_deg") or {}).items()}
+        == {str(k): float(v) for k, v in
+            diag_law.CLOSE_ELEV_DEG.items()}
+        and _close(meta.get("sun_az_deg", -1e18), diag_law.SUN_AZ_DEG,
+                   T_O)
+        and _close(meta.get("sun_elev_deg", -1e18),
+                   diag_law.SUN_ELEV_DEG, T_O),
+        "meta must carry the SAME band/target/clearance/ladder/"
+        "elevation/sun constants the diag law states, or the recheck "
+        "would re-derive verdicts under different laws than the "
+        "session applied (and the ladder replay could not mean the "
+        "same walk; the sun constants ARE the walk's order — they "
+        "come from the SHIPPED lighting asset, and meta carries them "
+        "so the replay is replayable without re-parsing USD)")
     chk(meta.get("occlusion_limits") == diag_law.OCCLUSION_LIMITS_NOTE,
         "meta.occlusion_limits must be diag_law's ONE provenance "
         "constant — a paragraph re-worded per call site is a law "
@@ -314,6 +360,37 @@ def recheck_diag_dir(diag_dir: Path) -> int | None:
         f"meta.manifest_digest {str(meta.get('manifest_digest'))[:16]}"
         "… != digest re-derived from the run dir's own PREPPED "
         "manifest — the stills are not bound to THESE ledgers")
+    # ROUND FOUR: the wreckage the site box brackets is a CLAIM the
+    # ledger can answer. meta.wreckage_prims (site -> prim path +
+    # clear_t) re-derives from the manifest's OWN edits through
+    # diag_law.edit_site — the same function build_wreckage and
+    # site_nominal_box read — so "we painted beams at crash_w and
+    # they vanish at 245 s" is replayable arithmetic, and the three
+    # ends (placement law <-> builder <-> --gfx item 14's stage
+    # measurement) stay ONE law.
+    _wkr = meta.get("wreckage_prims")
+    _exp_wk: dict = {}
+    for _e4 in mission.edits:
+        _s4 = diag_law.edit_site(mission.man, _e4)
+        if _s4 is not None:
+            _exp_wk[_s4] = min(_exp_wk.get(_s4, 1e30),
+                               float(_e4["t"]))
+    chk(isinstance(_wkr, dict) and set(_wkr) == set(_exp_wk)
+        and all(isinstance(_wkr[k], dict)
+                and str(_wkr[k].get("prim")) == f"/Wreckage/{k}"
+                and isinstance(_wkr[k].get("clear_t"),
+                               (int, float))
+                and _close(_wkr[k]["clear_t"], _exp_wk[k], T_T)
+                for k in _exp_wk),
+        # str(), never dict(): the MESSAGE builds eagerly and must
+        # survive whatever type it is naming (a list would TypeError
+        # before the audit could FAIL it — the auditor cannot crash
+        # on the shape it exists to convict):
+        f"meta.wreckage_prims {_wkr!r} != the site groups "
+        f"the ledger's edits require {dict(_exp_wk)} — every edit "
+        "names a site (its own `site` field, else the nearest "
+        "marker), each site owns exactly one /Wreckage/<site> group, "
+        "and clear_t is the EARLIEST clear for that site")
     res = tuple(meta["cine_res"])
     chk(len(res) == 2 and res[0] > 0 and res[1] > 0,
         "meta.cine_res must be a real (w, h) — every px fraction in "
@@ -424,19 +501,37 @@ def recheck_diag_dir(diag_dir: Path) -> int | None:
                 in zip(pl["inputs"]["optics"], opt_law)),
             f"{sid}: placement optics {pl['inputs']['optics']} != "
             f"the ONE cine_law optics for mode {mode!r} {list(opt_law)}")
+        az_law = _law_base_az(mode, mission, p5)
+        _chk(az_law is not None, f"{sid}: no base bearing")
+        chk(abs(pl["inputs"].get("base_az_deg")
+                - az_law) < T_EXACT,
+            f"{sid}: base bearing != the law's (follow: behind "
+            "the agent's OWN heading; site: the named site "
+            "bearing as candidate ZERO; wide: the SUN bearing — "
+            "round four put every look on the sun side and inputs "
+            "record the number it actually passed)")
         if mode in ("follow", "site"):
-            az_law = _law_base_az(mode, mission, p5)
-            _chk(az_law is not None, f"{sid}: no base bearing")
-            chk(abs(pl["inputs"].get("base_az_deg")
-                    - az_law) < T_EXACT,
-                f"{sid}: base bearing != the law's (follow: behind "
-                "the agent's OWN heading; site: the named site "
-                "bearing as candidate ZERO)")
+            # the sun-side ORDER is an INPUT of the ladder, not a
+            # side effect: replaying without it replays a DIFFERENT
+            # search and the "same winner" claim would be fiction.
+            # (The dead-literal rhyme again: this compare must name
+            # the spelling production WRITES — read off _cine_place,
+            # not remembered.)
+            _sun_in = pl["inputs"].get("sun_az_deg")
+            chk(isinstance(_sun_in, (int, float))
+                and _close(_sun_in, diag_law.SUN_AZ_DEG, T_EXACT),
+                f"{sid}: close-up placement inputs carry no "
+                f"sun_az_deg == diag_law.SUN_AZ_DEG "
+                f"({diag_law.SUN_AZ_DEG}) — the walk's ORDER is a "
+                "law input the replay must re-apply")
         # (2) REPLAY the ladder from the stored inputs — same pure
-        # functions, same stored scan set, the sim's own sampler:
+        # functions, same stored scan set, the sim's own sampler,
+        # production's EXACT kwargs (the probe-mirror law: replay a
+        # different kwarg set and you replay a different search):
         ibox = (tuple(ib[0]), tuple(ib[1]))
         if mode == "wide":
             cand2 = diag_law.place_wide(ibox, tuple(opt_law), res,
+                                        az_deg=diag_law.SUN_AZ_DEG,
                                         ground=ground_at)
         else:
             cen2 = tuple((ibox[0][k] + ibox[1][k]) / 2.0
@@ -444,7 +539,7 @@ def recheck_diag_dir(diag_dir: Path) -> int | None:
             cand2 = diag_law.place_closeup(
                 cen2, ibox, pl["inputs"]["base_az_deg"],
                 tuple(opt_law), res, mode=mode, ground=ground_at,
-                blockers=scan)
+                blockers=scan, sun_az_deg=diag_law.SUN_AZ_DEG)
         ch = pl["chosen"]
         chk(all(abs(a - bb) < T_EXACT
                 for a, bb in zip(ch["pos"], cand2["pos"])),
@@ -508,16 +603,23 @@ def recheck_diag_dir(diag_dir: Path) -> int | None:
         # subject geometry re-derived from the STORED world AABB
         box = st["subject_aabb_world"]
         _chk(box is not None, f"{sid}: no stored subject AABB")
-        chk(mode == "wide" or all(
-            abs(box["lo"][k] - ib[0][k])
-            <= diag_law.NOMINAL_MEASURE_TOL_M
-            and abs(box["hi"][k] - ib[1][k])
-            <= diag_law.NOMINAL_MEASURE_TOL_M for k in range(3)),
+        # (the wide-OR exemption clause is DEAD, round four: it
+        # was honest only while the wide framed a cluster AABB no
+        # stage prim matched. wide_box is built from the SAME
+        # yaw-rotated body law the builder paints — gfx item 12's
+        # yaw-116.6 pass EXECUTES that agreement on the real stage —
+        # so one tolerance now serves all five modes. An exemption
+        # kept after its excuse died is how drift hides.)
+        chk(all(abs(box["lo"][k] - ib[0][k])
+                <= diag_law.NOMINAL_MEASURE_TOL_M
+                and abs(box["hi"][k] - ib[1][k])
+                <= diag_law.NOMINAL_MEASURE_TOL_M for k in range(3)),
             f"{sid}: the MEASURED subject box is more than "
             f"nominal ({diag_law.NOMINAL_MEASURE_TOL_M} m) from the "
             "box the camera law framed — the camera is framing a box "
             "the geometry does not have (the nominal-vs-built pin "
-            "--gfx-check item 12 executes on the stage; this compares "
+            "--gfx-check items 12/14 execute on the stage, bodies "
+            "AND wreckage beams; this compares "
             "the two stored boxes the report itself carries)")
         px = diag_law.project_bbox_px(
             diag_law.aabb_corners(box["lo"], box["hi"]),
@@ -786,9 +888,11 @@ def _fixture_diag(td: Path):
             base_az = p[3] + 180.0
             cand = diag_law.place_closeup(center, bx, base_az, opt,
                                           res, mode="follow",
-                                          ground=ground, blockers=[])
+                                          ground=ground, blockers=[],
+                                          sun_az_deg=diag_law.SUN_AZ_DEG)
             cand["inputs"] = {"mode": "follow",
                               "base_az_deg": base_az,
+                              "sun_az_deg": diag_law.SUN_AZ_DEG,
                               "box": [list(bx[0]), list(bx[1])],
                               "optics": list(opt)}
         elif s["mode"] == "site":
@@ -799,24 +903,44 @@ def _fixture_diag(td: Path):
             opt = _law_optics("site", res)
             cand = diag_law.place_closeup(
                 center, bx, cine_law.SITE_AZ_DEG, opt, res,
-                mode="site", ground=ground, blockers=[])
+                mode="site", ground=ground, blockers=[],
+                sun_az_deg=diag_law.SUN_AZ_DEG)
             cand["inputs"] = {"mode": "site",
                               "base_az_deg": cine_law.SITE_AZ_DEG,
+                              "sun_az_deg": diag_law.SUN_AZ_DEG,
                               "box": [list(bx[0]), list(bx[1])],
                               "optics": list(opt)}
         else:
-            ax, ay, az = diag_law.cluster_lists(mission)
-            bx = ((min(ax), min(ay), min(az)),
-                  (max(ax), max(ay), max(az)))
+            # ROUND FOUR: the wide inputs box is wide_box — the
+            # mobile hands' yaw-rotated nominal boxes AT THE SHOT'S t
+            # plus the marker cubes. cluster_lists died honestly (it
+            # put the c2 node 300 m from the hands and fit an empty
+            # map), and the measured-vs-nominal wide exemption died
+            # with it: the fixture stores exactly the box the audit
+            # will re-derive, same law both sides.
+            bx = diag_law.wide_box(mission, kinds, tools, s["t"])
             opt = _law_optics("wide", res)
-            cand = diag_law.place_wide(bx, opt, res, ground=ground)
+            cand = diag_law.place_wide(bx, opt, res,
+                                       az_deg=diag_law.SUN_AZ_DEG,
+                                       ground=ground)
             cand["inputs"] = {"mode": "wide",
+                              "base_az_deg": diag_law.SUN_AZ_DEG,
                               "box": [list(bx[0]), list(bx[1])],
                               "optics": list(opt)}
         if s["mode"] == "follow":
             spaths = [f"/PlaybackAgents/{s['subject']}"]
         elif s["mode"] == "site":
+            # round four: the site's subject_prims also carry the
+            # /Wreckage/<site> GROUP the builder paints (production
+            # appends w["prim"] per site whose edit-site matches) —
+            # the beams are subject CONTENT at the site instant, and
+            # a fixture that left them out would certify a shape the
+            # window no longer writes.
+            _sites_here = {diag_law.edit_site(mission.man, e)
+                           for e in mission.edits}
             spaths = [f"/Markers/{s['subject']}"] + [
+                f"/Wreckage/{s['subject']}"] * (
+                    1 if s["subject"] in _sites_here else 0) + [
                 f"/Occluders/{o['name']}" for o in mission.man["occluders"]
                 if o["i"] in [e_i for e in mission.edits
                               for e_i in e["boxes"]
@@ -942,6 +1066,23 @@ def _fixture_diag(td: Path):
     n_render = sum(1 for s in shots if "refused" not in s
                    and s.get("rendered"))
     n_refused = sum(1 for s in shots if "refused" in s)
+    # ROUND FOUR: the site groups the LEDGER's edits require.
+    # Production writes {site: {prim, clear_t}} straight off
+    # man["edits"] via diag_law.edit_site (build_wreckage's own
+    # return), and the recheck RE-DERIVES the same map from the same
+    # edits; a fixture that wrote {} while the real manifest carries
+    # an edit would certify a shape the window no longer writes
+    # (fixture-not-production, re-earned). Mirrors the builder's
+    # EXACT shape — never a prettier one.
+    _wkn_meta = {}
+    for _e3 in mission.edits:
+        _s3 = diag_law.edit_site(mission.man, _e3)
+        if _s3 is None:
+            continue
+        _wkn_meta[_s3] = min(
+            _wkn_meta.get(_s3, 1e30), float(_e3["t"]))
+    _wkn_meta = {k: {"prim": f"/Wreckage/{k}", "clear_t": v}
+                 for k, v in _wkn_meta.items()}
     meta = {"mode": "diag", "run": run_dir.name, "out_dir": str(run_dir),
             "manifest_digest": mission.man["digest"],
             "clean_exit": n_render == 5 - n_refused,
@@ -973,7 +1114,7 @@ def _fixture_diag(td: Path):
             # blocker perturbation below proves a tampered row here
             # would NOT pass quietly.
             "visibility_scan": [],
-            "wreckage_prims": {},
+            "wreckage_prims": _wkn_meta,
             "fleet_roles": {
                 a: {"kind": f.get("kind", "scripted"),
                     "camera_rig": "camera" in f,
@@ -985,6 +1126,16 @@ def _fixture_diag(td: Path):
                 for a, f in mission.scen["fleet"].items()},
             "max_projection_matrix_disagree_px": 0.0,
             "occlusion_limits": diag_law.OCCLUSION_LIMITS_NOTE,
+            # the ERA stamp the window PRINTS (meta carries it so the
+            # auditor compares a string instead of inferring an era
+            # from absent fields) and the round-four placement
+            # constants the ladder's order rides (the sun comes from
+            # the SHIPPED lighting asset; meta stores the parsed
+            # numbers so a replay needs no USD):
+            "laws_era": diag_law.LAWS_ERA,
+            "close_elev_deg": dict(diag_law.CLOSE_ELEV_DEG),
+            "sun_az_deg": diag_law.SUN_AZ_DEG,
+            "sun_elev_deg": diag_law.SUN_ELEV_DEG,
             "shot_plan": plan5,
             "final_video": "NOT RENDERED — fixture copy of the law",
             "human_visual_inspection": "PENDING"}
@@ -1076,6 +1227,36 @@ def _self_check() -> int:
         "silently scores the wide shot against the close-up band "
         "(the same slip the window committed one branch over; the "
         "literal must die in BOTH halves or the drift half-wins)")
+    say(lit("diag_law.", "cluster_lists(") not in src.split(
+        "def _self_check")[0],
+        "the convicted cluster_lists CALL is dead in the AUDITOR's "
+        "body too — box law and replay law must be ONE function "
+        "(wide_box); the dead spelling is pinned absent in both "
+        "halves (the dead-literal rhyme, this time a dead FUNCTION "
+        "one branch from a live call)")
+    say(lit('chk(mode == "wide"', " or") not in src.split(
+        "def _self_check")[0],
+        "the measured-vs-nominal wide-OR exemption is DEAD here: the "
+        "excuse (a cluster AABB no stage prim matched) died with "
+        "cluster_lists — wide_box rides the same yaw-rotated body "
+        "law gfx item 12 measures, so one tolerance serves all five "
+        "modes. An exemption outliving its excuse is where drift "
+        "hides, and the spelling is pinned absent")
+    say(lit('meta.get("laws', '_era")') in src,
+        'the ERA is a PRINTED compare in the audit body '
+        '(meta.get("laws_era")) — the window writes the stamp and '
+        "the auditor NAMES it on mismatch, instead of inferring an "
+        "era from absent fields (round four's form of the 2026-11-23 "
+        "lesson: refuse old evidence LOUDLY, name the era, never "
+        "fail mysteriously deeper in)")
+    say(lit("sun_az_deg=", "diag_law.SUN_AZ_DEG)") in src
+        and lit("az_deg=", "diag_law.SUN_AZ_DEG,") in src
+        and lit('get("sun_az_deg")') in src,
+        "the replay applies the sun-side ORDER EXACTLY as production "
+        "passes it (place_closeup sun_az_deg=..., place_wide "
+        "az_deg=...) and the inputs compare READS the spelling "
+        "production writes — replay kwargs mirror the production "
+        "call or the 'same winner' claim is about a different search")
     bad = diag_law.lint_never_bound(
         src, ["recheck_diag_dir", "_find_run_dir", "_fixture_diag",
               "_reperturb", "_self_check", "_law_optics",
@@ -1132,6 +1313,16 @@ def _self_check() -> int:
                         and s.get("mode") in ("follow", "site")
                         and s.get("verdict", "").startswith(
                             "MECHANICALLY-OK"))
+
+        def _first_mode(rep, want):
+            # the wide teeth need the WIDE row specifically (a
+            # "first_ok" that happens to be the overview is not a
+            # promise): read the mode, never assume the order —
+            # reading the plan's order wrong is how the rover_a
+            # draft once assumed the wrong cut.
+            return next(s for s in rep["shots"]
+                        if "refused" not in s
+                        and s.get("mode") == want)
 
         reps = [
             ("px sizes edited",
@@ -1243,6 +1434,53 @@ def _self_check() -> int:
             # 09:17-era compare that convicted honest storage), this
             # fixture would fail and say so. Teeth both ways, no
             # extra subprocess needed:
+            # ---- ROUND FOUR teeth (every one moves WITH a law that
+            # moved; a law change without its tooth is how the
+            # 09:17-era auditor kept nodding) ----
+            # the sun-side ORDER is an input: deleting it from a
+            # close-up's inputs must be NAMED, and the replay (which
+            # applies the law's own sun arg) must not quietly agree
+            # with a search that never had one:
+            ("close-up sun-order input deleted",
+             lambda rep: _first_ok_closeup(rep)["placement"][
+                 "inputs"].pop("sun_az_deg", None),
+             "carry no"),
+            # the wide stands sun-side too: an az the law never
+            # passes is a hand-edit, and the bisect replay would
+            # otherwise never see which bearing produced the pose:
+            ("wide base bearing edited off the sun",
+             lambda rep: _first_mode(rep, "wide")["placement"][
+                 "inputs"].__setitem__("base_az_deg", 180.0),
+             "base bearing !="),
+            # the exemption that died: a WIDE measured box 0.6 m off
+            # the wide_box the law frames MUST fail now (the round-
+            # three auditor skipped this compare entirely for the
+            # overview). 0.6 m > NOMINAL_MEASURE_TOL_M, and the
+            # AABB is read BEFORE the px re-derivation, so this is
+            # the check that fires — not a px complaint:
+            ("measured wide AABB 0.6 m off the law box",
+             lambda rep: _first_mode(rep, "wide")["subject_aabb_world"]
+             ["lo"].__setitem__(0, _first_mode(rep, "wide")
+                                ["subject_aabb_world"]["lo"][0] - 0.6),
+             "MEASURED subject box is more than"),
+            # the beams are a ledger claim, not a paint story:
+            ("wreckage_prims erased from meta",
+             lambda rep: rep["meta"].pop("wreckage_prims", None),
+             "site groups"),
+            # the constants the ladder's ORDER rides:
+            ("sun constants deleted from meta",
+             lambda rep: rep["meta"].pop("sun_az_deg", None),
+             "SAME band/target/clearance/ladder"),
+            ("close_elev_deg edited off the law",
+             lambda rep: rep["meta"].__setitem__(
+                 "close_elev_deg", {"follow": 22.0, "site": 28.0}),
+             "SAME band/target/clearance/ladder"),
+            # the era is hand-editable data now — an EDITED stamp is
+            # caught by the same printed compare:
+            ("laws_era hand-edited to an older stamp",
+             lambda rep: rep["meta"].__setitem__(
+                 "laws_era", "2026-12-02 ROUND THREE"),
+             "predates ROUND FOUR"),
             # a key_event row written in the OLD stamping (kind eaten)
             # is not reconstructable to an observe row -> the index is
             # broken (kept below, it edits events.jsonl not report):
@@ -1305,17 +1543,24 @@ def _self_check() -> int:
         dd = td / "perturb_era"
         shutil.copytree(d, dd)
         rep = json.loads((dd / "report.json").read_text())
+        # the REAL round-two shape: no stamp printed (the stamp is a
+        # round-four product), no stage scan stored. Both absences
+        # model the REJECTED 09:17/15:51 dirs' older cousins honestly
+        # — the era gate must fire FIRST, on the missing stamp, and
+        # name the stored era as the empty string it is:
+        rep["meta"].pop("laws_era", None)
         rep["meta"].pop("visibility_scan", None)
         (dd / "report.json").write_text(json.dumps(rep))
         (dd / "meta.json").write_text(json.dumps(rep["meta"], indent=2))
         r = subprocess.run([sys.executable, "-I", str(Path(__file__)),
                             str(dd)], capture_output=True, text=True)
-        say(r.returncode == 1 and "predates ROUND THREE"
+        say(r.returncode == 1 and "predates ROUND FOUR"
             in r.stdout + r.stderr,
-            "a round-TWO-era diag dir (no stored scan) gets the ERA "
-            "REFUSAL naming why — old evidence is never re-judged by "
-            "new laws, and the refusal says so in words instead of "
-            "crashing on absent keys")
+            "a pre-round-four diag dir (no printed stamp, no stored "
+            "scan) gets the ERA REFUSAL naming the stored stamp — "
+            "old evidence is never re-judged by new laws, and the "
+            "refusal says so in WORDS (verified EXECUTED: rc=1 plus "
+            "the era words) instead of crashing on absent keys")
 
     print(f"DIAG_RECHECK_SELFCHECK_OK ({len(ok)} items)")
     return 0

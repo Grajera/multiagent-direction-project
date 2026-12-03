@@ -114,7 +114,8 @@ def caption_lines(shot):
     px = shot["subject_px"]
     size = (f"subject {shot.get('subject') or 'whole cluster'} "
             f"t={shot['t']:g} s -> {px['px_w']:.0f}x{px['px_h']:.0f} px "
-            f"= {100 * px['maxdim_frac']:.1f}% of long edge")
+            f"= {100 * px['maxdim_frac']:.1f}% across its fullest "
+            "axis (per-axis law)")
     return [f"{shot['shot_id']} — {shot['author_label']}", size,
             shot["verdict"][:110]]
 

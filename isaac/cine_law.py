@@ -91,6 +91,34 @@ SITE_AZ_DEG = -135.0     # the site shot's BASE bearing (round three:
 # below — a re-introduced fixed standoff is the rejected law wearing
 # a new hat.
 
+# the wreckage paint law (DATA) — ROUND FOUR moved it HERE: this one
+# tuple is read by THREE code ends and was the whole 15:51 crash-site
+# mismatch when it was only read by one. visual_playback.build_wreckage
+# ALIASES it and paints the placements diag_law.wreckage_placements
+# computes; site_nominal_box unions THOSE AABBs; --gfx-check EXECUTES
+# the production builder on an in-memory stage and measures every beam
+# geo against THOSE boxes (NOMINAL_MEASURE_TOL_M) — three ends, one
+# law, replayable from the ledgers. Round three built the beams buried
+# at 0.72 of the slab height INSIDE the pile union (z 36.4-38.9 under
+# a stack running to 41.4) while the ledger-side box never saw them at
+# all — "a large dark structure instead of recognizable wreckage" + a
+# recheck FAIL from ONE missing reader (author's item 1).
+# length as a FRACTION of the pile's own footprint span, fractional
+# offset from the pile center, tilt in DEGREES about local Z then
+# local X, hue from the ledger-pinned pair. Four beams + one thicker
+# hull chunk — long, straight, TILTED: no building in this map is a
+# tilted thin beam, which is the whole distinguishability claim;
+# nothing here is a robot, an action or an observation (the brief's
+# hard limit — decoration only, the pile semantics from the edits stay
+# exactly what they were).
+CINE_WRECKAGE_BEAMS = (
+    ("beam_a", 0.80, 0.50, (-0.18, -0.25),  24.0, 14.0, "rust"),
+    ("beam_b", 0.70, 0.45, (0.22, 0.30),  -32.0, 22.0, "steel"),
+    ("beam_c", 0.60, 0.50, (0.05, -0.35),  75.0, 10.0, "rust"),
+    ("beam_d", 0.55, 0.40, (-0.30, 0.28), 140.0, 18.0, "steel"),
+    ("chunk_a", 0.50, 1.10, (0.10, 0.05),  55.0,  0.0, "rust"),
+)
+
 # HUD text law: short rows at the EDGES of frame only (the author's
 # readability law, entry 24: "text belongs at the edges, the picture
 # belongs in the middle"). the numbers are TEXT limits; the burn sizes
@@ -377,36 +405,127 @@ def task_desc(tasks) -> str:
     return f"{tk['issuer']} -> {tk['hand']} @ {tk['site']}: {st}"
 
 
+def objective_short(objective):
+    """ROUND FOUR (author's item 6: "Remove clipped or unnecessary
+    text. Keep only concise mission information."): replay_law's
+    objective_line is 'objective: GOAL at SITE | confirm_required=N
+    (verification POLICY the run uses)' (spelling cited from a real
+    probe — dbg3.py — not remembered); the 15:51 HUD row truncated
+    that at column 86 with an ellipsis mid-word. This function
+    SELECTS clauses on the ledger's OWN ' | ' delimiter — keeps the
+    goal clause, drops the confirm_required policy clause and the
+    redundant 'objective: ' label (the HUD row says 'goal:') — it
+    rewrites nothing, and the FULL line still rides the events.jsonl
+    technical caption (the 4x110 HUD_AUDIT chain, byte-unmoved):
+    concision in the picture never costs audit completeness
+    anywhere."""
+    s = str(objective).split(" | ")[0]
+    return s[len("objective: "):] if s.startswith("objective: ") else s
+
+
+def net_short(net):
+    """(net_full, net_min) — the two spellings hud_texts picks by
+    width. replay_law's net_line is 'net: links a-b, b-c | last msg:
+    KIND f->t @ T' (spelling cited from a REAL probe, dbg3.py); the
+    full form keeps BOTH clauses ('net: 2 links | last msg: ...' —
+    the links COUNTED, the list itself is what the overview and the
+    contact sheet show in pixels anyway), the compact form drops the
+    link clause and keeps the newest message. Clause selection on
+    the ledger's own delimiters, never a rewrite; an unparseable net
+    string falls back VERBATIM on both levels (the _fit cap still
+    guards the burn, and a parse that guesses wrong would be the
+    constructed-string family again — so no parsing happens in that
+    case)."""
+    s = str(net)
+    parts = s.split(" | ")
+    link_seg = next((p for p in parts if "links " in p), None)
+    msg_seg = next((p for p in parts if p.startswith("last msg")), None)
+    if msg_seg is None:
+        return s, s
+    if link_seg is None:
+        return "net: " + msg_seg, "net: " + msg_seg
+    links = [x.strip() for x in
+             link_seg.split("links", 1)[1].split(",") if x.strip()]
+    return (f"net: {len(links)} links | {msg_seg}",
+            "net: " + msg_seg)
+
+
 def hud_texts(t, t_end, run_label, engine_note, objective, status,
               net, tasks, events_by_t):
-    """the MINIMAL presentation HUD. every argument is a string/rows
-    replay_law already produced — this function adds NO fact of its own,
-    it only LAYS OUT what the ledgers say (the brief: "show useful
-    context, not full ledger dumps"; "keep the complete technical audit
-    information in logs" — the full caption law keeps riding
-    events.jsonl). returns {"top": [<=3 rows], "band": [<=3 rows]}.
+    """the MINIMAL presentation HUD — ROUND FOUR (author's item 6:
+    "Remove clipped or unnecessary text. Keep only concise mission
+    information."). every argument is a string/rows replay_law
+    already produced — this function adds NO fact of its own, it
+    only LAYS OUT what the ledgers say, and its concision is CLAUSE
+    SELECTION on the ledger's own ' | ' delimiters (objective_short
+    / net_short), never a paraphrase. What changed on the author's
+    review of the 15:51 pixels: row 2 ('... at crash...') and row 3
+    ('... last msg...') CLIPPED at column 86 with an ellipsis — the
+    clipped clause is now dropped whole before the fit ever needs
+    one; and the band's running filler line — 'status: running at
+    t=83.5 of 400.0 (mission still running at this frame)' — said
+    the same thing twice with t already in row 2, so WHILE THE
+    LEDGERS ARE STILL MOVING THE BAND IS THE TWO NEWEST EVENTS AND
+    NOTHING ELSE; the outcome line appears exactly when a ledger
+    holds one.
 
-    top row 1 is the honesty law: PLAYBACK + engine, never absent.
-    band rows: the NEWEST crossed events (kind + recorded text), then
-    the outcome line when the ledgers hold one."""
+    ROUND FOUR also killed a phantom condition HERE (dead-literal
+    family, third cousin): the terminal branch tested s.startswith
+    ("SUCCESS") against replay_law's ACTUAL spelling 'status:
+    SUCCESS (...)' (probe, not memory) — the branch NEVER fired, so
+    even a goal_met ledger printed '(mission still running at this
+    frame)' under its own SUCCESS line, and the old tooth was too
+    loose to see it ('SUCCESS' inside band[-1] passed either way).
+    The match now strips the 'status: ' prefix first and the teeth
+    pin BOTH directions exactly. returns {"top": [<=3 rows],
+    "band": [<=3 rows]}."""
     top = [
         _fit(f"PLAYBACK — isaac-rendered replay of RECORDED decisions "
              f"(NOT live control) | engine: {engine_short(engine_note)}",
              HUD_HONESTY_COLS),
-        _fit(f"{run_label} | t={t:.1f}/{t_end:.0f} s | {objective}",
-             HUD_MAX_COLS),
-        _fit(f"task: {task_desc(tasks)} | {net}", HUD_MAX_COLS),
+        _fit(f"{run_label} | t={t:.1f}/{t_end:.0f} s | goal: "
+             f"{objective_short(objective)}", HUD_MAX_COLS),
     ]
+    task = task_desc(tasks)
+    net_full, net_min = net_short(net)
+    row3 = f"task: {task} | {net_full}"
+    if len(row3) > HUD_MAX_COLS:
+        # width picks the SPACING, never the facts: the link LIST
+        # clause is what goes first (positions ride the picture),
+        # the newest message stays.
+        row3 = f"task: {task} | {net_min}"
+    if len(row3) > HUD_MAX_COLS:
+        # THIRD rung of the same ladder: even the compacted net
+        # cannot share the row, so the NET clause leaves WHOLE. It
+        # is auxiliary (its facts ride the audited caption and the
+        # recheck); the task state is the mission information that
+        # stays. A chopped "… ORDER" is exactly the clipped text
+        # the author's item 6 removed — the 15:51 pixels proved
+        # clipping happens here at real task widths (t=112/205),
+        # so this rung rides with the law it justifies.
+        row3 = f"task: {task}"
+    top.append(_fit(row3, HUD_MAX_COLS))
     band = []
     for e in events_by_t[-2:]:
-        band.append(_fit(f"t={float(e['t']):g}  {e['kind']}: "
-                         f"{str(e['text'])[:64]}", HUD_MAX_COLS))
+        # band rows ride the same no-clip ladder: whole text, else
+        # the FIRST clause (the ledger's own " | " delimiter), else
+        # t + kind alone — a row that says WHICH moment and WHICH
+        # kind beats a row chopped mid-clause with an ellipsis.
+        pref = f"t={float(e['t']):g}  {e['kind']}: "
+        _txt = " ".join(str(e["text"]).split())
+        row = pref + _txt
+        if len(row) > HUD_MAX_COLS and " | " in _txt:
+            row = pref + _txt.split(" | ", 1)[0]
+        if len(row) > HUD_MAX_COLS:
+            row = pref.rstrip()
+        band.append(row)
     s = str(status)
-    if any(s.startswith(k) for k in ("SUCCESS", "FAILED", "NEVER-ENDED")):
+    s2 = s[len("status: "):] if s.startswith("status: ") else s
+    if any(s2.startswith(k) for k in ("SUCCESS", "FAILED", "NEVER-ENDED")):
         band.append(_fit(s, HUD_MAX_COLS))
-    else:
-        band.append(_fit(f"{s} (mission still running at this frame)",
-                         HUD_MAX_COLS))
+    # else: NO status row — "running" is the absence of an outcome,
+    # and t already rides row 2 (round four; the filler died with its
+    # phantom branch, not hidden by it).
     return {"top": top[:HUD_TOP_ROWS], "band": band[:HUD_BAND_MAX]}
 
 
@@ -738,14 +857,109 @@ def _self_check() -> int:
         "the tasking failure reads as TIMED OUT from the chain rows")
     say(hud["band"][0].startswith("t=132"),
         "the newest recorded event rides the bottom band, verbatim")
-    say("still running" in hud["band"][-1],
-        "no premature outcome claim: running mission says running")
+    # ROUND FOUR band law, pinned BOTH directions (the author's item
+    # 6 removed the running filler; the phantom startswith made the
+    # terminal line unreachable — one tooth per direction now, and
+    # EXACT, not "X in string"):
+    say(len(hud["band"]) == 1 and hud["band"][-1].startswith("t=132")
+        and all("still running" not in r for r in hud["top"]
+                + hud["band"]),
+        "a STILL-RUNNING ledger prints its two newest events and NO "
+        "status row — the '(mission still running at this frame)' "
+        "filler said row 2's t twice and is gone; no premature "
+        "outcome claim either way")
     hud2 = hud_texts(140.0, 400.0, "r", "e", "o", "status: SUCCESS "
                      "(goal_met @ 310.0 s)", "n", [], [])
-    say("SUCCESS" in hud2["band"][-1], "a terminal outcome line rides "
-        "the band the moment the ledger holds it")
+    say(hud2["band"] == ["status: SUCCESS (goal_met @ 310.0 s)"],
+        "a TERMINAL ledger prints its outcome line EXACTLY — the "
+        "round-three branch could never reach this line (its "
+        "startswith('SUCCESS') test ran against replay_law's real "
+        "'status: SUCCESS' spelling, so every SUCCESS frame got the "
+        "contradicting 'still running' filler appended; a loose "
+        "'SUCCESS in band[-1]' tooth hid that — exact equality is "
+        "the fix)")
+    hud3 = hud_texts(140.0, 400.0, "r", "e", "o", "status: FAILED "
+                     "(t_end @ 400.0 s)", "n", [], [])
+    say(hud3["band"] == ["status: FAILED (t_end @ 400.0 s)"],
+        "FAILED matches the terminal law too (the other two "
+        "spellings ride the same prefix-strip, not three separate "
+        "if-arms)")
+    say(objective_short("objective: confirm crash_w "
+                        "| confirm_required=2") == "confirm crash_w"
+        and objective_short("objective: locate_and_confirm_crash at "
+                            "crash_w | confirm_required=2 "
+                            "(verification POLICY the run uses)")
+        == "locate_and_confirm_crash at crash_w",
+        "objective_short SELECTS clauses on the ledger's own ' | ' "
+        "delimiter (real v2_cut spelling from a probe, cited): goal "
+        "clause kept whole, confirm_required POLICY clause dropped "
+        "from the HUD — the full line still rides the audited "
+        "events.jsonl caption; and 'goal:' in row 2 of the fixture "
+        "hud above shows the label change")
+    say("goal: confirm crash_w" in hud["top"][1]
+        and "confirm_required" not in hud["top"][1]
+        and all("…" not in r for r in hud["top"] + hud["band"]),
+        "the fixture rows carry NO ellipsis and NO dropped-clause "
+        "debris — concision happens BEFORE the fit needs to clip, "
+        "not by chopping mid-word at column 86 like the 15:51 "
+        "pixels ('... at crash…', '... last msg…')")
+    _nf, _nm = net_short("net: links c2-rover_b, rover_b-uav | last "
+                         "msg: none (non-HELLO) by t")
+    say(_nf == "net: 2 links | last msg: none (non-HELLO) by t"
+        and _nm == "net: last msg: none (non-HELLO) by t"
+        and net_short("net: 3 links up")
+        == ("net: 3 links up", "net: 3 links up"),
+        "net_short ladder: links COUNTED with the newest message "
+        "first, message-only compact, and an unparseable net string "
+        "falls back VERBATIM both levels (parse-or-verbatim, never "
+        "parse-or-guess)")
     say(task_desc([]).startswith("no task row"),
         "no task row -> honest fallback, never a blank or a guess")
+    # row 3's THIRD rung (the 15:51 t=112/205 pixels clipped HERE —
+    # "…ORDER…" and "…ANSWER rover_b->…" — with the real task width
+    # even net_min overflowed, so the net clause leaves whole):
+    _wide_net = ("net: links c2-rover_b, rover_b-uav, c2-uav, "
+                 "rover_a-uav, rover_b-uav2 | last msg: ORDER "
+                 "rover_a->uav carry payload to crash_w now")
+    hud4 = hud_texts(112.0, 400.0, "r", "e",
+                     "objective: x", "status: running", _wide_net,
+                     [{"t_issue": 92.0, "issuer": "uav",
+                       "hand": "rover_a", "site": "crash_w",
+                       "mid": "m1", "delivered_at": 100.0,
+                       "answered_at": None, "answer_yes": None,
+                       "work": None, "track_rows": []}], [])
+    say(hud4["top"][2] == "task: uav -> rover_a @ crash_w: "
+        "delivered, no answer on record"
+        and not hud4["top"][2].endswith("…")
+        and "net:" not in hud4["top"][2],
+        "row 3's third rung drops the AUXILIARY net clause whole — "
+        "never the mission task, never a chopped '… ORDER' — the "
+        "net facts still ride the audited caption; the ladder is "
+        "full -> compact -> task-only, all whole rows")
+    # the band ladder (whole -> first clause -> t+kind), pinned in
+    # order so no band row can EVER reach an ellipsis:
+    hud5 = hud_texts(5.0, 400.0, "r", "e", "o", "status: running",
+                     "n", [],
+                     [{"t": 5.0, "kind": "partition",
+                       "text": "partition ['a', 'b'] | plus a second "
+                               "clause long enough " * 4},
+                      {"t": 5.5, "kind": "fault",
+                       "text": "GROUND TRUTH uplink_cut c2-uav at t"
+                               " until t plus more prose that keeps "
+                               "going on and on past eighty-six cols"}])
+    say(hud5["band"][0] == "t=5  partition: partition ['a', 'b']"
+        and hud5["band"][1] == "t=5.5  fault:",
+        "band rows ladder the same way: whole text, else the FIRST "
+        "clause on the ledger's own delimiter, else t + kind alone — "
+        "'which moment, which kind' survives, a mid-clause cut never "
+        "does; zero ellipses are reachable in this function by "
+        "construction")
+    say(all("…" not in r for r in hud4["top"][1:] + hud4["band"]
+            + hud5["top"][1:] + hud5["band"]),
+        "no HUD row at the second-and-below widths can carry an "
+        "ellipsis ANYMORE — the widths were chosen so concision "
+        "happens BEFORE _fit must clip (row 1 keeps its honesty "
+        "budget and its own last-resort marker)")
 
     # ---- THE PIXEL PASS (PRESENT-1's teeth): burn onto a synthetic
     # frame and READ the pixels — the honesty line must be IN the

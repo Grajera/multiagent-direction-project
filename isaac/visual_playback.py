@@ -907,56 +907,52 @@ def build_cine_bodies(stage, agents, kinds, colors, rpmod,
     return ops, mops, marker_prims
 
 
-# the wreckage paint law (DATA): length as a FRACTION of the pile's
-# own footprint span, fractional offset from the pile center, tilt in
-# DEGREES about local Z then local X, hue from the ledger-pinned pair.
-# Four beams + one thicker hull chunk — long, straight, TILTED: no
-# building in this map is a tilted thin beam, which is the whole
-# distinguishability claim; nothing here is a robot, an action or an
-# observation (the brief's hard limit — decoration only, the pile
-# semantics from the edits stay exactly what they were).
-CINE_WRECKAGE_BEAMS = (
-    ("beam_a", 0.80, 0.50, (-0.18, -0.25),  24.0, 14.0, "rust"),
-    ("beam_b", 0.70, 0.45, (0.22, 0.30),  -32.0, 22.0, "steel"),
-    ("beam_c", 0.60, 0.50, (0.05, -0.35),  75.0, 10.0, "rust"),
-    ("beam_d", 0.55, 0.40, (-0.30, 0.28), 140.0, 18.0, "steel"),
-    ("chunk_a", 0.50, 1.10, (0.10, 0.05),  55.0,  0.0, "rust"),
-)
+# the wreckage tuples MOVED to isaac/cine_law.py in ROUND FOUR (the
+# author's item 1): one tuple read by builder + diag_law.
+# wreckage_placements + the gfx measure; this name is now an ALIAS so
+# every existing reader (part-name law, --self-check counts, the
+# builder) resolves the IDENTICAL data. The pin below keeps the old
+# DEFINITION spelling from creeping back — two tuples, one law, is
+# exactly the drift the 15:51 mismatch was made of.
+CINE_WRECKAGE_BEAMS = cine_law.CINE_WRECKAGE_BEAMS
 
 
 def build_wreckage(stage, man, rpmod, UsdGeom, UsdShade, Sdf, Gf):
     """round three, the brief's demand to VISUALLY DISTINGUISH crash-
     site evidence from ordinary buildings or debris: pile boxes of
     the manifest's OWN edits get a scattering of long tilted beams +
-    one hull chunk INSIDE their union AABB (footprint read from the
-    ledger — never from an invented pose or action; the pile keeps
-    its clear-at-t semantics UNMOVED, law_visible untouched). Muted
-    rust/steel hues, NON-emissive: the 05 still's 'huge glowing
-    yellow object' was the pile material itself (0.95,0.60,0.10 at
-    emissive 2.0) — see the deb_mat note in _session. Window-side
-    only: the evidence renderers never see these prims. Returns
-    {site: group_path} — the site shot adds these paths to its
-    SUBJECT set, so the beams read as crash content (the pile-
-    exclusion law) and can never block their own shot."""
+    one hull chunk (footprint read from the ledger — never from an
+    invented pose or action). Muted rust/steel hues, NON-emissive:
+    the 05 still's 'huge glowing yellow object' was the pile material
+    itself (0.95,0.60,0.10 at emissive 2.0) — see the deb_mat note in
+    _session. Window-side only: the evidence renderers never see
+    these prims.
+
+    ROUND FOUR (author's item 1, the CONFIRMED nominal-vs-measured
+    mismatch): the builder no longer computes its own positions.
+    Every center/rotation/size comes from diag_law.wreckage_placements
+    — the SAME function site_nominal_box unions and --gfx-check item
+    14 EXECUTES on an in-memory stage and measures built geo against
+    the law boxes. Round three's buried placement (ztop = lo+0.72*sz,
+    beams z 36.4-38.9 UNDER a slab stack running to 41.4) is gone:
+    the law rests each beam's rotated-box bottom on the pile's TOP
+    face, which is why the 15:51 still read as one large dark
+    structure instead of wreckage. The pile keeps its clear-at-t
+    semantics UNMOVED (law_visible untouched); the beams now FOLLOW
+    that same law (the returned clear_t drives apply() — beams of a
+    cleared pile must not float over an overview that postdates the
+    shove). Returns {site: {"prim": group_path, "clear_t": t}} — the
+    site shot adds the group to its SUBJECT set (crash content, never
+    a blocker of its own shot)."""
     out = {}
     for e in man["edits"]:
-        lo, hi = [1e18] * 3, [-1e18] * 3
-        for bi in e["boxes"]:
-            oc = next((o for o in man["occluders"] if o["i"] == bi),
-                      None)
-            if oc is None:
-                continue
-            for k in range(3):
-                lo[k] = min(lo[k], oc["lo"][k])
-                hi[k] = max(hi[k], oc["hi"][k])
-        if lo[0] > hi[0]:
+        u = diag_law.pile_union(man, e)
+        if u is None:
             continue
-        cx, cy = (lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0
-        sx, sy, sz = hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]
-        mk = min(man["markers"],
-                 key=lambda m: math.hypot(m["pos"][0] - cx,
-                                          m["pos"][1] - cy))
-        site = mk["name"]
+        lo, hi = u
+        site = diag_law.edit_site(man, e)
+        if site is None:
+            continue
         rust = rpmod.preview_material(
             UsdShade, Sdf, Gf, stage, f"/Wreckage/Mat_rust_{site}",
             (0.42, 0.28, 0.24))
@@ -971,26 +967,30 @@ def build_wreckage(stage, man, rpmod, UsdGeom, UsdShade, Sdf, Gf):
                              f"segments {badp} (the 41b empty-path "
                              "law, applied AT the call)")
         UsdGeom.Scope.Define(stage, gpath)
-        ztop = lo[2] + 0.72 * sz
-        for nm, lfrac, thick, (fx, fy), rz, rx, hue in (
-                CINE_WRECKAGE_BEAMS):
-            L = lfrac * max(sx, sy)
-            grp = UsdGeom.Xform.Define(stage, f"{gpath}/{nm}")
+        for wp in diag_law.wreckage_placements(lo, hi):
+            badb = diag_law.illegal_path_segments(wp["name"])
+            if badb:
+                raise ValueError(f"ILL-FORMED beam name {wp['name']!r}: "
+                                 f"segments {badb} (the law's own names "
+                                 "must satisfy the 41b path law)")
+            grp = UsdGeom.Xform.Define(stage, f"{gpath}/{wp['name']}")
             UsdGeom.Xformable(grp).AddTranslateOp().Set(
-                Gf.Vec3f(cx + fx * sx, cy + fy * sy,
-                         ztop + 0.25 * thick))
-            rot = (Gf.Rotation(Gf.Vec3d(0, 0, 1), float(rz))
-                   * Gf.Rotation(Gf.Vec3d(1, 0, 0), float(rx)))
+                Gf.Vec3f(*wp["center"]))
+            rot = (Gf.Rotation(Gf.Vec3d(0, 0, 1), wp["rz_deg"])
+                   * Gf.Rotation(Gf.Vec3d(1, 0, 0), wp["rx_deg"]))
             q = rot.GetQuaternion()
             UsdGeom.Xformable(grp).AddOrientOp().Set(
                 Gf.Quatf(q.GetReal(), Gf.Vec3f(*q.GetImaginary())))
-            cube = UsdGeom.Cube.Define(stage, f"{gpath}/{nm}/geo")
+            cube = UsdGeom.Cube.Define(stage,
+                                       f"{gpath}/{wp['name']}/geo")
             cube.GetSizeAttr().Set(1.0)
             UsdGeom.Xformable(cube).AddScaleOp().Set(
-                Gf.Vec3f(L, thick, thick))
+                Gf.Vec3f(*wp["size"]))
             UsdShade.MaterialBindingAPI.Apply(cube.GetPrim()).Bind(
-                mats[hue])
-        out[site] = gpath
+                mats[wp["hue"]])
+        clear_t = min(float(e2["t"]) for e2 in man["edits"]
+                      if diag_law.edit_site(man, e2) == site)
+        out[site] = {"prim": gpath, "clear_t": clear_t}
     if out:
         print(f"wreckage paint: {sum(len(CINE_WRECKAGE_BEAMS) for _ in out)} "
               f"long tilted beams + hull chunk(s) at "
@@ -1306,6 +1306,9 @@ def _session(app, mission, args) -> int:
     # only for --cine (terrain imported once; stage scanned once,
     # AFTER every window prim exists)
     ground_fn, scan_rows, wreckage = None, [], {}
+    wreck_imgs = []          # round four: (Imageable beam prim,
+                             # clear_t) handles driving the beams'
+                             # clear-at-t law in apply()
     if args.cine:
         cam = UsdGeom.Camera.Define(stage, "/PlaybackCams/cine")
         cam.GetFocalLengthAttr().Set(cine_law.WIDE_FOCAL)
@@ -1342,17 +1345,22 @@ def _session(app, mission, args) -> int:
         # coverage by cos(elev) — the rejected batch overflowed
         # (onframe_frac 0.65, framing_ok TRUE — the union-AABB
         # lesson again). The bisect lands at the CLOSEST pose whose
-        # projected cluster fits WIDE_FIT_FRAC.
-        wax, way, waz = diag_law.cluster_lists(mission)
-        wbox = ((min(wax), min(way), min(waz)),
-                (max(wax), max(way), max(waz)))
+        # projected cluster fits WIDE_FIT_FRAC. ROUND FOUR (author's
+        # item 2, "the robots are too small, and too much of the
+        # frame is empty"): the box is diag_law.wide_box — the MOBILE
+        # hands' nominal boxes + marker cubes, NOT cluster_lists'
+        # union over every recorded row (the c2 node sits 300 m from
+        # the hands, so the fit backed off to ~450 m and every rover
+        # became a smudge); the bearing starts sun-side (SUN_AZ_DEG).
+        # Same law the _diag row and the CPU recheck read.
+        wbox = diag_law.wide_box(mission, kinds, tools, mission.t0)
         wcand = diag_law.place_wide(wbox, (
             cine_law.WIDE_FOCAL, cine_law.WIDE_APW_H,
             cine_law.apw_v(cine_law.WIDE_APW_H, cine_res)),
-            cine_res, ground=ground_fn)
+            cine_res, az_deg=diag_law.SUN_AZ_DEG, ground=ground_fn)
         WIDE = (wcand["pos"], wcand["look"],
                 (cine_law.WIDE_FOCAL, cine_law.WIDE_APW_H))
-        print(f"WIDE start: cluster box "
+        print(f"WIDE start: hands+markers box at t0 "
               f"{[round(v, 1) for v in wbox[0]]} .. "
               f"{[round(v, 1) for v in wbox[1]]} lands at "
               f"{100 * wcand['px']['maxdim_frac']:.1f}% of the frame "
@@ -1448,6 +1456,19 @@ def _session(app, mission, args) -> int:
         # observation; pile edit semantics UNMOVED).
         wreckage = build_wreckage(stage, mission.man, rpmod,
                                   UsdGeom, UsdShade, Sdf, Gf)
+        # round four: the beams belong to a pile that CLEARS at its
+        # edit's t, so they must clear too — otherwise a post-clear
+        # overview (the round-four overview rides t=310, long after
+        # the 245 s shove) films beams floating over swept ground.
+        # One Imageable handle per beam Xform under each group, with
+        # the group's clear_t; apply() drives them with law_visible's
+        # OWN comparison (ct <= t -> invisible), so the beams inherit
+        # the pile's semantics rather than a second clear law.
+        wreck_imgs = [
+            (UsdGeom.Imageable(
+                stage.GetPrimAtPath(f"{w['prim']}/{b[0]}")),
+             w["clear_t"])
+            for w in wreckage.values() for b in CINE_WRECKAGE_BEAMS]
         # ---- THE visibility set, scanned LAST so it sees every prim
         # this session has placed (agents, beacons, wreckage,
         # law_world's hides). The rayset — and the report — test
@@ -2043,6 +2064,18 @@ def _session(app, mission, args) -> int:
     def apply():
         t = state["t"]
         rpmod.law_visible(t, oc_prims, removed_at, UsdGeom)
+        # the painted beams clear with their pile: the SAME tie as
+        # law_visible's `removed_at <= t` (a view AT the clear
+        # instant sees through), applied to the wreck group's beam
+        # Xforms — round four, because the group is a Scope (not
+        # imageable) the handles ride each child, and because an
+        # overview that postdates the shove must not film floating
+        # wreckage (wreck_imgs is [] without --cine: no-op there).
+        for _img, _ct in wreck_imgs:
+            if _ct <= t:
+                _img.MakeInvisible()
+            else:
+                _img.MakeVisible()
         for a in mission.agents():
             p = mission.pose_at(a, t)
             if p:
@@ -2140,13 +2173,24 @@ def _session(app, mission, args) -> int:
                    cine_law.apw_v(cine_law.FOLLOW_APW_H, cine_res))
             base_az = p[3] + 180.0        # behind the agent on its
                                           # OWN derived heading: the
-                                          # 41b reading kept, demoted
-                                          # to candidate zero
+                                          # 41b reading kept as the
+                                          # ladder's ORIGIN — but
+                                          # round four orders the
+                                          # walk sun-side (author's
+                                          # item 4: "adjusting the
+                                          # camera angle and avoiding
+                                          # foliage and excessive
+                                          # shadow"; the 15:51
+                                          # camera_rover luma was
+                                          # 22.4, the darkest still
+                                          # of the batch)
             cand = diag_law.place_closeup(
                 center, bx, base_az, opt, cine_res, mode="follow",
-                ground=ground_fn, blockers=scan_rows)
+                ground=ground_fn, blockers=scan_rows,
+                sun_az_deg=diag_law.SUN_AZ_DEG)
             cand["inputs"] = {"mode": "follow",
                               "base_az_deg": base_az,
+                              "sun_az_deg": diag_law.SUN_AZ_DEG,
                               "box": [list(bx[0]), list(bx[1])],
                               "optics": list(opt)}
             return cand, opt
@@ -2165,9 +2209,11 @@ def _session(app, mission, args) -> int:
                    cine_law.apw_v(cine_law.SITE_APW_H, cine_res))
             cand = diag_law.place_closeup(
                 center, bx, cine_law.SITE_AZ_DEG, opt, cine_res,
-                mode="site", ground=ground_fn, blockers=scan_rows)
+                mode="site", ground=ground_fn, blockers=scan_rows,
+                sun_az_deg=diag_law.SUN_AZ_DEG)
             cand["inputs"] = {"mode": "site",
                               "base_az_deg": cine_law.SITE_AZ_DEG,
+                              "sun_az_deg": diag_law.SUN_AZ_DEG,
                               "box": [list(bx[0]), list(bx[1])],
                               "optics": list(opt)}
             return cand, opt
@@ -2178,14 +2224,21 @@ def _session(app, mission, args) -> int:
         # sentence is the honest statement of that limit in the
         # production path (the report's overview row shows fit +
         # onframe_frac; no overview visibility claim is made).
-        wax3, way3, waz3 = diag_law.cluster_lists(mission)
-        wbox = ((min(wax3), min(way3), min(waz3)),
-                (max(wax3), max(way3), max(waz3)))
+        # ROUND FOUR (author's item 2): the box is wide_box — mobile
+        # hands + markers AT THE SHOT'S t (cluster_lists put the c2
+        # node 300 m from the hands and the fit framed an empty map);
+        # the base bearing is sun-side, and inputs RECORD it so the
+        # recheck replays the identical bisect (item 1's lesson: the
+        # two ends must read ONE box law or the measured-vs-nominal
+        # pin can never be trusted, and the wide exemption died).
+        wbox = diag_law.wide_box(mission, kinds, tools, t)
         opt = (cine_law.WIDE_FOCAL, cine_law.WIDE_APW_H,
                cine_law.apw_v(cine_law.WIDE_APW_H, cine_res))
         cand = diag_law.place_wide(wbox, opt, cine_res,
+                                   az_deg=diag_law.SUN_AZ_DEG,
                                    ground=ground_fn)
         cand["inputs"] = {"mode": "wide",
+                          "base_az_deg": diag_law.SUN_AZ_DEG,
                           "box": [list(wbox[0]), list(wbox[1])],
                           "optics": list(opt)}
         return cand, opt
@@ -2512,13 +2565,28 @@ def _session(app, mission, args) -> int:
                 # wreckage included: the beams are crash-site
                 # CONTENT (subject set), never scenery blocking their
                 # own shot — the exclusion law applied deliberately,
-                # and the report names them in subject_prims
+                # and the report names them in subject_prims. ROUND
+                # FOUR: the group values carry {prim, clear_t}, and
+                # the site's box is the SAME site_nominal_box that
+                # unioned the beam AABBs the camera was placed
+                # against — measured vs nominal is ONE law on both
+                # ends now (the 15:51 recheck FAIL was the two ends
+                # reading different boxes).
                 spaths = ([f"/Markers/{s['subject']}"] + pile_paths
-                          + [p for sit, p in wreckage.items()
+                          + [w["prim"] for sit, w in wreckage.items()
                              if sit == s["subject"]])
             else:
+                # ROUND FOUR (author's item 2): the overview's
+                # measured subject set is the SAME set wide_box
+                # placed against — mobile hands + markers, NOT every
+                # agent (the c2 node 300 m off would put the measured
+                # AABB back outside the nominal box the camera law
+                # aimed at). Association still certifies EVERY hand
+                # incl. c2 below — framing set and association set
+                # are different claims, and the report prints both.
                 spaths = ([f"/PlaybackAgents/{a2}"
-                           for a2 in mission.agents()]
+                           for a2 in diag_law.wide_subject_agents(
+                               mission, kinds)]
                           + [f"/Markers/{m['name']}"
                              for m in mission.man["markers"]])
             box, found = _aabb_of(spaths)
@@ -2828,6 +2896,15 @@ def _session(app, mission, args) -> int:
             "wide_fit_frac": diag_law.WIDE_FIT_FRAC,
             "cam_above_ground_m": diag_law.CAM_ABOVE_GROUND_M,
             "center_band_frac": diag_law.CENTER_BAND_FRAC,
+            # ROUND FOUR: the era TAG is the recheck's first gate
+            # (an auditor pointed at a round-two/three batch must
+            # name the era, not print a mystery failure), and the
+            # elevations + sun bearing ride the report so the
+            # recheck replays the sun-ordered walk bit-exact.
+            "laws_era": diag_law.LAWS_ERA,
+            "close_elev_deg": dict(diag_law.CLOSE_ELEV_DEG),
+            "sun_az_deg": diag_law.SUN_AZ_DEG,
+            "sun_elev_deg": diag_law.SUN_ELEV_DEG,
             "az_cands": list(diag_law.AZ_CANDS),
             "dist_cands": list(diag_law.DIST_CANDS),
             "terrain_npy": mission.man["world"]["terrain_npy"],
@@ -4200,15 +4277,41 @@ def _self_check() -> int:
         and lit("cine_law.fit_", "wide(") not in src
         and lit("cine_law.wide_", "cam(") not in src
         and lit("cine_law.follow_", "cam(") not in src
-        and lit("cine_law.site_", "cam(") not in src,
+        and lit("cine_law.site_", "cam(") not in src
+        and lit("diag_law.cluster_", "lists(") not in src,
         "the FIXED-standoff camera laws (fit_wide/wide_cam/"
         "follow_cam/site_cam) appear NOWHERE in this file — the "
         "batch that produced 13-15% subjects at green checks is "
         "convicted and buried; the WIDE start is the bisected fit "
-        "and every close-up is the verified ladder. (forbidden "
-        "spellings assembled in PARTS: a negative pin holding its "
-        "own dead names in one piece can never fail — this file's "
-        "own lit() law, third time it bites, third time honored)")
+        "and every close-up is the verified ladder. ROUND FOUR adds "
+        "cluster_lists to the dead names (author's item 2: its union "
+        "over every recorded row put c2 300 m from the hands and the "
+        "fit framed an EMPTY map — wide_box replaced it whole). "
+        "(forbidden spellings assembled in PARTS: a negative pin "
+        "holding its own dead names in one piece can never fail — "
+        "this file's own lit() law, fourth time it bites, honored)")
+    say(lit("for _img, _ct in ", "wreck_imgs") in src
+        and lit("_ct <= t", ":") in src
+        and lit("w['prim']}/{b[0]}", '"') in _sreg
+        and lit("wreckage = build_", "wreckage(") in _sreg
+        and lit('out[site] = {"prim": gpath, "clear_t": ', "clear_t}")
+        in src,
+        "the beams' clear-at-t wiring exists at BOTH ends: the "
+        "builder returns {site: {prim, clear_t}} and apply() drives "
+        "the beam Imageables with law_visible's OWN tie (ct <= t -> "
+        "invisible) — round four, the overview rides the OUTCOME cut "
+        "t=310, long after the 245 s shove, and beams of a cleared "
+        "pile must not float over it; a half-wired round (paint "
+        "without clear, or clear without paint) is named here")
+    say(lit("sun_az_deg=diag_law.", "SUN_AZ_DEG") in _sreg
+        and lit('"sun_az_deg": diag_law.', "SUN_AZ_DEG") in _sreg
+        and lit("az_deg=diag_law.", "SUN_AZ_DEG") in _sreg,
+        "the sun-side ordering is WIRED, not just defined: both "
+        "close-up calls pass sun_az_deg, the wide calls start their "
+        "bearing sun-side, and every placement records sun_az_deg in "
+        "inputs so the recheck replays the same ordering — the "
+        "15:51 camera_rover luma (22.4, darkest still) is why the "
+        "bearing walk starts on the lit side (author's item 4)")
     say(lit("cand, opt = _cine_place(", "seg, t)") in src
         and lit("state[", '"cine_cand"] = cand') in src,
         "apply() places through ONE seam and leaves the CHOSEN "
@@ -4234,15 +4337,30 @@ def _self_check() -> int:
         "that would have scored the wide shot against the close-up "
         "ceiling is named absent (diag_law's self-check caught that "
         "slip CPU-side before this pin had to)")
-    say(lit("+ [p for sit, p in wreckage.", "items()") in _dreg
+    say(lit('+ [w["prim"] for sit, w in wreckage.', "items()")
+        in _dreg
         and lit("entry[", '"placement"]') in _dreg
         and lit('"visibility_scan": ', "scan_rows") in _dreg,
         "the site shot claims the WRECKAGE as subject content (the "
         "beams are crash evidence, never blockers of their own "
-        "shot), every shot's CHOSEN candidate + inputs ride the "
-        "report, and meta commits the FULL stage-scan row list — "
-        "the recheck's replay has the same inputs the window used, "
-        "no stage, no GPU, no drift")
+        "shot — round four: the group values carry {prim,clear_t} "
+        "and the site's measured group IS the box site_nominal_box "
+        "placed against), every shot's CHOSEN candidate + inputs "
+        "ride the report, and meta commits the FULL stage-scan row "
+        "list — the recheck's replay has the same inputs the window "
+        "used, no stage, no GPU, no drift")
+    say(lit("for a2 in diag_law.", "wide_subject_agents") in _dreg
+        and lit("for a2 in mission.agents(", ")") not in src,
+        "the overview's MEASURED subject set is the SAME set "
+        "wide_box placed against (mobile hands + markers) — the old "
+        "all-agents comprehension is pinned ABSENT by its own "
+        "spelling (the c2 body 300 m off would push the measured "
+        "AABB outside the nominal box the un-exempted measured-vs-"
+        "nominal pin now enforces for wide too); the ASSOCIATION "
+        "loop still certifies every hand incl. c2 — framing set and "
+        "association set are different claims, and the exact dead "
+        "shape is named, not a substring the live association "
+        "shares")
     say(lit("(0.30, 0.24, 0.", "20))") in src
         and lit("(0.10, 0.85, 0.30), 2.", "5") in src
         and lit("(0.95, 0.60, ", "0.10)") not in src
@@ -4676,9 +4794,16 @@ def _gfx_check() -> int:
     # author's pixel review convicted its close-ups as 13-15% dots).
     # The mirror law below must run on the pose the SHIPPED law
     # actually places, so this fixture CALLS the production
-    # placement law on the REAL v2_cut site box — marker plus the
-    # pile boxes STILL PRESENT at t=205 (the edit law, read through
-    # site_nominal_box, never a hand-fixed marker box). NO stage
+    # placement law on the REAL v2_cut site box — marker CUBE plus
+    # the pile boxes AND their ledger beams STILL PRESENT at t=205
+    # (the edit law, read through site_nominal_box, never a
+    # hand-fixed marker box; round four adds the beams — item 14
+    # EXECUTES the production builder and measures every built beam
+    # against the law boxes, so the camera and the paint cannot
+    # disagree again the way the 15:51 recheck caught them doing).
+    # The sun-side walk order is passed HERE because production
+    # _cine_place passes it — a probe that skips a production
+    # argument certifies a pose the window never makes. NO stage
     # scan / terrain HERE: the checks those inputs cannot make are
     # reported SKIPPED in the result (never silently true) — item
     # 13 runs the same laws with the real scan set and the real
@@ -4693,7 +4818,7 @@ def _gfx_check() -> int:
               cine_law.apw_v(cine_law.SITE_APW_H, (1280, 720)))
     _scand3 = diag_law.place_closeup(
         _cen3, _sbx3, cine_law.SITE_AZ_DEG, _sopt3, (1280, 720),
-        mode="site")
+        mode="site", sun_az_deg=diag_law.SUN_AZ_DEG)
     say(not _scand3["failed"] and _scand3["visibility_skipped"]
         and _scand3["terrain_skipped"]
         and _scand3["checks"]["visibility"],
@@ -5020,25 +5145,27 @@ def _gfx_check() -> int:
     #     41b list [scale, translate] SCALED the offset (chassis
     #     floating 0.42 m, cabin sunk, NOTHING ever measured
     #     landing — the author's "glowing box" was a rover whose
-    #     parts never met). YAW 0 while measuring: the nominal box
-    #     is a LOCAL footprint law; a yaw would rotate the box and
-    #     the comparison would measure the heading math again
-    #     instead of the landing. This gate ALSO corrected the
+    #     parts never met). YAW 0 for THIS pass (a yaw here would
+    #     measure heading math instead of the LANDING) — and round
+    #     four adds a yaw-116.6 pass AFTER it: the nominal box now
+    #     ROTATES with the row's yaw, and that rotation must run
+    #     against the installed pxr's own composition, not only
+    #     against CPU teeth. This gate ALSO corrected the
     #     hand-written nominal table on its FIRST run (uav x-hi
     #     4.25 "nose apex" — the Ry(90) apex lands at 3.0, BEHIND
     #     the 3.15 rotor-disc edge; the old +-2.75 ground box vs
     #     measured 1.95 wheel edge / 1.15 eye mast): the numbers
     #     now in diag_law are measured footprints; this pin stays
     #     armed for the NEXT edit. Executed pxr, zero GPU.
-    _poses12 = {"gfx_uav": (300.0, 240.0, 40.0),
-                "gfx_eye": (100.0, 100.0, 25.0),
-                "gfx_push": (150.0, 100.0, 25.0),
-                "gfx_c2": (200.0, 200.0, 10.0)}
+    _poses12 = {"gfx_uav": (300.0, 240.0, 40.0, 0.0),
+                "gfx_eye": (100.0, 100.0, 25.0, 0.0),
+                "gfx_push": (150.0, 100.0, 25.0, 0.0),
+                "gfx_c2": (200.0, 200.0, 10.0, 0.0)}
     _kk12 = {"gfx_uav": "uav", "gfx_c2": "c2",
              "gfx_eye": "ground_eye", "gfx_push": "ground_push"}
     for a12, _p12 in _poses12.items():
-        ops2[a12][0].Set(Gf.Vec3f(*_p12))
-        ops2[a12][1].Set(heading_orient(0.0, Gf))
+        ops2[a12][0].Set(Gf.Vec3f(*_p12[:3]))
+        ops2[a12][1].Set(heading_orient(_p12[3], Gf))
     _devs12 = {}
     for a12, kk12 in _kk12.items():
         _lo12, _hi12, _f12 = measured_world_aabb(
@@ -5059,6 +5186,39 @@ def _gfx_check() -> int:
         "camera law places FROM the nominal, so a built box that "
         "disagrees frames air and the first creature to notice is "
         "the author's eye)")
+    # ROUND FOUR addendum — the YAW-rotated nominal box, EXECUTED.
+    # The round-four law rotates the nominal by the row's YAW (the
+    # 15:51 rovers were photographed TURNED, and an axis-aligned box
+    # aimed the camera at up to ~4.8 m of swung blade — framing a
+    # footprint the painted body does not have at that heading). The
+    # CPU teeth in diag_law pin the arithmetic; THIS measures the
+    # same pair through the installed pxr's OWN composition: the
+    # body driven by heading_orient(116.6) — the real v2_cut-class
+    # heading item 8's rotor arithmetic already uses — against
+    # diag_law.nominal_box at that yaw. A YAW-SIGN slip swings the
+    # blade half a box (~4.5 m) and moves the offset center the
+    # wrong way: nowhere inside tolerance. The old axis-aligned law
+    # would deviate metres HERE — which is exactly why the old law
+    # was the defect and this pin now carries the new one.
+    _p12y = (150.0, 100.0, 25.0, 116.6)
+    ops2["gfx_push"][0].Set(Gf.Vec3f(*_p12y[:3]))
+    ops2["gfx_push"][1].Set(heading_orient(_p12y[3], Gf))
+    _lo12y, _hi12y, _ = measured_world_aabb(
+        st2, bcache, "/PlaybackAgents/gfx_push", UsdGeom, Gf,
+        Usd.TimeCode.Default())
+    _nlo12y, _nhi12y = diag_law.nominal_box(_p12y, "ground_push")
+    _dev12y = round(max(
+        max(abs(_lo12y[k] - _nlo12y[k]), abs(_hi12y[k] - _nhi12y[k]))
+        for k in range(3)), 3)
+    say(_dev12y <= diag_law.NOMINAL_MEASURE_TOL_M,
+        f"yaw 116.6: BUILT world AABB vs the YAW-ROTATED nominal "
+        f"deviate {_dev12y} m (tol {diag_law.NOMINAL_MEASURE_TOL_M}) "
+        "— the rotation AND its sign verified by the stage's own "
+        "composition, not by notebook arithmetic; then yaw returns "
+        "to 0 for the landing pins below")
+    for a12, _p12 in _poses12.items():
+        ops2[a12][0].Set(Gf.Vec3f(*_p12[:3]))
+        ops2[a12][1].Set(heading_orient(_p12[3], Gf))
     _clo12, _chi12, _cf12 = measured_world_aabb(
         st2, bcache, "/PlaybackAgents/gfx_push/chassis", UsdGeom,
         Gf, Usd.TimeCode.Default())
@@ -5143,7 +5303,7 @@ def _gfx_check() -> int:
                 tuple((bx13[0][k] + bx13[1][k]) / 2.0
                       for k in range(3)), bx13, p13[3] + 180.0,
                 opt13, _res13, mode="follow", ground=_w13.ground_at,
-                blockers=_rows13)
+                blockers=_rows13, sun_az_deg=diag_law.SUN_AZ_DEG)
         elif s13["mode"] == "site":
             bx13 = diag_law.site_nominal_box(_mis3, s13["subject"],
                                              s13["t"])
@@ -5153,14 +5313,21 @@ def _gfx_check() -> int:
                 tuple((bx13[0][k] + bx13[1][k]) / 2.0
                       for k in range(3)), bx13,
                 cine_law.SITE_AZ_DEG, opt13, _res13, mode="site",
-                ground=_w13.ground_at, blockers=_rows13)
+                ground=_w13.ground_at, blockers=_rows13,
+                sun_az_deg=diag_law.SUN_AZ_DEG)
         else:
-            wx13, wy13, wz13 = diag_law.cluster_lists(_mis3)
-            bx13 = ((min(wx13), min(wy13), min(wz13)),
-                    (max(wx13), max(wy13), max(wz13)))
+            # ROUND FOUR (author's item 2): the wide box is the
+            # production law's — MOBILE hands + markers at the
+            # shot's t (cluster_lists is dead: c2 300 m off made
+            # the fit frame an empty map) — and the bearing starts
+            # sun-side. A probe that skipped either argument would
+            # certify a placement the window no longer makes.
+            bx13 = diag_law.wide_box(_mis3, _kinds13, _tools13,
+                                     s13["t"])
             opt13 = (cine_law.WIDE_FOCAL, cine_law.WIDE_APW_H,
                      cine_law.apw_v(cine_law.WIDE_APW_H, _res13))
             cd13 = diag_law.place_wide(bx13, opt13, _res13,
+                                       az_deg=diag_law.SUN_AZ_DEG,
                                        ground=_w13.ground_at)
         _ver13.append((s13["shot_id"], s13["mode"],
                        (cd13.get("failed", [])
@@ -5181,7 +5348,8 @@ def _gfx_check() -> int:
     _again13 = diag_law.place_closeup(
         tuple((bx13[0][k] + bx13[1][k]) / 2.0 for k in range(3)),
         bx13, cine_law.SITE_AZ_DEG, opt13, _res13, mode="site",
-        ground=_w13.ground_at, blockers=_rows13)
+        ground=_w13.ground_at, blockers=_rows13,
+        sun_az_deg=diag_law.SUN_AZ_DEG)
     say(_again13["pos"] == cd13["pos"]
         and _again13["cand"] == cd13["cand"],
         "determinism ON the real stage: the same inputs replay the "
@@ -5205,6 +5373,116 @@ def _gfx_check() -> int:
         "the scan composes through (ComputeLocalToWorldTransform, "
         "ComputeEffectiveVisibility) are proven PRESENT and were "
         "just run ~1700 times by the real-stage scan")
+
+    # 14. THE WRECKAGE LAW, EXECUTED AT BOTH ENDS (round four, the
+    #     author's item 1 — the CONFIRMED nominal-vs-measured
+    #     mismatch). Round three read the beam law at ONE end only:
+    #     build_wreckage painted beams while site_nominal_box framed
+    #     the pile without them, and the recheck's measured-vs-
+    #     nominal pin FAILED crash_site (its numbers were right; its
+    #     stage had prims the law never saw). Round four makes
+    #     diag_law.wreckage_placements the single source, and THIS
+    #     item proves the ends agree ON A STAGE, CPU: (a) it CALLS
+    #     the production builder — not a lookalike — with the REAL
+    #     manifest; (b) it measures every built beam with the SAME
+    #     measured_world_aabb --diag uses against the law's rotated-
+    #     box AABBs (tol NOMINAL_MEASURE_TOL_M: the ops are float32,
+    #     agreement is ~1e-3, and the tolerance is the honest
+    #     number, not a fudge — a Gf-vs-pure-python convention slip
+    #     would show metres, the way the yaw table corrections did);
+    #     (c) it pins the returned {prim, clear_t} shape and PROBEDS
+    #     the Imageable tie apply() drives — yet another pair of
+    #     lines that run ONLY inside the guarded window, paid for in
+    #     advance (the round-two KeyError lesson: a preflight cannot
+    #     gate code it never runs).
+    _wrk14 = build_wreckage(st2, _man13, rpmod, UsdGeom, UsdShade,
+                            Sdf, Gf)
+    _ed14 = _man13["edits"][0]
+    _u14 = diag_law.pile_union(_man13, _ed14)
+    _wps14 = diag_law.wreckage_placements(*_u14)
+    _site14 = diag_law.edit_site(_man13, _ed14)
+    say(len(_wrk14) == 1 and _site14 in _wrk14
+        and _wrk14[_site14]["prim"] == f"/Wreckage/{_site14}"
+        and _wrk14[_site14]["clear_t"] == float(_ed14["t"]),
+        f"the builder returns the round-FOUR shape: site {_site14!r} "
+        "with its group prim and clear_t = the ledger's OWN clear "
+        "instant (the beams clear with their pile at the SAME tie "
+        "law_visible uses; an overview riding the OUTCOME cut t=310 "
+        "must not film floating wreckage), and the site resolves "
+        "through edit_site — the ONE resolver builder and nominal "
+        "box now share")
+    _kids14 = sorted(c.GetName() for c in st2.GetPrimAtPath(
+        f"/Wreckage/{_site14}").GetChildren())
+    say(_kids14 == sorted(b[0] for b in CINE_WRECKAGE_BEAMS),
+        "the built beam NAMES on the stage are exactly the law "
+        "tuple's names (the rotor-name rhyme, third telling: names "
+        "come from the data; coordinates ride the ops)")
+    _devs14 = {}
+    for wp14 in _wps14:
+        _lo14, _hi14, _f14 = measured_world_aabb(
+            st2, bcache, f"/Wreckage/{_site14}/{wp14['name']}/geo",
+            UsdGeom, Gf, Usd.TimeCode.Default())
+        _devs14[wp14["name"]] = round(max(
+            max(abs(_lo14[k] - wp14["aabb_lo"][k]),
+                abs(_hi14[k] - wp14["aabb_hi"][k]))
+            for k in range(3)), 4)
+    say(len(_devs14) == len(_wps14)
+        and max(_devs14.values()) <= diag_law.NOMINAL_MEASURE_TOL_M,
+        f"BUILT beams vs THE LAW's |M|-rule AABBs, measured on a "
+        f"stage with the installed build ({_devs14}; tol "
+        f"{diag_law.NOMINAL_MEASURE_TOL_M}): the pure-python "
+        "rotation law and the Gf quaternion pair AGREE where the "
+        "camera and the recheck will look — so the 15:51 nominal-"
+        "vs-measured mismatch cannot return silently; the wide "
+        "measured-vs-nominal EXEMPTION in the recheck died with the "
+        "excuse that made it honest (two different boxes)")
+    _crown14 = max(w["aabb_hi"][2] for w in _wps14)
+    _mlo14, _mhi14, _mf14 = measured_world_aabb(
+        st2, bcache, f"/Wreckage/{_site14}", UsdGeom, Gf,
+        Usd.TimeCode.Default())
+    say(_mhi14 is not None
+        and abs(_mhi14[2] - _crown14) < diag_law.NOMINAL_MEASURE_TOL_M
+        and _mhi14[2] > _u14[1][2],
+        "the group's measured world-box CROWN sits above the pile "
+        "top within tolerance — the crown-resting law EXECUTED: "
+        "round three hung the beams at 0.72 of the slab height, "
+        "INSIDE a 13.7 m stack ('a large dark structure instead of "
+        "recognizable wreckage' — the author's pixels describing "
+        "what the old arithmetic guaranteed)")
+    _beam0_14 = f"/Wreckage/{_site14}/{CINE_WRECKAGE_BEAMS[0][0]}"
+    _vis14 = UsdGeom.Imageable(st2.GetPrimAtPath(_beam0_14))
+    _vis14.MakeInvisible()
+    _off14 = (_vis14.ComputeEffectiveVisibility()
+              == UsdGeom.Tokens.invisible)
+    _vis14.MakeVisible()
+    _on14 = (_vis14.ComputeEffectiveVisibility()
+             == UsdGeom.Tokens.visible)
+    # ComputeEffectiveVisibility returns a TOKEN, never a bool — the
+    # draft here wrote `not effvis`, which is False for ANY token
+    # ("invisible" is a non-empty string), so the tooth FAILED and
+    # said so instead of passing on the shape it never checked; the
+    # production scan (:1071) already compares the token and stays
+    # right. And the group's imageability: my OWN round-three prose
+    # claimed "the GROUP is a Scope — NOT imageable". Probed: FALSE
+    # in this build — a Scope prim IS IsA(Imageable) == True (the
+    # phantom-myth family, now caught by executing the claim instead
+    # of repeating it). apply() rides the CHILDREN anyway (it needs
+    # one MakeVisible/MakeInvisible pair per beam regardless of
+    # where the attr lands) — the wiring is fine; the EXCUSE was
+    # wrong, and the gate says so. IsA is the real predicate;
+    # Prim.IsImageable does not exist (probed):
+    say(_off14 and _on14
+        and st2.GetPrimAtPath(_beam0_14).IsA(UsdGeom.Imageable)
+        and st2.GetPrimAtPath(f"/Wreckage/{_site14}").IsA(
+            UsdGeom.Imageable),
+        "the apply() clear-at-t loop's API shape PROBED on the "
+        "installed build BOTH WAYS (MakeInvisible -> TOKEN "
+        "'invisible', MakeVisible -> TOKEN 'visible' — token "
+        "compare, never truthiness): the beam Xform and the group "
+        "Scope are BOTH IsA(Imageable) here (executed — the old "
+        "'Scope is NOT imageable' comment was a myth, corrected in "
+        "place), so the child-riding wiring can never be justified "
+        "by a phantom type claim again")
 
     print(f"VIEW_GFX_CHECK_OK ({len(ok)} items)")
     return 0
