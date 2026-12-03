@@ -126,6 +126,34 @@ four arms ship today —
                  does a LEARNED policy beat a rule that simply READS
                  the observable resource?
 
+llm          — entry 42 (DESIGN §12.10): a REAL small language model
+               behind the same seam. spec {name, endpoint, model,
+               timeout_s?, temperature?, max_tokens?, retries?} runs
+               LIVE over src/llm_client.py (stdlib only) — real
+               prompts, real returned text, real measured latency and
+               server-stated token usage, every call ledgered.
+               spec {name, rows, model?} is REPLAY: the recorded model
+               outputs of one live run ride scenario.json (the
+               isaac-feed precedent — pixels do the same), and check.py
+               can re-run the run WITHOUT any network. A replay row
+               whose legal mask or obs hash does not match the re-run
+               RAISES: replay confirms, never invents. A malformed
+               model answer is RETRIED ONCE (stated), then falls back
+               to the shipped law's pick — LOUDLY flagged as a
+               fallback row, never silently. The legal mask binds the
+               model exactly as it binds every arm ("the mask is the
+               law — never the suggestion").
+hybrid       — entry 42: EXPLICIT ARBITRATION between the learned arm
+               and an LLM advisor over the SAME mask. spec = the ppo
+               keys under ppo_checkpoint/ppo_stats + the llm keys +
+               conf_min (default 0.8). The PPO arm PROPOSES FIRST and
+               OWNS the default: the LLM overrides only when its
+               action is legal AND its stated confidence >= conf_min;
+               anything else (low confidence, illegal, malformed,
+               endpoint down) keeps the PPO action — "PPO retains task
+               allocation" is a LAW, not a label. Every row records
+               ppo_action, llm_action, confidence, chosen, agree.
+
 every policy exposes select(obs, legal) -> action and accumulates
 MEASURED inference cost (calls / sum_ms / max_ms of select itself —
 a learned net costs real time, and the experiment metadata records
@@ -148,19 +176,35 @@ import json
 import math
 import os
 import random
+import sys
 import time
+
+# `python3 -I` (the gate convention) keeps BOTH cwd and the script dir
+# off sys.path, so the entry-42 lazy sibling import (llm_client) needs
+# this bootstrap — same law as comms.py:47-49.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 POLICY_KEYS = {"name", "seed", "checkpoint", "stats",
                # entry 37 (DESIGN §12.9.15 part 4): spec params of the
                # two hand-set arms — "rover" names the fixed arm's
                # constant; "bill_wh" the feasibility arm's declared
                # mandatory bill. Unknown spec keys still REFUSE.
-               "rover", "bill_wh"}
+               "rover", "bill_wh",
+               # entry 42 (DESIGN §12.10): the llm/hybrid arms —
+               # endpoint/model/timeout_s/temperature/max_tokens/retries
+               # (live), rows (replay), ppo_checkpoint/ppo_stats/conf_min
+               # (hybrid). Unknown spec keys still REFUSE.
+               "endpoint", "model", "timeout_s", "temperature",
+               "max_tokens", "retries", "rows",
+               "ppo_checkpoint", "ppo_stats", "conf_min"}
 POLICY_NAMES = ("rule_based", "random", "weights", "ppo",
                 # entry 37: hand-set arms of the SAME seam (labels ride
                 # every row; neither is RL — they are the controls the
                 # research question measures a learned arm AGAINST)
-                "fixed", "feas")
+                "fixed", "feas",
+                # entry 42 (DESIGN §12.10): the llm arm and the
+                # ppo+llm arbitration arm
+                "llm", "hybrid")
 
 
 def code_sha256() -> str:
@@ -593,6 +637,358 @@ class PPOPolicy(Policy):
         return ppo_index_name(obs, int(idx))
 
 
+# ------------------------------------------------------------- entry 42
+# (DESIGN §12.10) THE LANGUAGE-MODEL ARMS. The law of the series,
+# re-earned at this arm's design: the OBSERVATION is only what the
+# agent already knows lawfully (the uav seam docstring's ban on hidden
+# sim truth applies to prompts too — a prompt that leaked battery or
+# work state would let the model out-know the rule the same way a
+# cheating MLP would). And the mask is the law: a model that answers a
+# masked-out robot gets exactly what a learning net gets — refusal,
+# then the stated fallback, ledgered.
+
+REASON_MAX_CHARS = 220
+
+
+def _cand_lines(cands) -> list:
+    out = []
+    for c in cands:
+        out.append(
+            f"  {c['rover']}: grade={c['grade']} fix_age_s={c['fix_age_s']} "
+            f"dist_to_tasker_m={c['dist_m']} site_dist_m={c['site_dist_m']} "
+            f"cap_declared={c['cap_declared']} banned={c['banned']} "
+            f"already_tasked={c['already_tasked']}")
+    return out
+
+
+class LLMPolicy(Policy):
+    """entry 42: one small language model, one agent, behind the SAME
+    seam. LIVE (spec.endpoint) posts real prompts through
+    src/llm_client.py and LEDGERS every call (raw text included);
+    REPLAY (spec.rows) re-serves one live run's recorded answers for
+    check.py's determinism gate — a row that does not match the
+    re-run's legal mask / obs hash RAISES, so replay can confirm a
+    run but never author a new one. Malformed answers get ONE stated
+    content retry, then the shipped law's own pick, fallback-flagged.
+    The arm is role-aware by OBS SHAPE: candidates -> the uav tasker;
+    unconfirmed -> a rover's leeway-rung pick."""
+    kind = "llm"
+
+    def __init__(self, spec):
+        super().__init__(spec)
+        self.calls: list[dict] = []      # per-call ledger rows (runner dumps)
+        self.n_fallback = 0
+        self.n_content_retry = 0
+        self.tok_prompt = 0
+        self.tok_completion = 0
+        self._recent: list[dict] = []    # own past decisions (lawful memory)
+        rows = spec.get("rows")
+        self.model = str(spec.get("model", "unknown-model"))
+        if rows is not None:
+            self.mode = "replay"
+            self._rows = [dict(r) for r in rows]
+            self._ri = 0
+            self.endpoint = "REPLAY"
+            self.client = None
+        else:
+            for k in ("endpoint",):
+                if k not in spec:
+                    raise ValueError(
+                        f"llm policy: spec.{k} missing — no endpoint, "
+                        "no arm (refused BEFORE the first HTTP call)")
+            import llm_client
+            self.client = llm_client.LLMClient(
+                str(spec["endpoint"]), self.model,
+                timeout_s=float(spec.get("timeout_s", 45.0)),
+                temperature=float(spec.get("temperature", 0.0)),
+                max_tokens=int(spec.get("max_tokens", 200)),
+                retries=int(spec.get("retries", 2)))
+            self.mode = "live"
+            self.endpoint = str(spec["endpoint"])
+        self.policy_id = f"llm:{self.model}"
+
+    # ------------------------------------------------------ prompts
+
+    @staticmethod
+    def _role_of(obs) -> str:
+        if "candidates" in obs:
+            return "tasker"
+        if "unconfirmed" in obs:
+            return "rover"
+        raise ValueError("llm policy: observation is neither a tasker "
+                         "survey (candidates) nor a rover ladder state "
+                         "(unconfirmed) — the seam would be fed sim "
+                         "truth it should not have")
+
+    def _messages(self, obs, legal, hint=None):
+        role = self._role_of(obs)
+        if role == "tasker":
+            sysm = (
+                "You are the UAV coordinator tasking robots for one crash "
+                "site in a search-and-rescue fleet. Candidates listed are "
+                "ALL the lawful choices: a robot with an outdated fix may "
+                "refuse; a TASK unanswered for 20 s is retried once, then "
+                "that robot is banned for this site; 'wait' means holding "
+                "this site in the queue for one more decision round. "
+                "You know ONLY what radio tells you — a fix_age of 'None' "
+                "style absence is never heard. Weigh fix freshness, bans, "
+                "already-tasked robots and distances; radio life, not "
+                "proximity alone, decides a robot that can ANSWER.")
+            lines = [f"t={obs['t']} site={obs['site']} cap={obs['task_cap']}",
+                     f"goal_order_in_hand={obs['goal_in_hand']}",
+                     f"beliefs_unconfirmed={obs['beliefs_unconfirmed']}",
+                     f"dispatched={ {k: v for k, v in obs['dispatched'].items()} }",
+                     f"ineligible(banned)={ {k: v for k, v in obs['ineligible'].items()} }",
+                     "candidates:"] + _cand_lines(obs["candidates"])
+        else:
+            sysm = (
+                "You are a ground rover. You may chase ONLY sites YOU have "
+                "seen (the unconfirmed list) — your camera is your only "
+                "evidence, and your command's TASK always outranks a chase. "
+                "Chasing wastes battery and airtime; a seen-but-distant "
+                "site can wait if a task is coming.")
+            lines = [f"t={obs['t']} rover={obs['agent']}",
+                     f"task={obs['task']}", f"work_done={obs['work_done']}",
+                     f"beliefs={obs['beliefs']}",
+                     f"recent_own_radio_traffic={obs.get('comms_recent', [])}",
+                     "unconfirmed (your legal choices):",
+                     f"  {obs['unconfirmed']}"]
+        if self._recent:
+            lines.append("your recent decisions:")
+            for r in self._recent[-6:]:
+                lines.append(f"  t={r['t']} chose {r['action']}"
+                             + (f" ({r['why'][:80]})" if r.get("why") else ""))
+        if hint:
+            lines.append(hint)
+        lines.append("legal actions (choose EXACTLY one): " + str(sorted(legal)))
+        lines.append('Reply with STRICTLY ONE JSON object and nothing '
+                     'else: {"action": "<one legal action>", '
+                     '"reason": "<= %d chars>"}' % REASON_MAX_CHARS)
+        return [{"role": "system", "content": sysm},
+                {"role": "user", "content": "\n".join(lines)}]
+
+    # ------------------------------------------------------- parsing
+
+    @staticmethod
+    def _parse(raw: str):
+        txt = raw.strip()
+        if txt.startswith("```"):
+            txt = txt.strip("`").strip()
+            if txt.lower().startswith("json"):
+                txt = txt[4:].strip()
+        try:
+            obj = json.loads(txt)
+        except json.JSONDecodeError:
+            return None
+        if not isinstance(obj, dict) or not isinstance(obj.get("action"), str):
+            return None
+        conf = obj.get("confidence")
+        if conf is not None:
+            try:
+                conf = max(0.0, min(1.0, float(conf)))
+            except (TypeError, ValueError):
+                conf = None
+        reason = obj.get("reason")
+        return {"action": obj["action"], "confidence": conf,
+                "reason": ("" if reason is None else str(reason))[:REASON_MAX_CHARS]}
+
+    def _fallback(self, obs, legal) -> str:
+        """the SHIPPED law's own pick — the same nearest scan
+        RuleBasedPolicy/leeway rung make, replayed on the observation
+        the seam already built. Not a guess: the baseline the arm was
+        measured against, LOUDLY labeled as the fallback."""
+        if self._role_of(obs) == "tasker":
+            best, bd = "wait", None
+            for c in obs["candidates"]:
+                if bd is None or c["dist_m"] < bd:
+                    best, bd = c["rover"], c["dist_m"]
+            return best
+        return sorted(legal)[0]
+
+    # --------------------------------------------------------- calls
+
+    def _call(self, obs, legal, hint=None):
+        legal = sorted(legal)
+        sha = self._obs_sha(obs, legal)
+        row = {"t": obs["t"], "agent": obs.get("agent"),
+               "site": obs.get("site"), "role": self._role_of(obs),
+               "obs_sha": sha, "legal": legal, "mode": self.mode}
+        if self.mode == "replay":
+            if self._ri >= len(self._rows):
+                raise ValueError(
+                    f"llm replay: no recorded answer left for the call at "
+                    f"t={obs['t']} agent={obs.get('agent')} — the trace "
+                    "drifted from the recording (determinism broken: the "
+                    "sim asked the model a question the live run never heard)")
+            rec = self._rows[self._ri]
+            self._ri += 1
+            if rec["legal"] != legal:
+                raise ValueError(
+                    f"llm replay: recorded legal mask {rec['legal']!r} != "
+                    f"the re-run's {legal!r} at t={obs['t']} — the shipped "
+                    "legality law moved; the replay is INVALID, not adapted")
+            if rec["obs_sha"] != sha:
+                raise ValueError(
+                    f"llm replay: recorded obs_sha {rec['obs_sha']} != "
+                    f"{sha} at t={obs['t']} — observation law drifted; "
+                    "refusing to replay old answers onto new questions")
+            row.update({"raw": rec["raw"], "parsed_ok": rec["parsed_ok"],
+                        "fallback": rec["fallback"],
+                        "action": rec["action"],
+                        "confidence": rec.get("confidence"),
+                        "reason": rec.get("reason", ""),
+                        "latency_ms": None, "replayed_from": rec["t"]})
+            self.calls.append(row)
+            self.n_fallback += 1 if rec["fallback"] else 0
+            return row
+        msgs = self._messages(obs, legal, hint)
+        import llm_client
+        tries_used = 0
+        parsed, raw = None, None
+        for content_try in (1, 2):
+            try:
+                r = self.client.chat(msgs)
+            except llm_client.LLMError as e:
+                row.update({"raw": None, "error": str(e),
+                            "parsed_ok": False, "action": None,
+                            "confidence": None, "reason": ""})
+                row["fallback"] = True
+                self.n_fallback += 1
+                self.calls.append(row)
+                return row
+            raw, tries_used = r["content"], r["n_http_tries"]
+            self.tok_prompt += r["usage_prompt"] or 0
+            self.tok_completion += r["usage_completion"] or 0
+            row.update({"latency_ms": r["latency_ms"],
+                        "tok_in": r["usage_prompt"],
+                        "tok_out": r["usage_completion"],
+                        "n_http_tries": tries_used})
+            parsed = self._parse(raw)
+            if parsed is not None:
+                break
+            if content_try == 1:
+                self.n_content_retry += 1
+                msgs = list(msgs)
+                msgs[0]["content"] += (" REMINDER: STRICT JSON ONLY — one "
+                                       "object, no prose, no code fences.")
+        row["raw"] = raw
+        if parsed is None or parsed["action"] not in legal:
+            row.update({"parsed_ok": parsed is not None, "fallback": True,
+                        "llm_action": (parsed["action"] if parsed else None),
+                        "action": self._fallback(obs, legal),
+                        "confidence": (parsed or {}).get("confidence"),
+                        "reason": (parsed or {}).get("reason", "")})
+            self.n_fallback += 1
+        else:
+            row.update({"parsed_ok": True, "fallback": False,
+                        "action": parsed["action"],
+                        "confidence": parsed["confidence"],
+                        "reason": parsed["reason"]})
+        self.calls.append(row)
+        return row
+
+    @staticmethod
+    def _obs_sha(obs, legal) -> str:
+        return hashlib.sha256(json.dumps(
+            {"o": obs, "legal": legal}, sort_keys=True,
+            separators=(",", ":")).encode()).hexdigest()[:16]
+
+    def select(self, obs, legal):
+        row = self._call(obs, legal)
+        self._recent.append({"t": row["t"], "action": row["action"],
+                             "why": row.get("reason", "")})
+        return row["action"]
+
+    def advise(self, obs, legal, tentative):
+        """the hybrid arm's advisor path: proposes, NEVER falls back —
+        an unavailable advisor is silence, and silence means the PPO
+        action stands."""
+        hint = (f"The LEARNED coordinator tentatively picked "
+                f"{tentative!r}. You may keep it or counter with any "
+                "legal action; state confidence 0.0-1.0 that YOUR "
+                "action is better than the tentative pick.")
+        row = self._call(obs, legal, hint=hint)
+        if row.get("fallback") or row.get("action") not in sorted(legal):
+            row["advice"] = None
+        else:
+            row["advice"] = row["action"]
+        return row
+
+    def stats(self):
+        s = super().stats()
+        s.update({"mode": self.mode, "endpoint": self.endpoint,
+                  "policy_id": self.policy_id,
+                  "n_calls": len(self.calls),
+                  "n_fallback": self.n_fallback,
+                  "n_content_retry": self.n_content_retry,
+                  "tokens_prompt": self.tok_prompt,
+                  "tokens_completion": self.tok_completion})
+        return s
+
+
+class HybridPolicy(Policy):
+    """entry 42: PPO proposes, LLM advises, ARBITRATION is a stated
+    law. The ppo arm owns the default (the brief's 'PPO retains task
+    allocation' as mechanism); the advisor overrides ONLY when its
+    action is legal AND its stated confidence >= conf_min. Every
+    other outcome — silence, low confidence, illegal, malformed,
+    endpoint down — keeps the ppo action. The row records both
+    proposals and the arbitration verdict; replay re-plays the
+    advisor (ppo re-runs live: deterministic by entry-34 law)."""
+    kind = "hybrid"
+
+    def __init__(self, spec):
+        super().__init__(spec)
+        if "ppo_checkpoint" not in spec or "ppo_stats" not in spec:
+            raise ValueError(
+                "hybrid policy: ppo_checkpoint AND ppo_stats name the "
+                "learned arm the arbitration is between — hybrid "
+                "without the learned half is a claim without a mechanism")
+        self.ppo = PPOPolicy({"name": "ppo",
+                              "checkpoint": spec["ppo_checkpoint"],
+                              "stats": spec["ppo_stats"]})
+        llm_spec = {k: spec[k] for k in
+                    ("endpoint", "model", "timeout_s", "temperature",
+                     "max_tokens", "retries", "rows") if k in spec}
+        llm_spec["name"] = "llm"
+        self.adv = LLMPolicy(llm_spec)
+        self.conf_min = float(spec.get("conf_min", 0.8))
+        self.rows: list[dict] = []          # arbitration ledger
+        self.policy_id = f"hybrid:{self.ppo.policy_id}+{self.adv.policy_id}"
+        self.checkpoint_sha256 = self.ppo.checkpoint_sha256
+        self.stats_sha256 = self.ppo.stats_sha256
+        self.origin = self.ppo.origin
+
+    def select(self, obs, legal):
+        ppo_act = self.ppo.select(obs, sorted(legal))
+        row = self.adv.advise(obs, legal, ppo_act)
+        llm_act, conf = row.get("advice"), row.get("confidence")
+        chosen = ppo_act
+        reason = "ppo_default"
+        if llm_act in legal and conf is not None and conf >= self.conf_min:
+            chosen = llm_act
+            reason = ("llm_override" if llm_act != ppo_act else "agree")
+        elif llm_act in legal and llm_act == ppo_act:
+            reason = "agree_below_min"
+        self.rows.append({"t": obs["t"], "agent": obs.get("agent"),
+                          "site": obs.get("site"),
+                          "ppo_action": ppo_act, "llm_action": llm_act,
+                          "confidence": conf, "chosen": chosen,
+                          "arbitration": reason, "agree": llm_act == ppo_act})
+        return chosen
+
+    def stats(self):
+        s = super().stats()
+        s.update({"policy_id": self.policy_id,
+                  "ppo": self.ppo.stats(), "llm": self.adv.stats(),
+                  "conf_min": self.conf_min,
+                  "n_arbitrated": len(self.rows),
+                  "n_llm_override": sum(1 for r in self.rows
+                                        if r["arbitration"] == "llm_override"),
+                  "n_agree": sum(1 for r in self.rows if r["agree"])})
+        return s
+
+
 def load_policy(spec) -> Policy | None:
     """fleet-spec `task_policy` -> a policy object, or None = the
     shipped INLINE law (every pinned scenario; the seam is inert).
@@ -626,6 +1022,10 @@ def load_policy(spec) -> Policy | None:
         return FixedPolicy(spec)
     if name == "feas":
         return FeasPolicy(spec)
+    if name == "llm":
+        return LLMPolicy(spec)
+    if name == "hybrid":
+        return HybridPolicy(spec)
     return WeightsPolicy(spec)
 
 
@@ -941,6 +1341,154 @@ def _check() -> bool:
         cond("feas with no declared bill_wh -> ValueError (a "
              "threshold with no stated number is a claim without a "
              "mechanism)", True)
+
+    # ---- entry 42 (DESIGN §12.10): the llm/hybrid arms. NO network in
+    # this gate (llm_client's own gate owns the transport); the model
+    # here is a STUB client — clearly labeled, its only job is to
+    # exercise parse/mask/replay/arbitration arithmetic in-process.
+    def _tasker_obs():
+        return {"t": 92.0, "agent": "uav", "site": "crash_w",
+                "task_cap": "push_debris", "goal_in_hand": True,
+                "beliefs_unconfirmed": [], "dispatched": {}, "ineligible": {},
+                "candidates": [
+                    {"rover": "rover_a", "grade": "outdated_ok",
+                     "fix_age_s": 22.0, "dist_m": 41.0, "site_dist_m": 42.0,
+                     "cap_declared": True, "banned": False,
+                     "already_tasked": False},
+                    {"rover": "rover_b", "grade": "current",
+                     "fix_age_s": 4.0, "dist_m": 178.0, "site_dist_m": 178.0,
+                     "cap_declared": True, "banned": False,
+                     "already_tasked": False}]}
+
+    class _StubClient:
+        """GATE STUB, not evidence: canned model outputs."""
+        def __init__(self, outs):
+            self.outs, self.i = outs, 0
+        def chat(self, msgs):
+            out = self.outs[min(self.i, len(self.outs) - 1)]
+            self.i += 1
+            return {"content": out, "usage_prompt": 10,
+                    "usage_completion": 5, "latency_ms": 1.0,
+                    "n_http_tries": 1}
+
+    try:
+        LLMPolicy({"name": "llm"})
+        cond("llm without endpoint -> ValueError (no endpoint, no arm — "
+             "refused BEFORE the first HTTP call)", False)
+    except ValueError:
+        cond("llm without endpoint -> ValueError", True)
+
+    lp = LLMPolicy({"name": "llm", "endpoint": "http://gate.stub/x",
+                    "model": "stub-gate"})
+    lp.client = _StubClient(['{"action": "rover_b", "reason": '
+                             '"fresh fix, rover_a radio is old"}'])
+    a = lp.choose(_tasker_obs(), ["rover_a", "rover_b", "wait"])
+    cond(a == "rover_b" and not lp.calls[-1]["fallback"]
+         and lp.calls[-1]["tok_in"] == 10,
+         "llm live answer inside the mask is TAKEN verbatim; call + "
+         "server-stated tokens ledgered")
+
+    lp2 = LLMPolicy({"name": "llm", "endpoint": "http://gate.stub/x",
+                     "model": "stub-gate"})
+    lp2.client = _StubClient(["not json at all",
+                              '{"action": "rover_z", "reason": "illegal"}'])
+    obs = _tasker_obs()
+    a = lp2.choose(obs, ["rover_a", "rover_b", "wait"])
+    c = lp2.calls[-1]
+    cond(a == "rover_a" and c["fallback"] and lp2.n_content_retry == 1
+         and c["llm_action"] == "rover_z",
+         "malformed answer retried ONCE, illegal answer masked out; both "
+         "fall back to the SHIPPED nearest law, LOUDLY flagged — never "
+         "silently, never an invented robot")
+
+    lp3 = LLMPolicy({"name": "llm", "endpoint": "http://gate.stub/x",
+                     "model": "stub-gate"})
+    lp3.client = _StubClient(['{"action": "wait", "reason": "hold"}'])
+    a = lp3.choose(_tasker_obs(), ["rover_a", "wait"])
+    rows = list(lp3.calls)
+    lpr = LLMPolicy({"name": "llm", "model": "stub-gate", "rows": rows})
+    a2 = lpr.choose(_tasker_obs(), ["rover_a", "wait"])
+    cond(a == "wait" == a2 and lpr.mode == "replay",
+         "the live run's recorded rows REPLAY identical (the isaac-feed "
+         "precedent: rows ride scenario.json, no network in the re-run)")
+    try:
+        lpr2 = LLMPolicy({"name": "llm", "model": "stub-gate", "rows": rows})
+        lpr2.choose(_tasker_obs(), ["rover_b", "wait"])   # different mask
+        cond("replay with a DIFFERENT legal mask -> refusal", False)
+    except ValueError as e:
+        cond("replay with a moved legal mask RAISES (replay confirms, "
+             f"never adapts: {str(e)[:60]}...)", True)
+    try:
+        lpr3 = LLMPolicy({"name": "llm", "model": "stub-gate", "rows": rows})
+        o2 = _tasker_obs()
+        o2["candidates"][0]["dist_m"] = 41.5      # observation drifted
+        lpr3.choose(o2, ["rover_a", "wait"])
+        cond("replay with a drifted observation -> refusal", False)
+    except ValueError:
+        cond("replay with a drifted obs RAISES on the obs_sha compare "
+             "(old answers are never re-aimed at new questions)", True)
+
+    # rover role + fallback rung
+    rv_obs = {"t": 300.0, "agent": "rover_a", "task": None,
+              "work_done": [], "beliefs": {"crash_w": 280.0},
+              "unconfirmed": ["crash_w"], "comms_recent": []}
+    lp4 = LLMPolicy({"name": "llm", "endpoint": "http://gate.stub/x",
+                     "model": "stub-gate"})
+    lp4.client = _StubClient(['{"action": "crash_w", "reason": "saw it"}'])
+    a = lp4.choose(rv_obs, ["crash_w"])
+    cond(a == "crash_w" and lp4._role_of(rv_obs) == "rover",
+         "rover observations ride the SAME arm (role read from the "
+         "observation shape — candidates vs unconfirmed), mask enforced")
+
+    # hybrid arbitration law — ppo stubbed INSIDE the gate (the sb3
+    # half is exercised live by the e42 arms, not by this gate).
+    class _StubPPO:
+        def select(self, obs, legal):
+            return "rover_a"
+        def stats(self):
+            return {"kind": "stub_ppo"}
+    for label, advice_action, conf, chosen_want, arb in (
+            ("high-confidence legal counter -> OVERRIDE", "rover_b", 0.9,
+             "rover_b", "llm_override"),
+            ("confidence below conf_min -> ppo stands", "rover_b", 0.5,
+             "rover_a", "ppo_default"),
+            ("high confidence but illegal robot -> ppo stands", "rover_x",
+             0.9, "rover_a", "ppo_default")):
+        h = HybridPolicy.__new__(HybridPolicy)
+        Policy.__init__(h, {"name": "hybrid"})
+        h.ppo = _StubPPO()
+        adv_rows = [{"t": 92.0, "agent": "uav", "site": "crash_w",
+                     "role": "tasker", "obs_sha": LLMPolicy._obs_sha(
+                         _tasker_obs(), ["rover_a", "rover_b", "wait"]),
+                     "legal": ["rover_a", "rover_b", "wait"],
+                     "mode": "replay", "raw": "", "parsed_ok": True,
+                     "fallback": False, "action": advice_action,
+                     "confidence": conf, "reason": "x"}]
+        h.adv = LLMPolicy({"name": "llm", "model": "stub-gate",
+                           "rows": adv_rows})
+        h.conf_min = 0.8
+        h.rows = []
+        h.policy_id = "hybrid:stub+llm:stub"
+        got = h.choose(_tasker_obs(), ["rover_a", "rover_b", "wait"])
+        cond(got == chosen_want and h.rows[0]["arbitration"] == arb
+             and h.rows[0]["ppo_action"] == "rover_a",
+             f"hybrid law: {label} ({arb})")
+    try:
+        HybridPolicy({"name": "hybrid", "endpoint": "http://x/y",
+                      "model": "m"})
+        cond("hybrid without ppo halves -> ValueError", False)
+    except ValueError:
+        cond("hybrid WITHOUT ppo_checkpoint/ppo_stats -> ValueError "
+             "(arbitration with no learned half is a claim without a "
+             "mechanism — refused BEFORE importing torch)", True)
+    try:
+        HybridPolicy({"name": "hybrid", "endpoint": "http://x/y",
+                      "model": "m", "ppo_checkpoint": "no/such.zip",
+                      "ppo_stats": "no/such.stats.json"})
+        cond("hybrid with missing ppo files -> refusal", False)
+    except FileNotFoundError:
+        cond("hybrid with MISSING ppo files -> FileNotFoundError (the "
+             "ppo arm's own refuse-before-import law, inherited)", True)
 
     if bad:
         print("POLICY_CHECK_FAILED")

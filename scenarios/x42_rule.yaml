@@ -1,0 +1,222 @@
+# x42_rule — ENTRY 42 baseline arm A0 (DESIGN §12.10): THE EXISTING
+# RULE-BASED BASELINE, PRESERVED. Body byte-derived from x1_adaptive.yaml
+# (test_e42 pins: parsed dicts identical except the policy knobs +
+# instrument) — same map, SAME FAULTS, same authority, same 40 s law,
+# same batteries. instrument:true rides (notes = the policy seam's own
+# inputs recorded; digest NEVER moves with it — run_mission gate pins).
+# x1 — THE FIRST RESEARCH COMPARISON (DESIGN §12: hierarchical autonomy
+# under comms constraints, three authority arms on ONE map). Three files,
+# ONE body: x1_delegated / x1_centralized / x1_adaptive are byte-identical
+# except the `authority:` block below (pinned by tests/test_x1.py on the
+# parsed dicts). Same world, same fleet, same objective, SAME FAULTS. The
+# arms must differ ONLY because the map seats decisions differently —
+# nothing here scripts an outcome; the timings below were MEASURED
+# (2026-11-22: goals t=180 centralized / 290 delegated / 290 adaptive,
+# digests pinned in PROGRESS.md), and a stall an arm causes is scored
+# as a stall, not hidden.
+#
+# The stage (measured with tools/x1_probe.py + cache LOS, loader re-asserts):
+#   crash_w — s2's buried marker, unchanged (pile still occludes EVERY
+#     spawn below: los_to_marker False from all, so no lock opens before
+#     a shove; mission cannot end early).
+#   rover_a at (90,235): NEAREST shovel (42.7 m), in the UAV's ring
+#     (139.5 m from spawn, LOS clear), and c2-INVISIBLE: 374 m >
+#     min(1500,250) AND LOS FALSE.
+#     Its radio dies at t=75 (node_down) — its freshest HELLO fix lands
+#     on the UAV at t~70.
+#   rover_b keeps s2's spot (130,105), 178.7 m out. r_m 550 makes it the
+#     ONE rover c2 can hear DIRECTLY: 487.8 m inside c2's uplink ring,
+#     LOS clear (map's own occluders spare this leg).
+#   The UAV<->c2 uplink is CUT for [10,90): c2's t=10 ORDER queues and
+#     lands ~90.2 — the delegated tier is STARVED for 80 s, not dead.
+#   crash_w carries task_cap: push_debris — both rovers declare it, so
+#     capability admits either; selection is nearest-first (roster law).
+#
+# What each arm can do, from THAT map alone:
+#   delegated: only the UAV taskers (assignment=uav). First task lands
+#     ~92 — and picks rover_a (nearest, fix CURRENT at age ~22): the
+#     doomed tasking. The ANSWER-TIMEOUT law (answer_timeout_s 20) is
+#     what saves the arm: retry ~112, timed_out ~132 -> ban + re-pick
+#     rover_b the SAME step. Strip the knob (pytest twin) and the task
+#     sits pending forever and goal_met is NO — pinned, not hidden.
+#   centralized: only c2 taskers (assignment+work_action=c2). It holds a
+#     fresh HELLO fix on rover_b (t~10) from t=20 onward and tasks the
+#     far-but-reachable hand at t=20 — 70 s before the delegated arm's
+#     ORDER even lands. The UAV issues ZERO assignment acts (authority,
+#     not ability: its relay law still runs).
+#   adaptive: base centralized + ONE scenario-declared window [10,235)
+#     handing assignment+work_action to the UAV (a TIME window — comms
+#     never grants, authority.py law). The UAV chain runs as in the
+#     delegated arm; at 235 the map hands assignment BACK to c2, whose
+#     first tasking lands at t=240 — mid-drive. MEASURED signature:
+#     the pile that hid the marker ALSO hid the parked rover's radio,
+#     so c2's TASK is DELIVERED only at t=245.6, after the shove that
+#     reopens the LOS; rover_b accepts on being free (t=246) and does
+#     ZERO extra work (site already clear: one work_start, one edit).
+#     The predicted busy-NO collision NEVER RAN — the map itself
+#     absorbed it. goal t=290, same as delegated.
+# x1 — THE FIRST RESEARCH COMPARISON (DESIGN §12: hierarchical autonomy
+# under comms constraints, three authority arms on ONE map). Three files,
+# ONE body: x1_delegated / x1_centralized / x1_adaptive are byte-identical
+# except the `authority:` block below (pinned by tests/test_x1.py on the
+# parsed dicts). Same world, same fleet, same objective, SAME FAULTS. The
+# arms must differ ONLY because the map seats decisions differently —
+# nothing here scripts an outcome; the timings below were MEASURED
+# (2026-11-22: goals t=180 centralized / 290 delegated / 290 adaptive,
+# digests pinned in PROGRESS.md), and a stall an arm causes is scored
+# as a stall, not hidden.
+#
+# The stage (measured with tools/x1_probe.py + cache LOS, loader re-asserts):
+#   crash_w — s2's buried marker, unchanged (pile still occludes EVERY
+#     spawn below: los_to_marker False from all, so no lock opens before
+#     a shove; mission cannot end early).
+#   rover_a at (90,235): NEAREST shovel (42.7 m), in the UAV's ring
+#     (139.5 m from spawn, LOS clear), and c2-INVISIBLE: 374 m >
+#     min(1500,250) AND LOS FALSE.
+#     Its radio dies at t=75 (node_down) — its freshest HELLO fix lands
+#     on the UAV at t~70.
+#   rover_b keeps s2's spot (130,105), 178.7 m out. r_m 550 makes it the
+#     ONE rover c2 can hear DIRECTLY: 487.8 m inside c2's uplink ring,
+#     LOS clear (map's own occluders spare this leg).
+#   The UAV<->c2 uplink is CUT for [10,90): c2's t=10 ORDER queues and
+#     lands ~90.2 — the delegated tier is STARVED for 80 s, not dead.
+#   crash_w carries task_cap: push_debris — both rovers declare it, so
+#     capability admits either; selection is nearest-first (roster law).
+#
+# What each arm can do, from THAT map alone:
+#   delegated: only the UAV taskers (assignment=uav). First task lands
+#     ~92 — and picks rover_a (nearest, fix CURRENT at age ~22): the
+#     doomed tasking. The ANSWER-TIMEOUT law (answer_timeout_s 20) is
+#     what saves the arm: retry ~112, timed_out ~132 -> ban + re-pick
+#     rover_b the SAME step. Strip the knob (pytest twin) and the task
+#     sits pending forever and goal_met is NO — pinned, not hidden.
+#   centralized: only c2 taskers (assignment+work_action=c2). It holds a
+#     fresh HELLO fix on rover_b (t~10) from t=20 onward and tasks the
+#     far-but-reachable hand at t=20 — 70 s before the delegated arm's
+#     ORDER even lands. The UAV issues ZERO assignment acts (authority,
+#     not ability: its relay law still runs).
+#   adaptive: base centralized + ONE scenario-declared window [10,235)
+#     handing assignment+work_action to the UAV (a TIME window — comms
+#     never grants, authority.py law). The UAV chain runs as in the
+#     delegated arm; at 235 the map hands assignment BACK to c2, whose
+#     first tasking lands at t=240 — mid-drive. MEASURED signature:
+#     the pile that hid the marker ALSO hid the parked rover's radio,
+#     so c2's TASK is DELIVERED only at t=245.6, after the shove that
+#     reopens the LOS; rover_b accepts on being free (t=246) and does
+#     ZERO extra work (site already clear: one work_start, one edit).
+#     The predicted busy-NO collision NEVER RAN — the map itself
+#     absorbed it. goal t=290, same as delegated.
+scenario: x1_adaptive
+variant: base
+mission_s: 400
+dt_s: 0.1
+seed: null                # zero-RNG by law
+instrument: true            # entry 42: notes ride the policy-seam inputs; digest unmoved (pinned)
+
+world:                    # the same real map as s1/s2/s4 — no new terrain
+  terrain_heights_npy: /home/michael/projects/Class/FinalProject/environment_snapshot/world_v1_2026-11-02/assets/world_v1/environment/terrain_heights.npy
+  geom_npz: /home/michael/projects/Class/FinalProject/data/world_v1_geom.npz
+  bounds_m: [-500, -500, 500, 500]
+
+fleet:
+  c2:
+    pos: [-219.45, 445.0]         # s2's c2 kept. Its uplink ring (1500 m)
+                                  # reaches rover_b's spot — 487.8 m LOS-
+                                  # clear — and that LEG is what the
+                                  # centralized arm lives on; the cut only
+                                  # severs the [c2,uav] PAIR, never this.
+    tempo_s: 10
+    goal: locate_and_confirm_crash
+    target_site: crash_w          # tier-1 work authorisation (s2 law)
+    answer_timeout_s: 20          # the SAME timeout law at BOTH tiers
+                                  # (x1 arms only — no shipped scenario
+                                  # sets it, so s1/s2/s4 digests stand)
+    uplink: {to: uav, r_m: 1500, bitrate_bps: 4800, latency_s: 0.5}
+  uav:                            # hardware verbatim from s2
+    start: [-46.24, 205.0]        # eye, sent to a site its lens cannot see
+    speed_m_s: 15
+    move_mode: hover              # spawn plane 93.4 m — the loader's exact
+                                  # blindness plane, unchanged from s2
+    max_fix_age_s: 30
+    answer_timeout_s: 20          # x1 knob: a TASK unanswered this long
+                                  # gets ONE retry, then a timed_out row +
+                                  # ban + same-step re-pick. Unset = the
+                                  # task waits forever: test_x1's knob-
+                                  # stripped arm pins that stall ON THIS
+                                  # MAP, and c2's gate runs both arms of
+                                  # the mirror law on a twin stage.
+    battery_wh: 240
+    draw_w: {idle: 20, hover: 140, drive: 90, tx_wh_per_msg: 0.05}
+    tempo_s: 2
+    radio: {r_m: 450, bitrate_bps: 9600, latency_s: 0.2, hello_s: 10}
+    camera: {focal_mm: 8.0, res_x: 1920, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+  rover_a:                        # THE DOOMED HAND (delegated/adaptive arms)
+    start: [90.0, 235.0]          # 42.7 m from the marker — nearest, so
+                                  # the roster law picks it; sensor plane
+                                  # (ground+2) clears the marker by 5.9 m
+                                  # yet the PILE still occludes it (measured
+                                  # los False — no pre-edit lock possible)
+    speed_m_s: 2.5
+    battery_wh: 600
+    draw_w: {idle: 15, drive: 120, tx_wh_per_msg: 0.02}
+    tempo_s: 1
+    radio: {r_m: 250, bitrate_bps: 9600, latency_s: 0.2, hello_s: 10}
+    camera: {focal_mm: 8.0, res_x: 960, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+    work: {push_debris: {secs: 40, wh: 80, lane_r_m: 12}}
+    roe: 2                        # would obey a TASK — but after t=75 no
+                                  # TASK can ever reach it (node_down);
+                                  # the tasker cannot know that (its only
+                                  # belief is the HELLO fix, and the fix
+                                  # was CURRENT when it picked)
+  rover_b:                        # the far shovel, kept from s2
+    start: [130.0, 105.0]         # 178.7 m of drive; the ONLY hand the
+                                  # centralized tier can see at all
+    speed_m_s: 2.5
+    battery_wh: 600
+    draw_w: {idle: 15, drive: 120, tx_wh_per_msg: 0.02}
+    tempo_s: 1
+    radio: {r_m: 550, bitrate_bps: 9600, latency_s: 0.2, hello_s: 10}
+    camera: {focal_mm: 8.0, res_x: 960, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+    work: {push_debris: {secs: 40, wh: 80, lane_r_m: 12}}
+    roe: 2                        # site BELIEVED FROM THE ORDER, as in s2
+
+authority:                        # ---- THE ONLY BLOCK THAT DIFFERS BETWEEN
+  policy: adaptive                # ARMS (base map = CENTRALIZED; ONE
+                                  # scenario-declared TIME window — never
+                                  # a comms trigger, authority.py law —
+                                  # hands assignment+work_action to the UAV
+                                  # for [10,235), then the map re-seats c2
+                                  # mid-drive: the collision is the finding)
+  base: centralized
+  grants:
+    - name: uav_recovery_window
+      window_s: [10.0, 235.0]
+      grant: {assignment: uav, work_action: uav}
+
+confirm:
+  lock_secs: 40
+  law: continuous
+  need: one
+
+sites:
+  - name: crash_w
+    kind: crash
+    pos: [75.0, 275.0]            # s2's marker, unchanged — the loader's
+    beacon: false                 # blindness/footprint asserts pass for
+    wreck_footprint: [68.0, 269.0, 82.0, 281.0]   # exactly the s2 reason
+    rover_only_lock: true
+    task_cap: push_debris         # step-3 cap: both rovers declare it, so
+                                  # selection stays nearest-first (the
+                                  # doomed tasking is comms-blindness, NOT
+                                  # a capability mismatch — the registry
+                                  # admitted rover_a honestly)
+
+faults:                           # IDENTICAL in all three arms — the arms
+  - {kind: uplink_cut, pair: [c2, uav], at_s: 10.0, until_s: 90.0}
+                                  # starves the LOW tier's ORDER for 80 s
+                                  # (the queued t=10 msg lands ~90.2)
+  - {kind: node_down, radio: rover_a, at_s: 75.0}
+                                  # permanent dead radio; the tasking that
+                                  # picks it (delegated/adaptive) rides a
+                                  # fix that was CURRENT when chosen —
+                                  # the ANSWER timeout is the honest rescue

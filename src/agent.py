@@ -133,6 +133,8 @@ gate: python3 -I src/agent.py -> AGENT_CHECK_OK / _FAILED
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import sys
 
@@ -140,6 +142,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from rollout import AGENT_KINDS, Rollout     # import = registration
 import capability
+import policy          # entry 42 (DESIGN §12.10): optional target_policy
+                      # seam for the leeway ladder — default ABSENT =
+                      # the rung runs its shipped law VERBATIM
 
 
 class Clocked:
@@ -251,6 +256,18 @@ class Rover(Clocked):
         # any revoke_task: row, the same knob-behind-the-law rule the
         # answer-timeout rows obey):
         self.revoke_on_unseat = bool(spec.get("revoke_on_unseat", False))
+        # ENTRY 42 TARGET-SELECTION knob (fleet spec, default ABSENT —
+        # every shipped digest byte-identical, the same knob-behind-the-
+        # law rule): ABSENT = the roe-2 rung of the leeway ladder picks
+        # unconf[0] VERBATIM (the shipped law). SET = the rung's CHOICE
+        # among unconfirmed beliefs runs through src/policy.py behind
+        # the shipped mask (unconfirmed IS the mask); the authority law
+        # is untouched — a TASK still outranks a chase, the roe rungs
+        # still decide WHETHER the rover may pick at all, and the
+        # note ledger records the rung's inputs exactly as it does for
+        # the rule. A policy is not a permission: ctx.holds still owns
+        # MAY, the mask owns CAN.
+        self.target_policy = policy.load_policy(spec.get("target_policy"))
         # §12.6 STAGE B — ISAAC EYES (DESIGN entry 24; fleet spec,
         # default OFF — no shipped scenario carries these keys, so
         # every shipped digest rides the ORIGINAL _sees path and is
@@ -324,6 +341,55 @@ class Rover(Clocked):
                  query_open=self.query is not None,
                  grace_s=self.grace_s, grace_proceed=self.grace_proceed,
                  unconfirmed=list(unconf))
+
+    def _comms_tail(self, ctx, n=6) -> list:
+        """entry 42: the rover's OWN lawful radio memory — the last n
+        events it was a PARTY to (its own sends, its own deliveries).
+        Not the whole network: the agent observed those events happen
+        to it; this is its message history, nothing else's."""
+        out = []
+        for r in reversed(ctx.net.ledger[-400:]):
+            ev = r.get("ev")
+            if not ((ev == "send" and r.get("frm") == self.name)
+                    or (ev == "deliver" and r.get("to") == self.name)):
+                continue
+            p = r.get("payload") or {}
+            row = {"ev": ev, "kind": r.get("kind"), "frm": r.get("frm"),
+                   "to": r.get("to"), "t": r.get("t", r.get("t_sent"))}
+            for k in ("site", "yes", "note", "why"):
+                if k in p:
+                    row[k] = p[k]
+            out.append(row)
+            if len(out) >= n:
+                break
+        out.reverse()
+        return out
+
+    def _target_select(self, ctx, t, unconf) -> str:
+        """entry 42: the leeway rung's pick behind the policy seam. The
+        OBSERVATION is ONLY the rover's own lawful state — own position,
+        own beliefs, own task, own radio history. NO battery (the agent
+        never touches it; rollout owns it), NO other mind's state, no
+        hidden sim truth — the same channels-only law uav.py's seam
+        docstring enforces for the tasker. The unconfirmed list IS the
+        legal mask: policy.choose refuses anything else."""
+        obs = {"t": round(t, 4), "agent": self.name,
+               "pos": [round(v, 2) for v in self.pos],
+               "task": self.task["site"] if self.task else None,
+               "work_done": sorted(self.work_done),
+               "beliefs": {k: round(v["seen_s"], 1) for k, v in
+                           sorted(self.beliefs.items())},
+               "confirmed": sorted(self.confirmed),
+               "unconfirmed": list(unconf),
+               "comms_recent": self._comms_tail(ctx)}
+        pick = self.target_policy.choose(obs, list(unconf))
+        ctx.note("assignment", "rover.target_policy.select",
+                 chosen=f"pursue:{pick}",
+                 obs_sha256=hashlib.sha256(json.dumps(
+                     obs, sort_keys=True,
+                     separators=(",", ":")).encode()).hexdigest()[:16],
+                 legal=sorted(unconf), roe=self.roe)
+        return pick
 
     def _accept_task(self, m, ctx):
         """obey the order: the task PERSISTS (the wheels law) and the
@@ -544,7 +610,16 @@ class Rover(Clocked):
             chase = self.pursue
         elif unconf:
             if self.roe == 2:
-                self.pursue = chase = unconf[0]
+                # entry 42 seam: ABSENT target_policy = unconf[0]
+                # VERBATIM (the shipped rung, every pinned digest
+                # rides it); SET = the choice among the rover's own
+                # unconfirmed beliefs runs behind the policy mask. The
+                # decide row's shape is UNCHANGED either way.
+                if self.target_policy is not None:
+                    chase = self._target_select(ctx, t, unconf)
+                    self.pursue = chase
+                else:
+                    self.pursue = chase = unconf[0]
                 ctx.decide(klass="assignment", chosen=f"pursue:{chase}",
                            basis="own", enabled_by=None)
                 self._ladder_note(ctx, f"pursue:{chase}", unconf)
