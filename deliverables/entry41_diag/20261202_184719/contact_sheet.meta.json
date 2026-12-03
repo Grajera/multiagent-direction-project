@@ -1,0 +1,29 @@
+{
+  "sheet": "deliverables/entry41_diag/20261202_184719/contact_sheet.png",
+  "sheet_sha256": "9b0e6626f97560d1bde88ddd4e3f9dc4b3d5eff596d790cad6ea49041a9ee885",
+  "tiles": [
+    {
+      "png": "01_overview.png",
+      "sha256": "217a0b7cd90f9fa8a26959386959b7e5e0f9631546ec5b909502c0b2569f009a"
+    },
+    {
+      "png": "02_uav.png",
+      "sha256": "230671b3760a7af0cedf0e8a068650c3df4cfb6380ca5f253a6a23ab8fa8fd0c"
+    },
+    {
+      "png": "03_camera_rover.png",
+      "sha256": "a3c4f9f30248b0abdd1ef7eef68cf5e89265a6904c3933668204f99f0b4e15ad"
+    },
+    {
+      "png": "04_push_rover.png",
+      "sha256": "a0d49a10f5e037493351076fa0e137834a643a808b41e62fe7a59f3a996766f1"
+    },
+    {
+      "png": "05_crash_site.png",
+      "sha256": "48f24572eaf729cb71e3c20c1a55614b28c7b77006ec85ac94ed5fa7aa6e4fa5"
+    }
+  ],
+  "from_report_sha256": "ceee74ecbf606e808d092935d5da491a36b3daf018fd8f4f9bcd8a6acd18ae66",
+  "banner": "entry 41c diagnostic stills \u2014 run x1_adaptive_live_v2_cut \u2014 HUMAN VISUAL INSPECTION: PENDING",
+  "labels": true
+}

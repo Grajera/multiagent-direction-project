@@ -41,7 +41,19 @@
 #      (~400 sim s / 0.5 s = ~800 frames at 1280x720; the 2026-12-01
 #      window rendered ~0.7 s/frame overhead, so budget ~10-13 min).
 #      meta.json will carry the WHOLE cut plan + laws.
-#   4. Strata BACK UP, verified, BEFORE anything CPU-side runs.
+#      THE 41c EXIT LAW (ported from the post-mortem): NO pipe on this
+#      line — tee owns the pipeline exit, and the pre-41c `| tee log
+#      || say` CONTINUED past a dead Isaac (the 23:17 window's exact
+#      class). rc is captured into VIS_RC, echoed INTO the log as
+#      ISAAC_PROCESS_RC, and a NONZERO rc ENDS the window (the trap
+#      still restores strata). The encode step must never run on a
+#      corpse of a recording.
+#   4. Strata BACK UP, verified, BEFORE anything CPU-side runs. The
+#      chosen recording dir must be NEWER than this window's STAMP and
+#      carry meta clean_exit=true with frames>0 — an older dir (or a
+#      cut one) is not "the final demo", and the e41c orphan-artifact
+#      class says a stale newest-dir is exactly how a failed render
+#      gets laundered into a success line.
 #   5. CPU encode (Strata up, no GPU): fps that turns ~800 frames into
 #      a ~64 s demo (800 / 12.5 fps; stated PRESENTATION acceleration
 #      ~6.2x, every frame's real sim t rides the sidecar), SHORT cards:
@@ -149,30 +161,71 @@ for d in x1_adaptive_live_cam2_blind_u x1_adaptive_live_d0; do
         || say "PROBE for $d exited non-zero — record stands, the A/B reads the jsonl"
 done
 
-# ---- 3. THE one targeted cinematic recording
+# ---- 3. THE one targeted cinematic recording. NO PIPE (the 41c exit
+# law): tee owns a pipeline's exit, so the pre-41c `| tee … || say`
+# renamed a dead Isaac as a warning and went on to ENCODE the corpse.
+# isaac/visual.sh ends in exec, so its rc IS python's; capture it,
+# echo it INTO the log, nonzero ENDS the window (the trap restores).
 say "CINE recording: out/x1_adaptive_live_v2_cut --offscreen --cine --speed 8 --cine-dt 0.5"
 ./isaac/visual.sh out/x1_adaptive_live_v2_cut --offscreen --cine \
-    --speed 8 --cine-dt 0.5 2>&1 | tee "$LOGD/visual_cine.log" \
-    || say "visual --cine exited non-zero — meta.json clean_exit law will tell whether it ENDED or was cut"
+    --speed 8 --cine-dt 0.5 > "$LOGD/visual_cine.log" 2>&1
+VIS_RC=$?
+echo "ISAAC_PROCESS_RC=$VIS_RC" >> "$LOGD/visual_cine.log"
+say "visual --cine process exit: rc=$VIS_RC (single writer, no pipe — nothing downstream can rename it)"
+if [ "$VIS_RC" -ne 0 ]; then
+    say "VISUAL_CINE_FAILED (rc=$VIS_RC) — the Isaac process exited NON-ZERO."
+    say "The window ENDS here; strata restores via the trap. The encode"
+    say "must never run on a corpse of a recording (e41c post-mortem)."
+    exit 1
+fi
 
 # ---- 4. strata back up, verified, BEFORE anything CPU-side
 restore_strata
 trap - EXIT
 
-# ---- 5. CPU encode + audit (strata up, no GPU)
+# ---- 5. CPU encode + audit (strata up, no GPU). The dir must be NEW
+# to THIS window and meta must say the render ENDED, not was cut —
+# otherwise an older pinned recording would be silently re-encoded and
+# called the final demo (the e41c orphan-artifact class).
 NEW=$(ls -1dt out/x1_adaptive_live_v2_cut/isaac/visual_recording/*/ 2>/dev/null | head -1)
 NEW=${NEW%/}
-if [ -z "$NEW" ]; then
-    say "NO recording dir found — nothing to encode; window ends"
+NEWBASE=${NEW##*/}
+if [ -z "$NEW" ] || [[ ! "$NEWBASE" > "$STAMP" ]]; then
+    say "NO NEW recording dir (newest='${NEWBASE:-none}', window STAMP=$STAMP)"
+    say "— the render produced nothing after this window began; window ends"
     exit 1
 fi
+python3 -I - "$NEW" <<'EOF' || { say "RENDER_META_GATE_FAILED — meta.json does not prove a complete clean render; window ends"; exit 1; }
+import json, sys
+from pathlib import Path
+meta = json.loads((Path(sys.argv[1]) / "meta.json").read_text())
+ok = bool(meta.get("clean_exit")) and int(meta.get("frames") or 0) > 0
+print(f"render meta: clean_exit={meta.get('clean_exit')} frames={meta.get('frames')}")
+sys.exit(0 if ok else 1)
+EOF
+
+# run_step NAME EXPECTED_TOKEN cmd... — green ONLY when the child's
+# OWN rc is 0 AND its named verdict token is in its log (RC echoed
+# INTO the log; a tee/wrapper exit is not the child's — 41c law).
+run_step() {
+    local name=$1 tok=$2; shift 2
+    "$@" > "$LOGD/$name.log" 2>&1
+    local rc=$?
+    echo "RC=$rc" >> "$LOGD/$name.log"
+    tail -3 "$LOGD/$name.log"
+    if [ "$rc" -ne 0 ] || ! grep -q "$tok" "$LOGD/$name.log"; then
+        say "FAIL: $name (rc=$rc; verdict token '$tok' absent) — WINDOW"
+        say "INCOMPLETE, nothing further runs. Read $LOGD/$name.log"
+        exit 1
+    fi
+    say "  $name green: $(grep "$tok" "$LOGD/$name.log" | tail -1)"
+}
 say "encode (video duration = frames/fps; ~800/12.5 = ~64 s of the 400 s mission at ~6.2x — a STATED presentation acceleration, every frame's sim t rides the sidecar):"
-say "  \$VENV/bin/python isaac/encode_video.py $NEW --fps 12.5 --present --compact-cards --card-seconds 2"
-"$VENV/bin/python" isaac/encode_video.py "$NEW" --fps 12.5 \
-    --present --compact-cards --card-seconds 2 2>&1 \
-    | tee "$LOGD/encode.log" | tail -4
+run_step encode ENCODE_OK \
+    "$VENV/bin/python" isaac/encode_video.py "$NEW" --fps 12.5 \
+    --present --compact-cards --card-seconds 2
 say "audit (the technical caption law is UNMOVED by --cine — HUD_AUDIT_OK expected):"
-python3 -I tools/e41_hud_audit.py "$NEW" 2>&1 | tee "$LOGD/hud_audit.log" | tail -3
+run_step hud_audit HUD_AUDIT_OK python3 -I tools/e41_hud_audit.py "$NEW"
 say "accounting:"
 python3 -I - "$NEW" <<'EOF'
 import json, sys

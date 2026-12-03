@@ -7446,3 +7446,181 @@ time: when a fixture fails on the arithmetic, suspect YOUR
 transcription of production FIRST — twice this round the fixture was
 right and I had collapsed two different stored quantities (float64
 candidate px vs float32 cpos px) into one number.
+
+12.9.19g — ENTRY 41c ROUND FOUR (2026-12-02, commit 776bf30): THE
+TRANSCRIPTION RHyme CAUGHT AT THE LAW ITSELF. THE FULL RECORD LIVES
+IN THAT COMMIT MESSAGE — this section was never written mid-round, so
+it is RECOVERED HERE (a doc gap, own-slip, logged): the wreckage
+half-extent law had been checked ONLY algebraically (dbg5/dbg6
+compared my contract against Gf's matrix UNDER MY OWN CONTRACT, so
+the probe could NEVER fire), and only gfx item 14 — EXECUTING
+BBoxCache on the built stage — convicted it: the half-extent along
+world axis i is the i-th COLUMN sum Σj|M[j][i]|e_j, not the row sum.
+chunk_a is transpose-SYMMETRIC under pure Rz and measured a perfect
+0.0000, hiding the slip a whole run; the transpose candidate scored
+0.0000 against the stage, and beam_b's real z half-span (1.2528 m
+vs the row contract's 0.2929 m — a yawed-then-tilted long axis dips
+sin(rz)*sin(rx) into z) now pins the law to the STAGE number. The
+SAME round: my OWN round-three prose was probed — "the GROUP is a
+Scope — NOT imageable" is FALSE here (Scope IsA(Imageable) == True;
+ComputeEffectiveVisibility returns 'invisible'/'visible' TOKENS,
+never bools, so `not effvis` is False for ANY token — the draft
+failed LOUD instead of nodding), and Prim.IsImageable does not exist
+(phantom family, pinned absent). RECHECK 29->40: the wide inputs box
+= wide_box (cluster_lists died with the c2-node lesson); the
+measured-vs-nominal WIDE EXEMPTION was DELETED WITH ITS EXCUSE (one
+body law, one tolerance, all five — an exemption that outlives its
+excuse is where drift hides; the dead spelling pinned absent in the
+recheck too); base-bearing extended to wide (SUN_AZ_DEG) and close-up
+inputs MUST carry sun_az_deg == the law (the walk's ORDER is an
+input); meta.wreckage_prims (site -> /Wreckage/<site> + earliest
+clear_t) re-computed from the manifest's OWN edits through edit_site;
+the ERA is now a PRINTED stamp (meta.laws_era == diag_law.LAWS_ERA
+compared FIRST, so pointing this auditor at the rejected 09:17/15:51
+dirs prints "predates ROUND FOUR" and NAMES the stored era — executed
+rc=1 tooth; a hand-edited stamp caught by the same compare); 7 NEW
+perturbations; the fixture moved WITH the laws (fixture-not-production
+re-earned). HUD item 6 finished HONESTLY: row 3's THIRD rung — even
+the net_min clause overflowed at real widths (t=112/205 clipped
+"… ORDER…" / "…ANSWER rover_b->…" in the 15:51 class), so the
+AUXILIARY net clause leaves WHOLE, the task row stays, and band rows
+ladder whole -> first clause -> t+kind ALONE: ZERO ellipses reachable
+at second-and-below widths BY CONSTRUCTION (teeth pin all three
+rungs). Gates now: CINE_LAW 37->45, DIAG_LAW 76->90,
+VISUAL_PLAYBACK self 102, VIEW_GFX 35->41, UI 20, DIAG_RECHECK 40,
+CONTACT_SHEET 12, HUD_AUDIT 5; targeted pytest 71 passed / 7
+documented skips (52 + 19) — the FULL suite NOT re-run per the
+brief's targeted-only allowance (no core sim file moved); NO RL file
+moved; GPU NEVER touched; Strata UP throughout; NOTHING rendered.
+THE ROUND-FOUR POINT: an ALGEBRA-vs-ALGEBRA probe certifies NOTHING.
+dbg6 proved my half-extent contract agreed with Gf's matrix while
+BOTH were wrong against the renderer, because BOTH sides used MY
+TRANSCRIPTION. The gate that mattered MEASURED the stage. The
+transpose hides in plain sight: every upright box has |M| = |Mᵀ|, so
+the slip betrays only under tilt — symmetric cases are exactly where
+index bugs go to die. And the author's own comments are EVIDENCE:
+"Scope is NOT imageable" was my un-executed prose, and the new tooth
+convicts it by RUNNING IsA.
+
+12.9.19h — ENTRY 41c CLOSED + ENTRY 41 ACCEPTED (2026-12-02, the
+author's VISUAL REVIEW brief): THE 18:47 AUTHOR WINDOW RAN END-TO-END,
+CHATGPT'S EYES ACCEPTED ALL FIVE LOOKS **WITH LIMITATIONS**, THE
+MECHANICAL RUN IS 4/5, AND THE ONE FAILING GATE IS REPORTED, NOT
+CHASED. THE AUTHOR'S ORDER NOW BINDS THE VISUALIZATION PHASE SHUT:
+"Do not spend more time improving cameras, geometry, or HUD
+appearance" and "the priority is distributed multi-agent
+intelligence, not more visualization development."
+
+(1) THE WINDOW, READ not assumed (out/e41c_diag_window_
+20261202_184719/window.log): eight CPU preflights green in sequence
+(CINE_LAW 45, DIAG_LAW 90, VISUAL_PLAYBACK 102, VIEW_GFX 41, UI 20,
+DIAG_RECHECK 40, SHEET 12, HUD 5), pre-kill probes OK, strata
+stopped, the ONE --diag run (ISAAC_PROCESS_RC=0, single writer, no
+pipe — the 41c exit law holding on its first live use), STRATA_
+VERIFIED_UP, then every CPU gate green ON THE FRESH DIR: DIAG_RECHECK_
+OK (273 items re-derived from committed rows), HUD_AUDIT_OK (5
+caption rows byte-clean), four evidence files cmp-verified into
+deliverables/entry41_diag/20261202_184719/, CONTACT_SHEET_OK, 5/5
+stills, WINDOW COMPLETE with strata up. The run's dir is
+out/x1_adaptive_live_v2_cut/isaac/diag_shots/20261202_184737/ and it
+carries meta.laws_era == "2026-12-02 ROUND FOUR" — the era stamp
+accepted the NEW batch exactly as it refuses the rejected ones.
+
+(2) THE MECHANICAL RESULT IS 4/5, AND THE FAILURE IS NAMED, NOT
+HIDDEN: meta.all_mech_ok == False. Shots 02_uav / 03_camera_rover /
+04_push_rover / 05_crash_site are MECHANICALLY-OK on ALL six checks.
+Shot 01_overview fails EXACTLY ONE: occlusion_ok. Its numbers, from
+the report row: 6 rays tested, 3 BURIED, 1496 prims tested, hits =
+["/Occluders/Box0569"], terrain_hits = 0. That prim is the manifest's
+occluders[569] = "/root/World_v1/RuralNE/Pads/Pad_H6" (lo
+[68,269,27.69] hi [82,281,33.19]) — a PAD slab that belongs to the
+crash site's OWN footprint: the wide overview camera at
+(145.6, 320.3, 105.1) looking at the union cluster AABB
+(lo [70.7,233.3,31.8] hi [92.7,279.3,94.0]) has the site's own pad
+inside its own subject box, so rays to the subject's OWN corners are
+hit by the subject's OWN ground furniture. This is the exclusion law
+under-specified: the site-pile exclusion is written for the pile, the
+WIDE subject's own pad is not excluded, and the buried/corner ray set
+points AT the pad. Every other check on that shot is green
+(framing_ok, clip_ok, frustum_ok, association_ok, placement, camera
+pos 5.7e-6 m, optics exact, orient 1.7e-6 deg, projection agreement
+2e-5 px). So: the LAW of shot 01 is right, the CHECK is wrong about
+what counts as a blocker FOR a wide subject. The author's brief says
+verify-and-report-or-name-the-gate, NOT investigate further, so it is
+REPORTED here and the visualization phase CLOSES with it ON THE
+RECORD — the honest state of the accepted batch is FIVE accepted
+PICTURES and a known wide-shot occlusion-check artifact, and the
+final demo is NOT blocked on it (the stills and the reel ride the
+same placement laws, which are green).
+
+(3) THE HUMAN VERDICT, VERBATIM FROM THE BRIEF: "HUMAN VISUAL
+VERDICT: ACCEPTED WITH LIMITATIONS. The UAV and rovers are
+recognizable, the mission environment is understandable, and the
+visualization is sufficient for our class project." The three
+rejection classes of 09:17 (tiny robots / blue disk / branch
+obstruction / glowing-box framing / too-close pile) are NOT present
+in the 18:47 batch per the reviewer; the doubled 'engine: engine:'
+HUD row is gone (45-item CINE_LAW engine_short + HUD_AUDIT_OK 5).
+This session STILL has no image encoder: the ACCEPTANCE IS THE
+REVIEWER'S EYES, recorded here, and NO visual claim is made by this
+session — HUMAN VISUAL INSPECTION of the final mp4 stays the
+author's pass (owed since entry 35).
+
+(4) THE FINAL DEMONSTRATION — the brief's "generate the final
+demonstration using the existing pipeline" means the 41b
+E41B_AUTHOR_WINDOW=yes tools/e41b_cine_window.sh window (ONE
+--cine recording + CPU encode --present --compact-cards + HUD
+audit). It is an AUTHOR-GATED GPU minute by law, so this session did
+NOT run it and does NOT claim a video exists; it made the pipeline
+safe to run in the author's ONE window and left the trigger theirs.
+Two REAL defects fixed in that script, both of which would have
+burned the author's GPU window: (a) THE 41c EXIT LAW WAS NEVER
+PORTED — the recording line was still `… | tee log || say "meta will
+tell whether it ENDED or was cut"`, which RENAMES a dead Isaac's exit
+and CONTINUES into encode_video on the corpse (the exact 23:17 class,
+at the step where a lost final video costs a whole window); now NO
+pipe, rc -> VIS_RC, ISAAC_PROCESS_RC echoed INTO the log, nonzero rc
+ENDS the window. (b) THE STALE-DIR CLASS: the encode target was
+`ls -1dt … | head -1` — after a FAILED render that line picks the
+PREVIOUS recording dir and the window would launder a PINNED older
+recording into a success line. Now the chosen dir must sort STRICTLY
+newer than the window's STAMP AND its meta.json must show
+clean_exit=true with frames>0, else the window ends. (c) encode and
+hud_audit moved onto the same run_step the e41c window uses (OWN rc
+0 AND the named verdict token ENCODE_OK / HUD_AUDIT_OK present in
+its own log). The script's header now states these laws. bash -n
+green; tests/test_e41b_cine.py + tests/test_e41c_diag.py = 25 passed;
+the four CPU preflights the window runs were RE-EXECUTED standalone
+this close (out/e41b_window_repreflight/: CINE_LAW_SELFCHECK_OK 45,
+VISUAL_PLAYBACK_CHECK_OK 102, UI_COMPAT_CHECK_OK 20,
+VIEW_GFX_CHECK_OK 41) — the author's window starts green.
+
+(5) THE EVIDENCE COMMITTED: deliverables/entry41_diag/20261202_184719/
+(8.5 MB: contact_sheet.png + five stills + report.json + report.md +
+meta.json + events.jsonl + contact_sheet.meta.json) is the ACCEPTED
+state, committed as a checkpoint the brief asked for. The rejected
+09:17/15:51 batches stay on disk as evidence under the era refusal.
+
+(6) WHAT DID NOT MOVE: pinned digests/ledgers/frames/mp4s, class
+submission, PPO checkpoints, scenario ledgers, simulator/venv files
+(READ only), the 4x110 caption law and the HUD attribution laws
+byte-UNMOVED, NO training, NO RL number consumed, NO final video
+rendered BY THIS SESSION (still none exists — the author's window
+produces it), no camera/geometry/framing/visibility/HUD law moved
+this close (the author's stop order; the wide-occlusion finding is
+RECORDED, not "fixed"), NO new visualization probe, Entry 42 is
+started ONLY by the sections below. Strata NEVER stopped by this
+session (it served it throughout).
+
+(7) THE ENTRY 41 PHASE LEDGER, CLOSED: entry 41 (HUD law + auditor +
+demo, §12.9.19/19b), 41b (cinematic camera law, §12.9.19c), 41c
+(five-still diagnostic gate, §12.9.19d/19e/19f/19g/19h). What the
+phase COST and what it PROVED, plainly: two author GPU windows were
+needed to get FIVE ACCEPTED stills (the first died at a float in a
+prim name, the second at a concatenated dict key), and every one of
+the four CPU rounds found its defect by EXECUTING against the stage
+or the installed build — never by reasoning about it. The
+visualization layer is now FROZEN by author order. The ONE open
+visualization act is the author's own:
+E41B_AUTHOR_WINDOW=yes tools/e41b_cine_window.sh (reel + encode +
+audit), then THEIR eyeball pass on the mp4s.
