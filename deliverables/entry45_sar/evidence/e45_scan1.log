@@ -1,0 +1,6 @@
+scenario       arm          success   done_s  energyWh  sends   bytes  rej  hold  sdn  gates  digest
+rl_coord_e45   fixed_a      YES        200.0     94.67    298   26328    1     0    0     OK  56ac465fbddb
+rl_coord_e45   fixed_b      YES        290.0     96.84    297   25592    0    91    0     OK  74fe9803f007
+
+surface rl_coord_e45   decisions=  2  2+-hand decisions=  1  mixed-grade=  1  hist={2: 1, 1: 1}
+RL_EXPERIMENT_OK (2 rows -> out/e45_scan1)

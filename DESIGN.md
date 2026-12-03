@@ -8066,3 +8066,151 @@ grids NOT re-run (completed runs stand; experiments already
 green are not repeated). NO VISUAL CLAIMS: the PDF, the 8
 figures, the 6 clips and 6 stills need the author's eyeball pass
 (CHECKLIST §4) — HUMAN VISUAL INSPECTION: PENDING.
+
+## 12.13 Entry 45 — the held-out SAR generalization grid: frozen PPO vs an unfamiliar mission (2026-12-03; CPU-only; ZERO src/ changes; NO training)
+
+THE QUESTION (class brief, entry 45): can the previously trained,
+frozen PPO coordinators make effective task-allocation decisions when
+a SAR mission combines unfamiliar uncertainty, comms disruption and
+resource constraints? RL experiment first; demonstration second.
+
+**THE CONTRACT FIRST (the brief's "do not assume" law, re-earned).**
+`src/policy.py`: the ONLY decision any family gets is the uav tasking
+seam — `wait` or `task candidate i` over at most PPO_CAND_SLOTS=2
+candidate rows `(current?, outdated?, fix_age/60, dist_to_tasker/100,
+site_dist/100, already_tasked)` + globals; eval = deterministic
+argmax. NO navigation, NO rover reasoning, NO mission planning is in
+the action space, and this entry NEVER touched the sim to pretend
+otherwise. Battery level rides ONLY the `ppo_bc`/`feas` side
+(§12.9.13 blind law: the channel changes none of blind ppo's numbers).
+
+**THE HELD-OUT FAMILY: `rl_coord_e45` + pack twins `_la`/`_lb`**
+(scenarios/rl_coord_e45*.yaml). crash_n under a planted slab (the
+e1/e2 always-blocked law: unresolvable from ANY vantage until an
+armed push); crash_s out of every eye at t=0 (691.4 m uav spawn /
+403.6/418.7 m nearest rover approaches) whose belief ARRIVES only
+when the committed chase law parks the uav over the primary (426.2 m
+< 439.8 m pinhole radius; measured t=120) — a REAL secondary consult
+with a committed hand (busy-reject branch AND free-hand branch both
+ledgered). Hands 20 m vs 250 m (rover_b spawn VERBATIM e2-certified).
+uplink_cut [c2,uav] 0..100: c2's ONE ORDER (rule 1, no nagging)
+queues and FLUSHES at link reopen — deliver t=100.517 measured,
+first consult t=102 where rover_a's fix is 42 s (outdated tier,
+stale_task_ok 60 knob) and rover_b's is 2 s. Packs (150,150)/(65,150)/
+(150,65) = certified E2_DRAWS members. `confirm.need: two_agents`
+(entry-26 shipped law as CONFIG): c2 rule 3 latches goal_met on ANY
+confirmed marker and a lone rover walking past crash_s CONFIRMED the
+first smoke at t=210 with the only push still walking — two confirmers
+make the PRIMARY site (hover dwell + shoveled-hand dwell, e43's
+measured pairing) the only latchable one. No authority/confirm/energy/
+comms LAW changed.
+
+**THE ONE-KNOB TWIN LAW IS NOW MECHANICAL, not eyeballed (the entry's
+hottest new law).** A hand-typed `_lb` silently shipped a `uav:` block
+with ONLY `start:` — the loader DEFAULTED everything (rc=0!), the
+ledger screamed it (zero uav traffic; goal never reachable), and only
+a FLAT VALUE DIFF of the stored scenario vs the parent caught it. The
+fix: twins are BUILT from the parent's bytes (header = twin's own,
+body = parent's verbatim + exactly `variant:` + one `battery_wh`), and
+`tools/rl_e45_cert.py` re-proves the flat diff (== {variant, one
+battery leaf}) at EVERY cert run: E45_TWIN_OK. Comments NEVER prove a
+twin; the diff does. (Parent headers themselves carried stale draft
+numbers — 705/461/436 m era + "(250,-290)" + "12 s fresh" vs the
+measured 691.4/454.1/426.2 m, (320,-270), 2 s — all corrected to
+ledger-measured values, and a FALSE comment "rovers HELLO upward only
+to the uav" died: comms.py HELLO is a broadcast to EVERY in-range
+node; rover_b beacons reach c2 DIRECTLY at 200.6 m from t=15.)
+
+**CERTIFICATION ORDER (entry-30/37 law honored, pre-registered):**
+arithmetic + E2_DRAWS lock the trio -> fixed_a/fixed_b CONTROL ARMS
+measure the hand bills ON the benchmark geometry BEFORE any learned
+row: NEAR 81.70 Wh, FAR 87.66 Wh (`out/e45_scan1`; the bracketing
+claim in the yaml headers became measurement, not hope) -> grid: 3
+scenarios x 25 arms (inline, rule_based, feas, fixed_a/b, ppo:0-9,
+ppo_bc:0-9; TRAINING seeds matched) run TWICE -> `tools/rl_e45_cert.py`
+E45_CERT_OK: 75 rows x2 digest-identical row-for-row, all gates OK,
+the PHYSICS LAW re-checked per cell (bill>pack ⇒ die+slab-stays+NEVER;
+bill≤pack ⇒ no death), the feas crossover PROOF from ledgers (lb
+beacons at the consult straddle FEAS_BILL 85.0: a 149.x vs b 64.x),
+deaths ledgered (`la`/fixed_a 64.14/80 billed, SHUTDOWN t=143; `lb`/
+fixed_b 58.45/80, SHUTDOWN t=233). Run-2 is the apparatus proof,
+NEVER an independent sample — said in those words in every table.
+
+**THE RESULT (deliverables/entry45_sar/): decision-level transfer is
+perfect; the failure is structural.** Blind `ppo` tasks the NEAR hand
+at the first crash_n consult in ALL 30 cells (10 seeds x 3 twins —
+pick column, T3: every cell rover_a, `*` = stale-tier dispatch):
+parent 10/10 @200 s (it BEATS the law's 290 s), `lb` 10/10 @200 s,
+`la` 0/10 — every seed's 65 Wh hand dies mid-shove, slab intact,
+NEVER. `ppo_bc` (never saw this map: e2 is single-site, all-fresh,
+250/250, fault-free) flips exactly with the 65 Wh pack: 10/10 @290 on
+`la`, 10/10 @200 on `lb`; where capacity is uninformative (parent) it
+SPLITS 4@200/6@290 — the capacity lesson transfers, the speed lesson
+does not uniformly. The shipped law is the mirror failure: fresh+near
+-fix-first tasks rover_b on EVERY twin = the 150 Wh hand on two twins
+(YES 290) and the 65 Wh hand on `lb` (NEVER + SHUTDOWN). `feas` alone
+closes all three (200 s on lb) — with the honest wrinkle logged: its
+committed 85.0 gate UNDER-calls this far bill (87.66) by 2.66 Wh (an
+86 Wh pack would fool it and die — CERT-1's mis-margin family); the
+measured crossover is safe because 64 << 85, not because the gate
+matches the bill. The `fixed_*` bracket pins every outcome to the
+HAND, never to cleverness; 90 s of mission time = pure travel cost.
+
+**NEW vs TRAINED (the axis map, deliverable 5, grounded in the
+training yamls):** a/b trained TWO beliefs, capability masks and
+near/far SITE asymmetry (156.2 vs 408.5 m, names swapped between
+stages); c trained the uplink_cut + stale-tier dispatch; so e45's
+TRULY new axes for blind ppo are (i) battery capacity — structurally
+invisible to it, training packs 600/600, zero deaths ever — and (ii)
+belief ARRIVAL mid-mission (a/b/c seed everything at t=2). For
+ppo_bc, the capacity lesson (incl. the exact 65/150 pairs) IS trained
+but ONLY on e2's single-consult world; here it must act across a
+cut uplink, a 42 s stale candidate, 20-vs-250 m speed asymmetry, a
+second site and mid-mission arrival — it does, 10/10 per twin,
+untuned. Mild feature-range extrapolation (fix/100 ~2.48-2.99 vs
+trained ~1.04-2.35) is recorded, not smoothed. n=10 = deterministic
+CENSUS of the training seeds: NO significance statistics anywhere,
+per-seed rows printed so anything can be recounted by hand.
+
+**DEMONSTRATION (deliverable 7, honest by construction):** two
+LEVEL-2 ledger-driven PLAYBACK clips + 8 stills via `tools/ppo_demo.py`
+(entry-34 pipeline, CPU): parent law-290-vs-ppo-200, and `la`
+law-YES-vs-ppo-dies-at-143. `demo/manifest.json` pins every sha256 +
+source row dirs. NO Isaac 3-D clip: `isaac/manifest.py` requires
+MAP-based scenarios and this is a planted empty world — inventing
+terrain for the renderer would violate the replay law; the map-twin +
+GPU-window route is documented in `demo/README.md` as AUTHOR-RUN ONLY
+(Strata law: this box serves the agent's own model; an in-session GPU
+window self-severs). Figures `e45_1` (choice=consequence, per-twin
+completions; laws INK, families house hues, NEVER = dark X —
+palette validator ALL PASS, green contrast WARN relieved by letters +
+table views) and `e45_2` (pick matrix) re-render sha-BYTE-identical
+(E45_FIGURES_OK). HUMAN VISUAL INSPECTION: PENDING — no in-session
+image encoder; zero visual claims.
+
+**TOOLS (new, none retrain anything):** `tools/run_grids_e45.sh`
+(GRID_RUNS_DONE), `tools/rl_e45_cert.py` (E45_CERT_SELFCHECK/
+E45_TWIN_OK/E45_GRID_IDENTITY/E45_CERT_OK + `out/e45_cert_facts.json`
+= the ONLY bill/death source), `tools/rl_e45_timeline.py` (per-row
+ledger timelines: ORDER queue/deliver, beacon-drop counts, every
+consult with the considered candidates as the LAW saw them, busy-
+reject/ban/none_eligible chains, SHUTDOWN rows, energy exact-sums,
+the "blind observation carried NONE of these numbers" note),
+`tools/rl_e45_tables.py` (T1 bracket / T2 laws / T3 seeds+picks /
+T4 identity), `tools/e45_figures.py`. GATES executed: RL_EXPERIMENT_OK
+x2 (75+75), RL_EXPERIMENT_CHECK_OK, E45_* as above, REPLAY_LAW_CHECK_OK,
+PPO_DEMO_OK x2, bash -n, py_compile; pytest in the gate battery below.
+Session trivia kept honest: `tail -8` -> `tail -n 8` (flag law, again).
+
+**WHAT DID NOT MOVE:** every `src/` file; the Entry-44 submission
+(`deliverables/final_20261207/`, `submission/`) and every pinned
+digest/ledger/mp4/class report; the PPO checkpoints (READ-ONLY — no
+training command exists in this entry); hyper/reward/bill/draw;
+x1/x42/e43 yamls; the Entry-41 FROZEN visual laws; NO new robot type,
+NO new simulator law, NO new LLM interface (brief: LLM optional-
+secondary — NOT built), NO HPC/GPU/Isaac job, NO Strata window.
+The only NEW scenarios: the e45 trio (the e45p_* probe idea was
+SUPERSEDED by fixed-arm control rows on the benchmark itself — the
+yaml headers say so). The class `submission/` fallback stays
+UNREPLACED; entry-44 remains the submitted package, entry-45 is
+committed SEPARATELY per the brief.

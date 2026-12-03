@@ -950,6 +950,41 @@ python3 -I tools/e41_demo_manifest.py --verify   # REAL: E41_DEMO_MANIFEST_VERIF
 # CHECKSUMS.sha256 185 files -c clean). Gates battery:
 # out/e44_gates_full_20261203_120130.log + e44_pytest_*.log (halves + FULL
 # .venv-rl suite — the entry-41c pair debt PAID).
+
+# ---- entry 45: the held-out SAR generalization grid (DESIGN §12.13) ----
+# NEVER train; the checkpoints are read-only files. venv-bare for torch/
+# matplotlib tools (NEVER -I: -I strips venv site); CUDA hidden always.
+CUDA_VISIBLE_DEVICES="" .venv-rl/bin/python3 tools/rl_experiment.py \
+  --scenarios rl_coord_e45 --arms fixed_a,fixed_b --seeds 0 --out out/e45_scan1
+                             # REAL: RL_EXPERIMENT_OK — the bracket FIRST: near
+                             # hand bill 81.70 Wh, far 87.66 Wh on the benchmark
+                             # geometry, measured BEFORE any learned row runs.
+bash tools/run_grids_e45.sh  # REAL: GRID_RUNS_DONE + RL_EXPERIMENT_OK x2 — 3
+                             # scenarios (e45 trio) x 25 arms x seeds 0-9, run
+                             # TWICE (75 rows/run; run-2 = digest identity).
+python3 -I tools/rl_e45_cert.py --self-check
+python3 -I tools/rl_e45_cert.py --manifest out/e45_grid_dirs.txt
+                             # REAL: E45_CERT_SELFCHECK, then E45_TWIN_OK +
+                             # E45_GRID_IDENTITY + E45_CERT_OK -> out/
+                             # e45_cert_facts.json. Re-proves the ONE-KNOB twin
+                             # law by FLAT VALUE DIFF (the phantom-uav twin
+                             # incident: hand-typed yamls default silently,
+                             # rc=0 — only the diff proves), re-checks every
+                             # physics cell (bill>pack <=> die+slab-stays+NEVER)
+                             # and the feas crossover from the ledgers.
+python3 -I tools/rl_e45_tables.py out/e45_g1_run1 out/e45_g1_run2
+python3 -I tools/rl_e45_timeline.py out/e45_g1_run1/runs/<scen>/<arm>
+CUDA_VISIBLE_DEVICES="" .venv-rl/bin/python3 tools/e45_figures.py
+                             # REAL: E45_FIGURES_RENDERS_OK; re-render + sha256
+                             # compare = E45_FIGURES_OK (byte-identical).
+CUDA_VISIBLE_DEVICES="" .venv-rl/bin/python3 tools/ppo_demo.py \
+  --rule out/e45_g1_run1/runs/rl_coord_e45/rule_based \
+  --ppo out/e45_g1_run1/runs/rl_coord_e45/ppo_0 --stage rl_coord_e45 \
+  --out deliverables/entry45_sar/demo/e45_parent_rule_vs_ppo0.mp4
+                             # REAL: PPO_DEMO_OK — LEVEL-2 ledger PLAYBACK only
+                             # (abstract 2-D, footer law on every frame; Isaac
+                             # 3-D needs a MAP twin + an AUTHOR-RUN GPU window,
+                             # demo/README.md procedure; Strata law).
 # PLANNED, not implemented:
 python3 src/run_mission.py --scenario s3_uplink_cut --variant vote   # refuses AT LOAD,
                              # honestly: "vote" is not even a tier in authority.py, and

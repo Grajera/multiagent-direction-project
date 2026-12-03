@@ -1,0 +1,12 @@
+notes       5 rule evaluations -> out/e45_smoke_rl_coord_e45_lb/notes.jsonl (NOT hashed: the six-ledger digest is unchanged)
+digest      5199e163e76a84207b60d2f1f24ec7014dddf9539f65889eb81375a077105503
+mission     rl_coord variant e45_lb (300 s, dt 0.1)
+goal_met    NO
+audit       clean
+decisions   16  assignment=11  local_distinction=3  mission_goal=1  work=1
+energy      rover_a  left   143.72 / 150 Wh  spent drive:5.38 idle:0.58 tx:0.32
+energy      rover_b  left     0.00 / 65 Wh  spent dead:0.00 drive:3.34 idle:0.43 push_debris:58.45 tx:2.78
+energy      uav      left   493.31 / 500 Wh  spent hover:0.72 idle:1.56 tx:4.40
+comms       498 ledger rows, 2 partition events, 0 node_down faults
+world       0 world edits ledgered
+out         out/e45_smoke_rl_coord_e45_lb/  (6 .jsonl ledgers + scenario.json — self-contained: `python3 -I src/check.py out/e45_smoke_rl_coord_e45_lb` scores it)

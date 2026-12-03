@@ -1,6 +1,56 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-12-03 (latest) — ENTRY 44 FINAL PACKAGING: the class submission is BUILT and VERIFIED (DESIGN §12.12)
+## 2026-12-03 (latest) — ENTRY 45 HELD-OUT SAR GENERALIZATION GRID: frozen PPO transfers its decision 100% and fails structurally on the axis it cannot see (DESIGN §12.13; CPU-only, zero src/, NO training)
+
+`rl_coord_e45` + one-knob pack twins `_la`(65/150)/`_lb`(150,65):
+slab-hidden primary, a second marker knowable ONLY when the chase
+parks (426.2 m < 439.8 m radius; t=120 measured), the uplink_cut
+queue flush (ORDER deliver 100.517) opening the first consult at
+t=102 where freshness (2 s vs 42 s) and feasibility point at
+DIFFERENT hands, `confirm.need: two_agents` (the smoke run-1 lone
+walking confirmer closed the mission at t=210 with the only push
+still walking — the config knob the first smoke EARNED). NEW GATE-
+LAW LEARNED THE HARD WAY: a hand-typed `_lb` shipped a uav block with
+ONLY `start:` — the loader DEFAULTED the rest, rc=0, and the mission
+ran missionless; caught ONLY by flat VALUE DIFF vs the parent. Twins
+are now BUILT from parent bytes (TWIN_BUILD_OK) and
+`tools/rl_e45_cert.py` re-proves {variant+one battery leaf} per cert
+(E45_TWIN_OK). Comments lie too: the parent header still carried the
+(330,-280)/(250,-290) era numbers (705/461/436, "12 s fresh") — all
+corrected to ledger-measured (691.4/454.1/426.2, 2 s), and the false
+"rovers HELLO upward only to the uav" died to its own comms ledger
+(HELLO is a BROADCAST to every in-range node; rover_b hits c2
+directly at 200.6 m from t=15). CERTIFICATION ORDER: E2_DRAWS +
+arithmetic -> fixed_a/fixed_b BRACKET on the benchmark itself before
+any learned row (near bill 81.70 Wh, far 87.66 Wh, out/e45_scan1;
+FEAS_BILL 85.0 under-calls the far bill by 2.66 Wh — CERT-1-family
+mis-margin logged, honest) -> grid 3x25 rows run TWICE (E45_GRID_
+IDENTITY row-for-row) -> E45_CERT_OK (physics law per cell: bill>
+pack <=> die+slab-stays+NEVER; deaths 64.14/80 t=143 and 58.45/80
+t=233; feas crossover PROVED from beacon levels straddling 85.0).
+THE RESULT: blind `ppo` tasks the NEAR hand in ALL 30 cells (10
+seeds x 3 twins; pick column printed) — 10/10 at 200 s BEATING the
+law's 290 s on parent and lb, 0/10 with every hand dead on `la`;
+`ppo_bc` (never saw this map) flips exactly with the 65 Wh pack
+(10/10 both twins; 4@200/6@290 where capacity is silent); the
+shipped law is the mirror failure (NEVER+SHUTDOWN on lb); `feas`
+alone closes all three. 90 s of completion time = pure travel cost
+(fixed bracket). deliverables/entry45_sar/: BRIEFING/RESULTS(+
+tables.md)/NEW_VS_TRAINED/REPRODUCE/CONCLUSIONS/CHECKLIST + 6 ledger
+timelines + 2 figures (sha-identical re-renders; palette validator
+ALL PASS) + demo (2 LEVEL-2 replay clips + 8 stills + manifest.json;
+Isaac 3-D EXCLUDED BY LAW — map-based scenarios only — author-run
+procedure written) + 16 MB evidence (rows, facts, 6 cited run dirs,
+yamls, logs). Tools new: rl_e45_cert/timeline/tables, e45_figures,
+run_grids_e45.sh. Gates: RL_EXPERIMENT_OK x2 + CHECK_OK, E45_* all,
+REPLAY_LAW_CHECK_OK, PPO_DEMO_OK x2, pytest battery, bash -n — logs
+under out/e45_gates_* committed to evidence. Entry-44 submission and
+checkpoints UNTOUCHED (READ-ONLY); entry-45 committed SEPARATELY per
+brief. AUTHOR DEBTS UNCHANGED + one new: the eyeball pass now covers
+entry-45's 2 figures + 2 clips + 8 stills (HUMAN VISUAL INSPECTION:
+PENDING); the E41B author Isaac window (final-demo mp4) still open.
+
+## 2026-12-03 — ENTRY 44 FINAL PACKAGING: the class submission is BUILT and VERIFIED (DESIGN §12.12)
 deliverables/final_20261207/ = THE submission; submission/ + the
 entry-39 report stay UNTOUCHED as fallback. The interrupted-session
 grids (out/e44_g1/g2 ×2 run this morning: ra_c/g4b battery-visible

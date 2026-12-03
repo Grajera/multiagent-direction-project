@@ -1290,6 +1290,43 @@ SUBMISSION + historical tags UNTOUCHED, keep-vs-upgrade decision
 recorded BOTH ways (§12.9.18b). Class submission UNCHANGED — see
 PROGRESS.md for the four scientific answers in one-liner form.
 
+**entry 45 — THE HELD-OUT SAR GENERALIZATION GRID: frozen PPO vs an
+unfamiliar mission, decision-level transfer 100% faithful and 100%
+fatal on the invisible axis (2026-12-03, DESIGN §12.13, CPU-only;
+ZERO src/; NO training)**: `rl_coord_e45` + one-knob pack twins
+`_la`(65/150)/`_lb`(150/65) — slab-hidden primary, secondary marker
+knowable ONLY when the chase parks (426.2 m < 439.8 m; measured
+t=120), uplink_cut queue-flush ORDER (deliver 100.517) opening the
+first consult at t=102 where freshness (2 s vs 42 s) and feasibility
+point at DIFFERENT hands, `confirm.need: two_agents` config knob
+(kept the lone-walking-confirmer latch that closed smoke run 1 at
+t=210 from stealing the experiment). THE TWIN LAW IS A GATE NOW:
+a hand-typed `_lb` silently lost the whole uav parameter block
+(loader DEFAULTED it, rc=0) — caught only by FLAT VALUE DIFF of the
+stored scenario; twins are now BUILT from parent bytes and
+`rl_e45_cert.py` re-proves {variant + one battery leaf} every run.
+Pre-registered order: arithmetic+E2_DRAWS -> fixed-arm bracket on the
+benchmark BEFORE learned rows (near bill 81.70 Wh, far 87.66 Wh;
+FEAS_BILL 85.0 under-calls the far bill by 2.66 Wh — CERT-1-family
+mis-margin, logged) -> grid 3 scenarios x 25 arms x2 runs: 75 rows,
+E45_GRID_IDENTITY row-for-row, E45_CERT_OK physics law per cell.
+RESULT: blind `ppo` tasks the NEAR hand in ALL 30 cells (10 seeds x
+3 twins) — 10/10@200 s beating the law's 290 s on parent and lb,
+0/10 deaths (64.14/80 billed, slab intact) on la; `ppo_bc` flips
+exactly with the 65 Wh pack: 10/10 on both twins, 4@200/6@290 split
+where capacity is silent; the shipped fresh-first law is the mirror
+failure (NEVER+SHUTDOWN on lb); `feas` alone closes all three. n=10
+= deterministic census, per-seed rows printed, NO significance claims.
+deliverables/entry45_sar/ = briefing/results/comparisons/timelines(6)/
+new-vs-trained/REPRODUCE/demo (2 LEVEL-2 replay clips + 8 stills,
+Isaac 3-D law-excluded + author-run procedure)/conclusions + 16 MB
+evidence; tools rl_e45_cert/timeline/tables + e45_figures (sha-
+identical re-renders) + run_grids_e45.sh. Gates: RL_EXPERIMENT_OK x2,
+E45_CERT_SELFCHECK, RL_EXPERIMENT_CHECK_OK, REPLAY_LAW_CHECK_OK,
+PPO_DEMO_OK x2, pytest (battery log below). Entry-44 submission
+UNTOUCHED; checkpoints READ-ONLY; entry-45 committed SEPARATELY.
+HUMAN VISUAL INSPECTION PENDING (2 figures, 2 clips, 8 stills).
+
 **entry 44 — FINAL CLASS PACKAGING (2026-12-07 deadline; CPU-only;
 DESIGN §12.12)**: THE SUBMISSION IS BUILT AND VERIFIED at
 deliverables/final_20261207/ — protected baseline (submission/) kept

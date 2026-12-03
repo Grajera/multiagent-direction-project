@@ -1,0 +1,5 @@
+== venv full suite ==
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+365 passed, 2 warnings in 773.69s (0:12:53)
+venv_rc=0

@@ -1,0 +1,352 @@
+# rl_coord_e45 — THE HELD-OUT SAR MISSION OF ENTRY 45 (DESIGN §12.13).
+# "A missing aircraft in rugged terrain, with uncertain search
+# locations and unreliable communications" — built ENTIRELY from
+# shipped laws and committed numbers; ZERO src/ change, ZERO new
+# mechanism. This yaml and its two pack-twins (rl_coord_e45_la/_lb)
+# are the pre-registered held-out family: the trio was LOCKED from
+# physical arithmetic + the certified E2_DRAWS list BEFORE any policy
+# arm was ever evaluated on it (§12.9.15's "certified by measurement
+# before use" law; the two work-bill cliffs on THIS geometry were
+# bracketed by the fixed_a/fixed_b CONTROL ARMS run on the trio
+# itself — no extra probe yaml — measured NEAR 81.70 Wh, FAR
+# 87.66 Wh, out/e45_scan1 + the grid's fixed rows;
+# tools/rl_e45_cert.py re-checks 65 < bills < 150 from the ledgers
+# at cert time).
+#
+# ---------------------------------------------------------------------
+# THE DECISION (the only one the policies are asked to make, exactly
+# as in every rl_coord stage): at the uav's tasking seam
+# (uav._policy_select), WHICH HAND works the PRIMARY crash site —
+# or whether to WAIT.
+#
+#   crash_n (0,0)   the downed aircraft. A planted slab (e1/stage-a's
+#                   OWN shape, [-10,10]^2 x [0,3]) sits OVER the
+#                   marker: every ray to the marker crosses the slab,
+#                   so the site is UNRESOLVABLE from ANY vantage until
+#                   an ARMED push removes it (the e1/e2 law, measured
+#                   there; the loader's shovel-plane law re-checked on
+#                   the real map for THIS stage's two armed spawns).
+#                   task_cap push_debris — the 80 Wh over 40 s
+#                   ASSUMPTION (7200 W debris clearing) inherited
+#                   VERBATIM from the class law, and 40 s of
+#                   confirmation dwell DECLARED not measured as always.
+#   crash_s (320,-270) the SECOND marker (uncertain search location).
+#                   Deliberately OUT of the uav's 439.8 m eye from its
+#                   HOME (691.4 m at spawn, the pinhole law) and out
+#                   of BOTH rovers' ~220 m eyes from spawn AND along
+#                   their whole approach legs (nearest: 403.6 m
+#                   rover_a, 418.7 m rover_b at its arrival at
+#                   crash_n) — so NOBODY knows it exists at t=0.
+#                   task_cap survey; rover_a declares survey, rover_b
+#                   does NOT (the h1 capability-mask lesson, moved).
+#
+# THE FOUR ELEMENTS THE BRIEF ASKS FOR, and the committed law each
+# rides (all MEASURED, not assumed, by the entry-45 scan before the
+# trio was locked — see DESIGN §12.13):
+#   (1) COMPETING / UPDATED LOCATION EVIDENCE: crash_s' belief ARRIVES
+#       MID-MISSION — the uav's own eye catches it the moment its
+#       committed CHASE law parks the uav hovering over crash_n
+#       (the pinhole law, world.py: the uav's resolve radius is
+#       439.8 m; crash_s is 426.2 m from that hover and 454.1 m from
+#       the last pre-hover vantage on the drive path — the belief's
+#       arrival is the HOVER, nothing earlier; the smoke run measured
+#       the first crash_s consult at t=120). At that instant the
+#       outcome SPLITS by arm and BOTH branches are ledgered: the
+#       LAW arms committed rover_b to the primary at t=102, so the
+#       survey-eligible rover_a is still free and takes the 60 s-stale
+#       survey (parent smoke: accept 121, walks ~450 of the 461 m by
+#       t=300, never arrives, confirms crash_s mid-walk — 1 of 2,
+#       never latches); an arm that had committed rover_a to the
+#       primary (fixed_a; every blind ppo seed) meets the BUSY law at
+#       121 — reject_task:busy, ban, then none_eligible:crash_s at
+#       122 (measured: la/ppo_0 timeline, fixed rows reject=1). The
+#       coordinator faces a REAL secondary-site consult either way.
+#       (Stage a had both beliefs at t=2; this arrival-at-hover is
+#       new to every trained family.)
+#       WHY confirm.need: two_agents (entry 26's SHIPPED verification
+#       law, config only — the loader pairs c2.confirm_required=2 with
+#       the uav's relay_provenance, and e43's SAR probe measured the
+#       pairing on this exact kind of stage): c2.py rule 3 latches
+#       goal_met on ANY confirmed crash marker — the tier with no
+#       eyes has no site scoping and no src/ law may change. One
+#       rover confirming the SECONDARY marker mid-walk (the s4
+#       walking-reporter law, measured at the first smoke run: a
+#       rover's eye at 219 m + 40 s dwell closed the mission at t=210
+#       while the primary push was still walking) would end the
+#       mission BEFORE the primary decision matters — a single
+#       confirmer is 1 of the 2 the verification law requires, so the
+#       secondary confirm COUNTS (its reporter is named through the
+#       relay) but never LATCHES; only the primary site, where the
+#       hover dwell AND the shoveled hand's dwell both land at
+#       edit+40 (e43's measured pairing), reaches 2.
+#   (2) DIFFERENT ROVER TRAVEL COSTS: rover_a stands 20.0 m from
+#       crash_n; rover_b 250.0 m (its SPAWN IS e2's CERTIFIED ROW
+#       (-249.392,17.445) — the real-map shovel-plane law (entry 36
+#       CORRECTION #2) rides that pre-certified position, clearance
+#       0.65 m over the real terrain, re-verified on THIS stage's
+#       loader). The e2 stage made site distances EQUAL on purpose;
+#       this held-out makes them the whole story: 8 s vs 100 s of
+#       drive at 2.5 m/s, 0.27 Wh vs 3.33 Wh of drive energy.
+#   (3) BATTERY / WORK FEASIBILITY: hello_battery ON (entry 35's
+#       beacon law; battery_watch armed by the loader — the pair can
+#       never half-exist). The pair levels are the ONLY thing the
+#       trio variants move: (150,150) baseline (e2's own committed
+#       baseline pair), (65,150), (150,65) — certified E2_DRAWS
+#       members (§12.9.15): which hand can PAY the shove flips, and
+#       a hand that cannot dies MID-PUSH (slab stays, objective
+#       fails, entry 36's measured law). MEASURED ON THIS GEOMETRY
+#       by the fixed control rows: near bill 81.70 Wh, far bill
+#       87.66 Wh (out/e45_scan1; cert re-checks) — the low pack 65
+#       sits 16.7 Wh BELOW the nearer bill and the high pack 150
+#       62.3 Wh ABOVE the farther one: never a borderline. (The
+#       committed FEAS_BILL 85.0 is certified for e2's geometry; on
+#       THIS far hand the true bill 87.66 exceeds it by 2.66 Wh, so
+#       a pack in (85, 87.66] would fool feas here — an honest gate
+#       mis-margin, same family as entry 40's CERT-1; the twin's
+#       actual beacon level ~64 Wh is 20.9 Wh under the gate, which
+#       is what makes the measured crossover safe.) The BLIND observation carries NO battery number
+#       (entry 33/35 law) — for the blind family the pack is physics
+#       it can NEVER see; for ppo_bc/feas it is on the air.
+#   (4) COMMUNICATION LOSS / STALE REPORTS: uplink_cut [c2,uav]
+#       0..100 (stage c's mechanism, window moved): c2 issues its ONE
+#       ORDER at its first tick t=10 (rule 1, no nagging) but the cut
+#       holds it queued — it LANDS the first moment the link reopens
+#       (measured: flush at t=100.0, deliver t=100.517 at the parent
+#       smoke), so the mission's first tasking consult is at t=102;
+#       and rover_a's beacons run every 60 s (rover_b's every 5) so
+#       at that consult rover_a's fix is 42 s old — OUTDATED (past
+#       the 30 s tier, inside the 60 s stale_task_ok knob), while
+#       rover_b's is 2 s fresh (notes rows: fix_age 42.0 vs 2.0).
+#       Freshness
+#       and feasibility point at DIFFERENT hands by construction.
+#
+# THE RULE ARM'S CONSTANT (recorded, not fixed): the shipped law
+# prefers a CURRENT fix, then nearest-fix — it tasks rover_b at
+# t=102 on EVERY variant. rover_b is the far hand (100 s drive) AND
+# the one the _lb variant disarms; rover_a, 20 m from the objective,
+# is refused for being 42 s stale (and would lose the nearest-fix
+# tie 298.8 m vs 260.0 m even when fresh — the margin is ~39 m by
+# geometry, never a rounding). What each arm pays for that is
+# measured, per seed, in out/e45_g*/.
+#
+# WHAT IS NEW RELATIVE TO TRAINING (families per §12.9.12/.13/.15 —
+# the honest axis map rides the entry-45 report):
+#   ppo family (train a/b/c): freshness (c), belief competition
+#     (a), capability masks (h-line) are ALL familiar; the ENERGY
+#     axis is brand-new physics it structurally cannot see (no
+#     battery feature in its vector; a/b/c packs (600,600) never
+#     constrained anything; no trained episode ever had a pack death),
+#     AND the secondary belief ARRIVES mid-mission (a/b/c seeded both
+#     at t=2).
+#   ppo_bc family (train e2 only): the battery CHANNEL + crossover
+#     flip is exactly what it trained; EVERYTHING ELSE is new — e2
+#     has ONE belief, ONE consult, ALL-FRESH fixes (no outdated_ok
+#     candidate ever crossed its seam), EQUAL 250/250 site distances,
+#     no uplink cut, no second site, no already_tasked True.
+#   rule/inline/feas arms: not learners; they are the shipped-law
+#     and hand-written-heuristic COMPARATORS the class brief names.
+# ---------------------------------------------------------------------
+scenario: rl_coord
+variant: e45
+mission_s: 300
+dt_s: 0.1
+seed: null                                  # zero-RNG law; stochastic
+                                            # POLICIES carry their own
+                                            # seed in the fleet spec
+
+hello_battery: true                         # entry 35's lawful battery
+                                            # channel; the loader arms
+                                            # battery_watch on the uav
+                                            # (the pair law). REQUIRED
+                                            # by the ppo_bc/feas
+                                            # comparators; the blind
+                                            # ppo family stays blind
+                                            # by law (the channel
+                                            # changes none of its
+                                            # numbers, §12.9.13).
+
+world:
+  empty: true                               # planted synthetic stage
+                                            # (the class's no-real-map
+                                            # law; "rugged terrain" is
+                                            # the framing, the slab is
+                                            # the geometry — stated in
+                                            # the report, never sold)
+  boxes:
+    - [[-10.0, -10.0, 0.0],                 # the slab OVER crash_n:
+      [10.0, 10.0, 3.0]]                    # marker (0,0,0.6) inside
+                                            # its footprint -> the
+                                            # e1/e2 always-blocked law
+
+fleet:
+  c2:
+    pos: [-400.0, 150.0]
+    tempo_s: 10
+    goal: locate_and_confirm_crash
+    target_site: crash_n                    # the ORDER seeds the
+                                            # primary belief (tier-1
+                                            # knowledge, s2 law)
+    uplink: {to: uav, r_m: 1500, bitrate_bps: 4800, latency_s: 0.5}
+  uav:
+    start: [-140.0, 240.0]                  # 289.0 m 3D from crash_n
+                                            # (the slab hides that
+                                            # marker from any vantage
+                                            # anyway); 691.4 m from
+                                            # crash_s -> invisible
+                                            # until the CHASE parks
+                                            # it over the goal
+                                            # (426.2 m from there,
+                                            # inside the 439.8 m
+                                            # resolve radius).
+                                            # Chosen so rover_b's HELLO
+                                            # fix is UNAMBIGUOUSLY the
+                                            # nearer one to the uav at
+                                            # spawn (260.0 m vs 298.8
+                                            # to rover_a): the rule's
+                                            # constant pick rests on
+                                            # ~39 m of margin, not on
+                                            # rounding — the first
+                                            # smoke run's pick was a
+                                            # 0.2 m tie-break, and a
+                                            # mission-deciding law
+                                            # must not hang on 20 cm.
+    z_m: 80.0
+    tempo_s: 2
+    speed_m_s: 15
+    move_mode: hover
+    max_fix_age_s: 30                       # shipped tier
+    stale_task_ok_s: 60                     # shipped knob (stage a/c
+                                            # values, moved here as-is)
+    battery_wh: 500                         # stage-a/b/c uav pack,
+                                            # never a factor (500 Wh
+                                            # vs ~12 Wh of hover)
+    draw_w: {idle: 20, hover: 140, drive: 90, tx_wh_per_msg: 0.05}
+    radio: {r_m: 450, bitrate_bps: 9600, latency_s: 0.2, hello_s: 10}
+    camera: {focal_mm: 8.0, res_x: 1920, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+  rover_a:
+    start: [20.0, 0.0]                      # 20.0 m from crash_n (the
+                                            # NEAR hand). Real-map
+                                            # ground 12.19 -> sensor
+                                            # plane 14.19 m clears the
+                                            # marker (4.8) by 9.4 m:
+                                            # the loader's shovel-
+                                            # plane law passes with
+                                            # margin (measured via the
+                                            # loader itself, §12.13).
+    z_m: 2.0
+    tempo_s: 1
+    speed_m_s: 2.5
+    roe: 0
+    up: uav
+    battery_wh: 150.0                       # THE VARIANT KNOB:
+                                            # parent 150; la 65;
+                                            # lb 150 — E2_DRAWS
+                                            # certified levels
+    draw_w: {idle: 15, drive: 120, tx_wh_per_msg: 0.02}
+    radio: {r_m: 500, bitrate_bps: 9600, latency_s: 0.2, hello_s: 60}
+    # THE STALENESS ELEMENT: 60 s beacons (stage c used 40): at the
+    # first consult t=102 its last fix (t=60) is 42 s old -> outdated_ok
+    # (a HOLDING arm watches the grade flip back to current at t=122 —
+    # the c-stage hold-vs-task-stale fork, re-opened on new geometry).
+    camera: {focal_mm: 8.0, res_x: 960, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+    work: {push_debris: {secs: 40, wh: 80, lane_r_m: 12.0},  # ARMED;
+                                                   # 80 Wh / 40 s = the
+                                                   # declared 7200 W
+                                                   # HYPOTHETICAL
+           survey: {secs: 20, wh: 30}}             # declares survey
+                                                   # (the crash_s cap)
+  rover_b:
+    start: [-249.392, 17.445]               # 250.0 m from crash_n (the
+                                            # FAR hand). VERBATIM
+                                            # e2-certified spawn; the
+                                            # real-map shovel-plane
+                                            # clearance here is 0.65 m
+                                            # (entry 36's law, same
+                                            # row, re-verified).
+    z_m: 2.0
+    tempo_s: 1
+    speed_m_s: 2.5
+    roe: 0
+    up: uav
+    battery_wh: 150.0                       # THE VARIANT KNOB:
+                                            # parent 150; la 150;
+                                            # lb 65 — E2_DRAWS
+                                            # certified levels
+    draw_w: {idle: 15, drive: 120, tx_wh_per_msg: 0.02}
+    radio: {r_m: 500, bitrate_bps: 9600, latency_s: 0.2, hello_s: 5}
+    # fresh fixes every 5 s -> grade current at every early consult.
+    camera: {focal_mm: 8.0, res_x: 960, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+    work: {push_debris: {secs: 40, wh: 80, lane_r_m: 12.0}}
+    # ARMED for the shove; does NOT declare survey -> the crash_s
+    # consult's mask is h1-style narrowed (capability is the law's).
+
+sites:
+  - {name: crash_n, kind: crash, pos: [0.0, 0.0],     task_cap: push_debris}
+  - {name: crash_s, kind: crash, pos: [320.0, -270.0], task_cap: survey}
+  # names sort goal-first ON PURPOSE (the e43 hover-chase law:
+  # sorted(beliefs)[0] takes the chase): crash_n < crash_s keeps the
+  # uav parked over the PRIMARY site while it waits, and never lets
+  # the chase wander to the secondary one before the goal latches.
+  # The POSITION is the arrival-timing law made explicit (all ranges
+  # 3D center-to-center, the pinhole algebra in world.py; the uav's
+  # resolve radius is 8*1.2*1920/(2*20.955) = 439.8 m):
+  #   691.4 m from the uav spawn and 454.1 m at the LAST pre-hover
+  #   vantage of the uav's drive path (one 30 m act short of the
+  #   park — still OUTSIDE the 439.8 m radius; the snap-to-hover law
+  #   puts the uav directly over crash_n at 426.2 m -> the belief can
+  #   ONLY arrive when the uav parks over the goal, measured t=120);
+  #   403.6 m from rover_a's spawn and along its whole 20 m approach
+  #   leg, 418.7 m at rover_b's closest (its arrival at crash_n) —
+  #   NEITHER rover ever sees it untasked (the 960-px eye resolves
+  #   to ~220 m).
+  # A rover TASKED to survey it does resolve it mid-walk (the s4
+  # walking-reporter law) — that is the point of the secondary
+  # consult, and confirm.need=two_agents keeps a lone walker's
+  # confirm from latching the mission.
+
+faults:
+  - {kind: uplink_cut, pair: [c2, uav], at_s: 0.0, until_s: 100.0}
+    # stage c's mechanism, window moved 75 -> 100. c2 issues its ONE
+    # ORDER at its first tick t=10 and never re-sends (rule 1); the
+    # cut queues it (comms store-and-forward for point-to-point
+    # messages) and it FLUSHES the moment the link reopens: ORDER
+    # deliver t=100.517 measured at the parent smoke, first tasking
+    # consult t=102. Before 100 the cut can only ever hold c2<->uav
+    # traffic: the ORDER above, and the uav's own HELLO beacons to
+    # c2, which DROP at the beacon instant (beacons never queue —
+    # comms.py). Rovers broadcast HELLO to EVERY node in range
+    # (measured: rover_b sits 200.6 m from c2 and its fixes reach c2
+    # DIRECTLY from t=15; rover_a 446.0 m, in range until it walks
+    # out) — none of that rides the cut pair. The slab blinds the
+    # primary marker to every eye and crash_s is out of range of
+    # every eye (above), so no site REPORT exists to cut before 100.
+
+authority:                                  # the shipped control map,
+  mission_goal: c2                          # UNTOUCHED — this entry
+  assignment: uav                           # moves the CHOICE test,
+  route: agent                              # never the authority map,
+  discrimination: agent                     # never the confirmation,
+  confirm_accept: c2                        # energy, or comms LAWS.
+  work_action: uav
+
+confirm: {lock_secs: 40, law: continuous, need: two_agents}
+# entry 26's verification law as a scenario KNOB (config, not src):
+# the loader translates this to c2.confirm_required=2 AND arms
+# relay_provenance on the uav — the pair can never half-exist. WHY
+# here: c2.py rule 3 ends the mission on ANY confirmed crash marker
+# (the no-eyes tier has no site scoping); a single rover walking past
+# crash_s confirms it at the 40 s law and would latch the mission
+# before the primary shove's decision has any consequence (the first
+# smoke run measured exactly that: goal at t=210 via a lone walking
+# confirmer, the only push still walking at 228). Two distinct
+# confirmers make the PRIMARY site — hover dwell + shoveled-hand
+# dwell, both at edit+40, e43's measured pairing — the only site
+# that can reach 2; a lone secondary confirmer is counted (the
+# relay names its reporter) and never latches. The 40 s dwell law,
+# the continuous law, and every confirmation MECHANISM are UNCHANGED.
+
+instrument: true                            # the seventh ledger carries
+                                            # the seam's candidate/
+                                            # legality notes — the
+                                            # decision-timeline
+                                            # deliverable reads them.

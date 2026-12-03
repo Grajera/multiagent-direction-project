@@ -1,0 +1,96 @@
+{
+ "entry": "45 (DESIGN 12.13)",
+ "law": "LEVEL-2 LEDGER-DRIVEN PLAYBACK: every frame is drawn from the six committed ledgers of the named row dirs (positions/decisions/world_edits/energy); NOTHING is simulated, predicted, or invented, and no frame shows a state the sim never recorded. This is NOT live robot control and NOT Isaac 3-D. The tool (tools/ppo_demo.py, entry 34) prints the REPLAY-law footer on every frame.",
+ "isaac_3d": "NOT produced this entry, by law not omission: isaac/manifest.py requires MAP-based scenarios (terrain_heights_npy + geom_npz + bounds); the rl_coord stages are planted empty worlds and cannot be fed the Isaac replay pipeline. A 3-D demo would need a map-twin stage and a GPU/Isaac window \u2014 AUTHOR-RUN ONLY (the agent's own model is served on this box's Strata server; an in-session GPU window would sever the session). Procedure in demo/README.md.",
+ "generator": "tools/ppo_demo.py --rule <dir> --ppo <dir> --stage <name> (CPU only; CUDA_VISIBLE_DEVICES=\"\"; imageio_ffmpeg encode)",
+ "items": [
+  {
+   "file": "e45_la_rule_vs_ppo0.mp4",
+   "sha256": "eefc8d5282b9e9519836b4cc07b7fedfb70b9408999ac1dbc8cd41e98e81035a",
+   "bytes": 189918,
+   "kind": "replay clip (2-D, abstract sensors)",
+   "story": "twin la (near hand 65 Wh): rule_based law closes 290 s (left); blind ppo seed 0 tasks the 65 Wh near hand, dies mid-shove at t=143, slab intact, NEVER (right)",
+   "source_rows": [
+    "out/e45_g1_run1/runs/rl_coord_e45_la/rule_based",
+    "out/e45_g1_run1/runs/rl_coord_e45_la/ppo_0"
+   ],
+   "stage": "rl_coord_e45_la"
+  },
+  {
+   "file": "e45_parent_rule_vs_ppo0.mp4",
+   "sha256": "39f8b29efb791891d2a506c283f7725cde3b3dd5c6a69af4bf06c10c8b2359df",
+   "bytes": 189816,
+   "kind": "replay clip (2-D, abstract sensors)",
+   "story": "same committed parent row pair: rule_based law closes 290 s (left), blind ppo seed 0 closes 200 s (right) \u2014 the CHOICE is the whole time difference on identical geometry",
+   "source_rows": [
+    "out/e45_g1_run1/runs/rl_coord_e45/rule_based",
+    "out/e45_g1_run1/runs/rl_coord_e45/ppo_0"
+   ],
+   "stage": "rl_coord_e45"
+  },
+  {
+   "file": "still_la_t010.png",
+   "sha256": "5a5ad59ff478e223feb1c85090c44c6beb806adad25c6a9fc7d4a12e471087c5",
+   "bytes": 18473,
+   "kind": "still frame extracted from the clip",
+   "extracted_from": "e45_la_rule_vs_ppo0.mp4",
+   "note": "1104x560 (ffmpeg macro-block pad from 1100 px; no other resize)"
+  },
+  {
+   "file": "still_la_t150.png",
+   "sha256": "9028617667f7ed4d556642b79bcd716cd5c9200a00bbdd71c15d03689174d58b",
+   "bytes": 19152,
+   "kind": "still frame extracted from the clip",
+   "extracted_from": "e45_la_rule_vs_ppo0.mp4",
+   "note": "1104x560 (ffmpeg macro-block pad from 1100 px; no other resize)"
+  },
+  {
+   "file": "still_la_t230.png",
+   "sha256": "14754111a3fa802f3e475e51686cb58f4396685e643a05fad4fc357a1a3ff0e8",
+   "bytes": 19796,
+   "kind": "still frame extracted from the clip",
+   "extracted_from": "e45_la_rule_vs_ppo0.mp4",
+   "note": "1104x560 (ffmpeg macro-block pad from 1100 px; no other resize)"
+  },
+  {
+   "file": "still_la_t300.png",
+   "sha256": "57064196571a4eee276562f8d7e9865d7105f45c3a629a3051637d622a937fbe",
+   "bytes": 20495,
+   "kind": "still frame extracted from the clip",
+   "extracted_from": "e45_la_rule_vs_ppo0.mp4",
+   "note": "1104x560 (ffmpeg macro-block pad from 1100 px; no other resize)"
+  },
+  {
+   "file": "still_parent_t010.png",
+   "sha256": "9685583e39b11f7101bcd125b1438b91a632e155f373cf037b671969594befd7",
+   "bytes": 18325,
+   "kind": "still frame extracted from the clip",
+   "extracted_from": "e45_parent_rule_vs_ppo0.mp4",
+   "note": "1104x560 (ffmpeg macro-block pad from 1100 px; no other resize)"
+  },
+  {
+   "file": "still_parent_t150.png",
+   "sha256": "c10f1d6eea5bb55e067a4560a4997398743eceacd9dbc44cf6ffee9a495c54e2",
+   "bytes": 18939,
+   "kind": "still frame extracted from the clip",
+   "extracted_from": "e45_parent_rule_vs_ppo0.mp4",
+   "note": "1104x560 (ffmpeg macro-block pad from 1100 px; no other resize)"
+  },
+  {
+   "file": "still_parent_t230.png",
+   "sha256": "01c3737c7d7529d9739f8c0e25a39eb6dd5e500bb56b69da723bbad0b9537baf",
+   "bytes": 19944,
+   "kind": "still frame extracted from the clip",
+   "extracted_from": "e45_parent_rule_vs_ppo0.mp4",
+   "note": "1104x560 (ffmpeg macro-block pad from 1100 px; no other resize)"
+  },
+  {
+   "file": "still_parent_t300.png",
+   "sha256": "2b5b6a6963f2b5808b4c873eeaeb1ce6239e30b87e432c56bd81d7d86342ada3",
+   "bytes": 20607,
+   "kind": "still frame extracted from the clip",
+   "extracted_from": "e45_parent_rule_vs_ppo0.mp4",
+   "note": "1104x560 (ffmpeg macro-block pad from 1100 px; no other resize)"
+  }
+ ]
+}
