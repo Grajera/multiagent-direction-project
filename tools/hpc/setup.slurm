@@ -13,7 +13,12 @@
 # PPO half, and EXECUTE one real completion through llama-server so
 # the serving path is proven before the mission job depends on it.
 # Nothing here is assumed: every step's rc decides the verdict token.
-set -u
+# NO set -u HERE, deliberately, and job 1794 EXECUTED why: conda's
+# activate/deactivate are bash FUNCTIONS in this shell, and their own
+# scripts touch unbound vars (SYS_SYSROOT, CONDA_BACKUP_CXX) — under
+# set -u the shell DIES mid-conda with no RC echo and no failure
+# token: a silent-death launcher, the exact class this repo already
+# forbids for the 41c window. Every step's rc is still gated.
 E42=/home/mgrajera/e42
 source /home/software/miniforge3/etc/profile.d/conda.sh
 step() { "$@"; rc=$?; echo "RC=$rc  $*"; [ $rc -eq 0 ] || { echo "E42_SETUP_FAILED at: $*"; exit 1; }; }
@@ -34,11 +39,40 @@ pkgs_dirs:
 allow_clobber: true
 EOF
 export CONDA_CONFIG_FILE="$E42/condarc"
-rm -rf "$E42/env"   # the 1789 rollback residue — clean start, verified rc
-step conda create -y -p "$E42/env" python=3.11 cmake ninja gxx_linux-64=12 cuda-toolkit=12.8
+# job 1791 EXECUTED proved CONFIG_FILE alone does NOT win: conda still
+# verified the SHARED cache (/home/software/miniforge3/pkgs wins via
+# the system condarc, which my config file does not replace). Env vars
+# outrank every rc file, and conda maps CONDA_<OPTION> to any config
+# key — so pkgs_dirs AND allow_clobber both go through the env:
+export CONDA_PKGS_DIRS="$E42/pkgs"
+export CONDA_ALLOW_CLOBBER=1
+# IDEMPOTENT (deliberate): the earlier attempts each DESTROYED the env
+# up front, so every new landmine rebuilt 15 GB before dying on it.
+# Keep what works: create only if absent; each re-run advances to the
+# next step instead of re-paying for the last one.
+if [ ! -x "$E42/env/bin/nvcc" ]; then
+  rm -rf "$E42/env"
+  step conda create -y -p "$E42/env" python=3.11 cmake ninja gxx_linux-64=12 cuda-toolkit=12.8
+else
+  echo "env already built (harvest kept) — this run ADVANCES, it does not rebuild"
+fi
+# EXECUTED (job 1792): conda's activate.d scripts themselves violate
+# set -u (activate-gcc_linux-64.sh: SYS_SYSROOT: unbound variable —
+# the gcc activation runs before sysroot's, alphabetical order). conda
+# documents the workaround; without it the env builds fine and the
+# ACTIVATE kills the job (exactly the shape that wasted 1792's window).
+set +u
 step conda activate "$E42/env"
+# (never re-enabling set -u: conda install re-runs these SAME
+# in-shell functions — re-arming the trap mid-script is how 1794 died)
 step which nvcc
 step nvcc --version
+
+# EXECUTED (job 1793): the compute node has NO git on PATH (login does
+# — the usual PATH divergence; my clone step died rc=127). conda ships
+# git INSIDE the env, immune to node PATH.
+step conda install -y -p "$E42/env" git
+step git --version
 
 # ---- 2. llama.cpp (master; sm_120 support is only in recent code) ----
 if [ ! -d "$E42/llama.cpp" ]; then
@@ -70,7 +104,7 @@ step pip install --quiet stable-baselines3 sb3-contrib
 # ---- 5. EXECUTE the server once: this is the "one instance" proof,
 #         real inference, not a version print ----
 "$E42/llama.cpp/build/bin/llama-server" -m "$M" --port 8100 \
-    --ctx-size 8192 --n-gpu-layers 99 -ngs 4 &
+    --ctx-size 8192 --n-gpu-layers 99 -np 4 &
 SRV=$!
 trap 'kill $SRV 2>/dev/null' EXIT
 for i in $(seq 1 60); do
@@ -78,6 +112,10 @@ for i in $(seq 1 60); do
   sleep 2
 done
 step curl -sf http://127.0.0.1:8100/health
-step python3 -I "$E42/repo/tools/hpc/probe_serve.py" http://127.0.0.1:8100
+# the FULL endpoint path, not the bare host — llama-server serves the
+# chat route at /v1/chat/completions; POSTing / 404s (executed rc=1
+# on the first probe of this very line)
+step python3 -I "$E42/repo/tools/hpc/probe_serve.py" \
+  http://127.0.0.1:8100/v1/chat/completions
 nvidia-smi --query-gpu=name,memory.used,utilization.gpu --format=csv
 echo "E42_SETUP_OK"

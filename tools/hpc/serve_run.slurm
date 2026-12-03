@@ -23,7 +23,9 @@ STAMP=$(date +%Y%m%d_%H%M%S)
 ART=$E42/runs/$STAMP
 mkdir -p "$ART"
 source /home/software/miniforge3/etc/profile.d/conda.sh
+set +u          # conda's activate.d scripts violate set -u (job 1792)
 conda activate "$E42/env"
+set -u
 
 PIDS=""
 cleanup() { for p in $PIDS; do kill $p 2>/dev/null; done; }
@@ -35,7 +37,7 @@ run_step() { name=$1; tok=$2; shift 2; "$@" >> "$ART/$name.log" 2>&1; rc=$?; ech
 # verified GGUF; ctx 8192 > production prompts; full GPU offload ----
 for port in 8001 8002 8003; do
   "$E42/llama.cpp/build/bin/llama-server" -m "$M" --port $port \
-      --ctx-size 8192 --n-gpu-layers 99 -ngs 4 \
+      --ctx-size 8192 --n-gpu-layers 99 -np 4 \
       > "$ART/server_$port.log" 2>&1 &
   PIDS="$PIDS $!"
 done
