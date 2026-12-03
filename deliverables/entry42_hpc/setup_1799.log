@@ -1,0 +1,106 @@
+env already built (harvest kept) — this run ADVANCES, it does not rebuild
+RC=0  conda activate /home/mgrajera/e42/env
+/home/mgrajera/e42/env/bin/nvcc
+RC=0  which nvcc
+nvcc: NVIDIA (R) Cuda compiler driver
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Fri_Feb_21_20:23:50_PST_2025
+Cuda compilation tools, release 12.8, V12.8.93
+Build cuda_12.8.r12.8/compiler.35583870_0
+RC=0  nvcc --version
+Channels:
+ - conda-forge
+Platform: linux-64
+Collecting package metadata (repodata.json): - \ | done
+Solving environment: - \ done
+
+
+==> WARNING: A newer version of conda exists. <==
+    current version: 25.11.0
+    latest version: 26.10.0
+
+Please update conda by running
+
+    $ conda update -n base -c conda-forge conda
+
+
+
+# All requested packages already installed.
+
+RC=0  conda install -y -p /home/mgrajera/e42/env git
+git version 2.53.0
+RC=0  git --version
+-- llama.cpp version: 1.1.0-dev
+CMAKE_BUILD_TYPE=Release
+-- Warning: ccache not found - consider installing it for faster compilation or disable this warning with GGML_CCACHE=OFF
+-- CMAKE_SYSTEM_PROCESSOR: x86_64
+-- GGML_SYSTEM_ARCH: x86
+-- Including CPU backend
+-- x86 detected
+-- Adding CPU backend variant ggml-cpu: -march=native 
+-- CUDA Toolkit found
+-- Replacing 120 in CMAKE_CUDA_ARCHITECTURES with 120a
+-- Replacing 120-real in CMAKE_CUDA_ARCHITECTURES_NATIVE with 120a-real
+-- Using CMAKE_CUDA_ARCHITECTURES=120a CMAKE_CUDA_ARCHITECTURES_NATIVE=120a-real
+-- FlashAttention K-V type combinations: f16-f16;q4_0-q4_0;q8_0-q8_0;bf16-bf16;f8_e4m3-f8_e4m3
+-- Could NOT find NCCL (missing: NCCL_LIBRARY NCCL_INCLUDE_DIR) 
+-- Warning: NCCL not found, performance for multiple CUDA GPUs will be suboptimal
+-- CUDA host compiler is GNU 12.4.0
+-- Including CUDA backend
+-- ggml version: 1.1.1
+-- ggml commit:  8c447d5
+-- OpenSSL found: 3.6.5
+-- UI: shallow clone, prebuilt UI version: latest
+-- Generating embedded license file for target: llama-app
+-- Configuring done (0.5s)
+-- Generating done (0.5s)
+-- Build files have been written to: /home/mgrajera/e42/llama.cpp/build
+RC=0  cmake -B build -G Ninja -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=120
+[1/16] Creating library symlink bin/libggml-cpu.so.1 bin/libggml-cpu.so
+[2/16] Creating library symlink bin/libggml-cuda.so.1 bin/libggml-cuda.so
+[3/16] Linking CXX shared library bin/libggml.so.1.1.1
+[4/16] Creating library symlink bin/libggml.so.1 bin/libggml.so
+[5/16] Provisioning UI assets
+-- UI: HF stamp matches 'ggml-org/llama-ui|latest', skipping HF fetch
+-- UI: assets unchanged, skipping embedding
+[6/13] Linking CXX shared library bin/libllama.so.1.1.0
+[7/13] Creating library symlink bin/libllama.so.1 bin/libllama.so
+[8/13] Linking CXX shared library bin/libmtmd.so.1.1.0
+[9/13] Creating library symlink bin/libmtmd.so.1 bin/libmtmd.so
+[10/13] Linking CXX shared library bin/libllama-common.so.1.1.0
+[11/13] Creating library symlink bin/libllama-common.so.1 bin/libllama-common.so
+[12/13] Linking CXX shared library bin/libllama-server-impl.so
+[13/13] Linking CXX executable bin/llama-server
+RC=0  cmake --build build --config Release --target llama-server -j 6
+2497280448 bytes  /home/mgrajera/e42/model/Qwen3-4B-Instruct-2507-Q4_K_M.gguf
+RC=0  stat -c %s bytes  %n /home/mgrajera/e42/model/Qwen3-4B-Instruct-2507-Q4_K_M.gguf
+8cdb57cbb880d313736a9bc4e3d3d2485f145b5e19cf33783746e753e82641fc  /home/mgrajera/e42/model/Qwen3-4B-Instruct-2507-Q4_K_M.gguf
+RC=0  sha256sum /home/mgrajera/e42/model/Qwen3-4B-Instruct-2507-Q4_K_M.gguf
+RC=0  pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+RC=0  pip install --quiet stable-baselines3 sb3-contrib
+0.00.155.639 I srv  llama_server: initializing ...
+0.00.155.645 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.156.203 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.158.176 I srv    load_model: loading model '/home/mgrajera/e42/model/Qwen3-4B-Instruct-2507-Q4_K_M.gguf'
+0.00.370.358 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.574.793 I cmn          init: llama threadpool init, n_threads = 16
+0.00.626.596 I srv    load_model: initializing, n_slots = 4, n_ctx_slot = 2048, kv_unified = 'false'
+0.00.628.585 I srv  server_run_i: model loaded
+0.00.629.973 I srv  server_on_li: listening on http://127.0.0.1:8100
+{"status":"ok"}RC=0  curl -sf http://127.0.0.1:8100/health
+0.02.028.185 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.02.028.229 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.03.368.898 I slot print_timing: id  0 | task 0 | prompt eval time =    1189.23 ms /    39 tokens (   30.49 ms per token,    32.79 tokens per second)
+0.03.368.901 I slot print_timing: id  0 | task 0 |        eval time =     151.43 ms /    21 tokens (    7.57 ms per token,   132.08 tokens per second)
+0.03.368.901 I slot print_timing: id  0 | task 0 |       total time =    1340.66 ms /    60 tokens
+0.03.368.902 I slot print_timing: id  0 | task 0 |    graphs reused =         20
+0.03.368.902 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.03.368.913 I slot      release: id  0 | task 0 | stop processing: n_tokens = 59, truncated = 0
+raw: {"action": "wait", "confidence": 1.0, "reason": "probe"}
+latency_ms=1342.646 tok_in=39 tok_out=21 tries=1
+PROBE_SERVE_OK
+RC=0  python3 -I /home/mgrajera/e42/repo/tools/hpc/probe_serve.py http://127.0.0.1:8100/v1/chat/completions
+name, memory.used [MiB], utilization.gpu [%]
+NVIDIA GeForce RTX 5090, 4182 MiB, 33 %
+E42_SETUP_OK
+0.03.389.709 I srv    operator(): operator(): cleaning up before exit...

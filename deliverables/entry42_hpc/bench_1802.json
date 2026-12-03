@@ -1,0 +1,90 @@
+{
+ "gpu_samples": [
+  "12550, 99",
+  "12560, 100"
+ ],
+ "model": "Qwen3-4B-Instruct-2507-Q4_K_M",
+ "phases": [
+  {
+   "concurrent_instances": 1,
+   "errors": [],
+   "results": [
+    {
+     "mean_ms": 145.0,
+     "mean_tok_in": 119,
+     "mean_tok_out": 35.7,
+     "mean_tok_s": 247.4,
+     "n": 6,
+     "p50_ms": 140.2,
+     "p95_ms": 168.8,
+     "port": 8001
+    }
+   ],
+   "wall_s": 0.9
+  },
+  {
+   "concurrent_instances": 2,
+   "errors": [],
+   "results": [
+    {
+     "mean_ms": 290.9,
+     "mean_tok_in": 119,
+     "mean_tok_out": 36.0,
+     "mean_tok_s": 123.9,
+     "n": 6,
+     "p50_ms": 295.3,
+     "p95_ms": 295.8,
+     "port": 8001
+    },
+    {
+     "mean_ms": 296.0,
+     "mean_tok_in": 119,
+     "mean_tok_out": 35.7,
+     "mean_tok_s": 121.1,
+     "n": 6,
+     "p50_ms": 295.2,
+     "p95_ms": 329.3,
+     "port": 8002
+    }
+   ],
+   "wall_s": 1.8
+  },
+  {
+   "concurrent_instances": 3,
+   "errors": [],
+   "results": [
+    {
+     "mean_ms": 442.5,
+     "mean_tok_in": 119,
+     "mean_tok_out": 36.0,
+     "mean_tok_s": 81.4,
+     "n": 6,
+     "p50_ms": 445.3,
+     "p95_ms": 445.9,
+     "port": 8001
+    },
+    {
+     "mean_ms": 443.4,
+     "mean_tok_in": 119,
+     "mean_tok_out": 36.0,
+     "mean_tok_s": 81.2,
+     "n": 6,
+     "p50_ms": 445.2,
+     "p95_ms": 445.8,
+     "port": 8002
+    },
+    {
+     "mean_ms": 445.9,
+     "mean_tok_in": 119,
+     "mean_tok_out": 35.7,
+     "mean_tok_s": 80.2,
+     "n": 6,
+     "p50_ms": 445.6,
+     "p95_ms": 476.7,
+     "port": 8003
+    }
+   ],
+   "wall_s": 2.7
+  }
+ ]
+}

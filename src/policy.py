@@ -761,8 +761,19 @@ class LLMPolicy(Policy):
         if hint:
             lines.append(hint)
         lines.append("legal actions (choose EXACTLY one): " + str(sorted(legal)))
+        # THE CONTRACT ASKS FOR CONFIDENCE, first hybrid mission
+        # taught me (2026-12-02 22:54): my template demanded action +
+        # reason ONLY, and the model OBEIED — it argued "higher
+        # confidence" IN PROSE (raw on record) and emitted no number,
+        # so the hybrid gate ("override only if STATED confidence
+        # >= conf_min") could never open: a green-armored law whose
+        # input the prompt never requested. The hybrid hint asks for a
+        # confidence; the JSON contract must ask too — one line, all
+        # roles. (llm rows grow richer; the law itself is unchanged.)
         lines.append('Reply with STRICTLY ONE JSON object and nothing '
                      'else: {"action": "<one legal action>", '
+                     '"confidence": <number 0.0-1.0, how sure you are '
+                     'this action is right>, '
                      '"reason": "<= %d chars>"}' % REASON_MAX_CHARS)
         return [{"role": "system", "content": sysm},
                 {"role": "user", "content": "\n".join(lines)}]

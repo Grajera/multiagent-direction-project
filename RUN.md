@@ -894,6 +894,31 @@ python3 -I src/check.py $(ls -td out/*/ | head -1)   # REAL: score the newest ru
                              # pairs each edit with its work_done decision and REPLAYS
                              # edits before re-detecting confirm windows); exit 1 if any
                              # gate fails
+# ---- entry 42 (DESIGN §12.10): the four-arms comparison, REAL ----
+python3 -I tools/e42_run.py --scenario x42_rule      # REAL: the baseline twin of
+                             # x1_adaptive (+instrument): E42_RUN_OK only when the
+                             # FIVE shipped gates + audit pass; digest == the pinned
+                             # cf50e659… (six ledgers cmp-IDENTICAL — matched
+                             # conditions MEASURED); writes the six + llm/hybrid
+                             # ledgers + scenario.json carrying the REPLAY rows (the
+                             # determinism re-run needs NO network) + goal/digest in
+                             # the e42 block
+.venv-rl/bin/python3 tools/e42_run.py --scenario x42_ppo     # REAL: PPO checkpoint
+                             # arm (sb3 lives in .venv-rl; do NOT add -I — isolated
+                             # mode strips venv site-packages on this interpreter);
+                             # consulted 2x, picks == the law here (measured)
+# REAL: the LLM arms need THREE independent llama-server instances (model
+# Qwen3-4B-Instruct-2507 Q4_K_M, sha256 8cdb57cb…) on the DIRECT HPC node —
+# tools/hpc/setup.slurm builds everything once (job trail 1781–1799 in DESIGN
+# §12.10: private conda pkgs, NO set -u with conda, -np not -ngs), then
+# tools/hpc/serve_hold.slurm holds the three servers and from PhDMachine:
+#   ssh -J mgrajera@usu-hpc -L 8001:localhost:8001 -L 8002:localhost:8002 \
+#       -L 8003:localhost:8003 mgrajera@adrian
+# after which the yamls' 127.0.0.1:800X endpoints are REAL locally:
+#   python3 -I tools/e42_run.py --scenario x42_llm
+#   .venv-rl/bin/python3 tools/e42_run.py --scenario x42_hybrid
+# then: python3 -I tools/e42_compare.py <four run dirs> — one table from
+# the committed artifacts ONLY (refuses an llm arm with no recorded raw text).
 # PLANNED, not implemented:
 python3 src/run_mission.py --scenario s3_uplink_cut --variant vote   # refuses AT LOAD,
                              # honestly: "vote" is not even a tier in authority.py, and

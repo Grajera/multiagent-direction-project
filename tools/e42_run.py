@@ -120,7 +120,13 @@ def run(scenario: str, outdir: str | None) -> int:
                      "models": {n: p.stats() for n, p in pols}}
             f.write(json.dumps(ident, sort_keys=True) + "\n")
             for n, p in pols:
-                for row in p.calls:
+                # llm keeps its ledger on .calls; HYBRID on .adv.calls
+                # (the advisor's raw text) + .rows (arbitration) — the
+                # AttributeError this line had without the branch is
+                # the third phantom-attribute family member of the
+                # entry (shape read from the class, never assumed)
+                calls = p.calls if p.kind == "llm" else p.adv.calls
+                for row in calls:
                     f.write(json.dumps({"agent": n, "kind": p.kind, **row},
                                        sort_keys=True) + "\n")
     hyb_rows = [(n, p) for n, p in pols if p.kind == "hybrid"]

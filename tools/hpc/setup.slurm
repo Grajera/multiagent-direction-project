@@ -98,6 +98,11 @@ step sha256sum "$M"          # identity rides the report
 
 # ---- 4. python deps for the hybrid arm (CPU torch; sim core itself
 #         is stdlib-zero-dep and needs NOTHING extra) ----
+# yaml is NOT optional: src/run_mission.py:92 imports it (the zero-dep
+# law covers the SIM CORE — rollout/check/agent — not the scenario
+# loader; job 1800's arm died ModuleNotFoundError: No module named
+# 'yaml' at exactly that import, mid-allocation, after bench passed)
+step pip install --quiet pyyaml
 step pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
 step pip install --quiet stable-baselines3 sb3-contrib
 

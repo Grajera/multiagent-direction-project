@@ -1290,6 +1290,57 @@ SUBMISSION + historical tags UNTOUCHED, keep-vs-upgrade decision
 recorded BOTH ways (§12.9.18b). Class submission UNCHANGED — see
 PROGRESS.md for the four scientific answers in one-liner form.
 
+**entry 42 — DISTRIBUTED LLM INTELLIGENCE: RULE / PPO / ALL-LLM /
+HYBRID ON ONE MAP, THREE INDEPENDENT SMALL MODELS ON THE DIRECT LAB
+HPC, AND AN ARBITRATED HYBRID THAT OVERRIDES — AND BEATS — THE
+BASELINE BY 40 s (2026-12-02, DESIGN §12.10)**: the brief's three
+architectures ride ONE seam (src/policy.py llm/hybrid + the ONLY
+network door src/llm_client.py + the rover's single target_policy
+knob), the four x42 yamls are x1_adaptive PARSED-IDENTICAL except the
+knobs (test-pinned, diff KEY on failure), and the rule baseline keeps
+its pinned digest (x42_rule/ppo six ledgers cmp-IDENTICAL to
+out/x1_adaptive_base_20261122_134046). HPC: llama.cpp built sm_120 on
+node adrian, Qwen3-4B-Instruct-2507 Q4_K_M (sha256 8cdb57cb…; the
+OFFICIAL Qwen GGUF repo 401s gated — the mirror URL was HEADed 200
+before trusting it), THREE independent llama-server processes
+(8001/8002/8003) benchmarked 1→2→3 concurrent (p50 140/295/445 ms,
+~243 tok/s aggregate at 100% util). SLURM trail 1781–1803 IS the
+record (node-local /scratch vs NFS /home; corrupt shared conda cache;
+conda functions kill `set -u` jobs SILENTLY — no rc, no token; phantom
+`-ngs`; in-allocation run blocked only by the class terrain snapshot,
+so the brief's "sim runs locally" branch ran the missions: local sim +
+`ssh -J` port-forward to the hold job's servers — endpoints are the
+config switch, zero sim change). RESULT (all gates green per arm,
+compare in deliverables/entry42_compare/): rule/ppo confirm at t=290;
+x42_llm and x42_hybrid at t=250 — the model tasked the FRESHER-FIX
+hand instead of the nearest, avoiding the hand whose radio dies at
+t=75; hybrid row names it: `llm_override`, stated confidence 0.85 ≥
+conf_min 0.8. Every model call ledgered with RAW text + server-stated
+tokens (NO-FAKERY law: stubs only in gates; determinism re-runs each
+LLM mission OFFLINE from replay rows and the replay RAISES if the
+sim's question moved — f0ec22ae replay == trace). One self-caught law
+defect tells the round: the first contract never ASKED for confidence,
+so the arbitration could never open (model argued confidence in
+prose, obeyed the template) — contract fixed, override fires, the
+pre-fix refusal run kept as evidence of both halves. Honest limits:
+1–2 model calls per mission (this map's open decision is the tasking
+seam; rover arms armed but never asked — §6 of the report), n=1 per
+arm: architecture + pipeline PROVEN, statistics not claimed. Full
+report deliverables/entry42_report.md; entry 43 candidates listed
+there, NOT started (author order).
+
+**entry 41 CLOSED (2026-12-02, DESIGN §12.9.19h)**: the 18:47 author
+window ran end-to-end, the author's eyes ACCEPTED all five looks
+WITH LIMITATIONS (the class bar), the batch's honest mechanical state
+is 4/5 (01_overview fails EXACTLY occlusion_ok, named not chased; and
+the correction now on record in §12.10: Box0569 is a PILE box by the
+sim's own world_edits row), accepted evidence committed under
+deliverables/entry41_diag/20261202_184719/, visual layer FROZEN by
+author order; the ONE open act is the author's own
+`E41B_AUTHOR_WINDOW=yes tools/e41b_cine_window.sh` (made safe to run:
+no-pipe exit law + stale-dir launder guard + run_step tokens) then
+the eyeball pass.
+
 **entry 41c — THE PRE-FINAL-VIDEO DIAGNOSTIC GATE: FIVE STILLS,
 MECHANICAL VERIFICATION ONLY, HUMAN INSPECTION PENDING, THE FINAL
 VIDEO WAITS (2026-12-01, DESIGN §12.9.19d)**: the author's correction

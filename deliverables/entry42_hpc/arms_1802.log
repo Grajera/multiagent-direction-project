@@ -1,0 +1,7 @@
+server :8001 healthy (pid alive: 1)
+server :8002 healthy (pid alive: 1)
+server :8003 healthy (pid alive: 1)
+THREE_SERVERS_UP
+RC=0 bench_1_2_3
+RC=1 arm_x42_llm
+E42_ARMS_FAILED at arm_x42_llm (rc=1, token E42_RUN_OK)

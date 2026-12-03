@@ -1,6 +1,34 @@
 # NEXT_SESSION.md — journal, newest first
 
-## 2026-11-30 (latest) — ENTRY 39: THE SUBMITTED REPORT'S Q-
+## 2026-12-02 (latest) — ENTRY 42 EXECUTED END-TO-END: FOUR ARMS
+GREEN, THREE INDEPENDENT Qwen3-4B SERVERS ON THE HPC, HYBRID
+OVERRIDE MEASURED (DESIGN §12.10; report
+deliverables/entry42_report.md; compare + HPC logs under
+deliverables/entry42_{compare,hpc}/). rule/ppo == the PINNED
+digest (six ledgers cmp-identical to the x1_adaptive base); llm +
+hybrid CONFIRM at t=250 vs 290 — the fresher-fix tasking avoids
+the t=75 radio death, every step ledgered (raw model text, tokens,
+latency). HPC laws that MUST survive the next session: /scratch is
+NODE-LOCAL (all artifacts /home/mgrajera, NFS from kenmasters); the
+SHARED conda cache is CORRUPT (private pkgs_dirs +
+CONDA_ALLOW_CLOBBER via env); NO set -u in conda-using job scripts
+(the in-shell functions die SILENTLY); compute has no git/nvcc/
+module on PATH; llama.cpp real flag is -np (phantom -ngs died a
+GPU window); login cannot reach compute ports (curl rc=7) — use
+`ssh -J mgrajera@usu-hpc -L 800X:localhost:800X mgrajera@adrian`
+against a hold job (tools/hpc/serve_hold.slurm); the sim CANNOT
+run in-allocation without shipping the terrain snapshot to home
+(zero scenario change; listed as entry-43 candidate 4). NO-FAKERY
+law test-pinned: stubs only in gates; replay rows RAISE on moved
+mask/obs; determinism re-runs LLM missions offline (f0ec22ae).
+Honest limits: 1–2 model calls/mission, n=1 per arm — pipeline
+proven, statistics not claimed. ENTRY 41 CLOSED by the author's
+eyes (§12.9.19h); its one open act is the AUTHOR'S:
+E41B_AUTHOR_WINDOW=yes tools/e41b_cine_window.sh + the eyeball
+pass. ENTRY 43 NOT STARTED, per order — candidates listed in the
+entry-42 report §8.
+
+## 2026-11-30 — ENTRY 39: THE SUBMITTED REPORT'S Q-
 LEARNING TABLE WAS MALFORMED — FIXED WITH THE COMMITTED NUMBERS —
 AND THE 3–5 pp SUBMISSION IS PACKAGED: PDF RENDERED, PAGE COUNT
 MEASURED AT 5 (DESIGN §12.9.17). FOUND: §5's qlearn rows rendered

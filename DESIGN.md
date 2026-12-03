@@ -7624,3 +7624,176 @@ visualization layer is now FROZEN by author order. The ONE open
 visualization act is the author's own:
 E41B_AUTHOR_WINDOW=yes tools/e41b_cine_window.sh (reel + encode +
 audit), then THEIR eyeball pass on the mp4s.
+
+## 12.10  Entry 42 — distributed LLM intelligence (A: PPO, B: all-LLM, C: hybrid) (2026-12-02)
+
+THE BRIEF (author, 2026-12-02): Entry 41 CLOSED by the author's eyes
+("ACCEPTED WITH LIMITATIONS"; visual layer frozen); Entry 42 = three
+coordinator architectures on ONE map — A PPO baseline (existing
+checkpoint + deterministic rover controllers), B all-LLM (independent
+small models for UAV + both rovers), C hybrid (PPO keeps task
+allocation; LLM advises/reports; EXPLICIT arbitration) — on
+PhDMachine + DIRECT Lab HPC (SLURM `debug`, docs
+github.com/DIRECTLab/SLURM; smoke test first); preserve the rule
+baseline, the 40-s confirm rule, battery, outages; NO scripted model
+conversations, NO mock inference claimed, simulator NOT rewritten, no
+new robot types, no foundation-model training, protected PPO
+experiments read-only; ECE 5510 due Mon 2026-12-07; "a working,
+measurable experiment over additional infrastructure".
+
+(1) SEAMS, NOT FORKS (every arm keeps the six-ledger digest contract):
+src/llm_client.py — the ONLY network door (stdlib urllib, OpenAI-shape
+chat, transport-injectable, retries TRANSPORT-only: a badly answering
+model is a RECORDED fact, never retried away; LLM_CLIENT_CHECK_OK).
+src/policy.py — POLICY_NAMES += llm, hybrid: LLMPolicy (LIVE posts
+role prompt cards — tasker survey vs rover ladder, read from the
+OBSERVATION SHAPE — + recent own decisions + the legal mask + a strict
+JSON contract; every call LEDGERED {t, agent, legal, obs_sha, raw,
+parsed_ok, fallback, action, confidence, latency_ms, tok_in/out};
+malformed answers get ONE stated content retry then the SHIPPED law's
+own pick, fallback-flagged; REPLAY re-serves a live run's rows and
+RAISES if the re-run's legal mask or obs_sha moved — replay confirms,
+never invents). HybridPolicy: PPO proposes, the advisor answers with a
+STATED confidence; the override law is DATA — chosen=llm only if legal
+AND confidence >= conf_min (0.8); every other outcome (silence, low
+confidence, illegal, malformed, endpoint down) keeps the ppo action;
+every arbitration row names its verdict. src/agent.py — the rover
+grows ONE knob (target_policy, None = shipped roe-2 law byte-unchanged).
+The four x42 yamls are x1_adaptive.yaml PARSED-BODY-IDENTICAL except
+policy knobs + instrument (tests/test_e42.py pins it, printing the
+diff KEY; the arms' identity was earlier MEASURED against the pinned
+base run, all six ledgers cmp-IDENTICAL).
+
+(2) THE MODEL FLEET, EXECUTED facts: Qwen3-4B-Instruct-2507 GGUF
+Q4_K_M (lmstudio-community — the OFFICIAL Qwen GGUF repo HEADs 401
+gated; the mirror is ungated and the file URL returned 200 + exactly
+2,497,280,448 bytes BEFORE the download was trusted), sha256
+8cdb57cbb880d313736a9bc4e3d3d2485f145b5e19cf33783746e753e82641fc.
+llama.cpp master built CUDA sm_120 (conda cuda-toolkit 12.8 + gxx 12;
+system gcc 14 too new for nvcc 12.8; system has NO nvcc, NO git, NO
+module on compute nodes). THREE INDEPENDENT llama-server processes
+(separate ports 8001/8002/8003, -c 8192 -ngl 99 -np 4, same verified
+GGUF) — the brief's "three independently running instances", proven by
+BENCH, not asserted: 1 instance p50 140 ms / 247 tok/s; 2 instances
+p50 ~295 ms; 3 concurrent p50 ~445 ms, aggregate ~243 tok/s, GPU
+12.5 GB used at 100% util (RTX 5090, node adrian). bench.json + the
+slurm logs are committed under deliverables/entry42_hpc/.
+SLURM trail (every failure READ from the log, never guessed): smoke
+1781/1783/1790 (adrian RTX 5090 32 GB; bowser RTX PRO 6000 96 GB;
+driver 615.71.10; debug partition MaxTime=UNLIMITED, 9 idle GPU
+nodes); FS law — /scratch is NODE-LOCAL (jobs 1782/1785 lost their own
+logs; markers from adrian AND bowser into /home READ from login prove
+/home NFS-shared from kenmasters): every e42 path lives in
+/home/mgrajera; shared conda cache CORRUPT (krb5) + cuda-* LICENSE
+ClobberError — fixed by AVOIDANCE (private pkgs_dirs +
+CONDA_ALLOW_CLOBBER via env; CONDA_CONFIG_FILE alone loses to the
+system rc), the lab install byte-untouched; conda's activate/deactivate
+run IN the job shell and VIOLATE set -u — under set -u the shell dies
+mid-conda with NO rc and NO token (a silent-death launcher, the exact
+41c class) — NO set -u in conda-using job scripts, every step still
+rc+token gated (run_step, the 41c law ported); -ngs is a PHANTOM flag
+(probed --help on the built server: real is -np) — the phantom-API
+family re-earned at a new interface. setup 1799 E42_SETUP_OK ends with
+ONE REAL completion through the sim's own door ({"action":"wait",...}
+1.34 s cold, PROBE_SERVE_OK). Mission job 1802 = THREE_SERVERS_UP +
+BENCH_OK inside the allocation; the ARM died on the class terrain
+snapshot (world.py np.loads an absolute PhDMachine path — the sim body
+lives on PhDMachine, and mutating the byte-identical arms to chase the
+asset would break the matched-conditions law): so the BRIEF'S OWN
+"sim runs locally OR within one allocation" resolves to LOCAL sim +
+HPC inference — hold job 1803 kept the three servers up and
+`ssh -J mgrajera@usu-hpc -L 800X:localhost:800X mgrajera@adrian`
+(port-forward THROUGH the login jump; login cannot reach compute
+directly: curl rc=7 EXECUTED) made the same x42 yamls'
+127.0.0.1:800X endpoints real from PhDMachine. The endpoint IS the
+config switch: zero sim-code change between placements.
+
+(3) THE REAL MISSIONS (E42_RUN_OK = all five shipped gates green +
+audit clean; digests ride scenario.json; llm_decisions.jsonl +
+hybrid_rows.jsonl beside the six; full compare in
+deliverables/entry42_compare/compare_20261202_231039.{json,md}):
+
+  arm        goal (by@t)   digest8   model traffic
+  x42_rule   c2@290.0      cf50e659  — (shipped law; == PINNED base, six ledgers cmp-IDENTICAL)
+  x42_ppo    c2@290.0      cf50e659  — (checkpoint consulted twice, picks == the inline law on this map: MEASURED)
+  x42_llm    c2@250.0      f0ec22ae  uav 1 call 425 ms 87 tok out, 0 fallbacks
+  x42_hybrid c2@250.0      f0ec22ae  uav advisor 1 call 462 ms 78 tok; arbitration: llm_override x1
+
+THE FINDING, stated carefully: at the t=92 tasking the SHIPPED law and
+the trained net both pick the NEAREST hand (rover_a, 42.7 m, fix age
+22.0 s); the LLM picks rover_b — its own recorded reason: "fresher fix
+(2.0 s vs 22.0 s)… outdated fix reduces reliability despite proximity"
+— a lawful choice (inside the mask, both hands cap-declared,
+unbanned) that AVOIDS the hand whose radio dies at t=75 (the node_down
+fault this map has always carried): the mission CONFIRMS at 250 s
+instead of 290 s. Nothing was tuned toward that: the rule baseline,
+the 40-s dwell law, the batteries and the outages are byte-identical
+across arms (the arms are the SAME scenario + knobs, pinned); the
+difference is ONE decision the model reasoned differently about,
+traceable in the ledgers (decisions/comms/energy all gate-checked;
+uav battery differs by 0.10 Wh exactly where its airtime differed).
+Hybrid arbitration, exactly as the law intends: the advisor PROPOSED
+rover_b, PPO held rover_a, stated confidence 0.85 >= conf_min 0.8 ->
+OVERRIDE, and the mission lands on the all-LLM trajectory
+(f0ec22ae) — C = A's mechanism + B's moment of insight, arbitrable
+row-by-row.
+
+(4) THE CONTRACT LESSON (the round's own defect, caught by EXECUTING
+the first hybrid mission): my strict-JSON contract asked ONLY for
+{action, reason}; the advisor obeyed — it argued "higher confidence"
+IN PROSE (raw text on record) and emitted NO number, so the gate
+("STATED confidence >= conf_min") could NEVER open: a green-armored
+law whose required input the prompt never requested. Contract fixed to
+ask for confidence (one line, all roles), arms re-run: the model
+states 0.85 and the override fires. The pre-fix hybrid run
+(digest cf50e659, conf=None x2, law correctly refusing) stays in out/
+as evidence of BOTH halves: the refusal works, AND the input law
+mattered.
+
+(5) THE NO-FAKERY LAW, honored and test-pinned: no scripted
+conversations exist anywhere in the repo; stub transports live ONLY in
+src gates and pytest, clearly labeled; every mission row carries the
+model's raw text; the DETERMINISM gate re-runs each LLM mission with
+NO network from the replay rows its own scenario.json carries (the
+isaac-feed precedent) and the re-run matches byte-for-byte
+(f0ec22ae85a3 == replay) — a replayed row whose mask/obs moved RAISES
+(the no-recorded-answer / moved-mask / moved-obs triad pinned
+individually, each with its OWN replay object — exhaustion-check-first
+lesson).
+
+(6) HONEST LIMITS of what this map measures: the uav tasking seam is
+the ONLY decision the map offers the models with more than a
+forced-mask choice, so each mission records 1-2 model calls (rover
+target_policy consulted 0 times — on a single-site map the roe-2 rung
+never faces a real choice; the seam exists and is law-tested, but this
+map cannot exercise it). n=1 per arm, one map, one seed — the entry
+proves the ARCHITECTURE and the PIPELINE (real distributed inference,
+measured latency, auditable decisions, arbitrated hybrid), NOT a
+statistical claim about LLM coordinators. Three independent servers
+ran and answered real prompts for the ROVER endpoints too (the bench
+and health checks exercised 8002/8003; the mission armed them at
+127.0.0.1:800X and simply never had a non-forced question to ask them
+on this map).
+
+(7) CORRECTION owed from the Entry 41 close: the failed 01_overview
+occlusion gate named /Occluders/Box0569, which the SIM's OWN
+world_edits push-lane row (boxes [537,538,539,569]) classifies as a
+PILE box removed by the edit the shot frames — the round-four site
+exclusion was written for the pile's OLD extent. Recorded here for the
+frozen visual layer's record; the author's stop order forbids chasing
+it, and the acceptance stands as the author's.
+
+(8) WHAT DID NOT MOVE: sim semantics beyond the new seams (every
+shipped path byte-unchanged — rule/ppo digests still == the pinned
+cf50e659…, re-executed after every edit this round), pinned
+digests/ledgers/frames/mp4s, class submission + five-page report, PPO
+checkpoints (READ only), scenario ledgers of prior entries, Entry-41
+visual laws (FROZEN), hyper/reward/bill/draw; NO training, NO RL
+number consumed, NO new robot types; Strata NEVER stopped (the arms
+need no local GPU; the models live on HPC). HUMAN VISUAL INSPECTION:
+PENDING unchanged — nothing visual claimed. Entry 43 NOT started, per
+order. Tests this round: tests/test_e42.py 15 items + targeted set
+(policy/run_mission/rollout/comms/check/determinism/e42) green;
+POLICY_CHECK_OK 44 (transport-down item pins both halves: mission
+survives a hiccup via the shipped law; the HYBRID advisor's failure is
+SILENCE, never a fallback dressed as advice).
