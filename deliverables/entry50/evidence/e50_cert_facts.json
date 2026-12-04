@@ -1,0 +1,230 @@
+{
+ "x50_c": {
+  "anchor": "444c298d7c709a2ff4a3b9f74d3ac7f0667bcb63cbe751f2dc0d193517107e53",
+  "digest": "444c298d7c709a2ff4a3b9f74d3ac7f0667bcb63cbe751f2dc0d193517107e53"
+ },
+ "x50_c_B130": {
+  "anchor": "d648baef2f57677a168277a61255537752303aa2df3fe35441efb94e7b92f23c",
+  "digest": "d648baef2f57677a168277a61255537752303aa2df3fe35441efb94e7b92f23c"
+ },
+ "x50_c_auto": {
+  "anchor": "66a6bee341ae56a3dd4a40fe555fac7ba95883f08a389c5cf0dcb14047baff3e",
+  "digest": "66a6bee341ae56a3dd4a40fe555fac7ba95883f08a389c5cf0dcb14047baff3e"
+ },
+ "x50_c_llmC": {
+  "digest": "66a6bee341ae56a3dd4a40fe555fac7ba95883f08a389c5cf0dcb14047baff3e",
+  "kind": "committed-47B"
+ },
+ "x50_c_llmD": {
+  "belief_contamination_n": 3,
+  "decisions": [
+   [
+    1.0,
+    "rover_b",
+    "report",
+    0.95,
+    508,
+    63,
+    366.378,
+    "a4d2ef75c2c121af"
+   ],
+   [
+    207.0,
+    "rover_a",
+    "report",
+    0.95,
+    750,
+    62,
+    312.961,
+    "f0284c99af309be9"
+   ],
+   [
+    244.0,
+    "rover_b",
+    "report",
+    0.95,
+    793,
+    70,
+    418.008,
+    "b56e9afb968dd075"
+   ]
+  ],
+  "digest": "66a6bee341ae56a3dd4a40fe555fac7ba95883f08a389c5cf0dcb14047baff3e",
+  "kind": "live-D"
+ },
+ "x50_c_silent": {
+  "anchor": "3095f5a33d35706bf1e31cb04d52db021cdf7fc47901a6b89279cd54652f9e67",
+  "digest": "3095f5a33d35706bf1e31cb04d52db021cdf7fc47901a6b89279cd54652f9e67"
+ },
+ "x50_f": {
+  "anchor": "4f8bfae4fe746545a08471c317e0dc14d5b3ce2e66a02a2c2c92c510240c8170",
+  "digest": "4f8bfae4fe746545a08471c317e0dc14d5b3ce2e66a02a2c2c92c510240c8170"
+ },
+ "x50_f_B130": {
+  "anchor": "aa617890cd52488e0808de0eb57203a4fa6c2156023268e6217c15144f0a4653",
+  "digest": "aa617890cd52488e0808de0eb57203a4fa6c2156023268e6217c15144f0a4653"
+ },
+ "x50_f_auto": {
+  "anchor": "33b349f22e6935a148ed24109466b55d2a583d800206375ec89f3d9b3f14ad3f",
+  "digest": "33b349f22e6935a148ed24109466b55d2a583d800206375ec89f3d9b3f14ad3f"
+ },
+ "x50_f_llmC": {
+  "digest": "33b349f22e6935a148ed24109466b55d2a583d800206375ec89f3d9b3f14ad3f",
+  "kind": "committed-47B"
+ },
+ "x50_f_llmD": {
+  "belief_contamination_n": 3,
+  "decisions": [
+   [
+    1.0,
+    "rover_b",
+    "report",
+    0.95,
+    508,
+    66,
+    305.274,
+    "f6b9a2f871c1f62c"
+   ],
+   [
+    205.0,
+    "rover_a",
+    "report",
+    0.95,
+    750,
+    61,
+    378.126,
+    "3ea9e6fd2cb031da"
+   ],
+   [
+    244.0,
+    "rover_b",
+    "report",
+    0.95,
+    791,
+    66,
+    314.763,
+    "b56e9afb968dd075"
+   ]
+  ],
+  "digest": "33b349f22e6935a148ed24109466b55d2a583d800206375ec89f3d9b3f14ad3f",
+  "kind": "live-D"
+ },
+ "x50_f_silent": {
+  "anchor": "3095f5a33d35706bf1e31cb04d52db021cdf7fc47901a6b89279cd54652f9e67",
+  "digest": "3095f5a33d35706bf1e31cb04d52db021cdf7fc47901a6b89279cd54652f9e67"
+ },
+ "x50_sf": {
+  "anchor": "f2aa9cd7a30e847d09cdf0df785434487caf1e27282fcd86a6d1b128d666514b",
+  "digest": "f2aa9cd7a30e847d09cdf0df785434487caf1e27282fcd86a6d1b128d666514b"
+ },
+ "x50_sf_B130": {
+  "anchor": "b2db9dee3870db4cb752677646112249788bf44bf5d20bc2d4fb61c37f4c00ff",
+  "digest": "b2db9dee3870db4cb752677646112249788bf44bf5d20bc2d4fb61c37f4c00ff"
+ },
+ "x50_sf_auto": {
+  "anchor": "70f224f6c84e24a4c52d45d65826be828769a9b325552c1350480e3ce7bf97ef",
+  "digest": "70f224f6c84e24a4c52d45d65826be828769a9b325552c1350480e3ce7bf97ef"
+ },
+ "x50_sf_llmC": {
+  "digest": "70f224f6c84e24a4c52d45d65826be828769a9b325552c1350480e3ce7bf97ef",
+  "kind": "committed-47B"
+ },
+ "x50_sf_llmD": {
+  "belief_contamination_n": 3,
+  "decisions": [
+   [
+    1.0,
+    "rover_b",
+    "report",
+    0.95,
+    508,
+    66,
+    486.816,
+    "f6b9a2f871c1f62c"
+   ],
+   [
+    187.0,
+    "rover_a",
+    "report",
+    0.95,
+    749,
+    83,
+    450.068,
+    "104d2423845ce811"
+   ],
+   [
+    244.0,
+    "rover_b",
+    "report",
+    0.95,
+    791,
+    66,
+    339.915,
+    "b56e9afb968dd075"
+   ]
+  ],
+  "digest": "70f224f6c84e24a4c52d45d65826be828769a9b325552c1350480e3ce7bf97ef",
+  "kind": "live-D"
+ },
+ "x50_sf_silent": {
+  "anchor": "c1733cac2ad334d1d0edbda389b923362dbba47ef9e83054817b15043121abc8",
+  "digest": "c1733cac2ad334d1d0edbda389b923362dbba47ef9e83054817b15043121abc8"
+ },
+ "x50_sn": {
+  "anchor": "c90f668c8955f6d7aac43102dfec6e7690f9b4a98aabe2bb271f8bcfa68ca84c",
+  "digest": "c90f668c8955f6d7aac43102dfec6e7690f9b4a98aabe2bb271f8bcfa68ca84c"
+ },
+ "x50_sn_B130": {
+  "anchor": "fe55c5ac61f9838b011bf48626f544d07ba1d987ce7c6f1ce1412ff2841f8f41",
+  "digest": "fe55c5ac61f9838b011bf48626f544d07ba1d987ce7c6f1ce1412ff2841f8f41"
+ },
+ "x50_sn_auto": {
+  "anchor": "512195b84a0327df8393d23c6aa27218281c445c234f2e0bb2eb1e9a49cda8bf",
+  "digest": "512195b84a0327df8393d23c6aa27218281c445c234f2e0bb2eb1e9a49cda8bf"
+ },
+ "x50_sn_llmC": {
+  "digest": "512195b84a0327df8393d23c6aa27218281c445c234f2e0bb2eb1e9a49cda8bf",
+  "kind": "committed-47B"
+ },
+ "x50_sn_llmD": {
+  "belief_contamination_n": 3,
+  "decisions": [
+   [
+    1.0,
+    "rover_b",
+    "report",
+    0.95,
+    508,
+    63,
+    447.817,
+    "a4d2ef75c2c121af"
+   ],
+   [
+    158.0,
+    "rover_a",
+    "report",
+    0.95,
+    749,
+    77,
+    429.026,
+    "af1f18fff469b058"
+   ],
+   [
+    244.0,
+    "rover_b",
+    "report",
+    0.95,
+    793,
+    70,
+    386.17,
+    "f173369714bc3180"
+   ]
+  ],
+  "digest": "512195b84a0327df8393d23c6aa27218281c445c234f2e0bb2eb1e9a49cda8bf",
+  "kind": "live-D"
+ },
+ "x50_sn_silent": {
+  "anchor": "c1733cac2ad334d1d0edbda389b923362dbba47ef9e83054817b15043121abc8",
+  "digest": "c1733cac2ad334d1d0edbda389b923362dbba47ef9e83054817b15043121abc8"
+ }
+}

@@ -1,0 +1,411 @@
+{
+ "scen": {
+  "authority": {
+   "assignment": "uav",
+   "confirm_accept": "c2",
+   "discrimination": "agent",
+   "mission_goal": "c2",
+   "route": "agent",
+   "work_action": "uav"
+  },
+  "authority_agent_grants": [],
+  "authority_grants": [],
+  "authority_policy": "yaml",
+  "dt_s": 0.1,
+  "e50": {
+   "arm": "x50_f_llmD",
+   "digest": "33b349f22e6935a148ed24109466b55d2a583d800206375ec89f3d9b3f14ad3f",
+   "git_sha": "0038a3d1f13806f8075b9325d10cf554ee245b0e",
+   "goal_met": {
+    "at_s": 290.0,
+    "by": "c2"
+   },
+   "host": "PhDMachine",
+   "participation": {
+    "rover_a.report_policy": {
+     "selects": 1
+    },
+    "rover_b.report_policy": {
+     "selects": 2
+    }
+   },
+   "policy_stats": {
+    "rover_a.report_policy": {
+     "endpoint": "http://127.0.0.1:8002/v1/chat/completions",
+     "kind": "llm",
+     "mode": "live",
+     "n_calls": 1,
+     "n_content_retry": 0,
+     "n_fallback": 0,
+     "n_select": 1,
+     "policy_id": "llm:Qwen3-4B-Instruct-2507-Q4",
+     "select_ms_max": 378.18518,
+     "select_ms_mean": 378.18518,
+     "spec": {
+      "endpoint": "http://127.0.0.1:8002/v1/chat/completions",
+      "max_tokens": 120,
+      "model": "Qwen3-4B-Instruct-2507-Q4",
+      "name": "llm",
+      "report_prompt": "cost_aware",
+      "timeout_s": 60
+     },
+     "tokens_completion": 61,
+     "tokens_prompt": 750
+    },
+    "rover_b.report_policy": {
+     "endpoint": "http://127.0.0.1:8003/v1/chat/completions",
+     "kind": "llm",
+     "mode": "live",
+     "n_calls": 2,
+     "n_content_retry": 0,
+     "n_fallback": 0,
+     "n_select": 2,
+     "policy_id": "llm:Qwen3-4B-Instruct-2507-Q4",
+     "select_ms_max": 314.816915,
+     "select_ms_mean": 310.072138,
+     "spec": {
+      "endpoint": "http://127.0.0.1:8003/v1/chat/completions",
+      "max_tokens": 120,
+      "model": "Qwen3-4B-Instruct-2507-Q4",
+      "name": "llm",
+      "report_prompt": "cost_aware",
+      "timeout_s": 60
+     },
+     "tokens_completion": 132,
+     "tokens_prompt": 1299
+    }
+   },
+   "python": "3.14.4",
+   "report_prompt": {
+    "rover_a": "cost_aware",
+    "rover_b": "cost_aware"
+   },
+   "sysm_sha": {
+    "cost_aware": "b20f76b590c135df0d538a81886c88055ee404490982a9960d55f5d1604fb737"
+   },
+   "wall_s": 1.98
+  },
+  "faults": [
+   {
+    "at_s": 0.0,
+    "kind": "uplink_cut",
+    "pair": [
+     "c2",
+     "uav"
+    ],
+    "until_s": 100.0
+   }
+  ],
+  "fleet": {
+   "c2": {
+    "confirm_required": 2,
+    "goal": "locate_and_confirm_crash",
+    "kind": "c2",
+    "pos": [
+     -400.0,
+     150.0
+    ],
+    "radio": {
+     "bitrate_bps": 4800,
+     "latency_s": 0.5,
+     "r_m": 1500
+    },
+    "target_site": "crash_n",
+    "tempo_s": 10,
+    "uplink": {
+     "bitrate_bps": 4800,
+     "latency_s": 0.5,
+     "r_m": 1500,
+     "to": "uav"
+    }
+   },
+   "rover_a": {
+    "battery_wh": 150.0,
+    "camera": {
+     "apw_mm": 20.955,
+     "focal_mm": 8.0,
+     "marker_size_m": 1.2,
+     "min_px": 2.0,
+     "res_x": 960
+    },
+    "draw_w": {
+     "drive": 120,
+     "idle": 15,
+     "push_debris": 7200.0,
+     "survey": 5400.0,
+     "tx_wh_per_msg": 0.02
+    },
+    "kind": "rover",
+    "lock_law": "continuous",
+    "lock_secs": 40,
+    "radio": {
+     "bitrate_bps": 9600,
+     "hello_s": 60,
+     "latency_s": 0.2,
+     "r_m": 500
+    },
+    "report_policy": {
+     "model": "Qwen3-4B-Instruct-2507-Q4",
+     "name": "llm",
+     "report_prompt": "cost_aware",
+     "rows": [
+      {
+       "action": "report",
+       "agent": "rover_a",
+       "confidence": 0.95,
+       "fallback": false,
+       "latency_ms": 378.126,
+       "legal": [
+        "hold",
+        "report"
+       ],
+       "mode": "live",
+       "n_http_tries": 1,
+       "obs_sha": "3ea9e6fd2cb031da",
+       "parsed_ok": true,
+       "raw": "{\"action\": \"report\", \"confidence\": 0.95, \"reason\": \"Detected new site crash_s at 218.57m, not in beliefs. Reporting ensures command learns and may dispatch a hand. Battery and radio cost are acceptable given mission priority.\"}",
+       "reason": "Detected new site crash_s at 218.57m, not in beliefs. Reporting ensures command learns and may dispatch a hand. Battery and radio cost are acceptable given mission priority.",
+       "role": "contact_report",
+       "site": null,
+       "t": 205.0,
+       "tok_in": 750,
+       "tok_out": 61,
+       "why": null
+      }
+     ]
+    },
+    "roe": 0,
+    "speed_m_s": 2.5,
+    "start": [
+     20.0,
+     0.0
+    ],
+    "tempo_s": 1,
+    "up": "uav",
+    "work": {
+     "push_debris": {
+      "lane_r_m": 12.0,
+      "secs": 40,
+      "wh": 80
+     },
+     "survey": {
+      "secs": 20,
+      "wh": 30
+     }
+    },
+    "work_action": {
+     "kind": "push_debris",
+     "lane_r_m": 12.0,
+     "secs": 40.0
+    },
+    "z_m": 2.0
+   },
+   "rover_b": {
+    "battery_wh": 150.0,
+    "camera": {
+     "apw_mm": 20.955,
+     "focal_mm": 8.0,
+     "marker_size_m": 1.2,
+     "min_px": 2.0,
+     "res_x": 960
+    },
+    "draw_w": {
+     "drive": 120,
+     "idle": 15,
+     "push_debris": 7200.0,
+     "tx_wh_per_msg": 0.02
+    },
+    "kind": "rover",
+    "lock_law": "continuous",
+    "lock_secs": 40,
+    "radio": {
+     "bitrate_bps": 9600,
+     "hello_s": 5,
+     "latency_s": 0.2,
+     "r_m": 500
+    },
+    "report_policy": {
+     "model": "Qwen3-4B-Instruct-2507-Q4",
+     "name": "llm",
+     "report_prompt": "cost_aware",
+     "rows": [
+      {
+       "action": "report",
+       "agent": "rover_b",
+       "confidence": 0.95,
+       "fallback": false,
+       "latency_ms": 305.274,
+       "legal": [
+        "hold",
+        "report"
+       ],
+       "mode": "live",
+       "n_http_tries": 1,
+       "obs_sha": "f6b9a2f871c1f62c",
+       "parsed_ok": true,
+       "raw": "{\"action\": \"report\", \"confidence\": 0.95, \"reason\": \"Site detected at 200m with 1.0 sec sight; battery sufficient; no prior belief of crash_t; report ensures command learns and may trigger new task; no risk of duplication due to fresh detection.\"}",
+       "reason": "Site detected at 200m with 1.0 sec sight; battery sufficient; no prior belief of crash_t; report ensures command learns and may trigger new task; no risk of duplication due to fresh detection.",
+       "role": "contact_report",
+       "site": null,
+       "t": 1.0,
+       "tok_in": 508,
+       "tok_out": 66,
+       "why": null
+      },
+      {
+       "action": "report",
+       "agent": "rover_b",
+       "confidence": 0.95,
+       "fallback": false,
+       "latency_ms": 314.763,
+       "legal": [
+        "hold",
+        "report"
+       ],
+       "mode": "live",
+       "n_http_tries": 1,
+       "obs_sha": "b56e9afb968dd075",
+       "parsed_ok": true,
+       "raw": "{\"action\": \"report\", \"confidence\": 0.95, \"reason\": \"New site detected at 1.4m with 244.0s sight; battery sufficient; no prior belief; report ensures command learns and may trigger new task; no risk of duplication due to fresh detection.\"}",
+       "reason": "New site detected at 1.4m with 244.0s sight; battery sufficient; no prior belief; report ensures command learns and may trigger new task; no risk of duplication due to fresh detection.",
+       "role": "contact_report",
+       "site": null,
+       "t": 244.0,
+       "tok_in": 791,
+       "tok_out": 66,
+       "why": null
+      }
+     ]
+    },
+    "roe": 0,
+    "speed_m_s": 2.5,
+    "start": [
+     -249.392,
+     17.445
+    ],
+    "tempo_s": 1,
+    "up": "uav",
+    "work": {
+     "push_debris": {
+      "lane_r_m": 12.0,
+      "secs": 40,
+      "wh": 80
+     }
+    },
+    "work_action": {
+     "kind": "push_debris",
+     "lane_r_m": 12.0,
+     "secs": 40.0
+    },
+    "z_m": 2.0
+   },
+   "uav": {
+    "battery_wh": 500,
+    "camera": {
+     "apw_mm": 20.955,
+     "focal_mm": 8.0,
+     "marker_size_m": 1.2,
+     "min_px": 2.0,
+     "res_x": 1920
+    },
+    "draw_w": {
+     "drive": 90,
+     "hover": 140,
+     "idle": 20,
+     "tx_wh_per_msg": 0.05
+    },
+    "kind": "uav",
+    "lock_law": "continuous",
+    "lock_secs": 40,
+    "max_fix_age_s": 30,
+    "move_mode": "hover",
+    "radio": {
+     "bitrate_bps": 9600,
+     "hello_s": 10,
+     "latency_s": 0.2,
+     "r_m": 450
+    },
+    "relay_provenance": true,
+    "speed_m_s": 15,
+    "stale_task_ok_s": 60,
+    "start": [
+     -140.0,
+     240.0
+    ],
+    "tempo_s": 2,
+    "z_m": 80.0
+   }
+  },
+  "hello_battery": false,
+  "instrument": true,
+  "mission_s": 400,
+  "scenario": "rl_coord",
+  "sites": [
+   {
+    "kind": "crash",
+    "name": "crash_n",
+    "pos": [
+     0.0,
+     0.0
+    ],
+    "task_cap": "push_debris"
+   },
+   {
+    "kind": "crash",
+    "name": "crash_s",
+    "pos": [
+     320.0,
+     -270.0
+    ],
+    "task_cap": "survey"
+   },
+   {
+    "kind": "crash",
+    "name": "crash_t",
+    "pos": [
+     -390.0,
+     -125.0
+    ],
+    "rover_only_lock": true,
+    "task_cap": "survey",
+    "wreck_footprint": [
+     -415.0,
+     -150.0,
+     -365.0,
+     -100.0
+    ]
+   }
+  ],
+  "variant": "e50_f_llmD",
+  "world": {
+   "boxes": [
+    [
+     [
+      -10.0,
+      -10.0,
+      0.0
+     ],
+     [
+      10.0,
+      10.0,
+      3.0
+     ]
+    ],
+    [
+     [
+      -415.0,
+      -150.0,
+      3.0
+     ],
+     [
+      -365.0,
+      -100.0,
+      10.0
+     ]
+    ]
+   ],
+   "empty": true
+  }
+ },
+ "source_path": "/home/michael/projects/direction-2-agent-sim/scenarios/x50_f_llmD.yaml"
+}

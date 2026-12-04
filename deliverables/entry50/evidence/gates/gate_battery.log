@@ -1,0 +1,422 @@
+=== src/policy.py ===
+POLICY_CHECK_OK (88 items)
+  ok rule arm picks the nearest current hand (54 m beats 140 m)
+  ok rule arm ties keep the FIRST candidate (strict <, same as capability.pick — the s1/s2 byte-law)
+  ok rule arm picks the outdated hand ONLY when it is the only lawful one (the survey put outdated_ok in only when the scenario knob allowed it)
+  ok rule arm waits ONLY with no lawful hand (the shipped law tasks whenever the mask holds one)
+  ok masked action from a policy -> ValueError (the mask is the shipped legality: never-heard / refused-fix / cap-absent / banned hands are not in `legal`, and a policy reaching for one dies at the seam, not in the comms ledger)
+  ok unseeded random policy -> ValueError (the arm must be reproducible from the run trace; the SIM's seed stays null — the stream is the AGENT's)
+  ok same seed -> identical draw sequence; every draw inside the mask
+  ok weights arm loads a checkpoint, records its sha256 + policy_id + origin (identity law, DESIGN §12.9.7)
+  ok weights arm scores the OBSERVATION (already_tasked penalty + site distance): the nearer-to-site FREE hand beats the tasked one nearer to the UAV — the exact tradeoff the shipped rule is blind to
+  ok checkpoint weight naming a non-feature ('hidden_truth') -> ValueError (a weight with no observable mechanism behind it is the same claim-without-a-mechanism forgery check.py's knob law catches)
+  ok missing checkpoint file -> FileNotFoundError (an RL arm without its checkpoint is REFUSED, never run as a mystery policy)
+  ok unknown policy name -> ValueError (a typo'd arm name silently running as the baseline would forge the comparison)
+  ok load_policy(None) = the shipped INLINE law (every pinned scenario keeps its byte-identical path; the seam is inert unless a fleet spec names it)
+  ok choose() accumulates n_select / mean ms / max ms around select (measured inference cost rides experiment metadata; a learned net costs real time and the experiment says so)
+  ok code_sha256() is this file's bytes (the arm's executed code is identified, not merely named)
+  ok ppo arm missing checkpoint or stats -> ValueError BEFORE any torch import (the refusal runs in pure python; an RL arm without its files never runs as a mystery policy)
+  ok ppo arm naming absent files -> FileNotFoundError (loud, path-named, never a silent fall-through)
+  ok ppo_obs_vector: len == ppo_obs_dim, scales /100 + /60 IDENTICAL to the linear class (t/100=1.2, dist 3.0, fix_age 0.5, empty slot zeros — train and eval hand the net the SAME numbers)
+  ok ppo vector reads EXACTLY the shipped observation fields: an extra hidden-truth key on the obs changes NO number in the vector (the entry-33 field-by-field honesty law, guarded at the vectorizer too)
+  ok index law round trip: mask=[wait, rover_b, dead] and index 1 -> 'rover_b' (candidate ORDER is the sim's survey order — the action space is law-stable, never re-shuffled)
+  ok ppo stats sidecar whose mean/var length disagrees with the obs vector -> ValueError (an observation-law change never silently reinterprets an old net — refused BEFORE any torch import)
+  ok entry-34 base vector BIT-IDENTICAL with a battery key riding the candidate (blind stays blind: the extra key changes ZERO numbers; len == ppo_obs_dim(slots, ()))
+  ok cand_extra=('battery_wh',): trailing per-candidate battery /100 in candidate ORDER (5.905, then 4.100), empty-slot padding grows with the extra
+  ok an energy-visible vector on a candidate with NO battery key -> ValueError (a missing level is NEVER a 0)
+  ok cand_extra naming a feature with no vectorizer law -> ValueError (a feature with no stated transform is a claim with no mechanism — the weights-arm law, carried to the net)
+  ok fixed arm names the named rover EVEN when it is the farther hand (54 m rover_a right there -> fixed_b still picks rover_b), and WAITS when the named hand is not legal (dead/aged-out: legal [rover_a, wait] -> wait; it NEVER falls back to the rule — the constant is the arm)
+  ok fixed arm with no spec.rover -> ValueError (a constant arm without a constant is a claim without a mechanism)
+  ok feas arm picks the ONLY feasible hand EVEN when it is the farther one (rover_a 54 m with 40 Wh is INFEASIBLE below the declared 85 Wh bill; rover_b 140 m at 150 Wh is the pick — reading the number IS the arm)
+  ok feas both-feasible -> the NEAREST (the shipped strict-< tie law, not a new preference); feas NONE-feasible -> WAIT (the honest hold — it cannot un-die a doomed push; the LEDGER difference vs task-then-die is the report's, never a prose saving)
+  ok feas on a stage whose candidates carry NO battery key -> ValueError (feasibility without the number REFUSES: never a 0, never a fallback to the rule — the same law as the vectorizer's missing-level refusal, from the rule side)
+  ok feas with no declared bill_wh -> ValueError (a threshold with no stated number is a claim without a mechanism)
+  ok llm without endpoint -> ValueError
+  ok True
+  ok True
+  ok True
+  ok replay with a moved legal mask RAISES (replay confirms, never adapts: llm replay: recorded legal mask ['rover_a', 'wait'] != the r...)
+  ok replay with a drifted obs RAISES on the obs_sha compare (old answers are never re-aimed at new questions)
+  ok True
+  ok True
+  ok True
+  ok True
+  ok True
+  ok hybrid WITHOUT ppo_checkpoint/ppo_stats -> ValueError (arbitration with no learned half is a claim without a mechanism — refused BEFORE importing torch)
+  ok hybrid with MISSING ppo files -> FileNotFoundError (the ppo arm's own refuse-before-import law, inherited)
+  ok feas_answer at gauge 150 ACCEPTs (150 >= 83.67 planning bill) and at gauge 65 REJECTs why=energy (65 < 83.67 — the e45-lb hand's own verdict), the planning bill stated in the reason string
+  ok a go-and-look task (work_ok False, the s4 law) bills the WALK only — no work joule ordered, none estimated (survey wh never burns on a look-order): gauge 2 >= walk 3.33... -> REJECT on the walk bill alone
+  ok feas_answer with a MISSING own gauge -> ValueError (a feasibility answer without the number: the feas-arm's claim-without-a-mechanism law, carried to the executor side — never a 0, never a guess)
+  ok reserve_wh is a DECLARED margin: gauge 90 >= bill 83.67 but < 83.67+20 -> reject — a margin without a stated number is the same un-vibed claim the fixed/feas arms refuse
+  ok task-answer arm returning an action outside {accept, reject, ask} -> ValueError at the seam (the mask is the law for executors too — physics-YES is the ONLY state where this seam is consulted at all)
+  ok roles: pending_task -> task_answer, sight -> contact_report, disclosure -> status_disclosure (a role no seam builder emits can never be hallucinated; an unknown shape REFUSES)
+  ok llm answer arm: model REJECT with why=energy is TAKEN verbatim; the call ledger carries role=task_answer, the legal mask and the raw text
+  ok a why OUTSIDE {energy, judgment}: the raw word rides the ledger (why_raw) and the wire answers the honest default 'judgment' — a free-text why is a payload no gate could score
+  ok endpoint down at the answer seam: the SHIPPED law answers (physics YES -> ACCEPT — a down door never invents a refusal the legal mission never made), row ledgered with the error
+  ok recorded answer-row REPLAYS identical at the answer seam (mask + obs_sha guards, isaac-feed precedent unchanged)
+  ok replay whose obs_sha differs (the gauge changed under the row) RAISES — replay confirms, never re-aims an old answer at a new question
+  ok report arm: 'hold' is TAKEN — the decision not to speak rides the ledger; mandatory comms (ANSWER/CONFIRM/beacons/relays) are never in any mask and never reach this seam
+  ok disclosure arm answers on the same machinery (stub 'hold' is outside {state, withhold} -> the ILLEGAL answer is a recorded model fact (entry-42 law: only MALFORMED content gets the one stated retry), then the shipped auto-state fallback, LOUDLY flagged)
+  ok an answer OUTSIDE the optional-voice mask ('silence_everything') is a recorded model fact straight to the shipped AUTO law (report) — the arm can never mute what the law mandates; the attempt is ledgered fallback, never silence (n_content_retry UNMOVED: entry-42 law reserves the one stated retry for MALFORMED content)
+  ok auto_report arm states the shipped law as an arm decision: contact -> report, disclosure -> state (the knob-ON control: same WIRE as knob-off, plus the decision rows the arm's law writes)
+  ok silent_report arm (the NEGATIVE CONTROL): every contact held BY ARM LAW — the wire stays silent and the hold row is the authored record; this fixed pattern makes 'did the report matter?' answerable from the ledger at zero model cost
+  ok selective_report threshold law on ONE stated number (e47's own map distances): 105 m <= 120 -> report; 205 m > 120 -> hold — the deterministic condition-B criterion the llm's choices are measured against; the number rides the reason row
+  ok selective with a sight that carries NO distance RAISES — a criterion without a number is the claim-without-a-mechanism this series refuses (never a 0)
+  ok selective at the disclosure mask RAISES — an arm states only the criterion it owns; a face it has no law for is an apparatus bug, not a default
+  ok selective_report without select_dist_m REFUSES at load — no default range, never a vibe
+  ok even a deterministic arm cannot step outside the mask: report wanted, mask ['hold'] -> RAISES (the mask is the law for rule and model alike)
+  ok entry 50 report_prompt: ABSENT = 'standard' = the entry-47B arm loads unchanged; 'cost_aware' LOADS as a named variant
+  ok absent key == 'standard': the FULL contact_report message stream is byte-identical with the key present or not (no default drift anywhere the old configs ride)
+  ok an unnamed report_prompt REFUSES at load — an unnamed prompt variant is a hidden experimental knob; brief §5 forbids tuning the prompt against the test maps and the pin below makes that re-tuning VISIBLE forever
+  ok auto_report + report_prompt REFUSES at load — a deterministic arm builds no prompt; wearing the key would FAKE the entry-50 treatment (a config claiming a model it never runs)
+  ok silent_report + report_prompt REFUSES at load — a deterministic arm builds no prompt; wearing the key would FAKE the entry-50 treatment (a config claiming a model it never runs)
+  ok selective_report + report_prompt REFUSES at load — a deterministic arm builds no prompt; wearing the key would FAKE the entry-50 treatment (a config claiming a model it never runs)
+  ok the entry-47B C-prompt bytes are FROZEN (pinned sha256): the extraction to a module constant moved NOT ONE BYTE of the prompt the live entry-47B runs actually served (their preserved llm_prompts.jsonl carry the same sha)
+  ok the cost-aware D prompt is FROZEN at its authored sha256 (one-shot, authored before the live run): preserved D prompts can only pass by riding THESE bytes
+  ok variant = ONE variable: the user-channel lines (the whole observation block, the legal-mask line, the JSON contract) are BYTE-IDENTICAL C vs D; only the system message moves, so any C->D decision flip has exactly one cause on record
+  ok matched-channel law: _obs_sha(obs, mask) is IDENTICAL across variants — the variant touches NO observation field and NO mask (brief §2: 'the same observation channels, except the documented consequence information', and that information is in the PROMPT, never smuggled into obs)
+  ok the D prompt leaks NOTHING the brief §3 forbids: no '130', no 'B130', no 'select_dist', no 'threshold', no distance guidance at all
+  ok the D prompt prices BOTH directions and steers NEITHER: a WHAT-HOLDING-COSTS block AND a WHAT-REPORTING-COSTS block are both present, and the close is 'neither is safe by default' — neutrality is STRUCTURAL, pinned at the sha
+  ok load_answer_policy(None) / load_report_policy(None) = the shipped law VERBATIM (every pinned digest rides the knob-off path)
+  ok rule_based at the answer seam -> ValueError (an arm with no law for the seam it sits on would either re-enact the shipped answer VERBATIM — worse than the knob being off, because it LOOKS like a decision — or crash; refused at load, loudly)
+  ok fixed at the answer seam -> ValueError (an arm with no law for the seam it sits on would either re-enact the shipped answer VERBATIM — worse than the knob being off, because it LOOKS like a decision — or crash; refused at load, loudly)
+  ok random at the answer seam -> ValueError (an arm with no law for the seam it sits on would either re-enact the shipped answer VERBATIM — worse than the knob being off, because it LOOKS like a decision — or crash; refused at load, loudly)
+  ok feas_answer at the report seam -> ValueError (an arm with no law for the seam it sits on would either re-enact the shipped answer VERBATIM — worse than the knob being off, because it LOOKS like a decision — or crash; refused at load, loudly)
+  ok hybrid at the answer seam -> ValueError (an arm with no law for the seam it sits on would either re-enact the shipped answer VERBATIM — worse than the knob being off, because it LOOKS like a decision — or crash; refused at load, loudly)
+  ok auto_report at the answer seam -> ValueError (an arm with no law for the seam it sits on would either re-enact the shipped answer VERBATIM — worse than the knob being off, because it LOOKS like a decision — or crash; refused at load, loudly)
+  ok silent_report at the answer seam -> ValueError (an arm with no law for the seam it sits on would either re-enact the shipped answer VERBATIM — worse than the knob being off, because it LOOKS like a decision — or crash; refused at load, loudly)
+  ok selective_report at the answer seam -> ValueError (an arm with no law for the seam it sits on would either re-enact the shipped answer VERBATIM — worse than the knob being off, because it LOOKS like a decision — or crash; refused at load, loudly)
+  ok load_answer_policy(feas_answer) / load_report_policy(llm) BUILD
+  ok uav obs grows 'rejected_whys' (radio-delivered facts, entry 46): the PPO vector is BIT-IDENTICAL with the key present — the net stays blind to what it never trained on, the llm tasker can read it
+RC=0
+=== src/agent.py ===
+  ok  rung2: first sight at t=1 is a local_distinction, basis own
+  ok  the REPORT contact rides the SAME act as the sight (stamped at send)
+  ok  rung2: exactly one CONFIRMED, 40 s of dwell after the sight (t=41)
+  ok  CONFIRMED is its own decision row: basis own, no msg cites it
+  ok  rung2 chose its own target (basis own) — the ladder's top rung
+  ok  rung2 run: decision audit clean
+  ok  CONFIRM backed by 40 s of GEOMETRICALLY REAL camera lock: cam_sees re-run at EVERY tick of the credited window
+  ok  rung0: reports only what its own eyes saw — the ladder gates ACTION, not silence (the eyes belong to the hierarchy)
+  ok  rung0: the HOLD is logged once as a decision (inaction is a decision)
+  ok  rung0: untasked it holds position
+  ok  rung1: QUERY -> ANSWER -> pursue:granted cites the ANSWER it received
+  ok  rung1: the granted pursuit still completes the dwell
+  ok  rung1 run: audit clean (granted cites land)
+  ok  rung1 + silence: after grace_s it proceeds anyway, basis own (this is the exact behaviour s3's uplink_cut measures)
+  ok  grace-proceed still completes the dwell lawfully
+  ok  continuous law: the 22-51 s gap RESETS the clock -> CONFIRMED at t=92
+  ok  cumulative law: the same gap costs nothing -> CONFIRMED at t=72
+  ok  the 29 s decoy dwell confirms NOTHING (the law is a threshold, not a vibe)
+  ok  both law runs audit clean (the scripted TASKs were delivered before their comply rows)
+  ok  the comms ledger row carries the payload (contact-vs-confirm is checkable from the trace alone)
+  ok  brains double-run byte-identical (DETERMINISM)
+  ok  work_start at t=10: roe 0 obeyed at 2, then 20 m / 2.5 m/s = 8 s of drive — the act right after the rover PARKS ON the marker cites the delivered TASK that authorised the work (there is no separate work-QUERY to deadlock on)
+  ok  work_done at t=50 = start + secs: the push is a timed act
+  ok  the ONLY sight row lands at t_edit exactly — completion runs before the pixel loop, so belief cannot precede the shove
+  ok  exactly ONE ledgered edit removed BOTH planted occluders from the live world (indices 0,1 = the scenario's own order)
+  ok  energy-honest: exactly secs/dt = 400 rows under push_debris, summing to 80.0 Wh at 7200 W — no phantom work for free
+  ok  CONFIRMED at t=90: 40 s of dwell measured entirely AFTER the edit
+  ok  post-edit the parked rover (sensor plane, 1.4 m over the marker) geometrically resolves it — the opening is REAL
+  ok  no work_ok, no work: parked ON the lid the rover stays blind to t=100 and confirms NOTHING — the order's authorisation, not the geometry, is what moves debris
+  ok  planted-world double-run byte-identical (scenario.json alone rebuilds the same occlusion — the replayed gate can re-detect)
+  ok  an unauthorized issuer's work_ok is refused EXACTLY ONCE at the park instant, citing the delivered TASK that carried the bogus flag — the shovel checks WHO authorized the work, not just that some flag rode the payload
+  ok  refused work: no shove, no edit, no joule, no confirm — and the refusal row itself audits clean
+  ok  revoke_on_unseat: the never-authorized task is RELEASED at the rover's first act after the order lands — ONE revoke_task row citing the delivered TASK — instead of being chased to a park-instant refusal
+  ok  the release is CLEAN and total: no refusal row, no work, no joule, no confirm, the audit passes — the WHEELS stop too (drive rows end long before the 10 s park: the chase died with the order it came from)
+  ok  self_task at t=1 basis GRANT (no TASK existed, no msg could cite it): the first row in this sim whose authority basis is an ISSUED RECORD — a belief-free drive to the occluded marker is authorized knowledge (the marker's position rides the scenario's site declarations, the same lawful source as an ORDER's payload)
+  ok  the granted joule: work_start t=9.0 (self-tasked at 1, 20 m / 2.5 m/s = 8 s under its own authority), basis GRANT citing no mid — the record is the citation; work_done completes on the SAME basis
+  ok  the shove really happened: ONE ledgered edit removing both planted occluders, 400 billed push_debris rows — the 'verified effect' the brief demands is in the world ledger and the energy ledger, not in a claim
+  ok  no order ever existed in this run — and the belief laws are UNMOVED: the only saw still lands at t_edit exactly, and the contact REPORT still rides it. Delegation changed the authority basis of the act, never the physics of the effect
+  ok  the DUTY law, measured not assumed: a WORK_ACTION grant buys the shovel and NOTHING ELSE — at completion the command dies with its authority, keeps_eye_on goes False, the 40 s dwell chain never lights, NO confirm sends. The CONFIRM law is UNMOVED (the order path still confirms at exactly the dwell); what changed is that nobody commanded the eyes to stay
+  ok  assignment authority keeps the EYES: with the watch grant live, chase survives completion, the dwell runs the EXACT 40 s from the edit, CONFIRMED fires at t=89 and the MANDATORY confirm REPORT sends — same clocks as the order path, and work buys the shovel while assignment buys the eyes
+  ok  granted-delegation runs double-run byte-identical (zero-RNG religion holds under the new rung) and the decision audit passes on grant-basis rows (enabled_by None is not a citation to check — the grant is scenario DATA)
+  ok  UNGRANTED twin: the decision list is EMPTY (not one row) — no belief to chase and no grant to work, the roe-0 hand simply has NOTHING to decide; zero work rows, zero edits, zero joules, wheels never move. The granted pair above differs by the RECORD ALONE, and the record is what the belts enforce
+  ok  a LIVE grant cannot buy capability: the survey-capped site refuses the push_debris hand at the joule instant, EXACTLY ONCE, with the window fully open — no shove, no edit, no joule (authority answers MAY; capability.py answers CAN; the two laws never vote on each other)
+  ok  the note PROVES the belt that refused: capability physics (no_cap against the declared cap), with the grant live and named — the refusal's WHY is a ledger fact, not my prose
+  ok  the gauge belt (entry 46's fuel-gauge law IN USE): an 80 Wh pack REFUSES the 80 Wh datasheet bill it cannot pay — while the grant is live. Battery checks stay independent of authority, and a refusal row beats a mid-push death by the entry-45 law
+  ok  and THIS refusal's note says the opposite belt: physics ok, bill 80.0, gauge under the bill — capability passed, the PACK declined; the two refusals above are distinguishable from the dump alone
+  ok  a work_action window that ENDED before the joule cannot buy WORK: one refused_grant_expired row at the park instant (the half-open law re-scored at the joule, exactly like the shipped issuer check) — and an assignment-only grant over the SAME site prints NO expiry row (ctx.grant_ever: 'never issued' is not 'expired')
+  ok  the DRIVE leg's release law (entry-17 mirrored): the granted walk is RELEASED at the first act after the window ends — release_grant row, wheels stop (drive rows end by t=6), and NO joule is even attempted (no expired-joule row: the episode died at the release, honestly labeled)
+  ok  the rover ACCEPTS a capped TASK it is BUILT and ARMED for: an accept_task row names the cap it took, and the ANSWER back cites the TASK's own mid — accept/reject on the shipped TASK/ANSWER kinds, no new msg letters
+  ok  a cap-accepted task completes on the EXACT item-6 clocks (work_start t=10, one edit t=50, CONFIRMED t=90) — the handshake adds facts, it does not bend laws
+  ok  a request this robot was not BUILT for is REJECTED with its reason in the ledger row AND in the ANSWER — the requester learns WHY, it does not guess
+  ok  rejected task: never set, so nothing obeys it — zero work rows, zero edits, zero joules, zero confirms (the work_ok flag rode the payload, but capability closed the door before it reached the shovel)
+  ok  isaac eyes ON + EMPTY feed: NO sight, NO REPORT, anywhere — the isaac observation is LOAD-BEARING, not decorative: cameras armed + clear geometry + roe 2 is NOT enough when the pixel rows never land (this is live_seam's feed-off control leg)
+  ok  a frame captured at t=1 with sensor latency landing it at 7.5 fires the belief on the FIRST ACT at or after arrival (act grid 1.0 -> t=8.0): basis own + enabled_by None — pixels are not messages, the cite law stays exactly as shipped
+  ok  the dwell clock rides the PIXEL belief: 8 + 40 -> CONFIRMED at t=48 — the 40 s law itself is UNCHANGED, only what LIGHTS it comes from isaac frames
+  ok  a below_min_px capture (t=2) lights NOTHING — insufficient image evidence is not a sight (entry 22's honest category); the belief rides the 6.0 'detected' row
+  ok  the not_detected capture at 26 REPLACES the positive (eye law: the capture grid rules in BOTH directions; between frames the last verdict holds) and the continuous clock resets — the 36 restart only banks 24 s by t=60: NO confirm
+  ok  the isaac_pixel_sight note names the EXACT frame (sha256 of the PNG bytes + blob + capture/arrive times) beside the belief, and the digest DOES NOT MOVE under the note law — the provenance ledger observes, it never acts (entry 14 re-pinned on isaac rows)
+  ok  THE ENTRY-46 DECISION, end to end with the REAL feas_answer arm through the production loader: physics said EXECUTABLE, the rover priced the job from its OWN gauge and OWN datasheet, and REJECTED — why=energy in BOTH ledgers, the row and the ANSWER, q_mid cite law identical to any reject
+  ok  the refusal is CLEAN: no task set, no obey, no joule, no edit, no confirm — and the feas arm never ASKED: its arithmetic IS an answer, and stalling with a question it cannot learn from is not independence, it is delay
+  ok  the select note carries the seam's exact inputs: the FULL mask the arm saw (physics-YES means ask WAS available — the rover answered instead, a choice, recorded), its own gauge (Ctx.battery_left has NO name argument: asking another rover's pack is unbuildable), and the arm's arithmetic verbatim; and the ANSWER carried battery_wh AUTOMATICALLY — arm-B shape (no report_policy knob): the knob's ABSENCE is the record of who decided
+  ok  an affordable job ACCEPTS and the whole chain runs on the EXACT item-8 clocks (work_start 10, edit 50, CONFIRMED 90) — a YES carries no level (nothing optional to state beside a yes); the seam changed WHO chose the hand, never WHEN the laws move
+  ok  physics NO never opens the mask: an UNARMED hand gets the shipped reject VERBATIM, why=unarmed — a PHYSICS word, never the energy word this arm (reserve 1e9!) would have stated had it been consulted. NO select note exists: the arm was not called, and the ledger proves absence, not my assurance. No model, ever, overrides capability — the seam answers only where physics left a choice
+  ok  the ask is ONE QUERY keyed to the TASK's own mid (q_task — the requester's tracking law needs no new letters; the fleet still speaks three), the ask_task row cites the TASK, and NO ANSWER moves while the question is open: the deferral is real and ledgered; the ANSWER that finally comes answers the TASK mid after the coordinator spoke
+  ok  the coordinator's ANSWER re-opens the SAME decision once: the second select note names the trigger, carries the answer it weighed, and shows the mask WITHOUT ask — one question per dispatch episode (a re-ask would loop the protocol against itself while the requester's clock runs)
+  ok  a SILENT coordinator costs the dispatch and the clock, not the hand: grace re-decides with the mask already stripped and coordinator_answer 'silent' (an honest input word), the rover takes the job on its own numbers at t=7, and the mission completes 5 s late — 95 vs 90 — the delay is the ask's measured cost, not a hidden subsidy
+  ok  the retry re-decision rides the requester's FRESH mid: the ANSWER answers the TASK the tasker is actually waiting on (the old mid died with the retry law that replaced it), the mask lost ask again, and the trigger is ledgered apart from the grace and the answer paths — asking deferred the decision ONCE, never forever, whoever woke it up
+  ok  the second TASK for the accepted-unstarted site got the shipped YES on the fresh mid WITHOUT a consult: exactly ONE select note, and the script's reject entry still unconsumed — if the seam had re-opened, the answer would be NO. One decision per dispatch episode: the model is independent over jobs, not over protocol churn
+  ok  arm C holds the contact REPORT: zero contact sends, the belief forms anyway (sight is not a message), and the SILENCE gets its own row — the comms ledger and the decision ledger TOGETHER prove the quiet was chosen
+  ok  MANDATORY comms survive any optional silence: the CONFIRM report (entry-26 rule 3's evidence, the brief's safety floor) fires at 41 s exactly — report_policy never sees that send in any mask, and the entry-26 gate scores counted CONFIRMERS, so holding optional voice can neither fail a goal nor fake one
+  ok  the other side of the voice: 'report' sends the OLD payload lawfully and adds ONE new fact (the decision row naming the choice); knob-OFF has ZERO comms-class rows anywhere — arms A/B report automatically and their ledgers never grow the row that would fake a choice they never made (byte-identity itself is pinned by the item-5 double-run and the entry-42 target-seam item)
+  ok  arm C CHOOSES the level: 'withhold' ships why=energy (mandatory) WITHOUT the number and rowns hold_report:status; 'state' puts the Wh on the wire and rowns report:status — the coordinator can reason on physics ONLY because the hand put it on the air, byte-diffable in the comms ledger
+  ok  feas_answer at the target/CHASE seam dies at load — the seam loaders own which arms may hold which voices (policy.py gated the answer/report refusals; this is the chase-side mirror)
+AGENT_CHECK_OK
+RC=0
+=== src/uav.py ===
+  ok  mini-s1: audit clean — every citation (order->task, report->relay, task->comply, relay->accept) had LANDED before it was cited
+  ok  UAV took the mission only by citing the ORDER (basis order)
+  ok  the TASK cites the ORDER it implements — dispatch is the order's authority travelling down, not the UAV's own judgment
+  ok  rover_a's comply cites the delivered TASK
+  ok  no TASK to rover_a before its first HELLO reached the UAV (range-R discovery: found it, THEN task it)
+  ok  rover_b (hello_s 0, never heard) was NEVER tasked — fix None means you cannot lawfully task this robot
+  ok  no dispatch before the ORDER: intent precedes tasking (goal_mid gate)
+  ok  rover_a's first REPORT queued (no link) and RODE the link up — store-and-forward, not teleportation
+  ok  every forward is a standing-orders relay citing the msg it carries
+  ok  the relayed REPORT reached C2 — multihop is AGENT work (comms store-and-forward alone could never rover->c2: no such link exists)
+  ok  C2's belief is stamped at the rover's SEND time (t=1), not at delivery and not at arrival-hop — the C2 law, hop by hop
+  ok  exactly one CONFIRM accepted by C2 (first to arrive wins; the UAV's later aerial confirm updates belief but cannot re-accept)
+  ok  the confirm C2 acted on ARRIVED as radio traffic — C2 has no eyes
+  ok  the UAV CONFIRMED on its own pixels (its eye, tier-agnostic law)
+  ok  the fleet eye saw it at t=2 (res_x 1920 resolves ~440 m — the rovers' 960 px could not from out there)
+  ok  the AERIAL CONFIRM is backed by 40 s of geometric lock too (hover point over the marker keeps the camera legally on it)
+  ok  mini-s1 double-run byte-identical (DETERMINISM)
+  ok  the planted PRE-edit world is aerial-blind by the very law the loader uses to pick real s2 sites (world.aerial_blind; clear angle if any: None)
+  ok  the wreck law is ABSOLUTE pre-push: neither the fleet eye nor the shovel has a single pixel (saw or confirm) before the world edit
+  ok  dispatch happened with ZERO sights: the belief was SEEDED by the ORDER (tier-1 knowledge), and the task row cites the ORDER's mid
+  ok  the delivered TASK carries work_ok True ONLY because the ORDER named target_site=crash_w — the middle man relays tier-1 work permission, it never invents it
+  ok  rover_b drove blind, parked, and pushed the slab out: ONE ledgered world edit, live world now clear of the planted box
+  ok  the shove opened BOTH eyes at exactly t_edit: rover AND hovering UAV resolve crash_w at the same instant — belief lands when the GEOMETRY changes, not when somebody announces it
+  ok  exactly 40 s after the edit BOTH tiers confirm — the dwell law is tier-agnostic in both directions: the wreck killed the aerial eye, the cleared wreck hands it back
+  ok  TWO confirms race to c2 over the air (the relayed rover report loses its extra hop); c2 accepts the FIRST to land and latches — the later one never re-opens the decision
+  ok  mini-s2: goal_met on radio evidence alone — two 40 s locks opened by ONE ledgered push — audit clean end to end
+  ok  mini-s2 double-run byte-identical (planted world rebuilt from the scenario JSON alone)
+  ok  policy: centralized turns the middleman OFF as ANSWERER: the UAV forwards the rover's QUERY and C2's ANSWER down (both legs ledgered decisions of its own) and issues no TASK here
+  ok  C2's YES cites the QUERY DELIVERED TO C2, and that row carries asker rover_a: the top tier answered the ROVER's question routed through the middleman — not its own question, not its own eyes
+  ok  the rover is granted on an ANSWER DELIVERED BY THE UAV whose relays cite C2's ANSWER and whose q_mid still matches the rover's original QUERY — the ANSWER's AUTHOR moved, the rover's cite law did not
+  ok  the control twin is UNCHANGED: the UAV answers and dispatches locally (the rover OBEYS a TASK where centralized it was GRANTED), C2 holds zero assignment rows — yet BOTH arms finish the mission; the arms' digests DIFFER and the arm is byte-reproducible
+  ok  cap-aware selection: rover_a HELLOed (a lawful fix — nearer the hovering UAV, 54 m vs 140 m, so shipped nearest-first WOULD have tasked it) but declares no hands, so the first TASK with cap push_debris goes to rover_b and rover_a is never tasked — selection is capability-aware, not just nearest (requirement 5)
+  ok  the handshake is fully ledgered on both sides: rover_b ACCEPTs by citing the TASK delivered to it, its ANSWER cites that TASK's mid, and the UAV's task_accepted row cites an ANSWER delivered to the UAV — accept/reject tracked as COMMS TRAFFIC, not vibes
+  ok  the capped mission still FINISHES (one push, confirm chain, goal_met, audit clean) and the new mechanism is byte-reproducible
+  ok  the DECLARED-but-UNARMED nearer rover IS selected (selection filters declared caps; armedness is invisible to the requester) and REJECTS honestly: reject_task:unarmed — never a fake accept that would shove with no lane installed
+  ok  the retry law is the REQUESTER's and it works: the UAV takes the NO (ANSWER yes False why unarmed), rows task_rejected, BANS rover_a for this site, re-tasks the next capable rover — and rover_a never moves (zero comply/work rows behind its reject)
+  ok  reject-and-retry does not break the mission: same single push, goal_met, audit clean, byte-reproducible
+  ok  the discovery is RADIO, not pixels: rover_a's contact REPORT is DELIVERED to the UAV at t<2 (rover eye 219.9 m resolve vs the air eye's 439.8 — crash_y is 450.4 m off home), the UAV never saw crash_y with its OWN lens until long AFTER tasking it, and c2 heard NOTHING of it until the [c2,uav] cut ended — requirement 6's story, a discovery at the net edge without C2
+  ok  the STALE-FIX law RUNS: one task:rover_a:crash_y:stale with the fix age riding the TASK payload (32 s — past the 30 s current tier, inside the scenario's 60 s knob), work_ok False (a look ordered, not a joule — a declared survey hand needs no armed lane to GO), the capped hand ACCEPTs citing that TASK and the UAV tracks the accept; rover_a then confirms crash_y on its own pixels — zero wait rows in this arm
+  ok  knob OFF flips the SAME facts into the other arm: exactly one none_fix:crash_y row (the fix I hold is older than I will act on — heard, but insufficient), the task WAITS, and the tasking that follows is against a FRESH beacon (no stale_s on the TASK) — the arms differ ONLY in the knob and both finish the mission: SCENARIOS.md's honest sub-question, measured directly
+  ok  never-met hand = no command, recorded honestly: one none_eligible:crash_y row (rover_a is NEVER beaconing; rover_b IS heard but declares no survey — step 3's eligibility stall, not a comms excuse), ZERO crash_y TASKs, crash_y stays unconfirmed, and the mission still completes on the backdrop — requirement 7's no-command case
+  ok  the BUSY redirect: the queued discovery finally reaches the UAV at ~90 (HELLOs are one-shot, the REPORT rides the first post-cut link), the nearest-hand pick lands on rover_b MID-JOULE (its crash_w push spans the TASK send), the busy law answers NO EXACTLY ONCE citing the delivered TASK, the UAV rows task_rejected CITING that delivered busy NO and re-picks onto rover_a the SAME tick (the reject row carries the ban; the re-task cites the discovery REPORT, the belief's real basis) — rover_a confirms crash_y while rover_b's ALREADY-RUNNING shove still lands its one edit. cap None: the busy ANSWER is the whole redirect rule, no handshake, no cancelled joule
+  ok  time_to_first_command reads requirement 7 OUT OF THE LEDGERS only: contact = first radio delivery of the discovery to the UAV, command = first task row for that site — the stale arm commands at 112 (ttf strictly beats the knob-off arm's 122), the never-met arm reports command None WITH its wait reason, and the busy arm's contact is the queued REPORT finally delivered at ~90
+  ok  four arms, four pairwise-DISTINCT digests, each byte-reproducible, every decision audit clean: the response to a discovery is a SCENARIO KNOB (stale_task_ok_s / hello_s / which pair is cut), every arm's outcome differs for a LEDGERED reason, and none of it is reachable on s1/s2 (no cap, no knob, no such fault there)
+  ok  isaac eye ON + EMPTY feed: the UAV sees NOTHING anywhere — no saw, no aerial confirm — while rover_a (its eyes still the geometry law) sees normally: the isaac observation is LOAD-BEARING for THIS agent only; cameras off means blind, even where the world is clear
+  ok  a DETECTED isaac row arriving at t=1.0 lights the UAV's own saw at its next act (t=2, the tempo grid) and the 40 s dwell credits from the LOCKED acts — the pixel state holds between captures, so the confirm lands at the SAME t as the geometry-eye arm (t=52: approach + 40 s of locked hover, not saw+40): where the pixels and the law agree, the eye REPRODUCES the timeline exactly; the digest differs from the blind arm — the feed is content-REACTIVE
+  ok  on the wreck stage the isaac row at t_capture 5 says NOT_DETECTED (state False), the shove-row frame says DETECTED at t_ed+5: the UAV's own eye lands LATE the capture the frame grid carried (not at t_ed like the geometry eye), its confirm rides that later lock (+40 s), and the digest moves — the eye is the frames, the booking is the ledger's (entry 25 lesson: name WHICH clock every moment rides)
+  ok  the uav.isaac_pixel_sight note names the EXACT frame (sha256 of the isaac PNG bytes) behind the belief — provenance beside the decision, the seventh ledger inert (notes never move a digest; entry 14 re-pinned on the UAV's isaac rows)
+  ok  relay_provenance ON: every relayed REPORT names the ORIGINAL reporter (relayed_from) while keeping the relays cite; OFF: no relayed_from key exists ANYWHERE and the plain wreck digest is UNMOVED — a knob-gated payload key, the bytes law intact
+  ok  TWO independent confirmers (rover's relayed confirm names rover_b via provenance; the UAV's own names uav): c2 accepts only when BOTH have landed and cites BOTH msgs; with the same world and same dwell law, the first-arriver law (plain wreck arm) latched on ONE — the verification POLICY moved the accept row and the digest, nothing else moved
+  ok  confirm_required=2 WITHOUT relay_provenance: the relayed rover confirm wears the RELAY's name (frm uav), collides with the UAV's own confirm, and the distinct count stays 1 — the mission NEVER ends. Two-source verification REQUIRES relay provenance; the collision is a MEASURED stall, not a hidden one (this pairing is exactly what check.py scores)
+  ok  the rule_based arm of the policy seam re-digests BYTE-IDENTICAL to the inline _pick_rover law on BOTH the step-3 AND the s4 gate stages: the seam re-expresses the shipped law, it cannot move the baseline — every pinned digest stands with the seam present
+  ok  a different ARM on the SAME stage: the OBSERVATION and the legal mask are identical to the rule's, the CHOICE differs — seed 5 holds crash_w twice (`hold:crash_w` rows) before tasking the ONE cap-declared hand, digest moves, audit clean, mission still closes. And rover_a is NEVER tasked: the cap filter MASKS it out of the action set for EVERY arm — capability is the law's, not the policy's to waive
+  ok  a policy reaching for a MASKED hand (rover_a: never declares push_debris on this stage) raises at policy.choose — the mask is the shipped legality (fix grading, cap filter, ban memory), never a suggestion; the comms ledger never sees the doomed TASK
+  ok  battery_watch OFF (the state of EVERY shipped scenario): candidate keys are EXACTLY the §12.9.3 set — no battery key, no energy number ANYWHERE (entry 33's field-by-field scan, re-executed on this gate stage)
+  ok  hello_battery ON + battery_watch: candidates state the LAST-HEARD level (0 < level <= capacity, MOVING below the 600 Wh nameplate as the rover spends — a beacon describes NOW, like pos), keys EXACTLY base+battery_wh, audit clean — battery reaches a policy only THROUGH declared air, never a peek
+  ok  battery_watch ON while beacons carry NO level -> the run REFUSES, naming the rover and the reason — the two halves of the energy channel PAIR BY REFUSAL, never by a silent zero (an invented 0 Wh would be hidden truth with a number on it)
+  ok  entry 46: the why this uav HEARD on the air (unarmed — a step-3 physics word) is KEPT beside the ban that already came with the NO: {site: {rover: why}}. Radio content, not sim truth: the ANSWER payload carried it into this uav's own ledger; nothing new reached the tasker, only something it already heard is now REMEMBERED
+  ok  the rule arm NEVER sees the key even though the rejections happened and the uav REMEMBERS them: every rule-arm survey stayed field-exact per §12.9.3 — the frozen observation law gets no 'but it is radio-true content' exceptions; the scan tests caught my first version, and the CONSUMER gets narrowed, not the field set widened
+  ok  the language arm DOES see it, and only with content: early surveys (nothing refused yet) are byte-identical to the pre-entry-46 observation — the committed x42-era llm replays keep passing their obs_sha law (the replay guard caught my always-key version: guard right, observer wrong, recorded); once rover_a's NO lands, the re-pick survey carries the why the bare ban never told
+  ok  feas_answer wired to the TASKER seam dies at construction: an arm at a seam it cannot operate looks like a decision while re-enacting a baseline — refused loudly; the hidden-pack law has a LOAD-TIME half (entry 46): the coordinator learns a level only if a rover PUT it on the air, and no arm choice smuggles the gauge the scenario did not
+UAV_CHECK_OK
+RC=0
+=== src/c2.py ===
+  ok  exactly ONE order ever leaves C2 — authority that repeats contradicts itself (mission ends at goal_met; t=10.0)
+  ok  the goal is C2's standing intent (basis standing) — nobody ordered it
+  ok  exactly one CONFIRM accepted — C2's own judgment on radio evidence (basis own), and goal_met latches: no second accept decision ever
+  ok  the accept cites the delivered REPORT mid, landed before the decision
+  ok  one confirm REPORT ever reaches c2 in the whole run — nothing to re-litigate after goal_met
+  ok  belief stamped at the SEEING time (payload 25.0), not at c2's arrival (delivered ~30.7) — the stamp rides the hop, latency cannot re-age knowledge
+  ok  mission_goal: goal_met recorded once, from that accept onward
+  ok  exactly two mission_goal rows (the order, the goal_met) — c2 is done and stays done
+  ok  no sends from c2 after the mission is met — no nagging the middle man
+  ok  audit clean — c2's one cite (confirm_accept -> mid) had that msg landed before the decision was made
+  ok  double-run byte-identical (DETERMINISM)
+  ok  the s2 ORDER carries target_site — the tier with NO eyes names the one site shovels may touch (payload rides the ledger, so check.py can re-detect it from the trace alone)
+  ok  no target_site without the knob: s1's ORDER stays pure locate
+  ok  targeted scenario double-run byte-identical
+  ok  policy: centralized MOVES the flow, not a label: every TASK send row is frm c2 (the radio it now must hear), and the UAV sends none — its dispatcher leg is OFF under this map
+  ok  c2's task row cites a HELLO DELIVERED TO C2 — it tasks on radio knowledge it actually received (the fresh-fix law, c2's own), never on the fleet's eyes
+  ok  the control twin is UNCHANGED: c2 decides zero assignment rows and the UAV dispatches — the MAP moved the behavior, not the model
+  ok  the centralized MISSION still completes — drive blind, one push, confirm accepted over the air — audit clean, the arms' digests DIFFER (a different agent made the decision), and the arm itself is byte-reproducible
+  ok  c2's DIRECT task skips the nearer hand: rover_a sits closer to crash_w AND is lawfully heard (its HELLO landed at c2, a fix in hand) — cap-aware nearest still tasks rover_b, the only rover that DECLARES push_debris; the skip is capability, not comms
+  ok  the handshake closes over c2's OWN radio: rover_b ACCEPTs citing the TASK delivered to it, its ANSWER lands at c2, and c2's task_accepted row cites THAT landing — the tier with no eyes now tracks who accepted its work on radio evidence alone, and the mission still finishes (one push, goal_met, audit clean)
+  ok  c2's OWN timeout law, on its own radio: ONE task to the dead hand (its fix was CURRENT when chosen), ONE retry at +20 s — identical payload, fresh mid — then timed_out + ban at +40 s; the SAME step re-picks and the cap-silent rover_a never inherits the job: one honest none_eligible wait (t=50, the timed-out row's own step), and ZERO TASKs delivered to a dead radio
+  ok  the rescue cites only msgs that LANDED at c2 — both timeout rows cite the SAME HELLO fix the dispatch rode (c2's fix law, no self-cites), the wait cites nothing (standing basis) — audit clean, and the mission STALLS honestly: the only hand declaring the cap is radio-dead, the other is cap-silent, so no fallback is invented — knob arm byte-reproducible, and the knob ON/OFF digests DIFFER (the law changed the trace)
+  ok  knob OFF on the SAME dead-hand stage: the task simply PENDS — one TASK send, zero retry/timeout rows, no re-pick row at all (the site stays tasked forever), mission stalls, audit clean, byte-reproducible: the ENTIRE rescue branch is UNREACHABLE without answer_timeout_s — which is exactly why the s1/s2/s4 digests don't move when the law exists
+  ok  confirm_required=2: the FIRST confirm lands with no accept row (counted, not acted on); the SECOND distinct confirmer triggers ONE accept2 citing BOTH landed msgs, and goal_met follows only then — the accept never predates its weakest cite (audit clean)
+  ok  one confirmer where the POLICY demands two: the mission simply NEVER ends — c2 counts honestly and refuses to latch on one voice. The verification policy can change the OUTCOME; it can never be quietly satisfied (byte-reproducible)
+  ok  confirm_required ABSENT (every shipped arm): rule 3 is the shipped first-confirm law VERBATIM — this gate's own s1-era echo digest above is UNMOVED by entry 26
+  ok  confirm_required=0 refused at construction (ValueError)
+C2_CHECK_OK
+RC=0
+=== src/comms.py ===
+  ok  not delivered at send time (latency respected)
+  ok  delivered once after latency+serial
+  ok  out of range -> never delivered
+  ok  outbox hold cap enforced (hold_expired)
+  ok  uplink_cut: nothing from c2 lands after at_s
+  ok  link_down event logged for the cut pair
+  ok  queued while link down
+  ok  store-and-forward: queued msg rode the link back up
+  ok  fix_age reports stale hello (0.9s)
+  ok  never heard = no fix at all
+  ok  hello_battery OFF: HELLO payload key set EXACTLY {who,pos,stamped_s} — the bytes every shipped digest hashed
+  ok  hello_battery ON: a battery-carrying radio states remaining Wh NOW; a battery-less one says NOTHING about battery (no fake 0)
+  ok  the beacon's extra bytes pay REAL serialization time (bytes grew for the battery-carrying beacon; the battery-less rows kept their shipped bytes) — the knob's delivery-time cost is physics, not silence
+  ok  double run is byte-identical
+COMMS_CHECK_OK
+RC=0
+=== src/rollout.py ===
+  ok  double rollout byte-identical (DETERMINISM)
+  ok  no decision cites an undelivered msg
+  ok  battery never negative
+  ok  draws balance the ledger; tx Wh == radio's real sends
+  ok  dead rover has a SHUTDOWN record
+  ok  the fatal draw was CAPPED, the cap recorded, left lands on exactly 0.0
+  ok  dead rover's position is frozen
+  ok  dead rover's radio is silent
+  ok  C2 ORDER rode c2->uav and the UAV relayed it to rover_a
+  ok  c2 tempo clock: exactly one send per period
+  ok  the UAV relayed each ORDER it received exactly once, no more (rows count up)
+  ok  no authority keys -> the CONTROL map; ctx.holds matches what the hardcoded brains assumed
+  ok  capability DERIVED at rollout time from the fleet's own declarations: _demo declares none, so the registry is all-empty — the inert path every pre-capability scenario takes (no new yaml key, nothing in any ledger)
+  ok  ctx.capable/capset answer CAN from the declarations right beside ctx.holds: rover_b becomes CAPABLE of push_debris while the map still refuses it every assignment — capable != authorized, the two seams never touch
+  ok  ctx.note writes the SEVENTH ledger only when scen[instrument] names it: off the list stays empty (every shipped run), on the row carries t/agent/klass/rule/chosen plus the rule's own facts — and a set fact RAISES, because iteration order of a set is process-seeded and a note must be as deterministic as every other row
+  ok  dump grows notes.jsonl ONLY when instrumented, the six ledgers are BYTE-identical under the knob, and the digest does not move — instrumentation observes, it never acts
+  ok  a named fleet kind with no registered brain RAISES instead of silently scripting: scenario digest must never depend on the process's import order (only a spec with NO kind key is Scripted, per the contract)
+  ok  the audit accepts a mid delivered MULTIPLE times when at least one landing preceded the decision (the HELLO mid-reuse quirk is scenario truth, not a violation) and still rejects a mid whose EARLIEST landing postdates it — the law scores the earliest chance to know, not the last delivery
+  ok  positions stay inside the grid bounds
+ROLLOUT_CHECK_OK
+RC=0
+=== src/run_mission.py ===
+RUN_MISSION_CHECK_OK (55 items)
+  ok c2 uplink radio merged (r 1500, 4800 bps, 0.5 s lat)
+  ok c2 uplink.to kept for the brain
+  ok confirm block injected on uav+rovers (40 s continuous)
+  ok uav hovers (move_mode: hover -> spawn z = ground+80)
+  ok uav fix window from yaml (max_fix_age_s 30)
+  ok work blocks passed through inert
+  ok c2 carries the goal text
+  ok authority divergence (assignment: vote) -> NotImplementedError
+  ok seed: 7 -> NotImplementedError
+  ok confirm.need: 'three' -> NotImplementedError (entry 26 implemented 'one' and 'two_agents'; more needs a stated law for what each extra witness adds)
+  ok confirm.need: two_agents TRANSLATES (entry 26): c2.confirm_required=2 and every uav relay_provenance=True — the loader turns the verification policy into the fleet knobs c2.py rule 3 and uav.py actually read (the un-provenanced collision is the stall the uav gate scores; the loader refuses to set it)
+  ok site beacon: true -> NotImplementedError
+  ok unregistered kind (hider) -> NotImplementedError
+  ok site task_cap non-str (42) -> ValueError (a non-str cap matches nothing and silently un-tasks the site — the same typo-as-law refusal as every other knob)
+  ok sites[].task_cap (str) passes through the loader intact — a tagged s1 copy loads clean and keeps the tag for the brains; the loader never reads its meaning
+  ok _wreck_check HONEST planted case: hangar box over the marker -> rover_only_lock VERIFIED against the scenario's own occluders (entry 47's loader fix makes the blindness claim checkable on planted maps at all)
+  ok hangar removed -> rover_only_lock RAISES (open sky resolves it): the loader tests the claim against the world the mission actually runs on — an unverified 'blind' marker is the phantom-config family in a physics costume
+  ok double-run digest identical (DETERMINISM over the real s1)
+  ok decision audit clean (every cite landed)
+  ok goal_met accepted (the whole chain completed)
+  ok every decision klass of the chain present (mission_goal/assignment/local_distinction/confirm_accept)
+  ok the chain markers ran: order -> accept_order -> task -> confirmed -> accept
+  ok rover_a never heard, never tasked (discovery law, yaml land)
+  ok rover_b heard (194 m) and tasked
+  ok s2 loads: the wreck asserts passed at load time (buried pile + STRICT and exact-plane aerial blindness on the real map)
+  ok work draw DERIVED from the yaml units: 80 Wh / 40 s -> 7200 W exactly (energy ledger can never contradict the yaml)
+  ok the lane_r_m knob ARMS spec work_action
+  ok rover_a's lane-less work block stays inert BY LAW (draw derived, no work_action — s1's work block proves the knob is what arms it)
+  ok c2 names target_site and the loader accepted the named site
+  ok double-run digest identical (DETERMINISM over the real wreck)
+  ok s2 decision audit clean
+  ok s2 goal_met YES — accepted by c2 on radio evidence
+  ok the work_start decision CITES the radio msg that authorised it
+  ok world edits ledgered: rover_b pushed crash_w (kind push_debris)
+  ok the shove opened BOTH eyes on the real map (no buried-shovel fiction): rover_b polls at the push instant, the uav at its next 2 s poll — the edit lands between its polls, honestly
+  ok both eyes hold their OWN 40 s lock: each confirms exactly 40 s after its own saw (the confirm law credited twice, per tempo)
+  ok NO work block -> no world edits -> goal_met NO: the confirm rides the shovel, and the loader proves it on the real map
+  ok unknown site key -> loud refusal
+  ok c2 target_site naming a nonexistent site -> loud refusal
+  ok wreck_footprint that does not hold the marker -> loud refusal
+  ok a shovel spawn whose sensor plane buries it under the marker -> loud refusal (s2's FIRST layout, -76.24/256.96: plane 19.6 vs marker 32.4 — the test caught the buried-camera fiction)
+  ok the flat six-key yaml form still resolves, named 'yaml', to a map byte-identical to authority.CONTROL (s1/s2 yaml untouched, trace format unchanged)
+  ok policy: delegated VALIDATES AND RUNS — s2 under the named arm redigests BYTE-IDENTICAL to base (delegated IS the shipped map: the arms are configs over ONE sim, DESIGN §12.2, proven on the real wreck)
+  ok authority work_action: agent — a TIER that exists but owns no decision site for that slot (ALLOWED_OWNERS: c2|uav) -> NotImplementedError from the loader's unimplemented() check
+  ok agent_grants LOAD and RUN: the resolved flat map is BYTE-IDENTICAL to plain policy: delegated (the seat did NOT move — the cert pair: arm C == arm B's map plus records), the records ride the dump verbatim, the run audits clean, and the LEDGER carries self_task:crash_w:delegated (basis grant) — a hand acting under cited authority on a map byte-identical to the one where it could not: the enforceable distinction this entry exists for, measured
+  ok the SAME flat map digests DIFFERENTLY with a grant and without one (s2's plain-delegated twin is already pinned byte-identical to base above, four items up) — authority here is the RECORDS the belts consult, not the six keys; and s2+grant re-runs digest-stable (zero-RNG law holds under the new rung)
+  ok agent grant ISSUED BY A ROVER -> NotImplementedError (an agent never signs its own authority — structural: the issuer field is a tier name)
+  ok agent grant ISSUED BY C2 under the delegated map -> ValueError (c2 does not hold work_action there — a grant cannot exceed the granting superior's own permissions, read from the map at parse time)
+  ok agent grant to a grantee NOT IN THE FLEET -> NotImplementedError (a delegation to a ghost has no body, no radio and no decision row — the loader knows the fleet; authority.py alone cannot)
+  ok agent grant to the UAV (a brain that never asks about grants) -> NotImplementedError (a grant no decision site consults is an authority no belt enforces — the claim- without-a-mechanism refusal family)
+  ok agent grant whose sites name a NONEXISTENT site -> ValueError (a bounded scope over a site that does not exist is a lie, not a boundary)
+  ok agent grant of the NON-delegable class mission_goal -> ValueError (goals and eyes are never granted, at any hand, by any tier — the bound that keeps a grant from becoming unrestricted mission control)
+  ok policy: centralized LOADS AND RUNS on the real s2 stage: zero TASK rows (the UAV dispatcher leg is OFF under this map), C2 cannot lawfully HELLO the 250 m rovers so rule 4 never fires, and the mission STALLS HONESTLY — goal_met None, digest differs from the control arm, audit clean, arm byte-reproducible. centralizing a commander that cannot reach the hands is MEASURED, not refused
+  ok unknown top-level key (instrumentt: true) -> NotImplementedError (TOP level is validated the way site level always was)
+  ok instrument: true on the REAL s1 yaml loads (coerced to bool), reaches Rollout, and the DIGEST DOES NOT MOVE: instrumented s1 == plain s1 digest exactly, audit clean — and the notes ledger is NON-EMPTY on the real mission (the rule evaluations were really recorded, not a stub knob). Instrumentation observes, it never acts.
+RC=0
+=== src/check.py ===
+CHECK_CHECK_OK (26 checks: clean s1 + clean s2 + planted-world replay + 23 tamper catches)
+RC=0
+=== src/authority.py ===
+AUTHORITY_CHECK_OK (44 items)
+  ok control == the shipped s1/s2 map VERBATIM (f9c1cde0…/056dce25… are pinned to these six values)
+  ok BRAINS_IMPLEMENT IS control — the loader still runs exactly what it ran before this file existed
+  ok delegated == control (DESIGN §12.2: arm 2 IS the shipped map — s2 redigests identical under it, test pins the digest)
+  ok centralized differs from control at EXACTLY the middleman's legs (assignment, work_action -> c2); route/discrimination stay with the robot
+  ok LEDGER_KLASS maps the two renamed classes (the gate's trick since s2: work rows under work_action)
+  ok control: c2 decides mission_goal/confirm_accept; the uav assigns and holds work PERMISSION; robots route/see/execute
+  ok control REFUSES: a rover mission-goal ruling, a rover assigning, a uav confirming its own sighting, c2 routing a robot
+  ok centralized MOVES the authority layer with it: uav can no longer task or grant work; c2 can; robots still own their route
+  ok centralized is IMPLEMENTABLE now (2026-11-20 step 2: c2.py's tasking rule + its own work_ok, uav.py's holds-gated dispatcher/QUERY relay, agent.py's issuer check): unimplemented() is EMPTY for control, delegated and centralized alike
+  ok unimplemented() FLAGS a slot no site has a brain for: assignment or work_action owned by 'agent' (x1's per-agent autonomy: a lawful tier with NO brain yet — the loader refuses it, it does not fake it)
+  ok a grant WINDOW moves authority between IMPLEMENTED owners, never invents one: assignment->uav in a window runs, assignment->agent in a window is flagged
+  ok may_delegate: the middleman's legs are delegable, goals/accepts/eyes are not — and the answer is a PERMISSION, never an executor (the capability registry, not this file, picks the robot)
+  ok agent grants PARSE on the policy block (form (e)) and the flat six-key map rides along UNMOVED — arm C's authority block is arm B's map plus named delegations, the cert-provable pair
+  ok DELEGATION IS ADDITIVE, NEVER A SUBSTITUTION: map_at does not move with agent grants at any t (the seated tier keeps every act it made — no shipped digest can move because this mechanism exists), unimplemented() stays EMPTY (a grant is not a tier seat — the flat assignment/work_action: agent seat is STILL refused, entry 48's finding standing next to the brain that made agent action lawful), and ONE hand may hold an investigate grant and a work grant at once (different classes never overlap-clash)
+  ok grant_for: the SAME half-open [t0,t1) arithmetic as map_at, scoped by name + klass + SITE — a grant covering crash_t buys crash_t and NOT the hand's other beliefs (the scope IS the bound), and delegation() empties when the window ends: an EXPIRED grant is rejected by one declared law, not by policy habit
+  ok holds() is UNTOUCHED by any grant: the grantee does not hold the class by TIER (a rover never holds assignment by map; the grant is a SEPARATE cited fact, consulted explicitly at the belts that care). Every tier site in c2.py/uav.py answers exactly as it did before agent grants existed anywhere
+  ok ISSUER-AT-SEAT read at the LOAD from the policy's own map: the uav delegates what the delegated map seats on the uav; the SAME delegation under centralized is lawful from c2 (the seat moved) and REFUSED from the uav (the seat moved away — refusal below); and a uav-issued grant inside a declared window that seats assignment on the uav parses AT ITS OWN t0, because seat_at consults the policy's tier windows — arm 48-D's moving seat and arm 49-C's shared seat compose on ONE law
+  ok THE FLAT-MAP FORM CARRIES RECORDS TOO (the x49 arm-C shape — arm B's map IS a flat block and C adds grants to EXACTLY those bytes): the flat map parses byte-identical WITH or WITHOUT the records at every t and class (additive law, re-proved on this form, not just the policy form), the records parse with the same laws, and the issuer-seat closure on THIS form is the flat map itself
+  ok flat-map form with a ROVER-issued agent grant -> ValueError (the issuer law rides BOTH forms: x49 C's own map cannot smuggle a self-grant in through the flat shape)
+  ok flat-map form delegating a class the FLAT map does not seat on the issuer -> ValueError (a hand-written FLAT map seating the two legs on c2 + a uav-issued grant: the uav cannot grant what the map does not seat it on — the issuer law rides BOTH forms)
+  ok adaptive map_at: [t0, t1) — the grant binds AT t0 and is GONE at t1 (reconnection restores the base map because comms never had a say either way)
+  ok adaptive holds() follows the window: the uav may task INSIDE the named blind window and nowhere else
+  ok the comms law by CONSTRUCTION: no Policy method nor resolve() even accepts a comms/link/fault/uplink argument — there is nowhere to plug an uplink cut into the map
+  ok flat map with 'vote' owner -> NotImplementedError (s3's mechanism, not a tier)
+  ok discrimination moved by ANY policy -> ValueError (a lie, not an unimplemented knob)
+  ok partial authority map -> NotImplementedError (no silent defaults)
+  ok unknown authority key -> NotImplementedError
+  ok unimplemented policy name -> NotImplementedError
+  ok flat keys mixed with policy: -> NotImplementedError
+  ok grant on a NON-delegable class -> ValueError (goals and eyes are not granted by the clock)
+  ok overlapping windows for one class -> ValueError (one holder per instant)
+  ok a grant with a comms/fault TRIGGER key -> NotImplementedError (the comms law forbids the hook itself)
+  ok reversed window bounds -> ValueError
+  ok adaptive base 'vote' -> NotImplementedError
+  ok agent_grants with a ROVER name as issuer -> NotImplementedError (the issuer field is a TIER — an agent never signs its own authority; self-granting is refused structurally, before any fleet exists to ask about)
+  ok agent_grants granted to a TIER name ('agent'/'c2') -> NotImplementedError (agent_grants are not a back door around ALLOWED_OWNERS: a blanket seat is STILL the refused thing; a grant names ONE hand)
+  ok uav-issued agent grant under centralized -> ValueError (the grant EXCEEDS THE ISSUER'S OWN SEAT: the centralized map seats work_action on c2 — nothing delegates what the delegator does not hold)
+  ok c2-issued agent grant under delegated -> ValueError (the symmetric overreach: under this map the uav holds the legs, c2 does not — authority flows down the seat the map SHOWS, which is exactly what entry 48 measured under comms stress)
+  ok agent grant of a NON-delegable class -> ValueError (goals, accepts and eyes are never granted at anyone by anyone — the same bound the tier windows carry)
+  ok agent grant with a comms/fault TRIGGER key -> NotImplementedError (the comms law forbids the hook itself for agent grants exactly as it always did for windows)
+  ok agent grant with EMPTY sites -> NotImplementedError (the scope of a bounded delegation IS its definition — 'every site' is not bounded, and wildcards are not representable in this law)
+  ok overlapping windows for one (agent, klass) -> ValueError (ONE cited record per hand per class per instant — decision rows cite grant ids; two live records under one (hand,class) make the citation mean nothing)
+  ok duplicate grant id -> ValueError (rows CITE ids; two records sharing an id is a citation that means nothing)
+  ok reversed agent-grant window -> ValueError (same boundary law as every window in this file)
+RC=0
+=== src/capability.py ===
+CAPABILITY_CHECK_OK (11 items)
+  ok registry is DERIVED from existing declarations: work-block keys union the armed work_action kind — s2's rover_a gets {push_debris, enter_gap}, rover_b {push_debris} (gate-shaped rover with work_action but NO work block also lands right: checked below)
+  ok agents that declare nothing are CAPABILITY-BLIND, not generally able: the UAV and c2 hold the empty set — the eye that spots debris cannot move it (the fact every delegation story needs)
+  ok work_action-only spec (gate stages arm without a work block) still registers its kind
+  ok pick with cap None is the shipped strict-< nearest law VERBATIM — ties keep the FIRST candidate (same `d < bd`), so s1/s2 selection cannot move a byte
+  ok pick with cap set SKIPS the nearer candidate that was NOT BUILT for the job: the enter_gap hand 100 m away beats the push_debris-only hand 10 m away — requirement 5 (selection is capability-aware, not just nearest). NOTE the deliberate split: pick filters DECLARED caps only; armed-vs-unarmed is the executor's availability fact and judge's answer — the requester cannot know a lane is uninstalled, it learns by reject (that is the retry loop, not selection lying)
+  ok pick honours banned (the caller's reject-and-retry memory) and returns None when NO eligible candidate declares the cap — never a silent fallback to an incapable hand (sending a doomed order is not graceful, it is fiction)
+  ok judge: capability NOT declared -> reject 'no_cap' (the request itself was capability-blind — the executor says so, loudly, in a ledger row)
+  ok judge: declared but NO lane installed -> reject 'unarmed' (s2's rover_a is the real shape: work block declares push_debris, no lane_r_m armed it — an honest reject, never a shove with no lane)
+  ok judge: armed but already working -> reject 'busy' (one hand, one job); armed+free+capable -> accept, why ''
+  ok capability NEVER answers authority or comms: no signature in this module even names policy/authority/comms/link/holds — being capable does not make anyone authorized (the seam authority.py named is preserved by CONSTRUCTION, gate-proven the same way as the comms law)
+  ok malformed work block at the fact site -> ValueError (the same refusal the loader makes, restated where the registry is built)
+RC=0

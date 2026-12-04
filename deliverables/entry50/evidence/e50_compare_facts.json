@@ -1,0 +1,1867 @@
+{
+ "c": {
+  "A(no-knob)": {
+   "bytes_non_hello": 2241,
+   "bytes_total": 26343,
+   "delivered": 368,
+   "digest": "444c298d7c709a2ff4a3b9f74d3ac7f0667bcb63cbe751f2dc0d193517107e53",
+   "dropped": 26,
+   "energy": {
+    "rover_a": {
+     "by_mode": {
+      "drive": 6.633332695999747,
+      "idle": 1.0500006959999886
+     },
+     "wh_left": 142.316666667,
+     "wh_move": 7.243333391999342,
+     "wh_tx": 0.44
+    },
+    "rover_b": {
+     "by_mode": {
+      "drive": 4.556666332999987,
+      "idle": 4.262917533000109,
+      "push_debris": 80.48000000000059
+     },
+     "wh_left": 60.700416667,
+     "wh_move": 84.4195838659946,
+     "wh_tx": 4.879999999999997
+    },
+    "uav": {
+     "by_mode": {
+      "hover": 5.335555657999987,
+      "idle": 6.560001368000205
+     },
+     "wh_left": 488.104444445,
+     "wh_move": 5.295557025999967,
+     "wh_tx": 6.600000000000003
+    }
+   },
+   "goal_t": 290.0,
+   "report_direct_max_s": 0.3092708333333576,
+   "report_uplink_max_s": 98.220625,
+   "seam_holds": 0,
+   "seam_reports": 0,
+   "seam_rows": [],
+   "sends": 399,
+   "wire_contact_reports": 8
+  },
+  "B130": {
+   "bytes_non_hello": 2015,
+   "bytes_total": 26117,
+   "delivered": 366,
+   "digest": "d648baef2f57677a168277a61255537752303aa2df3fe35441efb94e7b92f23c",
+   "dropped": 26,
+   "energy": {
+    "rover_a": {
+     "by_mode": {
+      "drive": 6.61333269599975,
+      "idle": 1.0500006959999886
+     },
+     "wh_left": 142.336666667,
+     "wh_move": 7.243333391999342,
+     "wh_tx": 0.42000000000000004
+    },
+    "rover_b": {
+     "by_mode": {
+      "drive": 4.556666332999987,
+      "idle": 4.262917533000109,
+      "push_debris": 80.48000000000059
+     },
+     "wh_left": 60.700416667,
+     "wh_move": 84.4195838659946,
+     "wh_tx": 4.879999999999997
+    },
+    "uav": {
+     "by_mode": {
+      "hover": 5.335555657999987,
+      "idle": 6.510001368000205
+     },
+     "wh_left": 488.154444445,
+     "wh_move": 5.295557025999967,
+     "wh_tx": 6.550000000000003
+    }
+   },
+   "goal_t": 290.0,
+   "report_direct_max_s": 0.30895833333333345,
+   "report_uplink_max_s": 98.220625,
+   "seam_holds": 1,
+   "seam_reports": 2,
+   "seam_rows": [
+    [
+     1.0,
+     "rover_b",
+     "crash_t",
+     "report"
+    ],
+    [
+     244.0,
+     "rover_b",
+     "crash_n",
+     "report"
+    ],
+    [
+     207.0,
+     "rover_a",
+     "crash_s",
+     "hold"
+    ]
+   ],
+   "sends": 397,
+   "wire_contact_reports": 6
+  },
+  "C": {
+   "bytes_non_hello": 2241,
+   "bytes_total": 26343,
+   "delivered": 368,
+   "digest": "66a6bee341ae56a3dd4a40fe555fac7ba95883f08a389c5cf0dcb14047baff3e",
+   "dropped": 26,
+   "energy": {
+    "rover_a": {
+     "by_mode": {
+      "drive": 6.633332695999747,
+      "idle": 1.0500006959999886
+     },
+     "wh_left": 142.316666667,
+     "wh_move": 7.243333391999342,
+     "wh_tx": 0.44
+    },
+    "rover_b": {
+     "by_mode": {
+      "drive": 4.556666332999987,
+      "idle": 4.262917533000109,
+      "push_debris": 80.48000000000059
+     },
+     "wh_left": 60.700416667,
+     "wh_move": 84.4195838659946,
+     "wh_tx": 4.879999999999997
+    },
+    "uav": {
+     "by_mode": {
+      "hover": 5.335555657999987,
+      "idle": 6.560001368000205
+     },
+     "wh_left": 488.104444445,
+     "wh_move": 5.295557025999967,
+     "wh_tx": 6.600000000000003
+    }
+   },
+   "goal_t": 290.0,
+   "llm": {
+    "calls": 3,
+    "conf_max": 0.99,
+    "conf_min": 0.98,
+    "content_retries": 0,
+    "fallbacks": 0,
+    "ms_max": 306.604,
+    "ms_mean": 271.5,
+    "ms_min": 252.445,
+    "tok_in": 1313,
+    "tok_out": 175
+   },
+   "report_direct_max_s": 0.3092708333333576,
+   "report_uplink_max_s": 98.220625,
+   "seam_holds": 0,
+   "seam_reports": 3,
+   "seam_rows": [
+    [
+     1.0,
+     "rover_b",
+     "crash_t",
+     "report"
+    ],
+    [
+     207.0,
+     "rover_a",
+     "crash_s",
+     "report"
+    ],
+    [
+     244.0,
+     "rover_b",
+     "crash_n",
+     "report"
+    ]
+   ],
+   "sends": 399,
+   "wire_contact_reports": 8
+  },
+  "D": {
+   "bytes_non_hello": 2241,
+   "bytes_total": 26343,
+   "delivered": 368,
+   "digest": "66a6bee341ae56a3dd4a40fe555fac7ba95883f08a389c5cf0dcb14047baff3e",
+   "dropped": 26,
+   "energy": {
+    "rover_a": {
+     "by_mode": {
+      "drive": 6.633332695999747,
+      "idle": 1.0500006959999886
+     },
+     "wh_left": 142.316666667,
+     "wh_move": 7.243333391999342,
+     "wh_tx": 0.44
+    },
+    "rover_b": {
+     "by_mode": {
+      "drive": 4.556666332999987,
+      "idle": 4.262917533000109,
+      "push_debris": 80.48000000000059
+     },
+     "wh_left": 60.700416667,
+     "wh_move": 84.4195838659946,
+     "wh_tx": 4.879999999999997
+    },
+    "uav": {
+     "by_mode": {
+      "hover": 5.335555657999987,
+      "idle": 6.560001368000205
+     },
+     "wh_left": 488.104444445,
+     "wh_move": 5.295557025999967,
+     "wh_tx": 6.600000000000003
+    }
+   },
+   "goal_t": 290.0,
+   "llm": {
+    "calls": 3,
+    "conf_max": 0.95,
+    "conf_min": 0.95,
+    "content_retries": 0,
+    "fallbacks": 0,
+    "ms_max": 418.008,
+    "ms_mean": 365.8,
+    "ms_min": 312.961,
+    "tok_in": 2051,
+    "tok_out": 195
+   },
+   "report_direct_max_s": 0.3092708333333576,
+   "report_uplink_max_s": 98.220625,
+   "seam_holds": 0,
+   "seam_reports": 3,
+   "seam_rows": [
+    [
+     1.0,
+     "rover_b",
+     "crash_t",
+     "report"
+    ],
+    [
+     207.0,
+     "rover_a",
+     "crash_s",
+     "report"
+    ],
+    [
+     244.0,
+     "rover_b",
+     "crash_n",
+     "report"
+    ]
+   ],
+   "sends": 399,
+   "wire_contact_reports": 8
+  },
+  "auto": {
+   "bytes_non_hello": 2241,
+   "bytes_total": 26343,
+   "delivered": 368,
+   "digest": "66a6bee341ae56a3dd4a40fe555fac7ba95883f08a389c5cf0dcb14047baff3e",
+   "dropped": 26,
+   "energy": {
+    "rover_a": {
+     "by_mode": {
+      "drive": 6.633332695999747,
+      "idle": 1.0500006959999886
+     },
+     "wh_left": 142.316666667,
+     "wh_move": 7.243333391999342,
+     "wh_tx": 0.44
+    },
+    "rover_b": {
+     "by_mode": {
+      "drive": 4.556666332999987,
+      "idle": 4.262917533000109,
+      "push_debris": 80.48000000000059
+     },
+     "wh_left": 60.700416667,
+     "wh_move": 84.4195838659946,
+     "wh_tx": 4.879999999999997
+    },
+    "uav": {
+     "by_mode": {
+      "hover": 5.335555657999987,
+      "idle": 6.560001368000205
+     },
+     "wh_left": 488.104444445,
+     "wh_move": 5.295557025999967,
+     "wh_tx": 6.600000000000003
+    }
+   },
+   "goal_t": 290.0,
+   "report_direct_max_s": 0.3092708333333576,
+   "report_uplink_max_s": 98.220625,
+   "seam_holds": 0,
+   "seam_reports": 3,
+   "seam_rows": [
+    [
+     1.0,
+     "rover_b",
+     "crash_t",
+     "report"
+    ],
+    [
+     207.0,
+     "rover_a",
+     "crash_s",
+     "report"
+    ],
+    [
+     244.0,
+     "rover_b",
+     "crash_n",
+     "report"
+    ]
+   ],
+   "sends": 399,
+   "wire_contact_reports": 8
+  },
+  "consult_channel": [
+   {
+    "consult": [
+     1.0,
+     "rover_b",
+     null
+    ],
+    "raw_identical": true,
+    "self_text_block": false
+   },
+   {
+    "consult": [
+     207.0,
+     "rover_a",
+     null
+    ],
+    "raw_identical": true,
+    "self_text_block": false
+   },
+   {
+    "consult": [
+     244.0,
+     "rover_b",
+     null
+    ],
+    "raw_identical": false,
+    "self_text_block": true
+   }
+  ],
+  "event_sets": {
+   "b130_only": [],
+   "llm_only": []
+  },
+  "matched_consults": [
+   {
+    "agent": "rover_b",
+    "b130_action": "report",
+    "c_action": "report",
+    "c_tok_in": 261,
+    "d_action": "report",
+    "d_tok_in": 508,
+    "dist_m": 111.79,
+    "obs_sha": "a4d2ef75c2c121af",
+    "site": null,
+    "site_name": "crash_t",
+    "t": 1.0
+   },
+   {
+    "agent": "rover_a",
+    "b130_action": "hold",
+    "c_action": "report",
+    "c_tok_in": 503,
+    "d_action": "report",
+    "d_tok_in": 750,
+    "dist_m": 217.94,
+    "obs_sha": "f0284c99af309be9",
+    "site": null,
+    "site_name": "crash_s",
+    "t": 207.0
+   },
+   {
+    "agent": "rover_b",
+    "b130_action": "report",
+    "c_action": "report",
+    "c_tok_in": 549,
+    "d_action": "report",
+    "d_tok_in": 793,
+    "dist_m": 1.4,
+    "obs_sha": "b56e9afb968dd075",
+    "site": null,
+    "site_name": "crash_n",
+    "t": 244.0
+   }
+  ],
+  "silent": {
+   "bytes_non_hello": 1375,
+   "bytes_total": 25444,
+   "delivered": 360,
+   "digest": "3095f5a33d35706bf1e31cb04d52db021cdf7fc47901a6b89279cd54652f9e67",
+   "dropped": 25,
+   "energy": {
+    "rover_a": {
+     "by_mode": {
+      "drive": 5.543332794999875,
+      "idle": 1.233750795000016
+     },
+     "wh_left": 143.222916667,
+     "wh_move": 6.377083589999406,
+     "wh_tx": 0.39999999999999997
+    },
+    "rover_b": {
+     "by_mode": {
+      "drive": 4.556666332999987,
+      "idle": 4.222917533000127,
+      "push_debris": 80.48000000000059
+     },
+     "wh_left": 60.740416667,
+     "wh_move": 84.4195838659946,
+     "wh_tx": 4.839999999999997
+    },
+    "uav": {
+     "by_mode": {
+      "hover": 2.7622222740000124,
+      "idle": 7.413334904000259
+     },
+     "wh_left": 489.824444445,
+     "wh_move": 3.775557178000076,
+     "wh_tx": 6.400000000000003
+    }
+   },
+   "goal_t": 290.0,
+   "report_direct_max_s": null,
+   "report_uplink_max_s": 0.30895833333335077,
+   "seam_holds": 3,
+   "seam_reports": 0,
+   "seam_rows": [
+    [
+     1.0,
+     "rover_b",
+     "crash_t",
+     "hold"
+    ],
+    [
+     195.0,
+     "rover_a",
+     "crash_s",
+     "hold"
+    ],
+    [
+     244.0,
+     "rover_b",
+     "crash_n",
+     "hold"
+    ]
+   ],
+   "sends": 391,
+   "wire_contact_reports": 2
+  }
+ },
+ "f": {
+  "A(no-knob)": {
+   "bytes_non_hello": 2240,
+   "bytes_total": 26363,
+   "delivered": 368,
+   "digest": "4f8bfae4fe746545a08471c317e0dc14d5b3ce2e66a02a2c2c92c510240c8170",
+   "dropped": 26,
+   "energy": {
+    "rover_a": {
+     "by_mode": {
+      "drive": 6.576666034999754,
+      "idle": 1.0570840349999902
+     },
+     "wh_left": 142.36625,
+     "wh_move": 7.193750069999343,
+     "wh_tx": 0.44
+    },
+    "rover_b": {
+     "by_mode": {
+      "drive": 4.556666332999987,
+      "idle": 4.262917533000109,
+      "push_debris": 80.48000000000059
+     },
+     "wh_left": 60.700416667,
+     "wh_move": 84.4195838659946,
+     "wh_tx": 4.879999999999997
+    },
+    "uav": {
+     "by_mode": {
+      "hover": 5.44444454999998,
+      "idle": 6.544445800000202
+     },
+     "wh_left": 488.011111111,
+     "wh_move": 5.388890349999956,
+     "wh_tx": 6.600000000000003
+    }
+   },
+   "goal_t": 290.0,
+   "report_direct_max_s": 0.3091666666666697,
+   "report_uplink_max_s": 98.220625,
+   "seam_holds": 0,
+   "seam_reports": 0,
+   "seam_rows": [],
+   "sends": 399,
+   "wire_contact_reports": 8
+  },
+  "B130": {
+   "bytes_non_hello": 1587,
+   "bytes_total": 25656,
+   "delivered": 362,
+   "digest": "aa617890cd52488e0808de0eb57203a4fa6c2156023268e6217c15144f0a4653",
+   "dropped": 25,
+   "energy": {
+    "rover_a": {
+     "by_mode": {
+      "drive": 5.543332794999875,
+      "idle": 1.233750795000016
+     },
+     "wh_left": 143.222916667,
+     "wh_move": 6.377083589999406,
+     "wh_tx": 0.39999999999999997
+    },
+    "rover_b": {
+     "by_mode": {
+      "drive": 4.556666332999987,
+      "idle": 4.2429175330001065,
+      "push_debris": 80.48000000000059
+     },
+     "wh_left": 60.720416667,
+     "wh_move": 84.4195838659946,
+     "wh_tx": 4.859999999999998
+    },
+    "uav": {
+     "by_mode": {
+      "hover": 2.7622222740000124,
+      "idle": 7.463334904000259
+     },
+     "wh_left": 489.774444445,
+     "wh_move": 3.775557178000076,
+     "wh_tx": 6.450000000000003
+    }
+   },
+   "goal_t": 290.0,
+   "report_direct_max_s": 0.3085416666666845,
+   "report_uplink_max_s": 0.31354166666667993,
+   "seam_holds": 2,
+   "seam_reports": 1,
+   "seam_rows": [
+    [
+     244.0,
+     "rover_b",
+     "crash_n",
+     "report"
+    ],
+    [
+     1.0,
+     "rover_b",
+     "crash_t",
+     "hold"
+    ],
+    [
+     195.0,
+     "rover_a",
+     "crash_s",
+     "hold"
+    ]
+   ],
+   "sends": 393,
+   "wire_contact_reports": 4
+  },
+  "C": {
+   "bytes_non_hello": 2240,
+   "bytes_total": 26363,
+   "delivered": 368,
+   "digest": "33b349f22e6935a148ed24109466b55d2a583d800206375ec89f3d9b3f14ad3f",
+   "dropped": 26,
+   "energy": {
+    "rover_a": {
+     "by_mode": {
+      "drive": 6.576666034999754,
+      "idle": 1.0570840349999902
+     },
+     "wh_left": 142.36625,
+     "wh_move": 7.193750069999343,
+     "wh_tx": 0.44
+    },
+    "rover_b": {
+     "by_mode": {
+      "drive": 4.556666332999987,
+      "idle": 4.262917533000109,
+      "push_debris": 80.48000000000059
+     },
+     "wh_left": 60.700416667,
+     "wh_move": 84.4195838659946,
+     "wh_tx": 4.879999999999997
+    },
+    "uav": {
+     "by_mode": {
+      "hover": 5.44444454999998,
+      "idle": 6.544445800000202
+     },
+     "wh_left": 488.011111111,
+     "wh_move": 5.388890349999956,
+     "wh_tx": 6.600000000000003
+    }
+   },
+   "goal_t": 290.0,
+   "llm": {
+    "calls": 3,
+    "conf_max": 0.98,
+    "conf_min": 0.95,
+    "content_retries": 0,
+    "fallbacks": 0,
+    "ms_max": 331.078,
+    "ms_mean": 308.5,
+    "ms_min": 282.602,
+    "tok_in": 1312,
+    "tok_out": 186
+   },
+   "report_direct_max_s": 0.3091666666666697,
+   "report_uplink_max_s": 98.220625,
+   "seam_holds": 0,
+   "seam_reports": 3,
+   "seam_rows": [
+    [
+     1.0,
+     "rover_b",
+     "crash_t",
+     "report"
+    ],
+    [
+     205.0,
+     "rover_a",
+     "crash_s",
+     "report"
+    ],
+    [
+     244.0,
+     "rover_b",
+     "crash_n",
+     "report"
+    ]
+   ],
+   "sends": 399,
+   "wire_contact_reports": 8
+  },
+  "D": {
+   "bytes_non_hello": 2240,
+   "bytes_total": 26363,
+   "delivered": 368,
+   "digest": "33b349f22e6935a148ed24109466b55d2a583d800206375ec89f3d9b3f14ad3f",
+   "dropped": 26,
+   "energy": {
+    "rover_a": {
+     "by_mode": {
+      "drive": 6.576666034999754,
+      "idle": 1.0570840349999902
+     },
+     "wh_left": 142.36625,
+     "wh_move": 7.193750069999343,
+     "wh_tx": 0.44
+    },
+    "rover_b": {
+     "by_mode": {
+      "drive": 4.556666332999987,
+      "idle": 4.262917533000109,
+      "push_debris": 80.48000000000059
+     },
+     "wh_left": 60.700416667,
+     "wh_move": 84.4195838659946,
+     "wh_tx": 4.879999999999997
+    },
+    "uav": {
+     "by_mode": {
+      "hover": 5.44444454999998,
+      "idle": 6.544445800000202
+     },
+     "wh_left": 488.011111111,
+     "wh_move": 5.388890349999956,
+     "wh_tx": 6.600000000000003
+    }
+   },
+   "goal_t": 290.0,
+   "llm": {
+    "calls": 3,
+    "conf_max": 0.95,
+    "conf_min": 0.95,
+    "content_retries": 0,
+    "fallbacks": 0,
+    "ms_max": 378.126,
+    "ms_mean": 332.7,
+    "ms_min": 305.274,
+    "tok_in": 2049,
+    "tok_out": 193
+   },
+   "report_direct_max_s": 0.3091666666666697,
+   "report_uplink_max_s": 98.220625,
+   "seam_holds": 0,
+   "seam_reports": 3,
+   "seam_rows": [
+    [
+     1.0,
+     "rover_b",
+     "crash_t",
+     "report"
+    ],
+    [
+     205.0,
+     "rover_a",
+     "crash_s",
+     "report"
+    ],
+    [
+     244.0,
+     "rover_b",
+     "crash_n",
+     "report"
+    ]
+   ],
+   "sends": 399,
+   "wire_contact_reports": 8
+  },
+  "auto": {
+   "bytes_non_hello": 2240,
+   "bytes_total": 26363,
+   "delivered": 368,
+   "digest": "33b349f22e6935a148ed24109466b55d2a583d800206375ec89f3d9b3f14ad3f",
+   "dropped": 26,
+   "energy": {
+    "rover_a": {
+     "by_mode": {
+      "drive": 6.576666034999754,
+      "idle": 1.0570840349999902
+     },
+     "wh_left": 142.36625,
+     "wh_move": 7.193750069999343,
+     "wh_tx": 0.44
+    },
+    "rover_b": {
+     "by_mode": {
+      "drive": 4.556666332999987,
+      "idle": 4.262917533000109,
+      "push_debris": 80.48000000000059
+     },
+     "wh_left": 60.700416667,
+     "wh_move": 84.4195838659946,
+     "wh_tx": 4.879999999999997
+    },
+    "uav": {
+     "by_mode": {
+      "hover": 5.44444454999998,
+      "idle": 6.544445800000202
+     },
+     "wh_left": 488.011111111,
+     "wh_move": 5.388890349999956,
+     "wh_tx": 6.600000000000003
+    }
+   },
+   "goal_t": 290.0,
+   "report_direct_max_s": 0.3091666666666697,
+   "report_uplink_max_s": 98.220625,
+   "seam_holds": 0,
+   "seam_reports": 3,
+   "seam_rows": [
+    [
+     1.0,
+     "rover_b",
+     "crash_t",
+     "report"
+    ],
+    [
+     205.0,
+     "rover_a",
+     "crash_s",
+     "report"
+    ],
+    [
+     244.0,
+     "rover_b",
+     "crash_n",
+     "report"
+    ]
+   ],
+   "sends": 399,
+   "wire_contact_reports": 8
+  },
+  "consult_channel": [
+   {
+    "consult": [
+     1.0,
+     "rover_b",
+     null
+    ],
+    "raw_identical": true,
+    "self_text_block": false
+   },
+   {
+    "consult": [
+     205.0,
+     "rover_a",
+     null
+    ],
+    "raw_identical": true,
+    "self_text_block": false
+   },
+   {
+    "consult": [
+     244.0,
+     "rover_b",
+     null
+    ],
+    "raw_identical": false,
+    "self_text_block": true
+   }
+  ],
+  "event_sets": {
+   "b130_only": [
+    "(195.0, 'rover_a', 'crash_s')"
+   ],
+   "llm_only": [
+    "(205.0, 'rover_a', 'crash_s')"
+   ]
+  },
+  "matched_consults": [
+   {
+    "agent": "rover_b",
+    "b130_action": "hold",
+    "c_action": "report",
+    "c_tok_in": 261,
+    "d_action": "report",
+    "d_tok_in": 508,
+    "dist_m": 200.16,
+    "obs_sha": "f6b9a2f871c1f62c",
+    "site": null,
+    "site_name": "crash_t",
+    "t": 1.0
+   },
+   {
+    "agent": "rover_a",
+    "b130_action": "hold@195.0",
+    "c_action": "report",
+    "c_tok_in": 503,
+    "d_action": "report",
+    "d_tok_in": 750,
+    "dist_m": 218.57,
+    "obs_sha": "3ea9e6fd2cb031da",
+    "site": null,
+    "site_name": "crash_s",
+    "t": 205.0
+   },
+   {
+    "agent": "rover_b",
+    "b130_action": "report",
+    "c_action": "report",
+    "c_tok_in": 548,
+    "d_action": "report",
+    "d_tok_in": 791,
+    "dist_m": 1.4,
+    "obs_sha": "b56e9afb968dd075",
+    "site": null,
+    "site_name": "crash_n",
+    "t": 244.0
+   }
+  ],
+  "silent": {
+   "bytes_non_hello": 1375,
+   "bytes_total": 25444,
+   "delivered": 360,
+   "digest": "3095f5a33d35706bf1e31cb04d52db021cdf7fc47901a6b89279cd54652f9e67",
+   "dropped": 25,
+   "energy": {
+    "rover_a": {
+     "by_mode": {
+      "drive": 5.543332794999875,
+      "idle": 1.233750795000016
+     },
+     "wh_left": 143.222916667,
+     "wh_move": 6.377083589999406,
+     "wh_tx": 0.39999999999999997
+    },
+    "rover_b": {
+     "by_mode": {
+      "drive": 4.556666332999987,
+      "idle": 4.222917533000127,
+      "push_debris": 80.48000000000059
+     },
+     "wh_left": 60.740416667,
+     "wh_move": 84.4195838659946,
+     "wh_tx": 4.839999999999997
+    },
+    "uav": {
+     "by_mode": {
+      "hover": 2.7622222740000124,
+      "idle": 7.413334904000259
+     },
+     "wh_left": 489.824444445,
+     "wh_move": 3.775557178000076,
+     "wh_tx": 6.400000000000003
+    }
+   },
+   "goal_t": 290.0,
+   "report_direct_max_s": null,
+   "report_uplink_max_s": 0.30895833333335077,
+   "seam_holds": 3,
+   "seam_reports": 0,
+   "seam_rows": [
+    [
+     1.0,
+     "rover_b",
+     "crash_t",
+     "hold"
+    ],
+    [
+     195.0,
+     "rover_a",
+     "crash_s",
+     "hold"
+    ],
+    [
+     244.0,
+     "rover_b",
+     "crash_n",
+     "hold"
+    ]
+   ],
+   "sends": 391,
+   "wire_contact_reports": 2
+  }
+ },
+ "sf": {
+  "A(no-knob)": {
+   "bytes_non_hello": 1839,
+   "bytes_total": 25965,
+   "delivered": 334,
+   "digest": "f2aa9cd7a30e847d09cdf0df785434487caf1e27282fcd86a6d1b128d666514b",
+   "dropped": 57,
+   "energy": {
+    "rover_a": {
+     "by_mode": {
+      "drive": 5.956666094999828,
+      "idle": 1.1320840950000068
+     },
+     "wh_left": 142.91125,
+     "wh_move": 6.668750189999351,
+     "wh_tx": 0.42
+    },
+    "rover_b": {
+     "by_mode": {
+      "drive": 4.556666332999987,
+      "idle": 4.262917533000109,
+      "push_debris": 80.48000000000059
+     },
+     "wh_left": 60.700416667,
+     "wh_move": 84.4195838659946,
+     "wh_tx": 4.879999999999997
+    },
+    "uav": {
+     "by_mode": {
+      "hover": 2.6888889400000116,
+      "idle": 7.51666824000026
+     },
+     "wh_left": 489.794444445,
+     "wh_move": 3.7555571800000758,
+     "wh_tx": 6.450000000000003
+    }
+   },
+   "goal_t": 290.0,
+   "report_direct_max_s": 0.3092708333333576,
+   "report_uplink_max_s": 98.220625,
+   "seam_holds": 0,
+   "seam_reports": 0,
+   "seam_rows": [],
+   "sends": 395,
+   "wire_contact_reports": 7
+  },
+  "B130": {
+   "bytes_non_hello": 1134,
+   "bytes_total": 24957,
+   "delivered": 374,
+   "digest": "b2db9dee3870db4cb752677646112249788bf44bf5d20bc2d4fb61c37f4c00ff",
+   "dropped": 9,
+   "energy": {
+    "rover_a": {
+     "by_mode": {
+      "idle": 2.046668000000165
+     },
+     "wh_left": 147.953333333,
+     "wh_move": 1.6666680000001177,
+     "wh_tx": 0.38
+    },
+    "rover_b": {
+     "by_mode": {
+      "drive": 4.556666332999987,
+      "idle": 4.2429175330001065,
+      "push_debris": 80.48000000000059
+     },
+     "wh_left": 60.720416667,
+     "wh_move": 84.4195838659946,
+     "wh_tx": 4.859999999999998
+    },
+    "uav": {
+     "by_mode": {
+      "hover": 1.0733333539999954,
+      "idle": 8.068890584000293
+     },
+     "wh_left": 490.857777778,
+     "wh_move": 2.8422239380000622,
+     "wh_tx": 6.300000000000003
+    }
+   },
+   "goal_t": 290.0,
+   "report_direct_max_s": 0.30864583333334394,
+   "report_uplink_max_s": 0.32718750000000796,
+   "seam_holds": 1,
+   "seam_reports": 2,
+   "seam_rows": [
+    [
+     244.0,
+     "rover_b",
+     "crash_n",
+     "report"
+    ],
+    [
+     245.0,
+     "rover_a",
+     "crash_n",
+     "report"
+    ],
+    [
+     1.0,
+     "rover_b",
+     "crash_t",
+     "hold"
+    ]
+   ],
+   "sends": 389,
+   "wire_contact_reports": 5
+  },
+  "C": {
+   "bytes_non_hello": 1839,
+   "bytes_total": 25965,
+   "delivered": 334,
+   "digest": "70f224f6c84e24a4c52d45d65826be828769a9b325552c1350480e3ce7bf97ef",
+   "dropped": 57,
+   "energy": {
+    "rover_a": {
+     "by_mode": {
+      "drive": 5.956666094999828,
+      "idle": 1.1320840950000068
+     },
+     "wh_left": 142.91125,
+     "wh_move": 6.668750189999351,
+     "wh_tx": 0.42
+    },
+    "rover_b": {
+     "by_mode": {
+      "drive": 4.556666332999987,
+      "idle": 4.262917533000109,
+      "push_debris": 80.48000000000059
+     },
+     "wh_left": 60.700416667,
+     "wh_move": 84.4195838659946,
+     "wh_tx": 4.879999999999997
+    },
+    "uav": {
+     "by_mode": {
+      "hover": 2.6888889400000116,
+      "idle": 7.51666824000026
+     },
+     "wh_left": 489.794444445,
+     "wh_move": 3.7555571800000758,
+     "wh_tx": 6.450000000000003
+    }
+   },
+   "goal_t": 290.0,
+   "llm": {
+    "calls": 3,
+    "conf_max": 0.98,
+    "conf_min": 0.95,
+    "content_retries": 0,
+    "fallbacks": 0,
+    "ms_max": 429.72,
+    "ms_mean": 397.8,
+    "ms_min": 339.605,
+    "tok_in": 1311,
+    "tok_out": 185
+   },
+   "report_direct_max_s": 0.3092708333333576,
+   "report_uplink_max_s": 98.220625,
+   "seam_holds": 0,
+   "seam_reports": 3,
+   "seam_rows": [
+    [
+     1.0,
+     "rover_b",
+     "crash_t",
+     "report"
+    ],
+    [
+     187.0,
+     "rover_a",
+     "crash_t",
+     "report"
+    ],
+    [
+     244.0,
+     "rover_b",
+     "crash_n",
+     "report"
+    ]
+   ],
+   "sends": 395,
+   "wire_contact_reports": 7
+  },
+  "D": {
+   "bytes_non_hello": 1839,
+   "bytes_total": 25965,
+   "delivered": 334,
+   "digest": "70f224f6c84e24a4c52d45d65826be828769a9b325552c1350480e3ce7bf97ef",
+   "dropped": 57,
+   "energy": {
+    "rover_a": {
+     "by_mode": {
+      "drive": 5.956666094999828,
+      "idle": 1.1320840950000068
+     },
+     "wh_left": 142.91125,
+     "wh_move": 6.668750189999351,
+     "wh_tx": 0.42
+    },
+    "rover_b": {
+     "by_mode": {
+      "drive": 4.556666332999987,
+      "idle": 4.262917533000109,
+      "push_debris": 80.48000000000059
+     },
+     "wh_left": 60.700416667,
+     "wh_move": 84.4195838659946,
+     "wh_tx": 4.879999999999997
+    },
+    "uav": {
+     "by_mode": {
+      "hover": 2.6888889400000116,
+      "idle": 7.51666824000026
+     },
+     "wh_left": 489.794444445,
+     "wh_move": 3.7555571800000758,
+     "wh_tx": 6.450000000000003
+    }
+   },
+   "goal_t": 290.0,
+   "llm": {
+    "calls": 3,
+    "conf_max": 0.95,
+    "conf_min": 0.95,
+    "content_retries": 0,
+    "fallbacks": 0,
+    "ms_max": 486.816,
+    "ms_mean": 425.6,
+    "ms_min": 339.915,
+    "tok_in": 2048,
+    "tok_out": 215
+   },
+   "report_direct_max_s": 0.3092708333333576,
+   "report_uplink_max_s": 98.220625,
+   "seam_holds": 0,
+   "seam_reports": 3,
+   "seam_rows": [
+    [
+     1.0,
+     "rover_b",
+     "crash_t",
+     "report"
+    ],
+    [
+     187.0,
+     "rover_a",
+     "crash_t",
+     "report"
+    ],
+    [
+     244.0,
+     "rover_b",
+     "crash_n",
+     "report"
+    ]
+   ],
+   "sends": 395,
+   "wire_contact_reports": 7
+  },
+  "auto": {
+   "bytes_non_hello": 1839,
+   "bytes_total": 25965,
+   "delivered": 334,
+   "digest": "70f224f6c84e24a4c52d45d65826be828769a9b325552c1350480e3ce7bf97ef",
+   "dropped": 57,
+   "energy": {
+    "rover_a": {
+     "by_mode": {
+      "drive": 5.956666094999828,
+      "idle": 1.1320840950000068
+     },
+     "wh_left": 142.91125,
+     "wh_move": 6.668750189999351,
+     "wh_tx": 0.42
+    },
+    "rover_b": {
+     "by_mode": {
+      "drive": 4.556666332999987,
+      "idle": 4.262917533000109,
+      "push_debris": 80.48000000000059
+     },
+     "wh_left": 60.700416667,
+     "wh_move": 84.4195838659946,
+     "wh_tx": 4.879999999999997
+    },
+    "uav": {
+     "by_mode": {
+      "hover": 2.6888889400000116,
+      "idle": 7.51666824000026
+     },
+     "wh_left": 489.794444445,
+     "wh_move": 3.7555571800000758,
+     "wh_tx": 6.450000000000003
+    }
+   },
+   "goal_t": 290.0,
+   "report_direct_max_s": 0.3092708333333576,
+   "report_uplink_max_s": 98.220625,
+   "seam_holds": 0,
+   "seam_reports": 3,
+   "seam_rows": [
+    [
+     1.0,
+     "rover_b",
+     "crash_t",
+     "report"
+    ],
+    [
+     187.0,
+     "rover_a",
+     "crash_t",
+     "report"
+    ],
+    [
+     244.0,
+     "rover_b",
+     "crash_n",
+     "report"
+    ]
+   ],
+   "sends": 395,
+   "wire_contact_reports": 7
+  },
+  "consult_channel": [
+   {
+    "consult": [
+     1.0,
+     "rover_b",
+     null
+    ],
+    "raw_identical": true,
+    "self_text_block": false
+   },
+   {
+    "consult": [
+     187.0,
+     "rover_a",
+     null
+    ],
+    "raw_identical": true,
+    "self_text_block": false
+   },
+   {
+    "consult": [
+     244.0,
+     "rover_b",
+     null
+    ],
+    "raw_identical": false,
+    "self_text_block": true
+   }
+  ],
+  "event_sets": {
+   "b130_only": [
+    "(245.0, 'rover_a', 'crash_n')"
+   ],
+   "llm_only": [
+    "(187.0, 'rover_a', 'crash_t')"
+   ]
+  },
+  "matched_consults": [
+   {
+    "agent": "rover_b",
+    "b130_action": "hold",
+    "c_action": "report",
+    "c_tok_in": 261,
+    "d_action": "report",
+    "d_tok_in": 508,
+    "dist_m": 200.16,
+    "obs_sha": "f6b9a2f871c1f62c",
+    "site": null,
+    "site_name": "crash_t",
+    "t": 1.0
+   },
+   {
+    "agent": "rover_a",
+    "b130_action": "NO EVENT (selection effect)",
+    "c_action": "report",
+    "c_tok_in": 502,
+    "d_action": "report",
+    "d_tok_in": 749,
+    "dist_m": 218.64,
+    "obs_sha": "104d2423845ce811",
+    "site": null,
+    "site_name": "crash_t",
+    "t": 187.0
+   },
+   {
+    "agent": "rover_b",
+    "b130_action": "report",
+    "c_action": "report",
+    "c_tok_in": 548,
+    "d_action": "report",
+    "d_tok_in": 791,
+    "dist_m": 1.4,
+    "obs_sha": "b56e9afb968dd075",
+    "site": null,
+    "site_name": "crash_n",
+    "t": 244.0
+   }
+  ],
+  "silent": {
+   "bytes_non_hello": 708,
+   "bytes_total": 24531,
+   "delivered": 370,
+   "digest": "c1733cac2ad334d1d0edbda389b923362dbba47ef9e83054817b15043121abc8",
+   "dropped": 9,
+   "energy": {
+    "rover_a": {
+     "by_mode": {
+      "idle": 2.026668000000165
+     },
+     "wh_left": 147.973333333,
+     "wh_move": 1.6666680000001177,
+     "wh_tx": 0.36
+    },
+    "rover_b": {
+     "by_mode": {
+      "drive": 4.556666332999987,
+      "idle": 4.222917533000127,
+      "push_debris": 80.48000000000059
+     },
+     "wh_left": 60.740416667,
+     "wh_move": 84.4195838659946,
+     "wh_tx": 4.839999999999997
+    },
+    "uav": {
+     "by_mode": {
+      "hover": 1.0733333539999954,
+      "idle": 7.968890584000293
+     },
+     "wh_left": 490.957777778,
+     "wh_move": 2.8422239380000622,
+     "wh_tx": 6.200000000000003
+    }
+   },
+   "goal_t": 290.0,
+   "report_direct_max_s": null,
+   "report_uplink_max_s": 0.30864583333334394,
+   "seam_holds": 3,
+   "seam_reports": 0,
+   "seam_rows": [
+    [
+     1.0,
+     "rover_b",
+     "crash_t",
+     "hold"
+    ],
+    [
+     244.0,
+     "rover_b",
+     "crash_n",
+     "hold"
+    ],
+    [
+     245.0,
+     "rover_a",
+     "crash_n",
+     "hold"
+    ]
+   ],
+   "sends": 385,
+   "wire_contact_reports": 1
+  }
+ },
+ "sn": {
+  "A(no-knob)": {
+   "bytes_non_hello": 1840,
+   "bytes_total": 25924,
+   "delivered": 322,
+   "digest": "c90f668c8955f6d7aac43102dfec6e7690f9b4a98aabe2bb271f8bcfa68ca84c",
+   "dropped": 69,
+   "energy": {
+    "rover_a": {
+     "by_mode": {
+      "drive": 4.976666192999941,
+      "idle": 1.2545841930000179
+     },
+     "wh_left": 143.76875,
+     "wh_move": 5.811250385999363,
+     "wh_tx": 0.42
+    },
+    "rover_b": {
+     "by_mode": {
+      "drive": 4.556666332999987,
+      "idle": 4.262917533000109,
+      "push_debris": 80.48000000000059
+     },
+     "wh_left": 60.700416667,
+     "wh_move": 84.4195838659946,
+     "wh_tx": 4.879999999999997
+    },
+    "uav": {
+     "by_mode": {
+      "hover": 2.344444490000003,
+      "idle": 7.694446040000265
+     },
+     "wh_left": 489.961111111,
+     "wh_move": 3.5888905300000733,
+     "wh_tx": 6.450000000000004
+    }
+   },
+   "goal_t": 290.0,
+   "report_direct_max_s": 0.3092708333333576,
+   "report_uplink_max_s": 98.220625,
+   "seam_holds": 0,
+   "seam_reports": 0,
+   "seam_rows": [],
+   "sends": 395,
+   "wire_contact_reports": 7
+  },
+  "B130": {
+   "bytes_non_hello": 1614,
+   "bytes_total": 25698,
+   "delivered": 320,
+   "digest": "fe55c5ac61f9838b011bf48626f544d07ba1d987ce7c6f1ce1412ff2841f8f41",
+   "dropped": 69,
+   "energy": {
+    "rover_a": {
+     "by_mode": {
+      "drive": 4.956666192999943,
+      "idle": 1.2545841930000179
+     },
+     "wh_left": 143.78875,
+     "wh_move": 5.811250385999363,
+     "wh_tx": 0.4
+    },
+    "rover_b": {
+     "by_mode": {
+      "drive": 4.556666332999987,
+      "idle": 4.262917533000109,
+      "push_debris": 80.48000000000059
+     },
+     "wh_left": 60.700416667,
+     "wh_move": 84.4195838659946,
+     "wh_tx": 4.879999999999997
+    },
+    "uav": {
+     "by_mode": {
+      "hover": 2.344444490000003,
+      "idle": 7.644446040000266
+     },
+     "wh_left": 490.011111111,
+     "wh_move": 3.5888905300000733,
+     "wh_tx": 6.400000000000004
+    }
+   },
+   "goal_t": 290.0,
+   "report_direct_max_s": 0.30895833333333345,
+   "report_uplink_max_s": 98.220625,
+   "seam_holds": 1,
+   "seam_reports": 2,
+   "seam_rows": [
+    [
+     1.0,
+     "rover_b",
+     "crash_t",
+     "report"
+    ],
+    [
+     244.0,
+     "rover_b",
+     "crash_n",
+     "report"
+    ],
+    [
+     158.0,
+     "rover_a",
+     "crash_t",
+     "hold"
+    ]
+   ],
+   "sends": 393,
+   "wire_contact_reports": 5
+  },
+  "C": {
+   "bytes_non_hello": 1840,
+   "bytes_total": 25924,
+   "delivered": 322,
+   "digest": "512195b84a0327df8393d23c6aa27218281c445c234f2e0bb2eb1e9a49cda8bf",
+   "dropped": 69,
+   "energy": {
+    "rover_a": {
+     "by_mode": {
+      "drive": 4.976666192999941,
+      "idle": 1.2545841930000179
+     },
+     "wh_left": 143.76875,
+     "wh_move": 5.811250385999363,
+     "wh_tx": 0.42
+    },
+    "rover_b": {
+     "by_mode": {
+      "drive": 4.556666332999987,
+      "idle": 4.262917533000109,
+      "push_debris": 80.48000000000059
+     },
+     "wh_left": 60.700416667,
+     "wh_move": 84.4195838659946,
+     "wh_tx": 4.879999999999997
+    },
+    "uav": {
+     "by_mode": {
+      "hover": 2.344444490000003,
+      "idle": 7.694446040000265
+     },
+     "wh_left": 489.961111111,
+     "wh_move": 3.5888905300000733,
+     "wh_tx": 6.450000000000004
+    }
+   },
+   "goal_t": 290.0,
+   "llm": {
+    "calls": 3,
+    "conf_max": 0.99,
+    "conf_min": 0.98,
+    "content_retries": 0,
+    "fallbacks": 0,
+    "ms_max": 430.255,
+    "ms_mean": 417.9,
+    "ms_min": 405.372,
+    "tok_in": 1310,
+    "tok_out": 186
+   },
+   "report_direct_max_s": 0.3092708333333576,
+   "report_uplink_max_s": 98.220625,
+   "seam_holds": 0,
+   "seam_reports": 3,
+   "seam_rows": [
+    [
+     1.0,
+     "rover_b",
+     "crash_t",
+     "report"
+    ],
+    [
+     158.0,
+     "rover_a",
+     "crash_t",
+     "report"
+    ],
+    [
+     244.0,
+     "rover_b",
+     "crash_n",
+     "report"
+    ]
+   ],
+   "sends": 395,
+   "wire_contact_reports": 7
+  },
+  "D": {
+   "bytes_non_hello": 1840,
+   "bytes_total": 25924,
+   "delivered": 322,
+   "digest": "512195b84a0327df8393d23c6aa27218281c445c234f2e0bb2eb1e9a49cda8bf",
+   "dropped": 69,
+   "energy": {
+    "rover_a": {
+     "by_mode": {
+      "drive": 4.976666192999941,
+      "idle": 1.2545841930000179
+     },
+     "wh_left": 143.76875,
+     "wh_move": 5.811250385999363,
+     "wh_tx": 0.42
+    },
+    "rover_b": {
+     "by_mode": {
+      "drive": 4.556666332999987,
+      "idle": 4.262917533000109,
+      "push_debris": 80.48000000000059
+     },
+     "wh_left": 60.700416667,
+     "wh_move": 84.4195838659946,
+     "wh_tx": 4.879999999999997
+    },
+    "uav": {
+     "by_mode": {
+      "hover": 2.344444490000003,
+      "idle": 7.694446040000265
+     },
+     "wh_left": 489.961111111,
+     "wh_move": 3.5888905300000733,
+     "wh_tx": 6.450000000000004
+    }
+   },
+   "goal_t": 290.0,
+   "llm": {
+    "calls": 3,
+    "conf_max": 0.95,
+    "conf_min": 0.95,
+    "content_retries": 0,
+    "fallbacks": 0,
+    "ms_max": 447.817,
+    "ms_mean": 421.0,
+    "ms_min": 386.17,
+    "tok_in": 2050,
+    "tok_out": 210
+   },
+   "report_direct_max_s": 0.3092708333333576,
+   "report_uplink_max_s": 98.220625,
+   "seam_holds": 0,
+   "seam_reports": 3,
+   "seam_rows": [
+    [
+     1.0,
+     "rover_b",
+     "crash_t",
+     "report"
+    ],
+    [
+     158.0,
+     "rover_a",
+     "crash_t",
+     "report"
+    ],
+    [
+     244.0,
+     "rover_b",
+     "crash_n",
+     "report"
+    ]
+   ],
+   "sends": 395,
+   "wire_contact_reports": 7
+  },
+  "auto": {
+   "bytes_non_hello": 1840,
+   "bytes_total": 25924,
+   "delivered": 322,
+   "digest": "512195b84a0327df8393d23c6aa27218281c445c234f2e0bb2eb1e9a49cda8bf",
+   "dropped": 69,
+   "energy": {
+    "rover_a": {
+     "by_mode": {
+      "drive": 4.976666192999941,
+      "idle": 1.2545841930000179
+     },
+     "wh_left": 143.76875,
+     "wh_move": 5.811250385999363,
+     "wh_tx": 0.42
+    },
+    "rover_b": {
+     "by_mode": {
+      "drive": 4.556666332999987,
+      "idle": 4.262917533000109,
+      "push_debris": 80.48000000000059
+     },
+     "wh_left": 60.700416667,
+     "wh_move": 84.4195838659946,
+     "wh_tx": 4.879999999999997
+    },
+    "uav": {
+     "by_mode": {
+      "hover": 2.344444490000003,
+      "idle": 7.694446040000265
+     },
+     "wh_left": 489.961111111,
+     "wh_move": 3.5888905300000733,
+     "wh_tx": 6.450000000000004
+    }
+   },
+   "goal_t": 290.0,
+   "report_direct_max_s": 0.3092708333333576,
+   "report_uplink_max_s": 98.220625,
+   "seam_holds": 0,
+   "seam_reports": 3,
+   "seam_rows": [
+    [
+     1.0,
+     "rover_b",
+     "crash_t",
+     "report"
+    ],
+    [
+     158.0,
+     "rover_a",
+     "crash_t",
+     "report"
+    ],
+    [
+     244.0,
+     "rover_b",
+     "crash_n",
+     "report"
+    ]
+   ],
+   "sends": 395,
+   "wire_contact_reports": 7
+  },
+  "consult_channel": [
+   {
+    "consult": [
+     1.0,
+     "rover_b",
+     null
+    ],
+    "raw_identical": true,
+    "self_text_block": false
+   },
+   {
+    "consult": [
+     158.0,
+     "rover_a",
+     null
+    ],
+    "raw_identical": true,
+    "self_text_block": false
+   },
+   {
+    "consult": [
+     244.0,
+     "rover_b",
+     null
+    ],
+    "raw_identical": false,
+    "self_text_block": true
+   }
+  ],
+  "event_sets": {
+   "b130_only": [],
+   "llm_only": []
+  },
+  "matched_consults": [
+   {
+    "agent": "rover_b",
+    "b130_action": "report",
+    "c_action": "report",
+    "c_tok_in": 261,
+    "d_action": "report",
+    "d_tok_in": 508,
+    "dist_m": 111.79,
+    "obs_sha": "a4d2ef75c2c121af",
+    "site": null,
+    "site_name": "crash_t",
+    "t": 1.0
+   },
+   {
+    "agent": "rover_a",
+    "b130_action": "hold",
+    "c_action": "report",
+    "c_tok_in": 502,
+    "d_action": "report",
+    "d_tok_in": 749,
+    "dist_m": 217.61,
+    "obs_sha": "af1f18fff469b058",
+    "site": null,
+    "site_name": "crash_t",
+    "t": 158.0
+   },
+   {
+    "agent": "rover_b",
+    "b130_action": "report",
+    "c_action": "report",
+    "c_tok_in": 547,
+    "d_action": "report",
+    "d_tok_in": 793,
+    "dist_m": 1.4,
+    "obs_sha": "f173369714bc3180",
+    "site": null,
+    "site_name": "crash_n",
+    "t": 244.0
+   }
+  ],
+  "silent": {
+   "bytes_non_hello": 708,
+   "bytes_total": 24531,
+   "delivered": 370,
+   "digest": "c1733cac2ad334d1d0edbda389b923362dbba47ef9e83054817b15043121abc8",
+   "dropped": 9,
+   "energy": {
+    "rover_a": {
+     "by_mode": {
+      "idle": 2.026668000000165
+     },
+     "wh_left": 147.973333333,
+     "wh_move": 1.6666680000001177,
+     "wh_tx": 0.36
+    },
+    "rover_b": {
+     "by_mode": {
+      "drive": 4.556666332999987,
+      "idle": 4.222917533000127,
+      "push_debris": 80.48000000000059
+     },
+     "wh_left": 60.740416667,
+     "wh_move": 84.4195838659946,
+     "wh_tx": 4.839999999999997
+    },
+    "uav": {
+     "by_mode": {
+      "hover": 1.0733333539999954,
+      "idle": 7.968890584000293
+     },
+     "wh_left": 490.957777778,
+     "wh_move": 2.8422239380000622,
+     "wh_tx": 6.200000000000003
+    }
+   },
+   "goal_t": 290.0,
+   "report_direct_max_s": null,
+   "report_uplink_max_s": 0.30864583333334394,
+   "seam_holds": 3,
+   "seam_reports": 0,
+   "seam_rows": [
+    [
+     1.0,
+     "rover_b",
+     "crash_t",
+     "hold"
+    ],
+    [
+     244.0,
+     "rover_b",
+     "crash_n",
+     "hold"
+    ],
+    [
+     245.0,
+     "rover_a",
+     "crash_n",
+     "hold"
+    ]
+   ],
+   "sends": 385,
+   "wire_contact_reports": 1
+  }
+ }
+}

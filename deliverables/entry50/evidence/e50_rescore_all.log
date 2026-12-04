@@ -1,0 +1,8 @@
+liveD x50_sn_llmD SCORE_OK
+liveC(47B) x47_sn_llmC SCORE_OK
+liveD x50_sf_llmD SCORE_OK
+liveC(47B) x47_sf_llmC SCORE_OK
+liveD x50_c_llmD SCORE_OK
+liveC(47B) x47_c_llmC SCORE_OK
+liveD x50_f_llmD SCORE_OK
+liveC(47B) x47_f_llmC SCORE_OK

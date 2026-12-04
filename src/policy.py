@@ -276,7 +276,18 @@ POLICY_KEYS = {"name", "seed", "checkpoint", "stats",
                "reserve_wh",
                # entry 47 (DESIGN §12.15): the selective_report arm's
                # stated reporting range (m) — REQUIRED, no default
-               "select_dist_m"}
+               "select_dist_m",
+               # entry 50 (DESIGN §12.19): the llm arm's contact-REPORT
+               # prompt variant. Absent = "standard" = the entry-47B
+               # bytes FROZEN at a pinned sha256; "cost_aware" swaps
+               # ONLY that one system message. Never a hidden field:
+               # the observation, the mask and the JSON contract are
+               # IDENTICAL across variants (obs_sha equality is gate-
+               # proven) — the ONLY thing the variant informs the model
+               # with is the simulator's own declared laws plus state
+               # the observation ALREADY carries. Unknown values and
+               # non-llm arms wearing the key REFUSE at load.
+               "report_prompt"}
 POLICY_NAMES = ("rule_based", "random", "weights", "ppo",
                 # entry 37: hand-set arms of the SAME seam (labels ride
                 # every row; neither is RL — they are the controls the
@@ -804,6 +815,68 @@ def _cand_lines(cands) -> list:
     return out
 
 
+# ENTRY 50 (DESIGN §12.19) — the contact-REPORT system message, TWO
+# variants, extracted to module constants so the gate can PIN each at
+# its own sha256. _CONTACT_SYSM is the entry-47 arm-C / entry-47B
+# prompt VERBATIM (byte-identical; the entry-47B live runs rode these
+# exact strings, and every x47/x50 C digest rides that fact).
+# _CONTACT_SYSM_COST_AWARE is the SAME role told, additionally, what
+# REPORTING costs under the fleet's own declared laws — the entry-47B
+# finding ("the prompt spells what HOLDING costs but not what
+# REPORTING EARLY costs; a chooser cannot select on a cost the
+# observation never shows") states the gap; this closes it with
+# RULES + local state ONLY: no distance threshold, no B130 number, no
+# per-map steering, no hidden outcome, no other agent's state. The
+# two cost blocks are structurally balanced (both present, neutral
+# close); the user-channel lines and the JSON contract are SHARED
+# with the standard variant, and the observation itself is untouched
+# (obs_sha equality across variants is gate-proven). One-shot prompt:
+# authored once, frozen at a pinned sha256, run once per map — the
+# package's no-re-tune law (brief §5: no tuning against test maps
+# followed by calling them held-out).
+_CONTACT_SYSM = (
+    "You are a rover that just saw a site with your OWN "
+    "camera. Choose whether to REPORT the contact to your "
+    "chain of command now ('report') or stay silent for now "
+    "('hold'): if you hold, the hierarchy learns of this "
+    "site only if you or some other reporter later speaks — "
+    "you cannot know what they already heard. Holding changes "
+    "nothing else: the 40 s confirm dwell, the mandatory "
+    "confirm reports and every TASK ANSWER run regardless. "
+    "This choice is only about THIS contact message, and both "
+    "sending and holding are ledgered decisions.")
+_CONTACT_SYSM_COST_AWARE = (
+    "You are a rover that just saw a site with your OWN camera. "
+    "Choose whether to REPORT the contact to your chain of command now "
+    "('report') or stay silent for now ('hold'). The fleet's own laws "
+    "put a cost on BOTH choices — neither is safe by default. "
+    "WHAT HOLDING COSTS: the hierarchy learns of this site only if you "
+    "or some other reporter later speaks — you cannot know what they "
+    "already heard; if no one speaks, command never learns of it and "
+    "no hand is ever sent there. Holding changes nothing else: the 40 s "
+    "confirm dwell, the mandatory confirm reports and every TASK ANSWER "
+    "run regardless. "
+    "WHAT REPORTING COSTS: the message is real traffic — payload bytes "
+    "on the radio ledger and a per-message draw on your own battery; a "
+    "message sent while its link is down queues at the send instant and "
+    "lands only when the link returns, or it drops — "
+    "recent_own_radio_traffic shows what your own past sends did. The "
+    "report also changes what your coordinator believes, and the "
+    "coordinator re-picks TASKS from its beliefs: a contact command did "
+    "not know may put some hand on the road toward it, and by the "
+    "replace law a fresh TASK replaces the task a hand is walking to — "
+    "travel already spent toward the old site is not recovered and the "
+    "new legs are charged fresh (a hand already mid-joule keeps its job "
+    "and answers why=busy). You cannot see WHICH hand would move or "
+    "what it would lose — it may be yourself (see task=). And if this "
+    "site already appears in your own beliefs, news of it has already "
+    "ridden the air and your report may duplicate it — you cannot know "
+    "who else has spoken. "
+    "This choice is only about THIS contact message, and both sending "
+    "and holding are ledgered decisions.")
+CONTACT_REPORT_PROMPTS = ("standard", "cost_aware")
+
+
 class LLMPolicy(Policy):
     """entry 42: one small language model, one agent, behind the SAME
     seam. LIVE (spec.endpoint) posts real prompts through
@@ -814,7 +887,12 @@ class LLMPolicy(Policy):
     run but never author a new one. Malformed answers get ONE stated
     content retry, then the shipped law's own pick, fallback-flagged.
     The arm is role-aware by OBS SHAPE: candidates -> the uav tasker;
-    unconfirmed -> a rover's leeway-rung pick."""
+    unconfirmed -> a rover's leeway-rung pick.
+    Entry 50 (DESIGN §12.19): spec.report_prompt selects the
+    contact-REPORT system message variant ('standard' = the entry-47B
+    bytes, or 'cost_aware'); it moves NOTHING else — same observation,
+    same mask, same contract, same obs_sha (gate-proven), and both
+    variants are pinned at their sha256."""
     kind = "llm"
 
     def __init__(self, spec):
@@ -827,6 +905,19 @@ class LLMPolicy(Policy):
         self._recent: list[dict] = []    # own past decisions (lawful memory)
         rows = spec.get("rows")
         self.model = str(spec.get("model", "unknown-model"))
+        # entry 50 (DESIGN §12.19): the contact-REPORT prompt variant,
+        # a NAMED declared knob — "standard" (absent = the entry-47B
+        # bytes, frozen at a pinned sha256) or "cost_aware". A variant
+        # name that is not in the tuple is a hidden experimental knob:
+        # refused at load, never a fall-through.
+        rp = spec.get("report_prompt", "standard")
+        if rp not in CONTACT_REPORT_PROMPTS:
+            raise ValueError(
+                f"llm policy: spec.report_prompt {rp!r} unknown "
+                f"(allowed: {sorted(CONTACT_REPORT_PROMPTS)} — variants "
+                "are NAMED and sha-pinned; an unnamed prompt is a "
+                "hidden knob, refused BEFORE the first HTTP call)")
+        self.report_prompt = str(rp)
         if rows is not None:
             self.mode = "replay"
             self._rows = [dict(r) for r in rows]
@@ -973,17 +1064,16 @@ class LLMPolicy(Policy):
                     "tasker's retry/ban clock is running)")
         elif role == "contact_report":
             st = obs["sight"]
-            sysm = (
-                "You are a rover that just saw a site with your OWN "
-                "camera. Choose whether to REPORT the contact to your "
-                "chain of command now ('report') or stay silent for now "
-                "('hold'): if you hold, the hierarchy learns of this "
-                "site only if you or some other reporter later speaks — "
-                "you cannot know what they already heard. Holding changes "
-                "nothing else: the 40 s confirm dwell, the mandatory "
-                "confirm reports and every TASK ANSWER run regardless. "
-                "This choice is only about THIS contact message, and both "
-                "sending and holding are ledgered decisions.")
+            # entry 50 (DESIGN §12.19): the ONLY prompt bytes that ever
+            # differ between the entry-47B C arm and the cost-aware D
+            # arm are this system message, selected by the declared
+            # spec key. Every other byte of the message stream (the
+            # observation lines below, the recent-decisions block, the
+            # legal-actions line, the JSON contract) is SHARED — so a
+            # C-vs-D decision flip has exactly one cause on record.
+            sysm = (_CONTACT_SYSM_COST_AWARE
+                    if self.report_prompt == "cost_aware"
+                    else _CONTACT_SYSM)
             lines = [f"t={obs['t']} rover={obs['agent']}",
                      f"sight: {st['site']} site_dist_m={st['site_dist_m']} "
                      f"seen_s={st['seen_s']}",
@@ -1537,6 +1627,16 @@ def _load_seam(spec, allowed: tuple, what: str):
     if spec is None:
         return None                      # absent = the shipped law
     p = load_policy(spec)                # name + unknown-key law shared
+    # entry 50 (DESIGN §12.19): spec.report_prompt SELECTS a PROMPT
+    # variant — an llm-arm law only. A deterministic arm wearing it has
+    # no prompts to vary; silently ignoring the key would let a config
+    # claim an experimental treatment it never runs. Refused, loudly.
+    if isinstance(spec, dict) and "report_prompt" in spec and \
+            p.kind != "llm":
+        raise ValueError(
+            f"{what}: spec.report_prompt is an llm-arm law (it varies "
+            f"prompt bytes); arm {p.kind!r} builds no prompt — wearing "
+            "the key would fake the entry-50 treatment, refused at load")
     if p.kind not in allowed:
         raise ValueError(
             f"{what}: arm {p.kind!r} carries no law for this seam "
@@ -2342,6 +2442,100 @@ def _check() -> bool:
         cond("even a deterministic arm cannot step outside the mask: "
              "report wanted, mask ['hold'] -> RAISES (the mask is the "
              "law for rule and model alike)", True)
+
+    # ---- ENTRY 50 (DESIGN §12.19): the contact-REPORT prompt variant.
+    # The C arm's entry-47B bytes are FROZEN at a pinned sha256 (the
+    # live x47 *_llmC prompt stream rode exactly that string — re-proved
+    # in tests/test_x50.py against the PRESERVED llm_prompts.jsonl);
+    # the D arm's cost-aware bytes are frozen at their authored sha —
+    # the brief §5 one-shot law ("do not tune the prompt repeatedly
+    # against the same test maps") is enforceable precisely because a
+    # re-tuned prompt can never equal the pinned sha, and the preserved
+    # prompt stream must equal it.
+    e50_sha_std = ("ca8aca851a189e443abe8a1055cbb45a"
+                   "7658dce366276fe35a9e1b28b84b5947")
+    e50_sha_cost = ("b20f76b590c135df0d538a81886c8805"
+                    "5ee404490982a9960d55f5d1604fb737")
+    e50_std = load_report_policy({"name": "llm", "model": "m", "rows": []})
+    e50_explicit_std = load_report_policy(
+        {"name": "llm", "model": "m", "rows": [],
+         "report_prompt": "standard"})
+    e50_cost = load_report_policy({"name": "llm", "model": "m", "rows": [],
+                                   "report_prompt": "cost_aware"})
+    cond("entry 50 report_prompt: ABSENT = 'standard' = the entry-47B "
+         "arm loads unchanged; 'cost_aware' LOADS as a named variant",
+         e50_std.report_prompt == "standard"
+         and e50_explicit_std.report_prompt == "standard"
+         and e50_cost.report_prompt == "cost_aware")
+    ct_obs = {"t": 1.0, "agent": "rover_b",
+              "sight": {"site": "crash_t", "site_dist_m": 200.16,
+                        "seen_s": 1.0},
+              "battery_wh": 150.0, "task": None,
+              "beliefs": {"crash_n": 15.0}, "confirmed": [],
+              "comms_recent": []}
+    cond("absent key == 'standard': the FULL contact_report message "
+         "stream is byte-identical with the key present or not (no "
+         "default drift anywhere the old configs ride)",
+         e50_std._messages(ct_obs, ["report", "hold"])
+         == e50_explicit_std._messages(ct_obs, ["report", "hold"]))
+    try:
+        load_report_policy({"name": "llm", "model": "m", "rows": [],
+                            "report_prompt": "cheaper_hold_please"})
+        cond("an unnamed report_prompt refuses at load", False)
+    except ValueError:
+        cond("an unnamed report_prompt REFUSES at load — an unnamed "
+             "prompt variant is a hidden experimental knob; brief §5 "
+             "forbids tuning the prompt against the test maps and the "
+             "pin below makes that re-tuning VISIBLE forever", True)
+    for _nm, _sp in (("auto_report", {"name": "auto_report"}),
+                     ("silent_report", {"name": "silent_report"}),
+                     ("selective_report", {"name": "selective_report",
+                                           "select_dist_m": 100.0})):
+        try:
+            load_report_policy({**_sp, "report_prompt": "cost_aware"})
+            cond(f"{_nm} + report_prompt refuses at load", False)
+        except ValueError:
+            cond(f"{_nm} + report_prompt REFUSES at load — a "
+                 "deterministic arm builds no prompt; wearing the key "
+                 "would FAKE the entry-50 treatment (a config claiming "
+                 "a model it never runs)", True)
+    m_std = e50_std._messages(ct_obs, ["report", "hold"])
+    m_cost = e50_cost._messages(ct_obs, ["report", "hold"])
+    cond("the entry-47B C-prompt bytes are FROZEN (pinned sha256): the "
+         "extraction to a module constant moved NOT ONE BYTE of the "
+         "prompt the live entry-47B runs actually served (their "
+         "preserved llm_prompts.jsonl carry the same sha)",
+         hashlib.sha256(_CONTACT_SYSM.encode()).hexdigest() == e50_sha_std)
+    cond("the cost-aware D prompt is FROZEN at its authored sha256 "
+         "(one-shot, authored before the live run): preserved D "
+         "prompts can only pass by riding THESE bytes",
+         hashlib.sha256(_CONTACT_SYSM_COST_AWARE.encode()).hexdigest()
+         == e50_sha_cost)
+    cond("variant = ONE variable: the user-channel lines (the whole "
+         "observation block, the legal-mask line, the JSON contract) "
+         "are BYTE-IDENTICAL C vs D; only the system message moves, so "
+         "any C->D decision flip has exactly one cause on record",
+         m_std[1]["content"] == m_cost[1]["content"]
+         and m_std[0]["content"] != m_cost[0]["content"])
+    cond("matched-channel law: _obs_sha(obs, mask) is IDENTICAL across "
+         "variants — the variant touches NO observation field and NO "
+         "mask (brief §2: 'the same observation channels, except the "
+         "documented consequence information', and that information is "
+         "in the PROMPT, never smuggled into obs)",
+         e50_std._obs_sha(ct_obs, ["report", "hold"])
+         == e50_cost._obs_sha(ct_obs, ["report", "hold"]))
+    cond("the D prompt leaks NOTHING the brief §3 forbids: no '130', "
+         "no 'B130', no 'select_dist', no 'threshold', no distance "
+         "guidance at all",
+         all(t not in _CONTACT_SYSM_COST_AWARE
+             for t in ("130", "B130", "select_dist", "threshold")))
+    cond("the D prompt prices BOTH directions and steers NEITHER: a "
+         "WHAT-HOLDING-COSTS block AND a WHAT-REPORTING-COSTS block "
+         "are both present, and the close is 'neither is safe by "
+         "default' — neutrality is STRUCTURAL, pinned at the sha",
+         "WHAT HOLDING COSTS" in _CONTACT_SYSM_COST_AWARE
+         and "WHAT REPORTING COSTS" in _CONTACT_SYSM_COST_AWARE
+         and "neither is safe by default" in _CONTACT_SYSM_COST_AWARE)
 
     # the seam loaders: an arm with no law for its seam is theatre.
     cond("load_answer_policy(None) / load_report_policy(None) = the "

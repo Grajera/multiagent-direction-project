@@ -1,5 +1,56 @@
 # NEXT_SESSION.md — journal, newest first
-## 2026-12-04 (latest) — ENTRY 47B LIVE-LLM COMMUNICATION COMPLETED: the independent model at the selective-report seam reports 12/12 with 0 holds, is DIGEST-IDENTICAL to the always-report arm on all four maps, and contributes MEASURED ZERO of judgment — the deterministic one-number criterion stays ahead (DESIGN §12.18; deliverables/entry47b/ committed SEPARATELY; entry-47's package byte-identical, its arm-C gap CLOSED)
+## 2026-12-04 (latest) — ENTRY 50 COST-AWARE PROMPT RUN ONCE AS AUTHORED: it changes ZERO of 12 decisions (12/12 reports, 0/12 holds), is digest-identical to the 47B C arm AND the auto arm on all four maps, costs +56% prompt tokens, flattens confidence to a uniform 0.95, and its duplication cue is PROVABLY UNACTIONABLE in the shipped channels — the always-report pattern is PROMPT-INVARIANT; the gap is in the OBSERVATION, not the prompt (DESIGN §12.19; deliverables/entry50/ committed SEPARATELY; entry-47/47B/49 packages byte-identical)
+
+Condition D = the 47B C configs + EXACTLY the two
+report_prompt: cost_aware keys (flat-diff guard + cert re-proof
+from the dumps). Both prompts FROZEN at pinned sha256 in the
+policy gate (C ca8aca851a18…, D b20f76b590c1…; pins proved equal
+to the PRESERVED on-the-wire streams, 12/12) — the brief §5
+no-re-tune law is a MACHINE CHECK: authored == shipped ==
+preserved. Live stage: ONE queue probe (empty), hold 1889, same
+gguf (2497280448 bytes, no substitution), ports :8001-8003
+free-checked ON the record, Strata NEVER touched, scancel +
+queue empty, 4 x E50_RUN_OK, 12 calls / 0 fallback / 0 retry;
+C arm = the committed 47B runs REUSED (labelled, re-scored green
+x4, no queue spent). MEASURED (n=1/map, temp 0): matched-channel
+law PROVED per consult (same obs_sha/mask, byte-identical
+simulator user channels; the self-replayed-reason channel counted
+8/12 raw vs 4/12 self-text, flipped zero); digest(D)==digest(C)==
+digest(auto) 4/4, goal_t 290.0 in all 24 cells; ablation: D's
+report-all pattern == the auto arm's own law, digest identity 4/4;
+costs vs UNCHANGED B130 identical to C's (bytes +226/+705/+226/
++653; far-map drive 5.96 vs 0.00, 6.58 vs 5.54 Wh SIMULATED);
+T8: tok 5246->8198 (+56.3%), completion 732->813, latency
+252.445-430.255 -> 305.274-486.816 ms; conf 0.95-0.99 -> all
+0.95; reasons cite the new cost words while claiming "no prior
+belief" against the beliefs line of the same prompt (belief
+contamination 12/12 — kept as a measured limitation, one-shot law
+honored, NO re-tune). Selection effect: policies BUILD their own
+menus (sf/f: B130 gains (245.0/195.0) events, loses (187.0/205.0))
+— cross-policy per-event tables need NO-EVENT rows; B130 held 6
+of its own 12 and won the far-map costs. ENFORCEMENT bites:
+forged report->hold beside its send REFUSED x4 (cert) + in
+test_x50; cert self-check catches a 150->140 battery knob;
+per-map OFFLINE REPLAY of each committed dump to its stated
+digest. Self-caught: builder split_header deleted `scenario:
+rl_coord` (its own parsed guard aborted the build — fifth
+flat-key-family bite); compare's user-block law met the self-text
+channel by COUNTING not weakening; audit first-run caught its own
+energy-field mirror + json repr-string tuples + PROMPTS_OK
+substring double-count + join bug; prose fixed B130 "report at 4"
+-> 6 before wiring; rescore log regenerated labelled; halves log
+name fixed in REPRODUCE. GATES: battery 10/10 RC=0 (POLICY 88);
+test_x50 15 passed; venv FULL 391 passed RC=0; system halves
+222+7sk RC1=0 / 150+1sk RC2=0; E50_AUDIT_OK (88 claims). OPEN
+(now narrower): a USABLE local consequence signal at the seam
+(who-reported-what; does command already know THIS site) — an
+OBSERVATION change, not a prompt word; entry-49's grant-chooser
+idea stays weakened; B130 stays the only working chooser. src/,
+every prior scenario, all checkpoints, final_20261207/ +
+submission/, every prior package UNTOUCHED. NO figures/clips
+(HUMAN VISUAL INSPECTION: nothing owed).
+
+## 2026-12-04 — ENTRY 47B LIVE-LLM COMMUNICATION COMPLETED: the independent model at the selective-report seam reports 12/12 with 0 holds, is DIGEST-IDENTICAL to the always-report arm on all four maps, and contributes MEASURED ZERO of judgment — the deterministic one-number criterion stays ahead (DESIGN §12.18; deliverables/entry47b/ committed SEPARATELY; entry-47's package byte-identical, its arm-C gap CLOSED)
 
 Connectivity returned; the ONE bounded precondition check passed
 (empty queue) and the committed resume ran UNMODIFIED: hold 1887

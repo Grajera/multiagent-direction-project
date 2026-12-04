@@ -1,0 +1,5 @@
+PROMPTS_OK x50_sn_llmD calls=3 digest=512195b84a03 == live-dump; sysm==pinned cost-aware sha; single-variant
+PROMPTS_OK x50_sf_llmD calls=3 digest=70f224f6c84e == live-dump; sysm==pinned cost-aware sha; single-variant
+PROMPTS_OK x50_c_llmD calls=3 digest=66a6bee341ae == live-dump; sysm==pinned cost-aware sha; single-variant
+PROMPTS_OK x50_f_llmD calls=3 digest=33b349f22e69 == live-dump; sysm==pinned cost-aware sha; single-variant
+E50_PROMPTS_OK — 12 prompts preserved verbatim across 4 live runs; per-call ledger identity + digest identity + FROZEN cost-aware sysm on every call; no network, src/ untouched

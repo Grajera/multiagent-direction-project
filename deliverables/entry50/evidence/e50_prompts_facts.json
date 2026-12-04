@@ -1,0 +1,98 @@
+{
+ "x50_c_llmD": {
+  "calls": 3,
+  "consults": [
+   [
+    207.0,
+    "rover_a",
+    "f0284c99af309be9"
+   ],
+   [
+    1.0,
+    "rover_b",
+    "a4d2ef75c2c121af"
+   ],
+   [
+    244.0,
+    "rover_b",
+    "b56e9afb968dd075"
+   ]
+  ],
+  "digest": "66a6bee341ae56a3dd4a40fe555fac7ba95883f08a389c5cf0dcb14047baff3e",
+  "sysm_shas": [
+   "b20f76b590c135df0d538a81886c88055ee404490982a9960d55f5d1604fb737"
+  ]
+ },
+ "x50_f_llmD": {
+  "calls": 3,
+  "consults": [
+   [
+    205.0,
+    "rover_a",
+    "3ea9e6fd2cb031da"
+   ],
+   [
+    1.0,
+    "rover_b",
+    "f6b9a2f871c1f62c"
+   ],
+   [
+    244.0,
+    "rover_b",
+    "b56e9afb968dd075"
+   ]
+  ],
+  "digest": "33b349f22e6935a148ed24109466b55d2a583d800206375ec89f3d9b3f14ad3f",
+  "sysm_shas": [
+   "b20f76b590c135df0d538a81886c88055ee404490982a9960d55f5d1604fb737"
+  ]
+ },
+ "x50_sf_llmD": {
+  "calls": 3,
+  "consults": [
+   [
+    187.0,
+    "rover_a",
+    "104d2423845ce811"
+   ],
+   [
+    1.0,
+    "rover_b",
+    "f6b9a2f871c1f62c"
+   ],
+   [
+    244.0,
+    "rover_b",
+    "b56e9afb968dd075"
+   ]
+  ],
+  "digest": "70f224f6c84e24a4c52d45d65826be828769a9b325552c1350480e3ce7bf97ef",
+  "sysm_shas": [
+   "b20f76b590c135df0d538a81886c88055ee404490982a9960d55f5d1604fb737"
+  ]
+ },
+ "x50_sn_llmD": {
+  "calls": 3,
+  "consults": [
+   [
+    158.0,
+    "rover_a",
+    "af1f18fff469b058"
+   ],
+   [
+    1.0,
+    "rover_b",
+    "a4d2ef75c2c121af"
+   ],
+   [
+    244.0,
+    "rover_b",
+    "f173369714bc3180"
+   ]
+  ],
+  "digest": "512195b84a0327df8393d23c6aa27218281c445c234f2e0bb2eb1e9a49cda8bf",
+  "sysm_shas": [
+   "b20f76b590c135df0d538a81886c88055ee404490982a9960d55f5d1604fb737"
+  ]
+ }
+}

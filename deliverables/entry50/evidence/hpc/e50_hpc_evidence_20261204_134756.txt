@@ -1,0 +1,39 @@
+=== e50 HPC hold 2026-12-04T13:47:56-07:00 ===
+PORTS :8001-8003 free locally; Strata :8080 untouched
+-rw-r--r--. 1 mgrajera mgrajera 2497280448 Dec  2 22:04 /home/mgrajera/e42/model/Qwen3-4B-Instruct-2507-Q4_K_M.gguf
+HOLD_JOB 1889
+waiting for THREE_SERVERS_UP (model load ~2-4 min)
+--- hold log head (runtime nvidia-smi evidence rides it, entry-42 audit law):
+server :8001 healthy pid 69359
+server :8002 healthy pid 69360
+server :8003 healthy pid 69361
+HOLD_NODE adrian
+HOLD_JOB 1889
+HOLD_PORTS 8001 8002 8003
+THREE_SERVERS_UP
+name, memory.used [MiB], memory.total [MiB], utilization.gpu [%]
+NVIDIA GeForce RTX 5090, 12530 MiB, 32607 MiB, 0 %
+pid, used_gpu_memory [MiB]
+69361, 4170 MiB
+69359, 4170 MiB
+HOLD_NODE adrian
+TUNNEL pid 857775
+endpoint :8002 healthy
+endpoint :8003 healthy
+endpoint :8001 UP per the hold script but NOT_EXERCISED here (no uav
+seam in this family) — labelled, never counted as a participant
+E50_RUN_OK scenario=x50_sn_llmD goal_met=('c2', 290.0) llm_seams=2 variant=['cost_aware']
+participation rover_a  report_policy      selects=1   calls=1   fallback=0   retry=0   tok_prompt/comp=749/77 ms_mean=429.082637 EXERCISED
+participation rover_b  report_policy      selects=2   calls=2   fallback=0   retry=0   tok_prompt/comp=1301/133 ms_mean=417.047597 EXERCISED
+E50_RUN_OK scenario=x50_sf_llmD goal_met=('c2', 290.0) llm_seams=2 variant=['cost_aware']
+participation rover_a  report_policy      selects=1   calls=1   fallback=0   retry=0   tok_prompt/comp=749/83 ms_mean=450.127107 EXERCISED
+participation rover_b  report_policy      selects=2   calls=2   fallback=0   retry=0   tok_prompt/comp=1299/132 ms_mean=413.424137 EXERCISED
+E50_RUN_OK scenario=x50_c_llmD goal_met=('c2', 290.0) llm_seams=2 variant=['cost_aware']
+participation rover_a  report_policy      selects=1   calls=1   fallback=0   retry=0   tok_prompt/comp=750/62 ms_mean=313.020683 EXERCISED
+participation rover_b  report_policy      selects=2   calls=2   fallback=0   retry=0   tok_prompt/comp=1301/133 ms_mean=392.24957 EXERCISED
+E50_RUN_OK scenario=x50_f_llmD goal_met=('c2', 290.0) llm_seams=2 variant=['cost_aware']
+participation rover_a  report_policy      selects=1   calls=1   fallback=0   retry=0   tok_prompt/comp=750/61 ms_mean=378.18518 EXERCISED
+participation rover_b  report_policy      selects=2   calls=2   fallback=0   retry=0   tok_prompt/comp=1299/132 ms_mean=310.072138 EXERCISED
+             JOBID PARTITION     NAME     USER ST       TIME  NODES NODELIST(REASON)
+E50_HPC_LLM_OK — 4 missions, queue verified empty, tunnel closed
+CLEANUP: scancel attempted; tunnel killed (idempotent)

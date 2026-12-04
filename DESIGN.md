@@ -8788,3 +8788,161 @@ byte-identical — this addendum supersedes ONLY its open gap); no
 new robot/world law, no RL training, no new scenario; Strata NEVER
 touched; entry 50 NOT begun. NO figures/clips/PDF (HUMAN VISUAL
 INSPECTION: nothing owed).
+
+## 12.19 Entry 50 — the COST-AWARE prompt entry 47B left as an open question, RUN ONCE AS AUTHORED: it changes ZERO of 12 decisions, is digest-identical to the C arm and the auto arm on all four maps, and costs +56% prompt tokens to change only the model's vocabulary — the always-report pattern is PROMPT-INVARIANT and the gap moves from the prompt to the OBSERVATION (2026-12-04; LIVE HPC via SLURM, ONE hold job; the ONLY src/ change is the NAMED report_prompt key + two frozen prompt constants in policy.py; the entry-42/46/47B serving route reused UNCHANGED)
+
+THE QUESTION (author brief "Entry 50 — Cost-Aware Specialist
+Reasoning and Communication"): entry 47B measured 12/12 reports /
+0 holds at the contact-report seam and hypothesised WHY — the
+prompt spells what HOLDING costs but not what REPORTING EARLY
+costs; "a chooser cannot select on a cost the observation never
+shows". Entry 50 tests that WITHOUT assuming improvement: give the
+specialist the fleet's own consequence laws (traffic bytes,
+battery draw, store-and-forward drops, the replace law pulling a
+hand mid-walk, the duplication hazard) and see whether report/hold
+decisions change.
+
+FOUR CONDITIONS on the UNCHANGED x47 stage (maps/roles/comms/
+authority/confirm/energy laws reused from entry-47's bytes —
+x50 yamls are parsed-diff-guarded copies; 16 anchors: every
+deterministic x50 cell digest-equals its committed x47 twin):
+A auto, B = B130 UNCHANGED (never re-tuned; the brief §5
+baseline), C = the committed entry-47B LIVE runs REUSED as evidence
+(configs x50_*_llmC parsed-identical to x47_*_llmC; re-scored
+green x4 here; labelled, no C re-run — the queue was spent on the
+new arm only), D = x50_*_llmD = the llmC bytes + EXACTLY two added
+keys (report_prompt: cost_aware per rover). The ONE new spec knob
+(policy.py): report_prompt ∈ {standard, cost_aware}; default
+"standard" keeps the 47B bytes; report_prompt on a non-llm wearer
+RAISES. POLICY_CHECK_OK 76 -> 88 items.
+
+THE ONE-SHOT LAW MADE MACHINE-CHECKABLE: both prompts are FROZEN
+at pinned sha256 IN THE POLICY GATE (C: ca8aca851a18…b84b5947 —
+proved equal to the 47B PRESERVED live stream, not a re-typed
+literal; D: b20f76b590c1…04fb737); tools/e50_prompts.py
+re-lives the 47B preservation proof (per-call ledger identity +
+mission digest identity, zero network) and every preserved D
+system message must hash to the pin — so "authored once, run once,
+unchanged" is proved end-to-end and a mid-experiment re-tune could
+not survive re-verification. No holdout exists in the fixed
+family; the package does NOT call these maps held-out for any
+future prompt (brief §5, stated as limitation).
+
+MEASURED (census: n=1/map, temperature 0.0, deterministic arms,
+NO significance statistics): 12/12 reports, 0/12 holds — the
+cost-aware prompt changed ZERO decisions. (t,agent,site) menus
+match C's 12/12 with IDENTICAL obs_sha and legal mask; the
+SIMULATOR channels of the user block are byte-identical at every
+consult; the one honest second-order channel (the arm replays its
+OWN recent reason strings) is counted: 8/12 raw-identical, 4/12
+diverge in self-text only — it flipped ZERO actions. digest(D) ==
+digest(C) == digest(auto) on ALL FOUR maps (512195b84a03 /
+70f224f6c84e / 66a6bee341ae / 33b349f22e69), distinct from B130
+(fe55c5ac61f9/b2db9dee3870/d648baef2f57/aa617890cd52), silent,
+base-A; goal_t 290.0 in all 24 T5 cells. T9 ablation: D's pattern
+is report-all == condition A's own arm law — digest identity
+D==auto 4/4; entry-46 attribution law now shown PROMPT-INVARIANT
+(two prompts, same pattern, same digest as the fixed pattern both
+times). Costs vs the UNCHANGED B130 are IDENTICAL for D and C
+(asserted equal exactly): non-HELLO bytes +226/+705/+226/+653
+(sn/sf/c/f), drops 69=69 / 57 vs 9 / 26=26 / 26 vs 25, rover_a
+SIMULATED drive 4.98/4.96, 5.96/0.00, 6.63/6.61, 6.58/5.54 Wh.
+
+WHAT THE PROMPT DID CHANGE (T8, measured AT THE SERVER, kept
+separate from simulated energy): confidence FLATTENED to a
+uniform 0.95 (from C's 0.95-0.99); reason strings adopted the
+cost vocabulary ("battery and radio costs are acceptable",
+"avoids duplication risk") while ASSERTING "no prior belief"
+against the beliefs line IN THE SAME PROMPT (the sighted site is
+already in beliefs with seen_s == t at 12/12 consults — the
+duplication cue is UNACTIONABLE in the shipped channels: a
+recorded flaw of the authored prompt, kept, NOT re-tuned away per
+the one-shot law); and the information's OWN price: prompt tokens
+5246 -> 8198 (+2952 = +56.3%; +737..+740 per mission; first
+consult 261 -> 508), completion 732 -> 813, latency band widened
+(252.445-430.255 -> 305.274-486.816 ms). The model learned the
+vocabulary, not the trade-off.
+
+SELECTION EFFECT (apparatus finding): policies BUILD their own
+menus — on sf B130 adds (245.0,rover_a,crash_n) and lacks
+(187.0,rover_a,crash_t); on f it adds (195.0,rover_a,crash_s)
+and lacks (205.0,…): an early hold deletes a walk and relocates
+later sights. C-vs-D menus match 12/12 (same policy family, same
+decisions); cross-POLICY per-event tables must print "NO EVENT"
+rows. B130 held 6 of its own 12 events (2/1, 2/1, 2/1, 1/2) and
+won the cost comparison on both far maps.
+
+ENFORCEMENT, three layers each proven to BITE: runtime pairing
+(report => exactly one send at the same t; hold => ZERO bytes)
+re-scored from every dump (check.py); forgeries flipped a real
+report to hold beside its send — check.score REFUSES x4 (cert) and
+in tests/test_x50.py (tmp copy of a committed dump); cert
+self-check caught a battery 150->140 knob as an undeclared change.
+tests/test_x50.py 15 passed (variant-knob refusals; C pin vs the
+committed 47B PRESERVED stream; D pin vs every preserved prompt;
+variant moves ONLY the system message (obs_sha + user channel
+identical); x50 anchors to entry-47; identity/distinctness; PER-
+MAP OFFLINE REPLAY of each committed D dump to its own stated
+digest; pairing + contamination per consult; forged hold refused).
+
+HPC HYGIENE (entry-47 close-out law honored to the letter): ONE
+bounded precondition probe (queue empty), serve_hold.slurm AS-IS,
+model identity printed BEFORE sbatch (same 2497280448-byte gguf,
+Dec 2 — no substitution), ports :8001-8003 free-checked locally
+ON THE RECORD (47B ran it in-session only), Strata :8080 listed
+and NEVER touched, ONE hold job (1889), participation census
+selects==calls 12/12 EXERCISED (:8001 NOT_EXERCISED, labelled), 0
+fallbacks 0 retries, scancel + queue verified empty + self-
+cleaning trap. Live runs RE-SCORED offline (SCORE_OK x4 D + x4 C).
+
+SELF-CAUGHT, ON RECORD: the builder's split_header cut at the
+first `variant:` line and DELETED `scenario: rl_coord` (it sits
+ABOVE variant) — its own parsed-diff guard aborted the build
+before any bad yaml shipped (fifth family occurrence of the
+flat-key leading-dot/anchor family of bugs; fixed by cutting at
+the first CONTENT line); the compare tool's raw user-block
+equality first FAILED at the four t=244 consults — root cause the
+arm's self-replayed reason memory, met by COUNTING the channel
+(norm_user split, simulator bytes asserted identical), not by
+weakening the law; the audit's first run caught its own wrong
+energy-field mirror (wh_move+wh_tx by mode), its event_sets tuples
+(json stores repr-strings), its PROMPTS_OK substring double-count
+(E50_PROMPTS_OK contains it), and a "+226++705" join bug; prose
+caught a miscount BEFORE the audit wired it (B130 reports at 6 of
+the llm arms' 12 events, not 4); an early rescore log was
+ambiguously labelled — regenerated explicitly (liveD + liveC
+labelled x4 each); REPRODUCE named the halves log by the wrong
+file name until the audit's claim forced the fix.
+
+GATES: battery 10/10 RC=0 (POLICY_CHECK_OK 88, RUN_MISSION 55,
+CHECK 26/23, AUTHORITY 44, …); tests/test_x50.py 15 passed; venv
+FULL pytest 391 passed RC=0 (376 at 47B + 15 new); system halves
+222 passed+7 skipped RC1=0 / 150 passed+1 skipped RC2=0
+(PIPESTATUS law, never bare "| tail"); bash -n + py_compile clean;
+E50_BUILD_OK / E50_GRID_OK 32 rows / E50_CERT_SELFCHECK_OK /
+E50_CERT_OK / E50_HPC_LLM_OK / E50_PROMPTS_OK (12/12 preserved) /
+E50_COMPARE_OK / TRACE_OK x8 / E50_AUDIT_OK (88 claims).
+
+WHAT DID NOT MOVE: every other src/ file, every prior scenario,
+all pinned digests/ledgers/checkpoints (READ-only), entry-47/47B/
+49 packages byte-identical (the C runs re-scored, never rewritten),
+final_20261207/ + submission/ fallback (2026-12-07 = class-package
+DATE; hand-in is an author action); no new robot/world/comms/
+authority law, no new scenario/site/fault, no new LLM interface,
+no RL training, no visualization infrastructure; NO HPC rebuild;
+model never substituted; Strata NEVER touched. PACKAGE:
+deliverables/entry50/ (BRIEFING with both prompts verbatim +
+model config, INTERFACE, RESULTS (tables GENERATED verbatim from
+e50_compare_facts + negative findings LOUD), CONCLUSIONS (6
+findings + limitations), REPRODUCE, CHECKLIST, configs/ 24 yamls,
+evidence/ (HPC console+holdlog, 4 live D run dirs with
+llm_decisions+llm_prompts+trace.md, 4 B130 dirs, cert/compare/
+prompts facts + all tool logs, gates, 3 pytest logs);
+CHECKSUMS.sha256 NUL-safe, sha256sum -c CLEAN. NO figures/clips/
+PDF (HUMAN VISUAL INSPECTION: nothing owed). THE OPEN GAP NARROWS:
+"tell the model about costs" is REFUTED; what would move a chooser
+is a USABLE LOCAL consequence signal (who reported what; does
+command already know THIS site) — an OBSERVATION-side question;
+the deterministic criterion (still author-calibrated, entry-47's
+confound untouched) remains the only working chooser because it
+reads a number the observation really carries.
