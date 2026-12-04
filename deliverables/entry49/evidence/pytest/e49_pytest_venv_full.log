@@ -1,0 +1,17 @@
+........................................................................ [ 19%]
+........................................................................ [ 38%]
+........................................................................ [ 57%]
+........................................................................ [ 76%]
+........................................................................ [ 95%]
+................                                                         [100%]
+=============================== warnings summary ===============================
+tests/test_e41_hud.py::test_hud_copy_added_and_raw_untouched
+  /home/michael/projects/direction-2-agent-sim/tests/test_e41_hud.py:189: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+    assert len(set(panel.getdata())) > 1, \
+
+tests/test_e41_hud.py::test_hud_copy_added_and_raw_untouched
+  /home/michael/projects/direction-2-agent-sim/tests/test_e41_hud.py:192: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+    assert len(set(im.crop((0, 0, 96, 64)).getdata())) == 1, \
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+376 passed, 2 warnings in 854.50s (0:14:14)

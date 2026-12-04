@@ -39,7 +39,20 @@ mapping rules (each is a law, tested by the gate + pytest):
               DELEGATE; an owner with no brain is refused, never
               faked. A moved discrimination key is still a ValueError
               from authority.py — a lie about the world, not an
-              unimplemented knob.
+              unimplemented knob. Entry 49 (DESIGN §12.17) adds
+              `agent_grants:` rows — named, issued, site-scoped,
+              time-bounded delegations (issuer seat + klass bounds are
+              authority.py's parse-time law); the LOADER validates the
+              half only it can know: the grantee is a fleet member
+              whose kind actually has a brain that consults a grant
+              (today: rover — a grant no brain asks about is a claim
+              without a mechanism, refused never faked), and the
+              grant's SITES are declared sites. Agent grants NEVER
+              move the flat map: policy: delegated and
+              policy: delegated + agent_grants resolve to the same
+              six-key "authority" in the trace — delegation is
+              additive (the cert proves arm C == arm B's map plus
+              named records, nothing else).
   seed        must be null (zero-RNG religion; a seed = a future law).
   need        confirm.need: "one" (shipped law) or "two_agents"
               (entry 26, DESIGN §4 — N-confirmer verification).
@@ -383,6 +396,42 @@ def load_scenario(path: str) -> dict:
                 f"site ({sorted(known)}) — an ORDER authorising work on a "
                 f"site that does not exist is a lie, not a scenario")
 
+    # entry 49 (DESIGN §12.17): agent grants — authority.py already
+    # refused bad ISSUERS/ids/scopes/windows and demanded the issuer
+    # HOLD the seat it delegates (parse-time, map-visible). What only
+    # the loader can know: the grantee is a member of THIS fleet, its
+    # kind has a brain that asks about grants at all (today Rover —
+    # agent.py's rung; a grant no brain ever consults is the claim-
+    # without-a-mechanism family, refused never faked), and every
+    # granted site is a declared site (the scope of a bounded
+    # delegation is checkable against the world it bounds, not
+    # against the row that claims it).
+    ag_grants = []
+    for g in authp.agent_grants:
+        gspec = fleet.get(g["agent"])
+        if gspec is None:
+            raise NotImplementedError(
+                f"authority.agent_grants[{g['id']}]: grantee {g['agent']!r} "
+                f"is not in the fleet ({sorted(fleet)}) — a delegation to a "
+                f"ghost has no radio, no body and no decision row: it "
+                f"cannot authorize or forbid anything")
+        if gspec["kind"] != "rover":
+            raise NotImplementedError(
+                f"authority.agent_grants[{g['id']}]: grantee kind "
+                f"{gspec['kind']!r} has no brain that consults an agent "
+                f"grant (today only Rover grows the rung, agent.py "
+                f"§12.17); a grant nobody asks about is an authority no "
+                f"belt enforces — refused, never faked")
+        snames = {s["name"] for s in sites}
+        for sn in g["sites"]:
+            if sn not in snames:
+                raise ValueError(
+                    f"authority.agent_grants[{g['id']}].sites: {sn!r} names "
+                    f"no declared site ({sorted(snames)}) — a bounded scope "
+                    f"over a site that does not exist is a lie, not a "
+                    f"boundary")
+        ag_grants.append(dict(g))
+
     # entry 26: TWO-AGENT VERIFICATION — confirm.need translates to the
     # c2 counting law AND arms relay_provenance on every uav: a relayed
     # confirm that never names its reporter would collide with the
@@ -438,6 +487,16 @@ def load_scenario(path: str) -> dict:
         "authority": authp.map,
         "authority_policy": authp.name,
         "authority_grants": [list(g) for g in authp.grants],
+        # entry 49 (DESIGN §12.17): named bounded delegations. The
+        # flat "authority" map above is UNMOVED by them (additive
+        # delegation) — the pair the grid cert proves (arm C == arm
+        # B's map plus these records). Rollout feeds them to the
+        # Policy (never to map_at/holds); check_determinism replays
+        # THIS dict, so a replay's grants are the run's grants;
+        # check.py re-scores every grant-basis decision row AND every
+        # grant record (issuer seat, expiry, scope, capability/gauge
+        # belts) FROM THE DUMP.
+        "authority_agent_grants": ag_grants,
         # entry 14: the observability knob (see TOP_KEYS). Rollout reads
         # ONLY this to decide whether brains may record rule evaluations;
         # digest() never sees it, so the four pinned digests are frozen
@@ -821,6 +880,111 @@ def _check() -> int:
              "NotImplementedError from the loader's unimplemented() check",
              lambda r: r.__setitem__("authority", {
                  **_authority.CONTROL, "work_action": "agent"}))
+
+    # ---- entry 49 (DESIGN §12.17): agent grants on the REAL s2 stage.
+    # THE PAIR PROOF the grid cert leans on: the delegated map and the
+    # delegated map PLUS a named delegation resolve to a BYTE-IDENTICAL
+    # six-key "authority" (delegation is additive, the seat does not
+    # move) — and the LEDGER still shows a grant-basis row, so the
+    # distinction "same map, different authority" is measurable, not
+    # rhetorical. And the loader half of the laws: grantee is a real
+    # rover brain, sites are declared.
+    with open(scenario_path("s2_confirm40")) as f:
+        rawg = yaml.safe_load(f)
+    rawg["authority"] = {"policy": "delegated", "agent_grants": [
+        {"id": "clear_w", "agent": "rover_a", "issuer": "uav",
+         "klass": "work_action", "sites": ["crash_w"],
+         "window_s": [0.0, 400.0]}]}
+    with tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False) as g:
+        yaml.safe_dump(rawg, g)
+        pg = g.name
+    try:
+        s2g = load_scenario(pg)
+        zg = Rollout(s2g).run()
+        cond("agent_grants LOAD and RUN: the resolved flat map is BYTE-"
+             "IDENTICAL to plain policy: delegated (the seat did NOT "
+             "move — the cert pair: arm C == arm B's map plus records), "
+             "the records ride the dump verbatim, the run audits clean, "
+             "and the LEDGER carries self_task:crash_w:delegated (basis "
+             "grant) — a hand acting under cited authority on a map "
+             "byte-identical to the one where it could not: the "
+             "enforceable distinction this entry exists for, measured",
+             s2g["authority"] == _authority.CONTROL
+             and s2g["authority_policy"] == "delegated"
+             and len(s2g["authority_agent_grants"]) == 1
+             and s2g["authority_agent_grants"][0]["id"] == "clear_w"
+             and any(d["chosen"] == "self_task:crash_w:delegated"
+                     and d["basis"] == "grant"
+                     for d in zg.decisions)
+             and zg.audit_decisions() == [])
+        cond("the SAME flat map digests DIFFERENTLY with a grant and "
+             "without one (s2's plain-delegated twin is already pinned "
+             "byte-identical to base above, four items up) — authority "
+             "here is the RECORDS the belts consult, not the six keys; "
+             "and s2+grant re-runs digest-stable (zero-RNG law holds "
+             "under the new rung)",
+             zg.digest() != y1.digest()
+             and Rollout(load_scenario(pg)).run().digest() == zg.digest())
+    finally:
+        os.unlink(pg)
+    refuses2("agent grant ISSUED BY A ROVER -> NotImplementedError (an "
+             "agent never signs its own authority — structural: the "
+             "issuer field is a tier name)",
+             lambda r: r.__setitem__("authority", {
+                 "policy": "delegated", "agent_grants": [
+                     {"id": "self1", "agent": "rover_a",
+                      "issuer": "rover_a", "klass": "work_action",
+                      "sites": ["crash_w"], "window_s": [0.0, 10.0]}]}),
+             base="s2_confirm40")
+    refuses2("agent grant ISSUED BY C2 under the delegated map -> "
+             "ValueError (c2 does not hold work_action there — a grant "
+             "cannot exceed the granting superior's own permissions, "
+             "read from the map at parse time)",
+             lambda r: r.__setitem__("authority", {
+                 "policy": "delegated", "agent_grants": [
+                     {"id": "up", "agent": "rover_a", "issuer": "c2",
+                      "klass": "work_action", "sites": ["crash_w"],
+                      "window_s": [0.0, 10.0]}]}),
+             base="s2_confirm40")
+    refuses2("agent grant to a grantee NOT IN THE FLEET -> "
+             "NotImplementedError (a delegation to a ghost has no body, "
+             "no radio and no decision row — the loader knows the fleet; "
+             "authority.py alone cannot)",
+             lambda r: r.__setitem__("authority", {
+                 "policy": "delegated", "agent_grants": [
+                     {"id": "ghost", "agent": "rover_z", "issuer": "uav",
+                      "klass": "work_action", "sites": ["crash_w"],
+                      "window_s": [0.0, 10.0]}]}),
+             base="s2_confirm40")
+    refuses2("agent grant to the UAV (a brain that never asks about "
+             "grants) -> NotImplementedError (a grant no decision site "
+             "consults is an authority no belt enforces — the claim- "
+             "without-a-mechanism refusal family)",
+             lambda r: r.__setitem__("authority", {
+                 "policy": "delegated", "agent_grants": [
+                     {"id": "nuav", "agent": "uav", "issuer": "uav",
+                      "klass": "work_action", "sites": ["crash_w"],
+                      "window_s": [0.0, 10.0]}]}),
+             base="s2_confirm40")
+    refuses2("agent grant whose sites name a NONEXISTENT site -> "
+             "ValueError (a bounded scope over a site that does not "
+             "exist is a lie, not a boundary)",
+             lambda r: r.__setitem__("authority", {
+                 "policy": "delegated", "agent_grants": [
+                     {"id": "wide", "agent": "rover_a", "issuer": "uav",
+                      "klass": "work_action", "sites": ["crash_zz"],
+                      "window_s": [0.0, 10.0]}]}),
+             base="s2_confirm40")
+    refuses2("agent grant of the NON-delegable class mission_goal -> "
+             "ValueError (goals and eyes are never granted, at any "
+             "hand, by any tier — the bound that keeps a grant from "
+             "becoming unrestricted mission control)",
+             lambda r: r.__setitem__("authority", {
+                 "policy": "delegated", "agent_grants": [
+                     {"id": "goal", "agent": "rover_a", "issuer": "c2",
+                      "klass": "mission_goal", "sites": ["crash_w"],
+                      "window_s": [0.0, 10.0]}]}),
+             base="s2_confirm40")
 
     # step 2 (2026-11-20): centralized NO LONGER REFUSES at the door —
     # it loads and RUNS on the real s2 stage, and the run says what

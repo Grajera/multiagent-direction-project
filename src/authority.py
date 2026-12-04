@@ -51,7 +51,60 @@ the laws this file encodes:
   assignment/work_action granted to "agent", or any class moved to a
   mechanism (vote/auto) this sim does not implement. Refusing those
   is the same rule every knob without a law follows; faking them by
-  letting a brain silently grow authority would be the lie.
+  letting a brain silently grow authority would be the lie. entry 48
+  measured that gap on the ledger (BRIEFING); entry 49 built the
+  missing brain WITHOUT opening the tier seat — see the paragraph
+  below. the flat seat work_action/assignment: "agent" is STILL
+  refused (there is still no blanket agent brain; there is now a
+  brain that consults ITS OWN named, bounded, issued grants).
+
+  AGENT-SCOPED BOUNDED DELEGATION (DESIGN §12.17, entry 49,
+  2026-12-04): the brief's "smallest backward-compatible extension
+  that permits explicitly delegated rover authority". An AGENT GRANT
+  is an explicit scenario-declared record {id, agent, issuer, klass,
+  sites, window_s} — a named delegation, NOT a tier seat. resolve()
+  accepts `agent_grants:` rows on the policy block (form (e)). The
+  laws, all parse-time and none of them a runtime negotiation:
+    * klass is DELEGABLE — goals, accepts and eyes are never granted
+      by anyone, at anyone (same ValueError as the tier windows).
+    * issuer is c2 or uav: AN AGENT NEVER SIGNS ITS OWN AUTHORITY —
+      structurally, not behaviorally: an issuer is a TIER name, so a
+      rover as issuer is a NotImplementedError before any fleet even
+      exists. self-granting is unbuildable through this door.
+    * A GRANT CANNOT EXCEED ITS ISSUER'S OWN SEAT: at the grant's
+      window START, this policy's tier map (tier-window grants
+      applied) must seat klass ON the issuer tier — ValueError
+      otherwise. A grant claiming authority its issuer never held is
+      a lie about the hierarchy, same family as a discrimination
+      move. (Delegation flows DOWN a seat the map already shows; the
+      adaptive windows show the seat moving, agent_grants show it
+      SHARED — that pairing is exactly entry 48's arms D vs C.)
+    * delegation is ADDITIVE, never a substitution: an agent grant
+      NEVER moves map_at — the seated tier keeps every act it made;
+      the named agent gains its bounded ones. holds() is untouched
+      (a grantee does not HOLD the class by tier; it holds a grant,
+      consulted through grant_for/delegation by name + site + t).
+    * BOUNDED by construction: ONE named agent (a tier name as
+      grantee is refused — agent_grants are not a back door around
+      ALLOWED_OWNERS), an explicit NON-EMPTY list of site names
+      (the bounded scope; "all sites"/wildcard is not representable),
+      and a half-open [t0,t1) window — the same expiry arithmetic as
+      map_at, so EXPIRED grants are rejected by the same law that
+      ends a tier window. Windows for one (agent, klass) never
+      overlap; ids are unique (ledger rows cite them).
+    * THE COMMS LAW is unchanged by this: a grant row is a scenario
+      CONSTANT, declared before the run; a trigger key (comms/fault/
+      uplink) is the same NotImplementedError the tier windows always
+      raised; delegation()/grant_for() take t and names only — the
+      signature grep covers them like every other method here.
+  WHO ENFORCES IT: agent.py's hand rung (ctx.delegation/
+  grant_ever — NO name argument, the entry-46 gauge-law shape: an
+  agent cannot ask about another's authority), re-scoring the grant
+  at the decision AND at the joule; run_mission refuses grantees the
+  fleet has no rover-brain for and sites that don't exist; check.py
+  re-scores every grant-basis row, and EVERY dumped grant, from the
+  dump (issuer seat, expiry, scope, and the capability/gauge belts
+  that stay INDEPENDENT of authority — a grant buys MAY, never CAN).
 
 decision classes are the six the sim already scores (DESIGN §3). Two
 carry different LEDGER klass names (LEDGER_KLASS) — the gate has known
@@ -118,9 +171,17 @@ POLICIES = {"control": CONTROL, "delegated": DELEGATED,
 # adaptive grants may only touch DELEGABLE classes.
 DELEGABLE = frozenset({"assignment", "work_action"})
 
+# entry 49 (DESIGN §12.17): the agent-grant record's shape. an ISSUER
+# is a tier, never a fleet member — "agents cannot grant themselves
+# authority" is structural (a rover name in the issuer field is a
+# parse error, not a policy question).
+GRANT_ISSUERS = ("c2", "uav")
+GRANT_KEYS = {"id", "agent", "issuer", "klass", "sites", "window_s"}
+
 
 class Policy:
-    """name + flat map + optional grant windows (adaptive only). the
+    """name + flat map + optional grant windows (adaptive only) +
+    optional agent grants (entry 49; any policy form). the
     flat map is what the trace carries (scenario.json's "authority"
     key — byte-compatible with every run scored since 2026-11-09) and
     what check.py's gate scores; grants ride along so a future t-aware
@@ -128,10 +189,16 @@ class Policy:
     in this API — the comms law holds by CONSTRUCTION (the test
     greps the signatures for the words)."""
 
-    def __init__(self, name: str, map_: dict, grants: tuple = ()):
+    def __init__(self, name: str, map_: dict, grants: tuple = (),
+                 agent_grants: tuple = ()):
         self.name = name
         self.map = dict(map_)
         self.grants = tuple(grants)          # (t0, t1, klass, tier)
+        # entry 49 records: {id, agent, issuer, klass, sites,
+        # window_s[t0,t1)} — validated by _agent_grants at resolve
+        # time; NEVER consulted by map_at/holds (additive delegation,
+        # see the module law).
+        self.agent_grants = tuple(dict(g) for g in agent_grants)
 
     def holder(self, klass: str) -> str:
         return self.map[klass]
@@ -165,6 +232,35 @@ class Policy:
         pass this decision class down at all? never answers WHO — the
         capability registry (future) does."""
         return klass in DELEGABLE
+
+    def delegation(self, name: str, t: float) -> tuple:
+        """entry 49: the agent grants LIVE at t for one NAMED agent
+        (name-scoped like map_at is t-scoped — the site half of the
+        scope rides the record itself, consulted via grant_for). ()
+        on every shipped scenario: the run-side rung behind this is
+        inert and no digest moves. NO comms argument exists to lie
+        with: a grant binds on the declared window, like the tier
+        windows always did."""
+        return tuple(g for g in self.agent_grants
+                     if g["agent"] == name
+                     and g["window_s"][0] <= t < g["window_s"][1])
+
+    def grant_for(self, name: str, klass: str, site: str, t: float):
+        """the live grant of `klass` covering `site` for `name` at t,
+        or None. the half-open [t0,t1) boundary math is map_at's,
+        VERBATIM — one expiry law for every delegation this sim
+        knows. deliberately NOT folded into holds(): a grant never
+        seats a tier (additive delegation) and holds() stays the
+        every-run-digest-pinned tier answer it has been since 2026-
+        11-20; the joule/decision belts consult grant_for EXPLICITLY,
+        so "whose permission was this" is always readable off which
+        seam a site consulted."""
+        for g in self.agent_grants:
+            if (g["agent"] == name and g["klass"] == klass
+                    and site in g["sites"]
+                    and g["window_s"][0] <= t < g["window_s"][1]):
+                return g
+        return None
 
 
 def divergences(map_: dict) -> dict:
@@ -287,14 +383,121 @@ def _grants(rows, base: dict) -> tuple:
     return tuple(out)
 
 
+def _agent_grants(rows, seat_at) -> tuple:
+    """entry 49 grant rows -> validated records (see the module law).
+    seat_at(klass, t) is resolve()'s closure: the tier this policy's
+    map (tier windows applied) seats klass on at t. THE ONE LINE THAT
+    READS seat_at AND DISAGREES WITH THE ISSUER IS THE ENTIRE
+    "grants cannot exceed the granting superior's own permissions"
+    law — checked at parse time, where no negotiation, comms state or
+    runtime cleverness exists to weaken it."""
+    out = []
+    seen_ids = set()
+    for row in rows or ():
+        if not isinstance(row, dict):
+            raise NotImplementedError(
+                f"authority.agent_grants row {row!r} must be a mapping")
+        unknown = set(row) - GRANT_KEYS
+        if unknown:
+            raise NotImplementedError(
+                f"authority.agent_grants: unknown key(s) {sorted(unknown)} "
+                f"— a trigger (comms/fault/event) is FORBIDDEN by the comms "
+                f"law: grants bind only scenario-declared windows, and any "
+                f"other field is a knob this law does not translate")
+        gid = row.get("id")
+        if not isinstance(gid, str) or not gid:
+            raise NotImplementedError(
+                "authority.agent_grants: every grant needs a non-empty id — "
+                "decision rows CITE grants by id; an idless grant is an "
+                "untraceable authority, which is the exact thing entry 49 "
+                "exists to remove")
+        if gid in seen_ids:
+            raise ValueError(
+                f"authority.agent_grants: duplicate grant id {gid!r} — "
+                "rows cite ids; two records under one id is a citation "
+                "that means nothing")
+        seen_ids.add(gid)
+        agent = row.get("agent")
+        if not isinstance(agent, str) or not agent:
+            raise NotImplementedError(
+                "authority.agent_grants: grantee must be a named fleet "
+                "member (the loader matches it against the fleet)")
+        if agent in TIERS:
+            raise NotImplementedError(
+                f"authority.agent_grants[{gid}]: grantee {agent!r} is a "
+                f"TIER, not an agent — a blanket seat is ALLOWED_OWNERS' "
+                f"question and assignment/work_action: agent is STILL "
+                f"refused (entry 48's finding stands); agent_grants name "
+                f"ONE hand, never a tier")
+        issuer = row.get("issuer")
+        if issuer not in GRANT_ISSUERS:
+            raise NotImplementedError(
+                f"authority.agent_grants[{gid}]: issuer {issuer!r} is not "
+                f"a TIER {GRANT_ISSUERS} — an AGENT NEVER SIGNS ITS OWN "
+                f"AUTHORITY (self-granting is refused structurally: the "
+                f"issuer field cannot name a fleet member at all)")
+        klass = row.get("klass")
+        if klass not in DECISION_KLASSES:
+            raise NotImplementedError(
+                f"authority.agent_grants[{gid}] klass {klass!r} is not a "
+                f"decision class {sorted(DECISION_KLASSES)}")
+        if klass not in DELEGABLE:
+            raise ValueError(
+                f"authority.agent_grants[{gid}]: {klass!r} is not delegable "
+                f"under ANY policy (delegable: {sorted(DELEGABLE)}) — "
+                f"mission goals, accepts and eyes are never granted, at "
+                f"anyone, by anyone")
+        sites = row.get("sites")
+        if (not isinstance(sites, (list, tuple)) or not sites
+                or not all(isinstance(s, str) and s for s in sites)):
+            raise NotImplementedError(
+                f"authority.agent_grants[{gid}].sites must be a NON-EMPTY "
+                f"list of site names — the scope of a bounded delegation is "
+                f"its definition; 'everything' is not bounded and "
+                f"wildcards/regexes are not representable here")
+        sites = list(dict.fromkeys(sites))        # dedupe, keep order
+        win = row.get("window_s")
+        if (not isinstance(win, (list, tuple)) or len(win) != 2
+                or not all(isinstance(v, (int, float)) for v in win)
+                or not win[0] < win[1]):
+            raise ValueError(
+                f"authority.agent_grants[{gid}].window_s must be [t0, t1] "
+                f"with t0 < t1, got {win!r}")
+        seat = seat_at(klass, float(win[0]))
+        if seat != issuer:
+            raise ValueError(
+                f"authority.agent_grants[{gid}]: issuer {issuer!r} does not "
+                f"hold {klass!r} at the grant's start t={win[0]} — this "
+                f"policy seats it on {seat!r}. A GRANT CANNOT EXCEED ITS "
+                f"ISSUER'S OWN SEAT; delegating an authority the map never "
+                f"gave the delegator is a lie about the hierarchy")
+        for rec in out:
+            if (rec["agent"] == agent and rec["klass"] == klass
+                    and rec["window_s"][0] < win[1]
+                    and win[0] < rec["window_s"][1]):
+                raise ValueError(
+                    f"authority.agent_grants: windows for ({agent}, "
+                    f"{klass}) overlap ([{rec['window_s'][0]}, "
+                    f"{rec['window_s'][1]}) vs [{win[0]}, {win[1]})]) — one "
+                    f"grant record per hand per class per instant, or the "
+                    f"cited id means nothing")
+        out.append({"id": gid, "agent": agent, "issuer": issuer,
+                    "klass": klass, "sites": sites,
+                    "window_s": [float(win[0]), float(win[1])]})
+    return tuple(out)
+
+
 def resolve(block) -> Policy:
     """the yaml `authority:` block -> Policy. accepted forms:
       (a) absent/None            -> the control policy (s1/s2 ran
                                      without naming it — digests pinned);
       (b) the flat six-key map    (the s1/s2 form, still the trace format);
       (c) {policy: control|delegated|centralized};
-      (d) {policy: adaptive, base: <name or flat map>, grants: [...]}.
-    forms (c)/(d) may also be the plain NAME ("delegated")."""
+      (d) {policy: adaptive, base: <name or flat map>, grants: [...]};
+      (e) (c)/(d) + agent_grants: [...] — entry 49 named bounded
+          delegations (see _agent_grants: issuer seat, scope, window;
+          the flat six-key map stays the trace format untouched).
+    forms (c)/(d)/(e) may also be the plain NAME ("delegated")."""
     if block is None:
         return Policy("control", CONTROL)
     if isinstance(block, str):
@@ -309,11 +512,12 @@ def resolve(block) -> Policy:
             raise NotImplementedError(
                 f"authority: mixing flat keys {sorted(mixed)} with "
                 f"policy: — pick one form")
-        unknown = set(block) - {"policy", "base", "grants"}
+        unknown = set(block) - {"policy", "base", "grants",
+                                "agent_grants"}
         if unknown:
             raise NotImplementedError(
                 f"authority: unknown key(s) {sorted(unknown)} in a policy "
-                f"block (allowed: policy, base, grants)")
+                f"block (allowed: policy, base, grants, agent_grants)")
         name = block["policy"]
         base = block.get("base", name)
         if isinstance(base, str):
@@ -327,7 +531,34 @@ def resolve(block) -> Policy:
         else:
             m = _flat_map(base)
         grants = _grants(block.get("grants", ()), m)
-        return Policy(name, m, grants)
+
+        def seat_at(klass, t):
+            """the tier this policy's map — windows included — seats
+            klass on at t: the closure _agent_grants checks the
+            issuer against. (map_at's arithmetic, one class at a
+            time — one expiry law, stated once.)"""
+            tier = m[klass]
+            for t0, t1, k, owner in grants:
+                if k == klass and t0 <= t < t1:
+                    tier = owner
+            return tier
+
+        ag = _agent_grants(block.get("agent_grants", ()), seat_at)
+        return Policy(name, m, grants, ag)
+    if "agent_grants" in block:
+        # ENTRY 49: the FLAT-map form may carry the records too — the
+        # shipped delegated map (x48 arm B) IS a flat block, and arm C
+        # adds grants to EXACTLY those bytes. The records stay
+        # ADDITIVE: map_at/holds read m, never ag, so this form's
+        # seats are byte-identical to the same block without them
+        # (the A/B-vs-C digest anchors re-prove it every run). No tier
+        # windows exist in this form, so the issuer-seat closure is
+        # the flat map itself.
+        rest = {k: v for k, v in block.items() if k != "agent_grants"}
+        m = _flat_map(rest)
+        ag = _agent_grants(block["agent_grants"],
+                           lambda klass, t: m[klass])
+        return Policy("yaml", m, (), ag)
     return Policy("yaml", _flat_map(block))
 
 
@@ -437,6 +668,123 @@ def _check():
          and not c.may_delegate("mission_goal")
          and not c.may_delegate("confirm_accept")
          and not c.may_delegate("discrimination"))
+    # 3b) entry 49 (DESIGN §12.17): agent-scoped BOUNDED delegation.
+    g1 = resolve({"policy": "delegated", "agent_grants": [
+        {"id": "survey_t", "agent": "rover_b", "issuer": "uav",
+         "klass": "assignment", "sites": ["crash_t"],
+         "window_s": [0.0, 400.0]},
+        {"id": "clear_n", "agent": "rover_a", "issuer": "uav",
+         "klass": "work_action", "sites": ["crash_n"],
+         "window_s": [0.0, 400.0]}]})
+    cond("agent grants PARSE on the policy block (form (e)) and the flat "
+         "six-key map rides along UNMOVED — arm C's authority block is "
+         "arm B's map plus named delegations, the cert-provable pair",
+         len(g1.agent_grants) == 2 and g1.grants == ()
+         and g1.map == CONTROL)
+    cond("DELEGATION IS ADDITIVE, NEVER A SUBSTITUTION: map_at does not "
+         "move with agent grants at any t (the seated tier keeps every "
+         "act it made — no shipped digest can move because this "
+         "mechanism exists), unimplemented() stays EMPTY (a grant is not "
+         "a tier seat — the flat assignment/work_action: agent seat is "
+         "STILL refused, entry 48's finding standing next to the brain "
+         "that made agent action lawful), and ONE hand may hold an "
+         "investigate grant and a work grant at once (different classes "
+         "never overlap-clash)",
+         g1.map_at(10.0) == CONTROL and g1.map_at(1e9) == CONTROL
+         and unimplemented(g1) == []
+         and len(resolve({"policy": "delegated", "agent_grants": [
+             {"id": "see_n", "agent": "rover_a", "issuer": "uav",
+              "klass": "assignment", "sites": ["crash_n"],
+              "window_s": [0.0, 400.0]},
+             {"id": "dig_n", "agent": "rover_a", "issuer": "uav",
+              "klass": "work_action", "sites": ["crash_n"],
+              "window_s": [0.0, 400.0]}]}).agent_grants) == 2)
+    cond("grant_for: the SAME half-open [t0,t1) arithmetic as map_at, "
+         "scoped by name + klass + SITE — a grant covering crash_t buys "
+         "crash_t and NOT the hand's other beliefs (the scope IS the "
+         "bound), and delegation() empties when the window ends: an "
+         "EXPIRED grant is rejected by one declared law, not by policy "
+         "habit",
+         g1.grant_for("rover_b", "assignment", "crash_t", 0.0) is not None
+         and g1.grant_for("rover_b", "assignment", "crash_t",
+                          399.999) is not None
+         and g1.grant_for("rover_b", "assignment", "crash_t", 400.0) is None
+         and g1.grant_for("rover_b", "assignment", "crash_n", 100.0) is None
+         and g1.grant_for("rover_a", "assignment", "crash_t", 100.0) is None
+         and len(g1.delegation("rover_b", 100.0)) == 1
+         and g1.delegation("rover_b", 400.0) == ()
+         and g1.delegation("rover_a", 400.0) == ())
+    cond("holds() is UNTOUCHED by any grant: the grantee does not hold "
+         "the class by TIER (a rover never holds assignment by map; the "
+         "grant is a SEPARATE cited fact, consulted explicitly at the "
+         "belts that care). Every tier site in c2.py/uav.py answers "
+         "exactly as it did before agent grants existed anywhere",
+         not g1.holds("rover_b", "rover", "assignment")
+         and not g1.holds("rover_a", "rover", "work_action", t=10.0)
+         and g1.holds("uav", "uav", "work_action")
+         and g1.holds("uav", "uav", "assignment", t=100.0))
+    cond("ISSUER-AT-SEAT read at the LOAD from the policy's own map: "
+         "the uav delegates what the delegated map seats on the uav; "
+         "the SAME delegation under centralized is lawful from c2 (the "
+         "seat moved) and REFUSED from the uav (the seat moved away — "
+         "refusal below); and a uav-issued grant inside a declared "
+         "window that seats assignment on the uav parses AT ITS OWN "
+         "t0, because seat_at consults the policy's tier windows — arm "
+         "48-D's moving seat and arm 49-C's shared seat compose on "
+         "ONE law",
+         resolve({"policy": "centralized", "agent_grants": [
+             {"id": "c2_clear", "agent": "rover_a", "issuer": "c2",
+              "klass": "work_action", "sites": ["crash_n"],
+              "window_s": [0.0, 10.0]}]}).agent_grants[0]["id"]
+         == "c2_clear"
+         and resolve({"policy": "adaptive", "base": "centralized",
+                      "grants": [{"window_s": [0.0, 100.0],
+                                  "grant": {"assignment": "uav"}}],
+                      "agent_grants": [
+                          {"id": "in_window", "agent": "rover_a",
+                           "issuer": "uav", "klass": "assignment",
+                           "sites": ["crash_s"],
+                           "window_s": [10.0, 50.0]}]}
+                     ).agent_grants[0]["id"] == "in_window")
+    cond("THE FLAT-MAP FORM CARRIES RECORDS TOO (the x49 arm-C shape — "
+         "arm B's map IS a flat block and C adds grants to EXACTLY "
+         "those bytes): the flat map parses byte-identical WITH or "
+         "WITHOUT the records at every t and class (additive law, "
+         "re-proved on this form, not just the policy form), the "
+         "records parse with the same laws, and the issuer-seat "
+         "closure on THIS form is the flat map itself",
+         (lambda p, q: all(p.map_at(t) == q.map_at(t) for t in
+                           (0.0, 100.0, 399.9, 400.0, 1000.0)))(
+             resolve(dict(CONTROL)),
+             resolve({**CONTROL, "agent_grants": [
+                 {"id": "watch_n", "agent": "rover_a", "issuer": "uav",
+                  "klass": "assignment", "sites": ["crash_n"],
+                  "window_s": [0.0, 400.0]}]}))
+         and resolve({**CONTROL, "agent_grants": [
+             {"id": "watch_n", "agent": "rover_a", "issuer": "uav",
+              "klass": "assignment", "sites": ["crash_n"],
+              "window_s": [0.0, 400.0]}]}).name == "yaml")
+    refuses("flat-map form with a ROVER-issued agent grant -> "
+            "ValueError (the issuer law rides BOTH forms: x49 C's own "
+            "map cannot smuggle a self-grant in through the flat "
+            "shape)",
+            lambda: resolve({**CONTROL, "agent_grants": [
+                {"id": "self_n", "agent": "rover_a", "issuer": "rover_a",
+                 "klass": "work_action", "sites": ["crash_n"],
+                 "window_s": [0.0, 400.0]}]}), exc=NotImplementedError)
+    refuses("flat-map form delegating a class the FLAT map does not "
+            "seat on the issuer -> ValueError (a hand-written FLAT map "
+            "seating the two legs on c2 + a uav-issued grant: the uav "
+            "cannot grant what the map does not seat it on — the "
+            "issuer law rides BOTH forms)",
+            lambda: resolve({"mission_goal": "c2", "assignment": "c2",
+                             "route": "agent", "discrimination": "agent",
+                             "confirm_accept": "c2", "work_action": "c2",
+                             "agent_grants": [
+                {"id": "uav_overreach", "agent": "rover_a",
+                 "issuer": "uav", "klass": "work_action",
+                 "sites": ["crash_n"], "window_s": [0.0, 10.0]}]}),
+            exc=ValueError)
     # 4) adaptive: named windows, half-open, law-bound.
     a = resolve({"policy": "adaptive", "base": "centralized", "grants": [
         {"name": "blind_window", "window_s": [120.0, 200.0],
@@ -453,7 +801,8 @@ def _check():
          and a.holds("uav", "uav", "assignment", t=150.0)
          and not a.holds("uav", "uav", "assignment", t=200.0))
     _params = [p for m in (Policy.holder, Policy.map_at, Policy.holds,
-                           Policy.may_delegate, resolve)
+                           Policy.may_delegate, Policy.delegation,
+                           Policy.grant_for, resolve)
                for p in inspect.signature(m).parameters]
     cond("the comms law by CONSTRUCTION: no Policy method nor resolve() "
          "even accepts a comms/link/fault/uplink argument — there is "
@@ -512,6 +861,88 @@ def _check():
     refuses("adaptive base 'vote' -> NotImplementedError",
             lambda: resolve({"policy": "adaptive", "base": "vote",
                              "grants": []}))
+    # ---- entry 49 refusals (the module law, each as a pytest-shaped
+    #      demand: the law says NO, and this gate proves it bites).
+    refuses("agent_grants with a ROVER name as issuer -> NotImplementedError "
+            "(the issuer field is a TIER — an agent never signs its own "
+            "authority; self-granting is refused structurally, before any "
+            "fleet exists to ask about)",
+            lambda: resolve({"policy": "delegated", "agent_grants": [
+                {"id": "self1", "agent": "rover_b", "issuer": "rover_b",
+                 "klass": "work_action", "sites": ["crash_n"],
+                 "window_s": [0.0, 10.0]}]}))
+    refuses("agent_grants granted to a TIER name ('agent'/'c2') -> "
+            "NotImplementedError (agent_grants are not a back door around "
+            "ALLOWED_OWNERS: a blanket seat is STILL the refused thing; a "
+            "grant names ONE hand)",
+            lambda: resolve({"policy": "delegated", "agent_grants": [
+                {"id": "broad", "agent": "agent", "issuer": "uav",
+                 "klass": "work_action", "sites": ["crash_n"],
+                 "window_s": [0.0, 10.0]}]}))
+    refuses("uav-issued agent grant under centralized -> ValueError (the "
+            "grant EXCEEDS THE ISSUER'S OWN SEAT: the centralized map "
+            "seats work_action on c2 — nothing delegates what the "
+            "delegator does not hold)",
+            lambda: resolve({"policy": "centralized", "agent_grants": [
+                {"id": "over", "agent": "rover_a", "issuer": "uav",
+                 "klass": "work_action", "sites": ["crash_n"],
+                 "window_s": [0.0, 10.0]}]}), exc=ValueError)
+    refuses("c2-issued agent grant under delegated -> ValueError (the "
+            "symmetric overreach: under this map the uav holds the legs, "
+            "c2 does not — authority flows down the seat the map SHOWS, "
+            "which is exactly what entry 48 measured under comms stress)",
+            lambda: resolve({"policy": "delegated", "agent_grants": [
+                {"id": "up", "agent": "rover_a", "issuer": "c2",
+                 "klass": "assignment", "sites": ["crash_s"],
+                 "window_s": [0.0, 10.0]}]}), exc=ValueError)
+    refuses("agent grant of a NON-delegable class -> ValueError (goals, "
+            "accepts and eyes are never granted at anyone by anyone — the "
+            "same bound the tier windows carry)",
+            lambda: resolve({"policy": "delegated", "agent_grants": [
+                {"id": "eyes", "agent": "rover_b", "issuer": "uav",
+                 "klass": "confirm_accept", "sites": ["crash_t"],
+                 "window_s": [0.0, 10.0]}]}), exc=ValueError)
+    refuses("agent grant with a comms/fault TRIGGER key -> "
+            "NotImplementedError (the comms law forbids the hook itself "
+            "for agent grants exactly as it always did for windows)",
+            lambda: resolve({"policy": "delegated", "agent_grants": [
+                {"id": "t1", "agent": "rover_a", "issuer": "uav",
+                 "klass": "work_action", "sites": ["crash_n"],
+                 "window_s": [0.0, 10.0], "on_uplink_cut": True}]}))
+    refuses("agent grant with EMPTY sites -> NotImplementedError (the "
+            "scope of a bounded delegation IS its definition — 'every "
+            "site' is not bounded, and wildcards are not representable "
+            "in this law)",
+            lambda: resolve({"policy": "delegated", "agent_grants": [
+                {"id": "wide", "agent": "rover_a", "issuer": "uav",
+                 "klass": "work_action", "sites": [],
+                 "window_s": [0.0, 10.0]}]}))
+    refuses("overlapping windows for one (agent, klass) -> ValueError "
+            "(ONE cited record per hand per class per instant — decision "
+            "rows cite grant ids; two live records under one (hand,class) "
+            "make the citation mean nothing)",
+            lambda: resolve({"policy": "delegated", "agent_grants": [
+                {"id": "w1", "agent": "rover_a", "issuer": "uav",
+                 "klass": "work_action", "sites": ["crash_n"],
+                 "window_s": [0.0, 100.0]},
+                {"id": "w2", "agent": "rover_a", "issuer": "uav",
+                 "klass": "work_action", "sites": ["crash_s"],
+                 "window_s": [50.0, 150.0]}]}), exc=ValueError)
+    refuses("duplicate grant id -> ValueError (rows CITE ids; two records "
+            "sharing an id is a citation that means nothing)",
+            lambda: resolve({"policy": "delegated", "agent_grants": [
+                {"id": "same", "agent": "rover_a", "issuer": "uav",
+                 "klass": "work_action", "sites": ["crash_n"],
+                 "window_s": [0.0, 10.0]},
+                {"id": "same", "agent": "rover_b", "issuer": "uav",
+                 "klass": "assignment", "sites": ["crash_t"],
+                 "window_s": [20.0, 30.0]}]}), exc=ValueError)
+    refuses("reversed agent-grant window -> ValueError (same boundary "
+            "law as every window in this file)",
+            lambda: resolve({"policy": "delegated", "agent_grants": [
+                {"id": "rev", "agent": "rover_a", "issuer": "uav",
+                 "klass": "work_action", "sites": ["crash_n"],
+                 "window_s": [100.0, 10.0]}]}), exc=ValueError)
 
     if bad:
         print("AUTHORITY_CHECK_FAILED")

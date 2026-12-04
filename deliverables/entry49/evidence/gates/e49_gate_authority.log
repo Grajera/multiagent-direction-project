@@ -1,0 +1,45 @@
+AUTHORITY_CHECK_OK (44 items)
+  ok control == the shipped s1/s2 map VERBATIM (f9c1cde0…/056dce25… are pinned to these six values)
+  ok BRAINS_IMPLEMENT IS control — the loader still runs exactly what it ran before this file existed
+  ok delegated == control (DESIGN §12.2: arm 2 IS the shipped map — s2 redigests identical under it, test pins the digest)
+  ok centralized differs from control at EXACTLY the middleman's legs (assignment, work_action -> c2); route/discrimination stay with the robot
+  ok LEDGER_KLASS maps the two renamed classes (the gate's trick since s2: work rows under work_action)
+  ok control: c2 decides mission_goal/confirm_accept; the uav assigns and holds work PERMISSION; robots route/see/execute
+  ok control REFUSES: a rover mission-goal ruling, a rover assigning, a uav confirming its own sighting, c2 routing a robot
+  ok centralized MOVES the authority layer with it: uav can no longer task or grant work; c2 can; robots still own their route
+  ok centralized is IMPLEMENTABLE now (2026-11-20 step 2: c2.py's tasking rule + its own work_ok, uav.py's holds-gated dispatcher/QUERY relay, agent.py's issuer check): unimplemented() is EMPTY for control, delegated and centralized alike
+  ok unimplemented() FLAGS a slot no site has a brain for: assignment or work_action owned by 'agent' (x1's per-agent autonomy: a lawful tier with NO brain yet — the loader refuses it, it does not fake it)
+  ok a grant WINDOW moves authority between IMPLEMENTED owners, never invents one: assignment->uav in a window runs, assignment->agent in a window is flagged
+  ok may_delegate: the middleman's legs are delegable, goals/accepts/eyes are not — and the answer is a PERMISSION, never an executor (the capability registry, not this file, picks the robot)
+  ok agent grants PARSE on the policy block (form (e)) and the flat six-key map rides along UNMOVED — arm C's authority block is arm B's map plus named delegations, the cert-provable pair
+  ok DELEGATION IS ADDITIVE, NEVER A SUBSTITUTION: map_at does not move with agent grants at any t (the seated tier keeps every act it made — no shipped digest can move because this mechanism exists), unimplemented() stays EMPTY (a grant is not a tier seat — the flat assignment/work_action: agent seat is STILL refused, entry 48's finding standing next to the brain that made agent action lawful), and ONE hand may hold an investigate grant and a work grant at once (different classes never overlap-clash)
+  ok grant_for: the SAME half-open [t0,t1) arithmetic as map_at, scoped by name + klass + SITE — a grant covering crash_t buys crash_t and NOT the hand's other beliefs (the scope IS the bound), and delegation() empties when the window ends: an EXPIRED grant is rejected by one declared law, not by policy habit
+  ok holds() is UNTOUCHED by any grant: the grantee does not hold the class by TIER (a rover never holds assignment by map; the grant is a SEPARATE cited fact, consulted explicitly at the belts that care). Every tier site in c2.py/uav.py answers exactly as it did before agent grants existed anywhere
+  ok ISSUER-AT-SEAT read at the LOAD from the policy's own map: the uav delegates what the delegated map seats on the uav; the SAME delegation under centralized is lawful from c2 (the seat moved) and REFUSED from the uav (the seat moved away — refusal below); and a uav-issued grant inside a declared window that seats assignment on the uav parses AT ITS OWN t0, because seat_at consults the policy's tier windows — arm 48-D's moving seat and arm 49-C's shared seat compose on ONE law
+  ok THE FLAT-MAP FORM CARRIES RECORDS TOO (the x49 arm-C shape — arm B's map IS a flat block and C adds grants to EXACTLY those bytes): the flat map parses byte-identical WITH or WITHOUT the records at every t and class (additive law, re-proved on this form, not just the policy form), the records parse with the same laws, and the issuer-seat closure on THIS form is the flat map itself
+  ok flat-map form with a ROVER-issued agent grant -> ValueError (the issuer law rides BOTH forms: x49 C's own map cannot smuggle a self-grant in through the flat shape)
+  ok flat-map form delegating a class the FLAT map does not seat on the issuer -> ValueError (a hand-written FLAT map seating the two legs on c2 + a uav-issued grant: the uav cannot grant what the map does not seat it on — the issuer law rides BOTH forms)
+  ok adaptive map_at: [t0, t1) — the grant binds AT t0 and is GONE at t1 (reconnection restores the base map because comms never had a say either way)
+  ok adaptive holds() follows the window: the uav may task INSIDE the named blind window and nowhere else
+  ok the comms law by CONSTRUCTION: no Policy method nor resolve() even accepts a comms/link/fault/uplink argument — there is nowhere to plug an uplink cut into the map
+  ok flat map with 'vote' owner -> NotImplementedError (s3's mechanism, not a tier)
+  ok discrimination moved by ANY policy -> ValueError (a lie, not an unimplemented knob)
+  ok partial authority map -> NotImplementedError (no silent defaults)
+  ok unknown authority key -> NotImplementedError
+  ok unimplemented policy name -> NotImplementedError
+  ok flat keys mixed with policy: -> NotImplementedError
+  ok grant on a NON-delegable class -> ValueError (goals and eyes are not granted by the clock)
+  ok overlapping windows for one class -> ValueError (one holder per instant)
+  ok a grant with a comms/fault TRIGGER key -> NotImplementedError (the comms law forbids the hook itself)
+  ok reversed window bounds -> ValueError
+  ok adaptive base 'vote' -> NotImplementedError
+  ok agent_grants with a ROVER name as issuer -> NotImplementedError (the issuer field is a TIER — an agent never signs its own authority; self-granting is refused structurally, before any fleet exists to ask about)
+  ok agent_grants granted to a TIER name ('agent'/'c2') -> NotImplementedError (agent_grants are not a back door around ALLOWED_OWNERS: a blanket seat is STILL the refused thing; a grant names ONE hand)
+  ok uav-issued agent grant under centralized -> ValueError (the grant EXCEEDS THE ISSUER'S OWN SEAT: the centralized map seats work_action on c2 — nothing delegates what the delegator does not hold)
+  ok c2-issued agent grant under delegated -> ValueError (the symmetric overreach: under this map the uav holds the legs, c2 does not — authority flows down the seat the map SHOWS, which is exactly what entry 48 measured under comms stress)
+  ok agent grant of a NON-delegable class -> ValueError (goals, accepts and eyes are never granted at anyone by anyone — the same bound the tier windows carry)
+  ok agent grant with a comms/fault TRIGGER key -> NotImplementedError (the comms law forbids the hook itself for agent grants exactly as it always did for windows)
+  ok agent grant with EMPTY sites -> NotImplementedError (the scope of a bounded delegation IS its definition — 'every site' is not bounded, and wildcards are not representable in this law)
+  ok overlapping windows for one (agent, klass) -> ValueError (ONE cited record per hand per class per instant — decision rows cite grant ids; two live records under one (hand,class) make the citation mean nothing)
+  ok duplicate grant id -> ValueError (rows CITE ids; two records sharing an id is a citation that means nothing)
+  ok reversed agent-grant window -> ValueError (same boundary law as every window in this file)

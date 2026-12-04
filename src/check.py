@@ -14,12 +14,24 @@ evidence. If the dumps lie, check.py catches it.
   AUTHORITY_OK      klass owners match the authority map saved with the
                     run (mission_goal / confirm_accept decided only by
                     their named owner); every basis in {order,standing,
-                    own,vote}; basis=order cites >= 1 msg; a
+                    own,vote,grant}; basis=order cites >= 1 msg; a
                     local_distinction only by an agent that HAS a camera
                     (discrimination: agent — c2 must never "see");
-                    a work_start (s2) has basis=order — work permission
-                    (authority work_action: uav) travels down the
-                    ORDER->TASK chain, never from the robot's own wish;
+                    a work_start (s2) has basis=order OR basis=grant —
+                    grant VERIFIED, never taken on faith: the dump's
+                    authority_agent_grants record must cover agent+
+                    klass+site in a half-open window live AT that act,
+                    the hand's own fleet data (armed lane, work
+                    datasheet, declared capability) and its own energy
+                    ledger (wh_left > the bill it cites) must re-derive
+                    a PAYABLE, CAPABLE joule, and the record itself
+                    must be lawful (rover grantee, c2/uav issuer, a
+                    delegable klass, declared sites, issuer seated on
+                    that klass when the window opened — a grant cannot
+                    exceed its issuer); basis=order means work
+                    permission (authority work_action: uav) travelled
+                    down the ORDER->TASK chain, never from the robot's
+                    own wish;
                     a task:/answer_yes:/answer_no: row (klass
                     assignment — the ACTS of assignment authority:
                     issuing an order, granting over the air) was decided
@@ -31,6 +43,12 @@ evidence. If the dumps lie, check.py catches it.
                     longer authorize) requires revoke_on_unseat on
                     THAT agent's fleet spec — a claim with no law
                     behind it, the same forgery the timeout knob catches.
+                    ENTRY 49's delegated rows are scored the same way —
+                    every self_task:/work_start(grant)/refused_delegated:
+                    /refused_grant_expired:/release_grant: row is
+                    RE-DERIVED from the dump's grant records, fleet
+                    data and energy ledger; a grant-basis row citing a
+                    msg mid is a relabel (a record cites itself).
   CONFIRM_LAW_OK    every "confirmed:" decision: re-detect the marker
                     (site_visible: resolve algebra + LOS, fresh World
                     from scenario.json) at every tempo-grid position
@@ -66,6 +84,10 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import authority                         # entry 49: the SAME grant laws
+                                         # (DELEGABLE, issuers) the
+                                         # loader enforced at parse time
+                                         # are re-scored from the dump
 import capability                        # the same registry the brains
                                          # consult — gate and brain can
                                          # never disagree about who can
@@ -75,7 +97,7 @@ from rollout import Rollout
 from world import World
 from agent import site_visible
 
-BASES = ("order", "standing", "own", "vote")
+BASES = ("order", "standing", "own", "vote", "grant")
 EPS = 1e-6
 
 
@@ -154,6 +176,7 @@ def check_authority(d: dict):
     scen, auth = d["scen"], d["scen"]["authority"]
     fleet = scen["fleet"]
     grants = [tuple(g) for g in scen.get("authority_grants", ())]
+    ag_grants = [dict(g) for g in scen.get("authority_agent_grants", ())]
     caps = capability.registry(fleet)    # DECLARED capability sets, same
                                          # rule the dispatcher and the
                                          # rover judge use
@@ -179,6 +202,251 @@ def check_authority(d: dict):
     owner_ok = {"mission_goal": auth["mission_goal"],
                 "confirm_accept": auth["confirm_accept"]}
     bad = []
+
+    # ---- ENTRY 49 (DESIGN §12.17): BOUNDED DELEGATION, scored from
+    # the DUMP. The loader refused unlawful grant RECORDS at parse time
+    # (tests prove it); this gate's job is the other direction — the
+    # RECORDS A RUN CARRIED must be lawful AS SAVED (a scenario.json
+    # hand-edited after the run to make a delegation look authorized
+    # is the whole point of a dump-side gate), AND every delegated
+    # DECISION row must re-derive from them plus the fleet's own data:
+    # the record says MAY, and MAY is re-scored at the act's t with
+    # the SAME half-open window law; CAN stays capability + energy,
+    # re-derived from fleet declarations and the energy ledger — the
+    # decision row's own claim is never evidence. No shipped scenario
+    # carries authority_agent_grants, so every branch here is
+    # unreachable on s1/s2/x45-48 traces, by design.
+    site_names = {s["name"] for s in scen.get("sites", ())}
+
+    def g_live(name, klass, site, t):
+        return [g for g in ag_grants
+                if g.get("agent") == name and g.get("klass") == klass
+                and site in (g.get("sites") or ())
+                and len(g.get("window_s") or ()) == 2
+                and float(g["window_s"][0]) <= t < float(g["window_s"][1])]
+
+    def g_ever(name, klass, site):
+        return [g for g in ag_grants
+                if g.get("agent") == name and g.get("klass") == klass
+                and site in (g.get("sites") or ())]
+
+    def joule_payable(ag0, kind0, site0, t0):
+        """the belt pair the brain re-scores AT the joule, re-derived
+        here from DECLARATIONS and the ENERGY LEDGER only. returns
+        (payable, why). Capability is the same registry check the
+        step-3 gate and the rover judge share; the pack is read from
+        wh_left (the row's own remaining capacity), never from a
+        number the decision row asserts."""
+        spec0 = fleet.get(ag0, {})
+        armed = (spec0.get("work_action") or {}).get("kind")
+        if armed != kind0:
+            return False, (f"its armed lane is {armed!r}, not {kind0!r} "
+                           "— no lane armed for the work it started")
+        sheet = (spec0.get("work") or {}).get(kind0)
+        if not isinstance(sheet, dict) or sheet.get("wh") is None:
+            return False, ("its fleet spec carries no work datasheet for "
+                           f"{kind0!r}: a basis=grant GO would price the "
+                           "pack against NOTHING (a claim without a "
+                           "mechanism is never a GO)")
+        sd = next((s for s in scen.get("sites", ())
+                   if s["name"] == site0), None)
+        cap0 = (sd or {}).get("task_cap") or kind0
+        if cap0 not in caps.get(ag0, frozenset()):
+            return False, (f"capability physics: the site answers "
+                           f"{cap0!r}, this robot declares "
+                           f"{sorted(caps.get(ag0, frozenset())) or 'nothing'}")
+        rows0 = [r for r in d["energy"]
+                 if r["name"] == ag0 and r["t"] <= t0 + 1e-9]
+        if not rows0:
+            return False, f"no energy row for {ag0!r} at or before t={t0}"
+        gauge = rows0[-1].get("wh_left")
+        if gauge is None:
+            return False, "energy rows carry no wh_left — the pack level " \
+                          "the belt reads is not in the dump"
+        if not gauge > float(sheet["wh"]) + 1e-9:
+            return False, (f"the pack held {gauge} Wh at t={t0} and the "
+                           f"job bills {sheet['wh']} Wh — the joule was "
+                           "UNPAYABLE: a start row here is arithmetic "
+                           "the ledger forbids")
+        return True, ""
+
+    seen_gid = set()
+    for gi_i, g in enumerate(ag_grants):
+        gid, gn = g.get("id"), g.get("agent")
+        gis, gk = g.get("issuer"), g.get("klass")
+        gs, gw = (g.get("sites") or ()), (g.get("window_s") or ())
+        tag = f"agent grant {gid!r} (#{gi_i})"
+        if gid in seen_gid:
+            bad.append(f"{tag}: id issued TWICE — two records claim one "
+                       "authority, and 'which grant authorized this act' "
+                       "stops being a function of the dump")
+        seen_gid.add(gid)
+        if gn not in fleet:
+            bad.append(f"{tag}: names {gn!r}, which is not in the fleet — "
+                       "a grant to nobody")
+        elif fleet[gn].get("kind") != "rover":
+            bad.append(f"{tag}: names {gn!r} ('{fleet[gn].get('kind')}') — "
+                       "the delegation rung is the ROVER brain's law; a "
+                       "grant to any other brain claims a code path that "
+                       "does not exist (and a 'tier name' grantee is the "
+                       "map smuggled back in through the grants table)")
+        if gis not in authority.GRANT_ISSUERS:
+            bad.append(f"{tag}: issuer {gis!r} — only {list(authority.GRANT_ISSUERS)}"
+                       " issue grants; a ROVER-issued grant (including one "
+                       "issued to ITSELF) is self-delegation, and the "
+                       "authority layer makes it unrepresentable, not "
+                       "merely unseated")
+        if gk not in authority.DELEGABLE:
+            bad.append(f"{tag}: delegates {gk!r} outside "
+                       f"{sorted(authority.DELEGABLE)} — goals, accepts "
+                       "and eyes are never in a hand's pocket")
+        if not gs:
+            bad.append(f"{tag}: scopes NO site — an unbounded 'do it "
+                       "anywhere' grant is not bounded delegation")
+        for sn in gs:
+            if sn not in site_names:
+                bad.append(f"{tag}: scopes {sn!r}, which the scenario "
+                           "never declared — authority over an undeclared "
+                           "site is authority over a fiction")
+        if len(gw) != 2 or not float(gw[0]) < float(gw[1]):
+            bad.append(f"{tag}: window {list(gw)!r} is absent or reversed "
+                       "— an expiry the arithmetic can never reach is not "
+                       "a validity condition")
+        else:
+            seat0 = seat(gk, float(gw[0]))
+            if seat0 != gis:
+                bad.append(f"{tag}: {gis} issued {gk} while the map (with "
+                           "tier windows replayed) seats {gk} on {seat0!r} "
+                           "at the window's opening — A GRANT CANNOT "
+                           "EXCEED ITS ISSUER'S OWN SEAT")
+            for g2 in ag_grants[gi_i + 1:]:
+                if (g2.get("agent") == gn and g2.get("klass") == gk
+                        and set(g2.get("sites") or ()) & set(gs)
+                        and len(g2.get("window_s") or ()) == 2
+                        and float(gw[0]) < float(g2["window_s"][1])
+                        and float(g2["window_s"][0]) < float(gw[1])):
+                    bad.append(f"{tag} and agent grant {g2.get('id')!r}: "
+                               "overlapping windows for the SAME hand and "
+                               "class over a shared site — two live "
+                               "records for one act; the loader refused "
+                               "this pair, and a saved dump may not "
+                               "un-refuse it")
+
+    for dec in d["decisions"]:
+        ag0, ch, t0 = dec["agent"], dec["chosen"], dec["t"]
+        if dec["basis"] == "grant" and dec["enabled_by"]:
+            bad.append(f"{ag0} basis 'grant' cites {dec['enabled_by']!r} — "
+                       "a grant cites a RECORD (scenario data), never a "
+                       "msg mid: a mid beside basis=grant is a run "
+                       "dressing an ORDER as a DELEGATION")
+        if dec["klass"] == "assignment" and ch.startswith("self_task:"):
+            site0 = ch[len("self_task:"):].removesuffix(":delegated")
+            if dec["basis"] != "grant":
+                bad.append(f"{ag0} rows {ch!r} on basis {dec['basis']!r} — "
+                           "a hand self-tasking has exactly one lawful "
+                           "basis: the cited grant record")
+            if not any(g for g in ag_grants
+                       if g.get("agent") == ag0 and site0 in (g.get("sites") or ())
+                       and len(g.get("window_s") or ()) == 2
+                       and float(g["window_s"][0]) <= t0 < float(g["window_s"][1])):
+                bad.append(f"{ag0} self-tasked {site0!r} at t={t0} with NO "
+                           "grant record covering that hand+site at that "
+                           "act — the row claims delegated authority the "
+                           "scenario never issued")
+        if dec["klass"] == "work":
+            if ch.startswith("work_start:") and dec["basis"] == "grant":
+                _, kind0, site0 = ch.split(":", 2)
+                if not g_live(ag0, "work_action", site0, t0):
+                    bad.append(f"{ag0} started {kind0!r} work at {site0!r} "
+                               f"on basis grant at t={t0} with no live "
+                               "work_action grant — the shovel is not "
+                               "authorized (this is the same joule-instant "
+                               "law the rover brain applies, scored from "
+                               "the other side)")
+                else:
+                    ok0, why0 = joule_payable(ag0, kind0, site0, t0)
+                    if not ok0:
+                        bad.append(f"{ag0} work_start on basis grant at "
+                                   f"t={t0}: {why0} — the dump claims a "
+                                   "DELEGATED joule its OWN physics and "
+                                   "energy data forbid")
+            elif ch.startswith("work_start:") and dec["basis"] != "order":
+                # s2 / authority work_action: uav — the permission to MOVE
+                # the world rides the ORDER->TASK chain. A robot deciding
+                # to shovel on any other basis is the authority violation
+                # s3 must argue for; entry 49 admits EXACTLY one other
+                # basis, "grant", VERIFIED above — never assumed.
+                bad.append(f"{ag0} started work on basis {dec['basis']!r} — "
+                           f"work requires an order chain or a VERIFIED "
+                           f"grant (map: work_action: "
+                           f"{auth.get('work_action')})")
+            if ch.startswith("work_done:") and dec["basis"] == "grant":
+                site0 = ch.split(":", 2)[2]
+                if not g_ever(ag0, "work_action", site0):
+                    bad.append(f"{ag0} completed grant-basis work at "
+                               f"{site0!r} though NO work_action grant for "
+                               "that hand+site is in the scenario — the "
+                               "expired-window rejection law had nothing "
+                               "to expire")
+            if ch.startswith("refused_delegated:"):
+                site0 = ch[len("refused_delegated:"):]
+                if not g_live(ag0, "work_action", site0, t0):
+                    bad.append(f"{ag0} rows {ch!r} without a live "
+                               "work_action grant at that t — a 'declined "
+                               "the delegated job' record for a job that "
+                               "was never delegated to it")
+                else:
+                    kind0 = (fleet.get(ag0, {}).get("work_action")
+                             or {}).get("kind")
+                    if kind0 is not None:
+                        ok0, _ = joule_payable(ag0, kind0, site0, t0)
+                        if ok0:
+                            bad.append(
+                                f"{ag0} rows {ch!r} at t={t0} with a LIVE "
+                                "grant AND a capable, payable joule — "
+                                "nothing in the dump forbids the work it "
+                                "claims to decline: a refusal row is the "
+                                "ledgered OUTPUT of a failing belt, and a "
+                                "refusal with no failing belt is a claim "
+                                "with no mechanism (inverted)")
+        if dec["klass"] == "assignment" and ch.startswith("release_grant:"):
+            # the brain emits this on klass ASSIGNMENT (it releases the
+            # DRIVE/look authority), while the joule-expiry refusal is a
+            # WORK row — the two row families score apart exactly as
+            # the two authorities are separate records.
+            site0 = ch[len("release_grant:"):]
+            if any(g.get("agent") == ag0 and site0 in (g.get("sites") or ())
+                   and len(g.get("window_s") or ()) == 2
+                   and float(g["window_s"][0]) <= t0 < float(g["window_s"][1])
+                   for g in ag_grants):
+                bad.append(f"{ag0} rows {ch!r} while a grant for "
+                           f"{site0!r} still covers it at t={t0} — "
+                           "releasing authority the record says is "
+                           "live is a run hiding permission it held")
+            elif not any(g.get("agent") == ag0
+                         and site0 in (g.get("sites") or ())
+                         and len(g.get("window_s") or ()) == 2
+                         and float(g["window_s"][0]) <= t0
+                         for g in ag_grants):
+                bad.append(f"{ag0} rows {ch!r} with no grant over "
+                           f"{site0!r} that had started by t={t0} — "
+                           "there was nothing to release (the claim- "
+                           "without-mechanism family, grant side)")
+        if dec["klass"] == "work" and ch.startswith("refused_grant_expired:"):
+            site0 = ch[len("refused_grant_expired:"):]
+            if g_live(ag0, "work_action", site0, t0):
+                bad.append(f"{ag0} rows {ch!r} while a work_action "
+                           f"grant for {site0!r} is LIVE at t={t0} — "
+                           "the expiry arithmetic says otherwise")
+            elif not [g for g in g_ever(ag0, "work_action", site0)
+                      if len(g.get("window_s") or ()) == 2
+                      and float(g["window_s"][1]) <= t0]:
+                bad.append(f"{ag0} rows {ch!r} but no work_action "
+                           f"grant over {site0!r} had even STARTED by "
+                           f"t={t0} — 'expired' claims a delegation "
+                           "that lapsed; 'never issued' is a "
+                           "different fact (and ctx.grant_ever is the "
+                           "law the brain used to keep them apart)")
     for dec in d["decisions"]:
         ag = dec["agent"]
         kind = fleet[ag].get("kind")
@@ -212,11 +480,15 @@ def check_authority(d: dict):
         if dec["klass"] == "local_distinction" and not fleet[ag].get("camera"):
             bad.append(f"{ag} ('{dec['chosen']}') discriminates with no camera")
         if (dec["klass"] == "work" and dec["chosen"].startswith("work_start:")
-                and dec["basis"] != "order"):
+                and dec["basis"] not in ("order", "grant")):
             # s2 / authority work_action: uav — the permission to MOVE the
             # world rides the ORDER->TASK chain. A robot deciding to shovel
             # on its own basis is exactly the authority violation s3 will
-            # have to argue for; today it is a gate failure.
+            # have to argue for; today it is a gate failure. ENTRY 49
+            # admits EXACTLY ONE more basis, "grant" — and that basis is
+            # never taken on faith: the entry-49 block above re-derives it
+            # from the saved grant record, the fleet's own lane/datasheet
+            # declarations and the energy ledger's own wh_left.
             bad.append(f"{ag} started work on basis {dec['basis']!r} — "
                        f"work requires an order chain (map: "
                        f"work_action: {auth.get('work_action')})")
@@ -1069,6 +1341,75 @@ def _check() -> int:
         if ok:
             bad.append("AUTHORITY did not catch relayed_from on a send "
                        "from a relay whose spec sets no relay_provenance")
+
+        # ---- ENTRY 49 (DESIGN §12.17): the DELEGATION forgeries. s2
+        # ships NO agent_grants, so every delegated row shape here is
+        # "authority claimed, never issued" — and the third catch is
+        # the one that matters most: a WELL-FORMED record injected
+        # into the saved scenario.json AFTER the run, dressing the
+        # forgery in scenario data. The grant laws must bite there.
+        def forge_self_task(ds):
+            src = next(x for x in ds if x["klass"] == "assignment"
+                       and x["chosen"].startswith("task:"))
+            ds.append(dict(src, agent="rover_b",
+                           chosen="self_task:crash_x:delegated",
+                           basis="grant", enabled_by=None))
+        t = tamper(td2, "decisions", forge_self_task)
+        ok, _ = check_authority(t)
+        ok_n += 1 if not ok else 0
+        if ok:
+            bad.append("AUTHORITY did not catch a forged self_task "
+                       "row on a scenario that issued NO agent grant")
+
+        def forge_grant_joule(ds):
+            src = next(x for x in ds if x["klass"] == "assignment"
+                       and x["chosen"].startswith("task:"))
+            ds.append(dict(src, agent="rover_b", klass="work",
+                           chosen="work_start:push_debris:crash_x",
+                           basis="grant", enabled_by=None))
+        t = tamper(td2, "decisions", forge_grant_joule)
+        ok, _ = check_authority(t)
+        ok_n += 1 if not ok else 0
+        if ok:
+            bad.append("AUTHORITY did not catch a work_start row wearing "
+                       "basis='grant' with no grant record behind it — "
+                       "the exact 'following orders vs exercising delegated "
+                       "authority' relabel the entry exists to make "
+                       "detectable")
+
+        def forge_record(ds_scen):
+            ds_scen["authority_agent_grants"] = [{
+                "id": "forge49", "agent": "rover_b", "issuer": "rover_b",
+                "klass": "work_action", "sites": ["crash_x"],
+                "window_s": [0.0, 100.0]}]
+        t = tamper(td2, "scen", forge_record)
+        src = next(x for x in t["decisions"] if x["klass"] == "assignment"
+                   and x["chosen"].startswith("task:"))
+        t["decisions"].append(dict(src, agent="rover_b", klass="work",
+                                   chosen="work_start:push_debris:crash_x",
+                                   basis="grant", enabled_by=None))
+        ok, _ = check_authority(t)
+        ok_n += 1 if not ok else 0
+        if ok:
+            bad.append("AUTHORITY accepted a ROVER-issued grant (to "
+                       "itself) in the saved scenario — self-delegation "
+                       "must be UNREPRESENTABLE in the dump, not merely "
+                       "refused at parse time")
+
+        def forge_release(ds):
+            src = next(x for x in ds if x["klass"] == "assignment"
+                       and x["chosen"].startswith("task:"))
+            ds.append(dict(src, agent="rover_b",
+                           chosen="release_grant:crash_x",
+                           basis="own", enabled_by=None))
+        t = tamper(td2, "decisions", forge_release)
+        ok, _ = check_authority(t)
+        ok_n += 1 if not ok else 0
+        if ok:
+            bad.append("AUTHORITY did not catch a forged release_grant "
+                       "row with no grant mechanism to release — the "
+                       "run narrates a delegation dying that was never "
+                       "born")
 
     # ENTRY 30 (found by the FIRST RL COORDINATION STAGE, not by a
     # tamper — an RL stage planted its wreck slab in yaml-land and

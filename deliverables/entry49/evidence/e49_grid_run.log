@@ -1,0 +1,2 @@
+E49_GRID_OK 24 rows (12 cells x 2 runs)
+E49_CERT_OK (12 cells x 2 runs; family law re-proved from on-disk yamls (builder byte-identity + DECLARED flat diffs + per-cell parse-law forgeries) AND the dumped scenario.jsons (resolved maps + grant records + the delegated-row CENSUS: zero delegated rows in grant-free A/B cells); check.py's five gates per cell = enforcement certified; A/B digests == committed x48 twins; facts -> out/e49_cert_facts.json)

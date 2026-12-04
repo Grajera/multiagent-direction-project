@@ -1,0 +1,12 @@
+HALF A: tests/test_agents.py tests/test_authority_behavior.py tests/test_authority.py tests/test_capability_delegation.py tests/test_check.py tests/test_comms.py tests/test_determinism.py tests/test_discovery_response.py tests/test_e41b_cine.py tests/test_e41c_diag.py tests/test_e41_hud.py tests/test_e42.py tests/test_encode_video.py tests/test_experiment_package.py tests/test_isaac.py tests/test_live_seam.py tests/test_observe.py tests/test_policy.py tests/test_presentation.py 
+........................................................................ [ 31%]
+........................................................ss.............. [ 62%]
+..s.sss................................................................. [ 94%]
+............s                                                            [100%]
+222 passed, 7 skipped in 196.18s (0:03:16)
+RC1=0
+HALF B: tests/test_rl_b_probe.py tests/test_rl_e1.py tests/test_rl_e2.py tests/test_rl_e2v.py tests/test_rl_experiment.py tests/test_rl_ppo.py tests/test_rl_train.py tests/test_rollout.py tests/test_run_charts.py tests/test_run_mission.py tests/test_s2.py tests/test_visual_keyboard.py tests/test_world.py tests/test_x1.py tests/test_x1_sweep.py tests/test_x1_window.py tests/test_x48.py tests/test_x49.py 
+........................................................................ [ 53%]
+...............................................................          [100%]
+135 passed, 1 skipped in 554.01s (0:09:14)
+RC2=0

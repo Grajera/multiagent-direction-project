@@ -1,4 +1,74 @@
 # NEXT_SESSION.md — journal, newest first
+## 2026-12-04 (latest) — ENTRY 49 BOUNDED DELEGATION MADE REAL: six-key grant records close entry 48's capability gap WITHOUT touching ALLOWED_OWNERS; bounded rover delegation beats both entry-48 arms in every comms condition; the duty law (work buys the shovel, assignment buys the eyes) ships as measured law (DESIGN §12.17; deliverables/entry49/ committed SEPARATELY)
+
+src/ CHANGED this entry (the brief asked for the smallest
+backward-compatible extension): authority.agent_grants = named
+records {id,agent,issuer,klass,sites,window_s} — six keys, trigger
+keys UNBUILDABLE (comms can never open a grant); laws at PARSE
+(rover-tier grantees, issuer seated at window open, no
+self-grants, DELEGABLE = {assignment,work_action} only, half-open
+never-overlapping windows) + LOAD (fleet/site validation) + RUN
+(agent rung self_task basis "grant"; joule belt RE-SCORED at the
+joule instant: window + capability.judge + own gauge vs own
+`work:` datasheet sheet — missing sheet = refusal; refused_
+delegated vs refused_grant_expired; release_grant; DUTY LAW:
+self_task survives completion only under a live ASSIGNMENT
+grant) + DUMP (check.py re-scores records, seats, every delegated
+row, and joule payability from the ENERGY LEDGER). ADDITIVE law:
+holds() never reads grants, map_at byte-identical — A/B cells
+digest-EQUAL their committed x48 twins (x49_e_B = pinned x47_c),
+delegated census ZERO in all 6 grant-free cells. ALLOWED_OWNERS
+UNCHANGED: the agent-SEAT shape stays unbuildable — delegation is
+a second capability, not a seat transfer, and that choice IS the
+compatibility.
+
+MEASURED (12 cells x 2 runs, E49_GRID_OK/E49_CERT_OK/TRACE_ALL_OK/
+E49_AUDIT_OK 296 claims re-derived from RAW ledgers): goals e/l/n
+C 150/100/100 vs A 200/270/200 vs B 290/270/200. e_C: rover_a
+self-tasks the slab-hidden crash_n at t=1 ON PAPER (no spawn eye
+resolves it — scan), shovels 9-49 under clear_n, and the
+ASSIGNMENT record keeps the eyes -> confirmed@89 by the shoving
+hand, uav@142, latch@150. l/n_C: the uav's replace law RE-TASKS
+rover_a before its dwell closes; the pair lands via rover_b@89 +
+uav@90 -> 100 (l's: first tick of the fault window); the dispatch
+law re-charges rover_b an ORDERED shove on the CLEARED site
+(+80.00 Wh, 1 world edit total) — delegation wins the clock,
+pays drops (e_C 306 vs B 26) and duplicate joules, NOT bytes
+(2210 < 2241 non-HELLO). PROBES: live grants buy neither
+capability (p_cap refuses@46, mission STILL 150) nor joules
+(p_batt gauge 65<80@9); p_exp window shorter than the leg dies at
+the shovel point; p_exp/p_batt NEVER with ZERO shutdowns — the
+ORDER chain accepts the crash_n push@103 and re-tasks@121
+(starvation measured; my predicted entry-45-style battery death
+NEVER happened — headers rewritten to ledger truth). Enforcement
+proven to BITE: test_x49 forges 5 dump attacks (paper deleted
+behind a real grant-basis shove, issuer relabeled to grantee,
+self_task into the grant-free twin, phantom release_grant, mid-
+dressed basis) — all REFUSED, clean dumps PASS; 9-case parse
+matrix; 4 per-cell cert forgeries. Trace anomaly ON RECORD: the
+rung matches agent+site+window with NO klass filter (record
+licenses the LEG, klass licenses the ACT — p_cap rides it).
+
+GATES: AUTHORITY 44 POLICY 76 ROLLOUT COMMS UAV C2 AGENT(73)
+CAPABILITY 11 RUN_MISSION 55 CHECK_CHECK 26/23; test_x49 7
+passed; venv pytest FULL 376 passed rc0; system halves
+222+7skipped/135+1skipped rc 0+0. Self-caught: flat-map form
+refused agent_grants at FIRST LOAD (fixed before any run); cert
+laws overclaimed B's shover and C's always-rover_a confirmer
+(rewritten to measured law); scan's remove_boxes stale-index
+phantom (build_world factory); pytest "| tail" hid rc (PIPESTATUS
+halves). CPU-only; NO GPU/HPC/LLM/Isaac; Strata NEVER touched;
+final_20261207/ + submission/ + entry-45..48 packages UNTOUCHED.
+
+NEXT (if 49b): the LLM/RL-directed GRANT CHOOSER is the obvious
+open seam (records are six-key data; every law binds whatever a
+chooser emits — nothing was built for it here); the p_* cells
+expose a REAL hybrid cost: the replace law re-charges cleared
+sites (+80 Wh) — a retract-on-clear dispatch law would move a
+shipped law, so it's REPORTED not optimized; entry-47 arm C stays
+unrun (HPC outage close-out unchanged); entry-41/45 author debts
+(cine window, eyeball lists) still open, unchanged.
+
 ## 2026-12-03 — ENTRY 46 INDEPENDENT-SPECIALIST + SELECTIVE-COMMS ARMS: executor seams ship, the seam (not model reasoning) converts every hidden-channel death, and the LLM arms' own vocabulary failure is on record (DESIGN §12.14; deliverables/entry46/ COMMITTED SEPARATELY)
 
 x46 family = e45 geometry with hello_battery FALSE (coordinator's
@@ -48,7 +118,7 @@ unaffordable job FIRST; ask-exercising map; uav C2-seek seam is the
 documented unwired boundary. Entry-41/45 author debts (cine window,
 e45 eyeball list) still open, unchanged.
 
-## 2026-12-04/07 (latest) — ENTRY 47 SELECTIVE COMMUNICATION MADE DECISIONAL: hangar stage closes entry-46's "0 withholds" defect; a one-number local criterion beats unconditional reporting where a choice exists; arm C BLOCKED by cluster outage — ZERO inference claimed, resumable in one command (DESIGN §12.15; deliverables/entry47/ committed)
+## 2026-12-04/07 — ENTRY 47 SELECTIVE COMMUNICATION MADE DECISIONAL: hangar stage closes entry-46's "0 withholds" defect; a one-number local criterion beats unconditional reporting where a choice exists; arm C BLOCKED by cluster outage — ZERO inference claimed, resumable in one command (DESIGN §12.15; deliverables/entry47/ committed)
 
 x47 family (20 yamls from x46 bytes, flat-diff-certed): crash_t under
 a loader-VERIFIED hangar (roof band z3..10; rover_only_lock checked

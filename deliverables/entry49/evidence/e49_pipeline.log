@@ -1,0 +1,87 @@
+== e49_build
+  x49_e_A: up to date
+  x49_e_B: up to date
+  x49_e_C: up to date
+  x49_l_A: up to date
+  x49_l_B: up to date
+  x49_l_C: up to date
+  x49_n_A: up to date
+  x49_n_B: up to date
+  x49_n_C: up to date
+  x49_p_cap: up to date
+  x49_p_exp: up to date
+  x49_p_batt: up to date
+
+flat value diffs vs each member's x48 PARENT (parsed, not comments):
+  x48_e_A0 vs x49_e_A: ['variant']
+  x48_e_B vs x49_e_B: ['variant']
+  x48_e_B vs x49_e_C: ['authority.agent_grants[0].agent', 'authority.agent_grants[0].id', 'authority.agent_grants[0].issuer', 'authority.agent_grants[0].klass', 'authority.agent_grants[0].sites[0]', 'authority.agent_grants[0].window_s[0]', 'authority.agent_grants[0].window_s[1]', 'authority.agent_grants[1].agent', 'authority.agent_grants[1].id', 'authority.agent_grants[1].issuer', 'authority.agent_grants[1].klass', 'authority.agent_grants[1].sites[0]', 'authority.agent_grants[1].window_s[0]', 'authority.agent_grants[1].window_s[1]', 'authority.agent_grants[2].agent', 'authority.agent_grants[2].id', 'authority.agent_grants[2].issuer', 'authority.agent_grants[2].klass', 'authority.agent_grants[2].sites[0]', 'authority.agent_grants[2].window_s[0]', 'authority.agent_grants[2].window_s[1]', 'variant']
+  x48_l_A0 vs x49_l_A: ['variant']
+  x48_l_B vs x49_l_B: ['variant']
+  x48_l_B vs x49_l_C: ['authority.agent_grants[0].agent', 'authority.agent_grants[0].id', 'authority.agent_grants[0].issuer', 'authority.agent_grants[0].klass', 'authority.agent_grants[0].sites[0]', 'authority.agent_grants[0].window_s[0]', 'authority.agent_grants[0].window_s[1]', 'authority.agent_grants[1].agent', 'authority.agent_grants[1].id', 'authority.agent_grants[1].issuer', 'authority.agent_grants[1].klass', 'authority.agent_grants[1].sites[0]', 'authority.agent_grants[1].window_s[0]', 'authority.agent_grants[1].window_s[1]', 'authority.agent_grants[2].agent', 'authority.agent_grants[2].id', 'authority.agent_grants[2].issuer', 'authority.agent_grants[2].klass', 'authority.agent_grants[2].sites[0]', 'authority.agent_grants[2].window_s[0]', 'authority.agent_grants[2].window_s[1]', 'variant']
+  x48_n_A0 vs x49_n_A: ['variant']
+  x48_n_B vs x49_n_B: ['variant']
+  x48_n_B vs x49_n_C: ['authority.agent_grants[0].agent', 'authority.agent_grants[0].id', 'authority.agent_grants[0].issuer', 'authority.agent_grants[0].klass', 'authority.agent_grants[0].sites[0]', 'authority.agent_grants[0].window_s[0]', 'authority.agent_grants[0].window_s[1]', 'authority.agent_grants[1].agent', 'authority.agent_grants[1].id', 'authority.agent_grants[1].issuer', 'authority.agent_grants[1].klass', 'authority.agent_grants[1].sites[0]', 'authority.agent_grants[1].window_s[0]', 'authority.agent_grants[1].window_s[1]', 'authority.agent_grants[2].agent', 'authority.agent_grants[2].id', 'authority.agent_grants[2].issuer', 'authority.agent_grants[2].klass', 'authority.agent_grants[2].sites[0]', 'authority.agent_grants[2].window_s[0]', 'authority.agent_grants[2].window_s[1]', 'variant']
+  x49_e_C vs x49_p_cap: ['authority.agent_grants[2].id', 'authority.agent_grants[2].klass', 'variant']
+  x49_e_C vs x49_p_exp: ['authority.agent_grants[1].window_s[1]', 'variant']
+  x49_e_C vs x49_p_batt: ['fleet.rover_a.battery_wh', 'variant']
+  x49_e_A vs x49_l_A: 3 diff(s) ['faults[0].at_s', 'faults[0].until_s', 'variant'] OK
+  x49_e_A vs x49_n_A: 6 diff(s) ['faults[0].at_s', 'faults[0].kind', 'faults[0].pair[0]', 'faults[0].pair[1]', 'faults[0].until_s', 'variant'] OK
+  x49_e_B vs x49_l_B: 3 diff(s) ['faults[0].at_s', 'faults[0].until_s', 'variant'] OK
+  x49_e_B vs x49_n_B: 6 diff(s) ['faults[0].at_s', 'faults[0].kind', 'faults[0].pair[0]', 'faults[0].pair[1]', 'faults[0].until_s', 'variant'] OK
+  x49_e_C vs x49_l_C: 3 diff(s) ['faults[0].at_s', 'faults[0].until_s', 'variant'] OK
+  x49_e_C vs x49_n_C: 6 diff(s) ['faults[0].at_s', 'faults[0].kind', 'faults[0].pair[0]', 'faults[0].pair[1]', 'faults[0].until_s', 'variant'] OK
+
+ARM CONTRASTS at condition e (keys that differ; every other leaf is SHARED physics):
+  A vs B: ['authority.assignment', 'authority.confirm_accept', 'authority.discrimination', 'authority.mission_goal', 'authority.policy', 'authority.route', 'authority.work_action', 'variant']   (variant + authority block ONLY)
+  B vs C: ['authority.agent_grants[0].agent', 'authority.agent_grants[0].id', 'authority.agent_grants[0].issuer', 'authority.agent_grants[0].klass', 'authority.agent_grants[0].sites[0]', 'authority.agent_grants[0].window_s[0]', 'authority.agent_grants[0].window_s[1]', 'authority.agent_grants[1].agent', 'authority.agent_grants[1].id', 'authority.agent_grants[1].issuer', 'authority.agent_grants[1].klass', 'authority.agent_grants[1].sites[0]', 'authority.agent_grants[1].window_s[0]', 'authority.agent_grants[1].window_s[1]', 'authority.agent_grants[2].agent', 'authority.agent_grants[2].id', 'authority.agent_grants[2].issuer', 'authority.agent_grants[2].klass', 'authority.agent_grants[2].sites[0]', 'authority.agent_grants[2].window_s[0]', 'authority.agent_grants[2].window_s[1]', 'variant']   (variant + the THREE grant records ONLY (map BYTE-IDENTICAL, roe 0 both))
+E49_BUILD_OK (12 files; every diff inside the declared set)
+RC=0
+
+== e49_scan
+  ok   all 12 members accepted by the loader (grantee kind + declared sites + rover_only_lock verified AT LOAD)
+  ok   exactly the 6 delegated members carry authority_agent_grants through the loader (A/B cells stay record-free end to end)
+  ok   world.boxes + sites + fleet spawns/radios/cameras IDENTICAL across all 12 members
+  ok   exactly ONE planted box covers crash_n (box planted_0) — the slab the grant-driven walk must clear
+  ok   rover_a at spawn does NOT resolve crash_n pre-edit (dist 20.0 m, resolves=False) — the t=1 self-tasked walk is NOT eye-driven: the position rides the scenario's site declarations, the same source an ORDER payload uses
+  ok   rover_b at spawn does NOT resolve crash_n pre-edit (dist 250.0 m, resolves=False) — the t=1 self-tasked walk is NOT eye-driven: the position rides the scenario's site declarations, the same source an ORDER payload uses
+  ok   uav at spawn does NOT resolve crash_n pre-edit (dist 289.0 m)
+  ok   POST-edit, the rover parked ON crash_n resolves it (dist 1.40 m, px 314.1) — the dwell/CONFIRM the assignment grant keeps has a REAL opening (pinhole-adjacent park; the x46 shovel-plane law)
+  ok   crash_t blind on a 5 m STRICT aerial grid 
+  ok   crash_t blind on the exact uav spawn plane z=80.0
+  ok   rover_b's STATIONARY spawn eye resolves crash_t: dist 111.8 m (margin 108.1 m inside the 219.9 m eye, px 3.9) — the watch_t grant changed WHO may act on this eye and WHEN, never the eye
+  ok   a rover parked at the crash_t marker puts its antenna z 3.5 INSIDE the roof band z [3.0,10.0] (box planted_1) — the delegated watch keeps the eyes and LOSES the radio
+  ok   parked-at-crash_t -> c2: world.los FALSE (dist 221 m) — entry 48 measured the dropped-row cost this law makes; the delegated arm inherits it honestly
+  ok   parked-at-crash_t -> uav@spawn: world.los FALSE (dist 364 m) — entry 48 measured the dropped-row cost this law makes; the delegated arm inherits it honestly
+  ok   parked-at-crash_t -> uav@park_crash_n: world.los FALSE (dist 344 m) — entry 48 measured the dropped-row cost this law makes; the delegated arm inherits it honestly
+  ok   parked-at-crash_t -> rover_a@spawn: world.los FALSE (dist 355 m) — entry 48 measured the dropped-row cost this law makes; the delegated arm inherits it honestly
+  ok   rover_a@spawn -> uav@spawn: world.los TRUE, dist 298.8 m vs the 450 m min(r_m) horizon (margin 151.2 m) — the e-cut pair is [c2, uav]; these rover<->uav legs LIVE through it (brief §3: comms never artificially suppressed to make delegation look necessary)
+  ok   rover_b@spawn -> uav@spawn: world.los TRUE, dist 260.0 m vs the 450 m min(r_m) horizon (margin 190.0 m) — the e-cut pair is [c2, uav]; these rover<->uav legs LIVE through it (brief §3: comms never artificially suppressed to make delegation look necessary)
+  ok   uav parked over crash_n -> c2: los TRUE, 434.6 m vs the 450 m horizon (margin 15.4 m — LOUD, and the e-family confirm chain rides it)
+
+E49_SCAN_OK
+RC=0
+
+== e49_cert
+E49_CERT_OK (12 cells x 2 runs; family law re-proved from on-disk yamls (builder byte-identity + DECLARED flat diffs + per-cell parse-law forgeries) AND the dumped scenario.jsons (resolved maps + grant records + the delegated-row CENSUS: zero delegated rows in grant-free A/B cells); check.py's five gates per cell = enforcement certified; A/B digests == committed x48 twins; facts -> out/e49_cert_facts.json)
+RC=0
+
+== e49_cert --self-check
+E49_CERT_SELFCHECK_OK (a VALUE drift inside a declared leaf is caught by the declared-record equality, not the allowlist — and a REVERSED window is refused by the parse law on x49_e_C's own flat map; a self-issued grant is refused there too; the probe's knob set is exactly its diff)
+RC=0
+
+== e49_trace
+trace ok x49_e_A (30 non-HELLO wire rows, 24 decision rows, 0 dumped grants; all per-cell asserts passed)
+trace ok x49_e_B (42 non-HELLO wire rows, 33 decision rows, 0 dumped grants; all per-cell asserts passed)
+trace ok x49_e_C (40 non-HELLO wire rows, 35 decision rows, 3 dumped grants; all per-cell asserts passed)
+trace ok x49_l_A (30 non-HELLO wire rows, 24 decision rows, 0 dumped grants; all per-cell asserts passed)
+trace ok x49_l_B (46 non-HELLO wire rows, 37 decision rows, 0 dumped grants; all per-cell asserts passed)
+trace ok x49_l_C (46 non-HELLO wire rows, 40 decision rows, 3 dumped grants; all per-cell asserts passed)
+trace ok x49_n_A (30 non-HELLO wire rows, 24 decision rows, 0 dumped grants; all per-cell asserts passed)
+trace ok x49_n_B (46 non-HELLO wire rows, 37 decision rows, 0 dumped grants; all per-cell asserts passed)
+trace ok x49_n_C (46 non-HELLO wire rows, 40 decision rows, 3 dumped grants; all per-cell asserts passed)
+trace ok x49_p_cap (40 non-HELLO wire rows, 35 decision rows, 3 dumped grants; all per-cell asserts passed)
+trace ok x49_p_exp (29 non-HELLO wire rows, 26 decision rows, 3 dumped grants; all per-cell asserts passed)
+trace ok x49_p_batt (29 non-HELLO wire rows, 26 decision rows, 3 dumped grants; all per-cell asserts passed)
+TRACE_ALL_OK (12)
+RC=0

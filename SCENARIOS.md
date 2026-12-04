@@ -893,6 +893,45 @@ pick different hands and the pick decides the mission.
 
 ---
 
+## 2026-12-04 — `authority.agent_grants` — named bounded-delegation
+records (entry 49, DESIGN §12.17) — REAL 2026-12-04
+
+the entry-48-documented gap, CLOSED with the smallest extension:
+the `authority:` block may carry `agent_grants:` — a list of NAMED
+records `{id, agent, issuer, klass, sites, window_s}`, and NOTHING
+else (a seventh key, e.g. a comms trigger, is refused as
+unbuildable: a window is scenario DATA, comms can never open it).
+
+THE LAWS, enforced at PARSE (authority.py), at LOAD (run_mission
+validates against THIS fleet: grantee exists + kind rover, every
+site declared) and AGAIN from the dump (check.check_authority
+re-scores records, issuer seats and every delegated row):
+- grantee: a NAMED agent of kind rover (tier grantees refused);
+- issuer: one of GRANT_ISSUERS (c2/uav) AND seated for that klass
+  at the window open — a grant cannot exceed its issuer's own seat;
+  a rover can never issue (self-grants refused);
+- klass: only DELEGABLE = {assignment, work_action}; mission_goal,
+  confirm_accept, route and discrimination are NEVER delegable —
+  the confirm chain stays c2's in every x49 cell, measured;
+- sites: non-empty, every name declared in `sites:`; windows are
+  HALF-OPEN [t0,t1), never reversed, never overlapping per
+  (agent,klass), and ids unique — decision rows CITE record ids,
+  two live records under one (hand,class) make the citation mean
+  nothing.
+ADDITIVE by law: `holds()` never consults grants and `map_at` is
+byte-identical with or without the records — an ungranted map
+behaves exactly as before (x49 A/B cells digest-EQUAL their x48
+twins; zero delegated rows counted in the census). At runtime the
+record licenses the LEG (self-task + walk, basis "grant" citing
+the id), the klass licenses the ACT (work_action -> the joule
+belt re-scored at the joule instant against capability + the
+agent's OWN `work:` datasheet + its own gauge; assignment -> the
+duty law that keeps the dwell/confirm chain alive after the act).
+See scenarios/x49_{e,l,n}_C.yaml for the shipped shape; probes
+x49_p_{cap,exp,batt}.yaml show one broken premise per mission.
+
+---
+
 ## cross-scenario honesty
 
 - every scenario runs twice (double rollout) and must be

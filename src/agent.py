@@ -87,6 +87,66 @@ AUTHORITY gate REQUIRES the knob for every revoke_task: row — a claim
 with no mechanism behind it is the same forgery the timeout-knob law
 catches (its 11th tamper catch).
 
+BOUNDED DELEGATION (DESIGN §12.17, entry 49, 2026-12-04): entry 48
+measured the ceiling on the ledger — a hand could SEE, REPORT and
+even chase on its own eye, but it could never lawfully TASK ITSELF,
+and it could never start a joule without a TASK from a seated issuer.
+authority.py now parses AGENT GRANTS: named {id, agent, issuer,
+klass, sites, window_s} delegations, ISSUED BY A TIER that holds the
+class it delegates (issuer-seat law at parse time; an agent can
+never sign for itself; the grant cannot exceed the issuer's seat;
+goals/accepts/eyes are never grantable at anyone), BOUNDED by an
+explicit site list and a half-open [t0,t1) window — and additive:
+the tier map never moves, so the maps every shipped digest rode are
+untouched BY CONSTRUCTION and re-proven by every anchor. The RUN
+side is a rung of THIS file, inert wherever no grant was issued:
+  * ctx.delegation(t) — MY live grants, NO name argument (the entry-
+    46 gauge-law shape: a hand is structurally incapable of asking
+    about ANOTHER hand's authority).
+  * A granted site may be SELF-TASKED: a decision row
+    (klass assignment, chosen self_task:<site>:delegated, basis
+    "grant") — the first row in this sim's history whose authority
+    is neither an order chain nor the naked own-basis leeway rung:
+    it cites a RECORD. The granted site's position rides the
+    scenario's own site declarations (ctx.sites), the same lawful
+    source by which a c2 ORDER seeds belief — a belief-free drive
+    to a marker occluded by the e1/e2 always-blocked law (crash_n!)
+    is authorized knowledge, not imagined knowledge: the grant is
+    a standing order signed on paper, not a pixel.
+  * A TASK always outranks a standing grant (the shipped "obeying is
+    never leeway" precedence, kept in the SAME cascade) — an
+    arriving TASK yields the self_task with a note; the grant
+    neither evicts the order chain nor is smuggled under it.
+  * THE JOULE, re-scored at the instant of the joule exactly like
+    the shipped issuer belt: the work_action grant must be LIVE
+    (window law — an expired delegation cannot buy WORK: a
+    refused_grant_expired row when the hand's work authority died
+    after the drive started, via ctx.grant_ever telling "expired"
+    from "never issued"), capability physics must say YES (the same
+    capability.judge, never overridable: the site's task_cap when
+    declared else its own armed lane — a grant buys MAY, NEVER CAN,
+    and the survey-capped hangar site refuses a push_debris hand
+    with the grant fully valid: that refusal is the independence of
+    the three laws, printed), and the hand's OWN gauge must price
+    its OWN datasheet bill (ctx.battery_left(), name-less;
+    wh_left <= bill REFUSES — declining infeasible work IS the
+    bounded authority being exercised, not evaded). All three belts
+    score INDEPENDENTLY of authority — check.py re-derives each
+    from the dump (caps, fleet lane, energy-row wh_left) so a run
+    cannot print a grant joule the physics or the pack forbade.
+  * EXPIRY mirrors entry 17's scope law: the drive leg releases
+    (release_grant:<site>) at the first act no live grant covers the
+    site; a push already RUNNING is never aborted (the energy/
+    atomicity question stays deferred, same statement as
+    revoke_on_unseat).
+  * check.py's AUTHORITY gate rewrites its own s2-era law — "a
+    work_start (s2) has basis=order" — to "basis=order OR basis=
+    grant VERIFIED against the dump": grant live (agent/klass/site/
+    window), lane armed, capability declared, pack able to pay; and
+    four new tamper catches (a forged self_task row with no grants,
+    a work_start basis relabel, a self-issued grant record, a
+    release row with no expired grant) now refuse exactly those.
+
 ISAAC EYES (DESIGN §12.6 STAGE B, entry 24, behind the fleet knobs
 `isaac_eye` + `isaac_feed` — default OFF, every shipped digest byte-
 identical): a rover's pixels may come from ISAAC-rendered frames
@@ -302,6 +362,16 @@ class Rover(Clocked):
         self.dwell = Dwell(self.tempo_s, self.lock_law)
         self._hold_logged = False
         self._work_refused: set = set()   # sites whose bogus work_ok was refused
+        # ENTRY 49 BOUNDED DELEGATION (DESIGN §12.17): a job this hand
+        # lawfully set for ITSELF under a named agent grant — inert
+        # unless the scenario issued a grant (ctx.delegation() == ()
+        # on every shipped run, no digest moves). The record is not a
+        # TASK: no mid, no issuer on the wire — its authority basis is
+        # the GRANT ID the decision row cites through basis "grant"
+        # and the note beside it; check.py re-scores both from the
+        # dumped grant.
+        self.self_task: dict | None = None   # {site, klass, grant_ids}
+        self._deleg_refused: set = set()     # joule-instant refusals, once
         # ENTRY 17 REVOCATION knob (fleet spec, default OFF — every
         # shipped digest byte-identical; check.py REQUIRES this key for
         # any revoke_task: row, the same knob-behind-the-law rule the
@@ -732,6 +802,22 @@ class Rover(Clocked):
                      "issuer": m.frm}
         self.pursue = None
         self.query = None
+        if self.self_task is not None:
+            # entry 49 (DESIGN §12.17): a delivered order outranks a
+            # standing grant — the shipped "obeying is never leeway"
+            # precedence widened to cover the new rung. The yield is
+            # NOTED, never silently dropped: the record shows the
+            # self-delegated job was abandoned because an ORDER
+            # arrived (the tier re-entered the act), not because the
+            # grant expired or the hand forgot it.
+            ctx.note("assignment", "rover.delegation_yield",
+                     chosen=f"comply:{m.payload['site']}",
+                     yielded_site=self.self_task["site"],
+                     yielded_grants=list(self.self_task["grant_ids"]),
+                     why="a delivered TASK outranks a standing grant "
+                         "(the shipped obeying-is-never-leeway "
+                         "precedence, entry 49)")
+            self.self_task = None
         ctx.decide(klass="assignment",
                    chosen=f"comply:{m.payload['site']}",
                    basis="order", enabled_by=[m.mid])
@@ -952,14 +1038,44 @@ class Rover(Clocked):
         #      result at this same t — "saw" at t_edit exactly
         if self.work and t >= self.work["ends_t"] - 1e-9:
             kind, wsite = self.work["kind"], self.work["site"]
+            # entry 49: a grant-basis joule ENDS on its own authority
+            # basis (its citation is the grant RECORD, not a msg mid —
+            # audit_decisions' cite law scores only real mids, and a
+            # grant row carries none by design). The shipped order-
+            # chain rows carry no "basis" key at all, so they decide
+            # VERBATIM as always: basis "order", mid cited. The
+            # completion itself — world edit, energy, dwell pairing —
+            # never cared which authority started the push
+            # (CONFIRM_LAW re-detection is authority-blind physics).
+            wbasis = self.work.get("basis", "order")
             mid, self.work, self.work_mode = self.work["mid"], None, None
             sp = next((s for s in ctx.sites if s["name"] == wsite), None)
             if sp is not None:
                 ctx.push_lane(wsite, kind, sp["pos"][0], sp["pos"][1],
                               float(self.work_action["lane_r_m"]))
             self.work_done.add(wsite)
+            if self.self_task and self.self_task["site"] == wsite:
+                # ENTRY 49 duty law (MEASURED, entry-49 gate 7c): a
+                # WORK grant's duty ENDS WITH THE ACT — the hand stops
+                # watching, the eye drops off the marker, the 40 s
+                # dwell chain (the hierarchy's evidence law) never
+                # lights, and NO confirm sends. That is not a bug:
+                # keeps_eye_on is a COMMAND law, and the command died
+                # with its authority. What KEEPS the watch alive is
+                # ASSIGNMENT authority over the site — the grant to
+                # go look and keep looking — which is exactly the
+                # smallest bound the brief asks for: work buys the
+                # shovel, assignment buys the eyes. The rung still
+                # never RE-fires work (work_done gates the joule, and
+                # the candidate list never offers a cleared site).
+                watch = any(g["klass"] == "assignment" and g["window_s"][0]
+                            <= t < g["window_s"][1]
+                            for g in ctx.delegation()
+                            if wsite in g["sites"])
+                if not watch:
+                    self.self_task = None
             ctx.decide(klass="work", chosen=f"work_done:{kind}:{wsite}",
-                       basis="order", enabled_by=[mid])
+                       basis=wbasis, enabled_by=[mid] if mid else None)
 
         # ---- isaac eyes: land this act's pixel deliveries BEFORE the
         #      pixel loop (the position mirrors completion-before-
@@ -1077,6 +1193,44 @@ class Rover(Clocked):
                      why="issuer_unseated_under_current_map")
             self.task = None
 
+        # ---- ENTRY 49 bounded delegation: the grants live over THIS
+        #      hand right now (ctx.delegation — the gauge-law shape:
+        #      MY authority, never anyone else's; t only, never comms
+        #      state — the comms law). site -> {klass -> record}.
+        #      EMPTY on every shipped scenario (the dump key is
+        #      absent, () comes back, the rung below never runs and
+        #      the ladder below it is VERBATIM — which is why every
+        #      pinned digest re-digests, and the e49 cert re-proves
+        #      exactly that on the x48 anchors).
+        dg = ctx.delegation(t)
+        gsites: dict = {}
+        for g in dg:
+            for sn in g["sites"]:
+                gsites.setdefault(sn, {})[g["klass"]] = g
+        # expiry of the DRIVE leg, mirroring entry 17's scope law: the
+        # self-delegated job is RELEASED at the first act no live
+        # grant covers its site (one row; the note names the ids that
+        # lapsed and the window law that lapsed them). The wheels
+        # stop with the authority, exactly as they stopped with an
+        # order under entry 17 — and the SAME scope carve-out: a
+        # RUNNING push is never aborted (the joule already spent is
+        # the entry-17 energy/atomicity question, deferred together).
+        if (self.self_task and self.task is None
+                and self.self_task["site"] not in gsites
+                and self.self_task["site"] not in self.work_done):
+            rsite = self.self_task["site"]
+            ctx.decide(klass="assignment",
+                       chosen=f"release_grant:{rsite}",
+                       basis="own", enabled_by=None)
+            ctx.note("assignment", "rover.delegation_expiry",
+                     chosen=f"release_grant:{rsite}", site=rsite,
+                     expired_grants=list(self.self_task["grant_ids"]),
+                     why="no live agent grant covers this site at this "
+                         "act — the half-open [t0,t1) law, the SAME "
+                         "expiry arithmetic map_at and the joule belt "
+                         "use (one law for every delegation)")
+            self.self_task = None
+
         # ---- leeway ladder: who is allowed to pick this target?
         unconf = sorted(n for n in self.beliefs if n not in self.confirmed)
         chase = None
@@ -1084,7 +1238,54 @@ class Rover(Clocked):
             chase = self.task["site"]          # obeying is never "leeway"
         elif self.pursue and self.pursue in unconf:
             chase = self.pursue
-        elif unconf:
+        # ---- ENTRY 49 rung: a granted site outranks the leeway
+        #      ladder and NEVER competes with an order (the two
+        #      branches above keep "obeying is never leeway" VERBA-
+        #      TIM; where a grant exists it REPLACES the naked own-
+        #      basis chase for that site — the hand works toward a
+        #      GRANTED site, the scope list IS the bound, and the
+        #      row's basis is the cited record, not the eye). The
+        #      marker's position rides ctx.sites from the scenario's
+        #      own declarations — the same lawful knowledge source by
+        #      which an ORDER's payload seeds belief, and the ONLY
+        #      lawful source for a marker the always-blocked law
+        #      hides from every camera until a shove that a grant now
+        #      makes lawful. Never re-offered once done or refused;
+        #      deterministic pick (sorted names — zero-RNG religion).
+        if chase is None and gsites and self.task is None:
+            if self.self_task and self.self_task["site"] in gsites:
+                chase = self.self_task["site"]
+            else:
+                cand = [sn for sn in sorted(gsites)
+                        if sn not in self.work_done
+                        and sn not in self._deleg_refused]
+                if cand:
+                    gsite = cand[0]
+                    klasses = sorted(gsites[gsite])
+                    self.self_task = {"site": gsite,
+                                      "klass": ("work_action"
+                                                if "work_action" in klasses
+                                                else "assignment"),
+                                      "grant_ids": [
+                                          gsites[gsite][k]["id"]
+                                          for k in klasses]}
+                    ctx.decide(klass="assignment",
+                               chosen=f"self_task:{gsite}:delegated",
+                               basis="grant", enabled_by=None)
+                    ctx.note("assignment", "rover.delegation_rung",
+                             chosen=f"self_task:{gsite}:delegated",
+                             site=gsite,
+                             grants=[{
+                                 "id": gsites[gsite][k]["id"],
+                                 "issuer": gsites[gsite][k]["issuer"],
+                                 "klass": k,
+                                 "window_s": list(
+                                     gsites[gsite][k]["window_s"])}
+                                 for k in klasses],
+                             own_belief=gsite in self.beliefs,
+                             unconfirmed=list(unconf), roe=self.roe)
+                    chase = gsite
+        if chase is None and unconf:
             if self.roe == 2:
                 # entry 42 seam: ABSENT target_policy = unconf[0]
                 # VERBATIM (the shipped rung, every pinned digest
@@ -1180,6 +1381,133 @@ class Rover(Clocked):
                          site=chase, issuer=self.task["issuer"], kind=kind,
                          secs=float(self.work_action["secs"]),
                          work_ok_flag=True, issuer_holds_work_action=True)
+
+        # ---- ENTRY 49 the GRANTED joule: the shipped belt's twin,
+        #      scored from the other end. Where the trigger above
+        #      demands a TASK whose ISSUER the map seats on
+        #      work_action, this one demands a live WORK_ACTION grant
+        #      for THIS hand covering THIS site AT THIS ACT — re-
+        #      scored at the instant the joule is spent, never
+        #      remembered from the walk (the flag-is-not-taken-on-faith
+        #      law, restated for a record instead of a radio flag).
+        #      A TASK in hand disables this path ENTIRELY: order
+        #      permission and grant permission never merge into one
+        #      joule, and check.py scores the two row shapes apart.
+        #      THREE belts answer independently here — MAY is the
+        #      grant's answer, CAN is not:
+        #        * the window law (below: an expired delegation cannot
+        #          buy work — refused_grant_expired, and ctx.grant_ever
+        #          keeps the record honest about "expired" vs "never
+        #          issued": an investigate-only grant has no work
+        #          authority to lapse, and printing a lapse for it
+        #          would be the claim-without-a-mechanism family);
+        #        * capability physics (capability.judge — the site's
+        #          declared task_cap when it declares one, else the
+        #          hand's own armed lane; NEVER overridable: the
+        #          survey-capped hangar site refuses a push_debris
+        #          hand with the grant fully LIVE — that refusal
+        #          printed beside a valid grant IS the independence
+        #          of the laws);
+        #        * the hand's OWN gauge and OWN datasheet (the entry-
+        #          46 fuel-gauge law in use: ctx.battery_left(), name-
+        #          less; the bill read from the rover's own work
+        #          block; wh_left <= bill REFUSES the joule — DECLIN-
+        #          INFEASIBLE work is the bounded authority being
+        #          EXERCISED, not evaded; no gauge and no sheet means
+        #          a claim without a mechanism, and a mechanism-less
+        #          GO is never one).
+        if (self.work is None and self.task is None and self.work_action
+                and self.self_task and chase == self.self_task["site"]
+                and site is not None and chase not in self.work_done
+                and abs(self.pos[0] - site["pos"][0]) <= 1e-6
+                and abs(self.pos[1] - site["pos"][1]) <= 1e-6):
+            gj = gsites.get(chase, {}).get("work_action")
+            if gj is None:
+                if (ctx.grant_ever("work_action", chase)
+                        and chase not in self._deleg_refused):
+                    self._deleg_refused.add(chase)
+                    ctx.decide(klass="work",
+                               chosen=f"refused_grant_expired:{chase}",
+                               basis="own", enabled_by=None)
+                    ctx.note("work", "rover.delegated_joule_check",
+                             chosen=f"refused_grant_expired:{chase}",
+                             site=chase,
+                             live_grant_klasses=sorted(
+                                 gsites.get(chase, {})),
+                             why="a work_action grant WAS issued for "
+                                 "this site but none is live at the "
+                                 "instant of the joule — the half-"
+                                 "open window law, re-scored here "
+                                 "exactly like the shipped issuer "
+                                 "check re-scores the map")
+            else:
+                cap = site.get("task_cap") or self.work_action["kind"]
+                ok_p, why_p = capability.judge(
+                    ctx.capset(self.name), self.work_action,
+                    self.work is not None, cap, work_required=True)
+                gauge = ctx.battery_left()
+                bill = ((self._work_sheet or {}).get(
+                    self.work_action["kind"]) or {}).get("wh")
+                if ok_p and gauge is not None and bill is not None \
+                        and gauge > bill + 1e-9:
+                    kind = self.work_action["kind"]
+                    self.work = {"site": chase, "kind": kind,
+                                 "ends_t": t
+                                 + float(self.work_action["secs"]),
+                                 "mid": None, "basis": "grant",
+                                 "grant": gj["id"]}
+                    self.work_mode = kind
+                    ctx.decide(klass="work",
+                               chosen=f"work_start:{kind}:{chase}",
+                               basis="grant", enabled_by=None)
+                    ctx.note("work", "rover.delegated_joule_check",
+                             chosen=f"work_start:{kind}:{chase}",
+                             grant_id=gj["id"], issuer=gj["issuer"],
+                             window_s=list(gj["window_s"]),
+                             site=chase, kind=kind, cap=cap,
+                             physics="ok",
+                             secs=float(self.work_action["secs"]),
+                             gauge_wh=gauge, bill_wh=bill,
+                             why="grant LIVE + physics YES + pack pays "
+                                 "its own bill: three belts, each "
+                                 "answerable from the dump alone "
+                                 "(check.py re-derives all three)")
+                elif chase not in self._deleg_refused:
+                    self._deleg_refused.add(chase)
+                    ctx.decide(klass="work",
+                               chosen=f"refused_delegated:{chase}",
+                               basis="own", enabled_by=None)
+                    ctx.note("work", "rover.delegated_joule_check",
+                             chosen=f"refused_delegated:{chase}",
+                             site=chase, grant_id=gj["id"],
+                             issuer=gj["issuer"], cap=cap,
+                             physics=("no:" + why_p) if not ok_p
+                             else "ok",
+                             capset=sorted(ctx.capset(self.name)),
+                             armed=(self.work_action or {}).get("kind"),
+                             gauge_wh=gauge, bill_wh=bill,
+                             why=("capability physics said NO (" + why_p
+                                  + ") while the grant was LIVE — "
+                                  "authority cannot buy capability"
+                                  if not ok_p else
+                                  ("no gauge or no datasheet sheet — "
+                                   "a claim without a mechanism is "
+                                   "never a GO"
+                                  if gauge is None or bill is None else
+                                  "the pack cannot pay its own "
+                                  "datasheet bill — declining "
+                                  "infeasible work IS the bounded "
+                                  "authority, exercised")))
+                    # one refusal row per site (the shipped
+                    # _work_refused latch, mirrored) and the job is
+                    # RELEASED: a refusal that could be neither
+                    # repeated forever nor forced to retry while
+                    # nothing about physics or the pack can change
+                    # inside one act — the only lawful re-entry is
+                    # the seated tier's own TASK (order chain) or a
+                    # RE-ISSUED grant (config law: windows never
+                    # reopen on their own; comms never touches them).
+                    self.self_task = None
 
         # ---- the 40 s law: every CONFIRMED is a camera dwell
         for s in ctx.sites:
@@ -1563,6 +1891,233 @@ def _check() -> bool:
         "joule, no confirm, the audit passes — the WHEELS stop too "
         "(drive rows end long before the 10 s park: the chase died "
         "with the order it came from)")
+
+    # 7c) ENTRY 49 — BOUNDED DELEGATION EXECUTED (DESIGN §12.17):
+    #     the pair the ENTRY exists for, on the SAME planted-occluder
+    #     world as 6)/7): roe 0, no scripted TASK ever, the SAME body
+    #     and the SAME control map — ONLY the grant record differs.
+    #     The granted hand self-tasks (basis "grant" citing the
+    #     record), walks under its own wheels authority, and shovels
+    #     at the joule instant with capability physics and its OWN
+    #     gauge re-scored INDEPENDENTLY; the ungranted twin cannot,
+    #     and every belt refusal prints exactly one row. Fixtures
+    #     carry the LOADED grant shape straight to Rollout (the
+    #     loader's half of these laws — grantee kind, site
+    #     existence, issuer seat — is scored by the run_mission gate
+    #     and by tests, not by the micro-run).
+    GRANT_T = 100.0
+    # the hand's OWN datasheet (the rover spec's "work" block — the
+    # same mechanism the entry-46 feasibility arm prices from): the
+    # gauge belt refuses when the sheet is missing ("a claim without
+    # a mechanism is never a 0" — the FIRST micro-run proved the
+    # belt honest by refusing a healthy rover with no declared bill,
+    # and that refusal is exactly why the datasheet is declared here).
+    GWORK = {"push_debris": {"secs": 40.0, "wh": 80.0}}
+
+    def gscene(grants, instrument=False, **rovers):
+        sc = _one_rover(
+            mission_s=100.0,
+            sites=rovers.pop("sites", [
+                {"name": "crash_o", "kind": "crash", "pos": [0.0, 0.0]}]),
+            world={"empty": True, "boxes": [cap, wall]},
+            rover=dict({"roe": 0, "work": dict(GWORK),
+                        "work_action": {"kind": "push_debris",
+                                        "secs": 40.0, "lane_r_m": 12.0}},
+                       **rovers),
+            authority_agent_grants=[dict(g) for g in grants])
+        if instrument:
+            sc["instrument"] = True
+        return sc
+
+    g1 = {"id": "g_clear", "agent": "rover", "issuer": "uav",
+          "klass": "work_action", "sites": ["crash_o"],
+          "window_s": [0.0, GRANT_T]}
+    dg = Rollout(gscene([g1])).run()
+    ddg = _decisions(dg)
+    st = [d for d in ddg if d["chosen"] == "self_task:crash_o:delegated"]
+    gws = [d for d in ddg if d["klass"] == "work"
+           and d["chosen"].startswith("work_start:")]
+    gwd = [d for d in ddg if d["klass"] == "work"
+           and d["chosen"].startswith("work_done:")]
+    say(st and st[0]["t"] == 1.0 and st[0]["klass"] == "assignment"
+        and st[0]["basis"] == "grant" and st[0]["enabled_by"] is None,
+        "self_task at t=1 basis GRANT (no TASK existed, no msg could "
+        "cite it): the first row in this sim whose authority basis is "
+        "an ISSUED RECORD — a belief-free drive to the occluded marker "
+        "is authorized knowledge (the marker's position rides the "
+        "scenario's site declarations, the same lawful source as an "
+        "ORDER's payload)")
+    say(gws and gws[0]["t"] == 9.0 and gws[0]["basis"] == "grant"
+        and gws[0]["enabled_by"] is None
+        and gwd and gwd[0]["basis"] == "grant" and gwd[0]["t"] == 49.0,
+        "the granted joule: work_start t=9.0 (self-tasked at 1, 20 m / "
+        "2.5 m/s = 8 s under its own authority), basis GRANT citing no "
+        "mid — the record is the citation; work_done completes on the "
+        "SAME basis")
+    say(len(dg.world_edits) == 1 and dg.world_edits[0]["boxes"] == [0, 1]
+        and dg.world_edits[0]["t"] == 49.0
+        and len([r for r in dg.energy if r["name"] == "rover"
+                 and r["mode"] == "push_debris"]) == 400,
+        "the shove really happened: ONE ledgered edit removing both "
+        "planted occluders, 400 billed push_debris rows — the "
+        "'verified effect' the brief demands is in the world ledger "
+        "and the energy ledger, not in a claim")
+    say(not [e for e in dg.net.ledger if e.get("ev") == "send"
+             and e.get("kind") == "TASK"]
+        and not [d for d in ddg if d["chosen"].startswith("comply")]
+        and any(d["chosen"] == "saw:crash_o" and d["t"] == 49.0
+                for d in ddg)
+        and [e for e in dg.net.ledger if e.get("ev") == "send"
+             and (e.get("payload") or {}).get("note") == "contact"],
+        "no order ever existed in this run — and the belief laws are "
+        "UNMOVED: the only saw still lands at t_edit exactly, and the "
+        "contact REPORT still rides it. Delegation changed the "
+        "authority basis of the act, never the physics of the effect")
+    say(not _confirms(dg)
+        and not [d for d in ddg if d["chosen"].startswith("confirmed:")],
+        "the DUTY law, measured not assumed: a WORK_ACTION grant buys "
+        "the shovel and NOTHING ELSE — at completion the command dies "
+        "with its authority, keeps_eye_on goes False, the 40 s dwell "
+        "chain never lights, NO confirm sends. The CONFIRM law is "
+        "UNMOVED (the order path still confirms at exactly the dwell); "
+        "what changed is that nobody commanded the eyes to stay")
+
+    # the OTHER half of the duty law: the smallest bound that keeps
+    # the evidence chain running is ASSIGNMENT over the site — the
+    # grant to go look AND keep looking. Same world, same body, one
+    # extra record: the dwell chain completes on delegated authority.
+    dg2 = Rollout(gscene([
+        {"id": "g_watch", "agent": "rover", "issuer": "uav",
+         "klass": "assignment", "sites": ["crash_o"],
+         "window_s": [0.0, GRANT_T]}, g1])).run()
+    say(any(d["chosen"] == "confirmed:crash_o" and d["t"] == 89.0
+            and d["basis"] == "own" for d in _decisions(dg2))
+        and len(_confirms(dg2)) == 1
+        and abs(_confirms(dg2)[0]["t_sent"] - 89.0) < 1e-6
+        and dg2.world_edits == dg.world_edits
+        and dg2.decisions[:3] == dg.decisions[:3],
+        "assignment authority keeps the EYES: with the watch grant "
+        "live, chase survives completion, the dwell runs the EXACT "
+        "40 s from the edit, CONFIRMED fires at t=89 and the MANDATORY "
+        "confirm REPORT sends — same clocks as the order path, and "
+        "work buys the shovel while assignment buys the eyes")
+    say(Rollout(gscene([g1])).run().digest() == dg.digest()
+        and dg.audit_decisions() == [],
+        "granted-delegation runs double-run byte-identical (zero-RNG "
+        "religion holds under the new rung) and the decision audit "
+        "passes on grant-basis rows (enabled_by None is not a "
+        "citation to check — the grant is scenario DATA)")
+
+    # the UNGRANTED twin: same map, same body, same planted world —
+    # the self-delegation and the joule simply DO NOT happen (the
+    # rung is inert without the record; this is requirement
+    # "the same action is rejected without a grant", run-side, at
+    # the rung rather than at the gate).
+    du = Rollout(gscene([])).run()
+    dud = _decisions(du)
+    say(dud == [] and du.world_edits == []
+        and not [r for r in du.energy if r["mode"] == "push_debris"]
+        and len({(r["x"], r["y"], r["z"]) for r in du.positions
+                 if r["name"] == "rover"}) == 1,
+        "UNGRANTED twin: the decision list is EMPTY (not one row) — "
+        "no belief to chase and no grant to work, the roe-0 hand "
+        "simply has NOTHING to decide; zero work rows, zero edits, "
+        "zero joules, wheels never move. The granted pair above "
+        "differs by the RECORD ALONE, and the record is what the "
+        "belts enforce")
+
+    # capability INDEPENDENT of authority: a fully live work_action
+    # grant over a site the scenario declares SURVEY-capped, to a
+    # hand built for push_debris — the grant says MAY, physics says
+    # "CAN? NO.", and the refusal is printed with the grant valid.
+    dcap = Rollout(gscene(
+        [dict(g1)], instrument=True,
+        sites=[{"name": "crash_o", "kind": "crash", "pos": [0.0, 0.0],
+                "task_cap": "survey"}])).run()
+    dcapd = _decisions(dcap)
+    rcap = [d for d in dcapd if d["chosen"] == "refused_delegated:crash_o"]
+    ncap = [n for n in dcap.notes
+            if n["rule"] == "rover.delegated_joule_check"]
+    say(rcap and len(rcap) == 1 and rcap[0]["t"] == 9.0
+        and not [d for d in dcapd if d["chosen"].startswith("work_start:")]
+        and dcap.world_edits == []
+        and not [r for r in dcap.energy if r["name"] == "rover"
+                 and r["mode"] == "push_debris"],
+        "a LIVE grant cannot buy capability: the survey-capped site "
+        "refuses the push_debris hand at the joule instant, EXACTLY "
+        "ONCE, with the window fully open — no shove, no edit, no "
+        "joule (authority answers MAY; capability.py answers CAN; the "
+        "two laws never vote on each other)")
+    say(ncap and len(ncap) == 1 and ncap[0]["physics"] == "no:no_cap"
+        and ncap[0]["cap"] == "survey" and ncap[0]["grant_id"] == "g_clear",
+        "the note PROVES the belt that refused: capability physics "
+        "(no_cap against the declared cap), with the grant live and "
+        "named — the refusal's WHY is a ledger fact, not my prose")
+
+    # the OWN-GAUGE belt: an 80 Wh pack facing the declared 80 Wh
+    # bill cannot pay it (idle+drive already spent joules first) —
+    # DECLINING infeasible work is the bounded authority exercised.
+    dbat = Rollout(gscene([g1], instrument=True, battery_wh=80.0)).run()
+    rbat = [d for d in _decisions(dbat)
+            if d["chosen"] == "refused_delegated:crash_o"]
+    nbat = [n for n in dbat.notes
+            if n["rule"] == "rover.delegated_joule_check"]
+    say(rbat and len(rbat) == 1
+        and not [d for d in _decisions(dbat)
+                 if d["chosen"].startswith("work_start:")]
+        and dbat.world_edits == []
+        and not [r for r in dbat.energy if r["name"] == "rover"
+                 and r["mode"] == "push_debris"],
+        "the gauge belt (entry 46's fuel-gauge law IN USE): an 80 Wh "
+        "pack REFUSES the 80 Wh datasheet bill it cannot pay — while "
+        "the grant is live. Battery checks stay independent of "
+        "authority, and a refusal row beats a mid-push death by the "
+        "entry-45 law")
+    say(nbat and len(nbat) == 1 and nbat[0]["physics"] == "ok"
+        and nbat[0]["bill_wh"] == 80.0
+        and nbat[0]["gauge_wh"] is not None and nbat[0]["gauge_wh"] < 80.0,
+        "and THIS refusal's note says the opposite belt: physics ok, "
+        "bill 80.0, gauge under the bill — capability passed, the "
+        "PACK declined; the two refusals above are distinguishable "
+        "from the dump alone")
+
+    # EXPIRY at the joule (work authority lapses mid-episode; the
+    # assignment grant keeps the drive lawful): refused_grant_expired
+    # prints ONCE; grant_ever tells "lapsed" from "never issued" so
+    # an investigate-only hand never prints a work-expiry row.
+    dexp = Rollout(gscene([
+        {"id": "g_see", "agent": "rover", "issuer": "uav",
+         "klass": "assignment", "sites": ["crash_o"],
+         "window_s": [0.0, GRANT_T]},
+        dict(g1, window_s=[0.0, 8.0])])).run()
+    rex = [d for d in _decisions(dexp)
+           if d["chosen"] == "refused_grant_expired:crash_o"]
+    say(rex and len(rex) == 1
+        and not [d for d in _decisions(dexp)
+                 if d["chosen"].startswith("work_start:")]
+        and dexp.world_edits == [],
+        "a work_action window that ENDED before the joule cannot buy "
+        "WORK: one refused_grant_expired row at the park instant (the "
+        "half-open law re-scored at the joule, exactly like the "
+        "shipped issuer check) — and an assignment-only grant over "
+        "the SAME site prints NO expiry row (ctx.grant_ever: 'never "
+        "issued' is not 'expired')")
+    dexp2 = Rollout(gscene([dict(g1, window_s=[0.0, 6.0])])).run()
+    rel = [d for d in _decisions(dexp2)
+           if d["chosen"] == "release_grant:crash_o"]
+    say(rel and len(rel) == 1 and rel[0]["klass"] == "assignment"
+        and rel[0]["basis"] == "own" and 6.0 <= rel[0]["t"] < 7.0
+        and not [d for d in _decisions(dexp2)
+                 if d["chosen"].startswith(
+                     ("work_start:", "refused_grant_expired"))]
+        and dexp2.world_edits == []
+        and max((r["t"] for r in dexp2.energy if r["name"] == "rover"
+                 and r["mode"] == "drive"), default=0.0) <= 6.0,
+        "the DRIVE leg's release law (entry-17 mirrored): the granted "
+        "walk is RELEASED at the first act after the window ends — "
+        "release_grant row, wheels stop (drive rows end by t=6), and "
+        "NO joule is even attempted (no expired-joule row: the "
+        "episode died at the release, honestly labeled)")
 
     # 8) THE CAP HANDSHAKE AT THE SHOVEL (DESIGN §12.5 step 3,
     #    2026-11-20): the SAME planted world, the SAME task, the SAME

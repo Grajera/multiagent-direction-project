@@ -81,7 +81,13 @@ and ctx.holds(name, klass, t), the ONE authority seam (DESIGN §12.5
 step 2, 2026-11-20): the brains ask Ctx, never import authority.py
 nor read the map. Rollout carries the scenario's Policy
 (scen["authority"] + authority_policy/authority_grants; absent = the
-control map = exactly the behavior the digests measured). Step 3
+control map = exactly the behavior the digests measured). Entry 49
+(DESIGN §12.17) adds the additive half: scen["authority_agent_grants"]
+— named, issued, site-scoped, time-bounded delegations that NEVER
+move map_at/holds (the seated tier answers exactly as before; the
+grantee is consulted by name through ctx.delegation/grant_ever — the
+same no-name-argument law as battery_left: an agent cannot ask about
+ANOTHER agent's authority). Step 3
 (2026-11-20) adds the PAIRED seam ctx.capable/capset — CAN-EXECUTE,
 derived by capability.registry from what the fleet ALREADY declares
 (work blocks + armed work_action; no new yaml key). The two answers
@@ -214,6 +220,35 @@ class Ctx:
         re-digests BYTE-IDENTICAL."""
         return self._ro.policy.holds(name, self._ro.kinds.get(name, name),
                                      klass, t)
+
+    def delegation(self, t: float | None = None) -> tuple:
+        """entry 49 (DESIGN §12.17): MY bounded-delegation grants,
+        live at t (all of them when t is None — the rung asks "do I
+        stand under any delegation at all"). Shape is law, exactly
+        like battery_left's: NO name argument — an agent is
+        structurally incapable of querying ANOTHER agent's grants.
+        () on every scenario that issued none: the rung behind it is
+        inert, no control flow anywhere else reads it, and every
+        pinned digest is untouched. Comms never enters: t and my own
+        name (which I am, not what I ask) — the comms law,
+        signature-grepped where the law lives."""
+        if t is None:
+            return tuple(g for g in self._ro.policy.agent_grants
+                         if g["agent"] == self._ag.name)
+        return self._ro.policy.delegation(self._ag.name, t)
+
+    def grant_ever(self, klass: str, site: str) -> bool:
+        """did this scenario EVER declare, for ME, a grant of this
+        klass covering this site — window irrelevant? the joule
+        belt's one distinction: 'my WORK authority expired' (print
+        the refused_grant_expired row — an authority lapse the record
+        must show) vs 'it was never issued' (an investigate-only
+        grant must never print a work-expiry row it has no mechanism
+        for — the claim-without-a-mechanism family). Own-agent only,
+        same shape law; the answer is scenario DATA."""
+        return any(g for g in self._ro.policy.agent_grants
+                   if g["agent"] == self._ag.name and g["klass"] == klass
+                   and site in g["sites"])
 
     def capable(self, name: str, cap: str) -> bool:
         """can agent `name` EXECUTE `cap` (DESIGN §12.5 step 3): the
@@ -390,7 +425,13 @@ class Rollout:
         self.policy = authority.Policy(
             scen.get("authority_policy", "control"),
             dict(scen.get("authority", authority.CONTROL)),
-            tuple(tuple(g) for g in scen.get("authority_grants", ())))
+            tuple(tuple(g) for g in scen.get("authority_grants", ())),
+            # entry 49: agent grants ride the DUMP too (check_determinism
+            # replays THIS dict, so the replay's grants are the run's
+            # grants, byte for byte). absent key = () = every shipped
+            # scenario: the rung behind Policy.delegation is inert and no
+            # pinned digest moves.
+            tuple(scen.get("authority_agent_grants", ())))
         self.kinds = {n: scen["fleet"][n].get("kind", "scripted")
                       for n in self.names}
         # WHO-CAN-EXECUTE-WHAT as the SAME kind of scenario-derived

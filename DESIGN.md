@@ -8509,3 +8509,200 @@ grid/cert/scan/trace/tables/audit/gates/pytest logs, manifest,
 cert facts, tables verbatim, 18 trace.md, 7 cited run dirs
 {e_A,e_B,e_C,e_D,e_D2,l_A0,n_D}, CHECKSUMS.sha256). final_20261207/
 + submission/ UNTOUCHED.
+
+## 12.17 Entry 49 — bounded delegation made REAL: named grant records close the entry-48 capability gap, and the ROVER tier acts on paper it can cite (2026-12-04; CPU-only; NO LLM/HPC/Isaac; Strata untouched)
+
+QUESTION (brief): close entry 48's DOCUMENTED gap — a genuinely
+bounded agent-level delegation — with the SMALLEST
+backward-compatible extension, and run the matched SAR experiment
+where only AUTHORITY moves. The contribution claimed: a real,
+ENFORCEABLE distinction between following orders and exercising
+delegated autonomy. src/ CHANGED this entry (authority/agent/check/
+run_mission), every change ADDITIVE: shipped digests never move
+(proved three ways below).
+
+MECHANISM (authority.py, ~55 new lines, NO framework):
+- `authority.agent_grants`: named RECORDS
+  {id, agent, issuer, klass, sites, window_s} — GRANT_KEYS exactly
+  those six, so a TRIGGER key (comms-gated grant) is UNBUILDABLE
+  (NotImplementedError): comms can never open or close a grant,
+  entry 48's law stated in the schema. LAWS, enforced at PARSE and
+  again at RUN and a THIRD time from the DUMP: grantee must be a
+  NAMED agent of kind rover (tiers refused); klass in DELEGABLE =
+  {assignment, work_action} only (mission_goal/confirm_accept/
+  route/discrimination cannot be delegated — the confirm chain
+  stays c2's in EVERY cell, measured); issuer must be SEATED for
+  that klass at the window open (a grant CANNOT EXCEED ITS
+  ISSUER'S OWN SEAT — hand-writing the flat map to seat both legs
+  on c2 + a uav-issued record = ValueError); a rover can never
+  ISSUE (self-grant refused — same law as entry 48's tier stub);
+  sites non-empty + declared; windows half-open [t0,t1), never
+  reversed, never OVERLAPPING per (agent,klass) — decision rows
+  CITE grant ids, two live records under one (hand,class) make the
+  citation mean nothing; duplicate ids refused for the same reason.
+- ADDITIVE LAW (the digest guarantee): `Policy.holds()` NEVER
+  consults grants; delegation is a SEPARATE capability checked at
+  the ACT point. map_at is byte-identical with/without records —
+  the A/B digest anchors re-state this at scale (x49_*_A digests
+  EQUAL x48_*_A0, x49_*_B EQUAL x48_*_B, all against the COMMITTED
+  entry-48 facts JSON, and again in-process in test_x49).
+- the FLAT-map form carries records too (x48 B's shape +
+  agent_grants): resolve() strips the key, builds the flat map,
+  seats the issuer law on the map itself. (Caught at FIRST LOAD:
+  the block form alone accepted records — a map that cannot parse
+  its own stage is a phantom-config-family slip; fixed BEFORE any
+  run, gate pair added.)
+- agent.py (delegated rung): `self_task:<site>:delegated`
+  (basis GRANT, cites the RECORD, never a mid) when a live record
+  covers agent+site; the joule belt RE-SCORED AT THE JOULE INSTANT
+  — window live? capability.judge YES? own gauge > own datasheet
+  bill (the spec `work:` sheet — a MISSING sheet is a refusal, "a
+  claim without a mechanism is never a GO")? Refusal rows
+  refused_delegated (physics/pack NO with the grant LIVE) vs
+  refused_grant_expired (window dead), latched once. release_grant
+  fires at the first act no live record covers. DUTY LAW
+  (measured, then designed): at work completion self_task CLEARS
+  UNLESS an assignment-class grant still covers the site — "WORK
+  BUYS THE SHOVEL, ASSIGNMENT BUYS THE EYES": keeps_eye_on is a
+  COMMAND law, so without assignment authority the dwell/CONFIRM
+  chain never lights even though the shove happened.
+- run_mission loader validates records against THIS fleet at LOAD
+  (grantee exists + kind rover, every site declared) next to the
+  rover_only_lock law; check.py re-scores EVERYTHING from the dump:
+  record structure + issuer seats re-derived, `joule_payable()`
+  re-derives lane + datasheet + capability + wh_left FROM THE
+  ENERGY LEDGER, and a basis=grant row must not cite mids. Four
+  new tamper catches -> CHECK_CHECK_OK (26 checks, 23 catches).
+
+STAGE/GRID: x49 family 12 yamls (tools/e49_build.py, E49_BUILD_OK;
+byte-identity to x48 twins + flat diffs inside DECLARED + parsed
+guards re-proved at cert): x49_{e,l,n}_{A,B,C} + probes
+x49_p_{cap,exp,batt}. A = x48 A0 bytes (centralized, roe 0 — the
+A0 reparenting makes A->B->C a SINGLE-VARIABLE chain), B = x48 B
+bytes (uav-delegated map, zero records), C = B BYTE-IDENTICAL +
+THREE records (watch_n assignment rover_a crash_n; clear_n
+work_action rover_a crash_n; watch_t assignment rover_b crash_t —
+windows [0,400)); roe 0 FAMILY-wide (leeway OFF: entry 49 moves
+PAPER, not the shipped leeway ladder). Probes = x49_e_C + ONE
+knob: p_cap (watch_t -> test_t work_action on a task_cap:survey
+site — a grant that cannot buy capability), p_exp (clear_n window
+[0,6) — shorter than the walk), p_batt (rover_a pack 150->65 Wh
+against an 80 Wh bill). GRID 12 cells x 2 runs (E49_GRID_OK 24
+rows; run-2 digest identity = apparatus proof, the tables say so;
+zero seeds, no significance statistics). E49_CERT_OK: per-cell
+dumped-map + dumped-records laws, zero shutdowns EVERYWHERE (the
+p_batt law's expected SHUTDOWN never fired — measured replace-law
+starvation instead, see below, and the law text says MEASURED not
+predicted), A/B zero delegated rows, four per-cell record
+forgeries must raise, ANCHORS vs committed entry-48/47 facts.
+tools/e49_scan.py (E49_SCAN_OK): the INVISIBLE-MARKER law —
+crash_n is NOT resolvable from rover_a's, rover_b's or the uav's
+spawn on the unedited world (the slab hides it; 20/250/289 m), so
+the t=1 self-tasked walk is NOT eye-driven: position rides the
+scenario's site DECLARATIONS, the same lawful knowledge source an
+ORDER payload uses; AFTER the ledgered shove (remove_boxes on a
+FRESH world copy — the e47 loader law) the parked eye DOES resolve
+it (1.40 m, px 314.1): the dwell the assignment grant keeps has a
+REAL opening. crash_t stays aerial-blind (5 m grid + exact spawn
+plane); rover_b's STATIONARY spawn eye resolves crash_t at 111.8 m
+(margin 108.1 m LOUD — the watch_t grant moved WHO may act on that
+eye, never the eye); the parked-at-hangar antenna (z 3.5) sits
+INSIDE the roof band: los FALSE to c2/uav@spawn/uav@crash_n/
+rover_a (entry 48's 278-drop law, inherited honestly); and the
+ISSUER'S links are NOT suppressed (brief §3): rover<->uav spawn
+legs los TRUE with margins 151.2/190.0 m inside the 450 m horizon
+while the e-cut pair is [c2,uav] ONLY. The relay margin stays
+LOUD: uav over crash_n 434.6 vs 450 m (15.4 m).
+
+RESULT (out/e49_cert_facts.json is the ONLY number source; tables
+GENERATED by tools/e49_tables.py; traces tools/e49_trace.py
+TRACE_ALL_OK 12 with per-cell ASSERTS — every grant-basis row
+re-checked against the dumped records, half-open):
+- GOALS (e/l/n): A 200.0/270.0/200.0 (x48 A0 rows, digest-
+  identical); B 290.0/270.0/200.0 (x48 B rows); C **150.0/100.0/
+  100.0** — bounded rover delegation BEATS BOTH entry-48 arms in
+  EVERY condition. e_C: rover_a self-tasks at t=1 ON PAPER (no
+  eye), walks, SHOVELS 9-49 under the clear_n grant (basis grant
+  cited to the RECORD), and — duty law — KEEPS the eyes on its own
+  site: confirmed:crash_n@89 is the hand that shoved; uav pairs it
+  @142; c2 latches @150, 90 s before delegation-by-tier needed.
+  l_C/n_C: the uav's EARLY dispatch re-tasks rover_a off crash_n
+  before its dwell closes — the PAIR law still lands (rover_b's
+  hangar-side eye 89 + uav 90 -> goal 100, the first tick of l's
+  fault window): delegation does not depend on the delegated hand
+  surviving the fleet's own replace law.
+- THE PAIRS, as enforcement not description: same body/map/world,
+  ONLY the record differs -> self_task@1 + walk + grant-basis
+  work_start + ONE ledgered world edit vs NOTHING (zero decisions,
+  zero joules, wheels never move); capability NO with the grant
+  LIVE -> one refused_delegated, zero edits; expired window ->
+  refused_grant_expired at the shovel point (assignment record
+  live) vs release_grant at the window EDGE (work-only: the intent
+  dies before the walk — TWO measured shapes, both pinned in
+  tests); 80 Wh pack vs 80 Wh bill -> the GAUGE refuses with the
+  grant live. Capability/battery laws NEVER consult authority —
+  and authority's own belt re-runs them at the joule instant.
+- PROBES (single-knob, single-refusal each, NEVER goal, ZERO
+  shutdowns): p_cap rover_b refuses at 46.0 (physics no_cap, grant
+  live — a grant cannot buy capability); p_exp refuses at the
+  shovel point (paper died at 6.0, walk ends at ~9 — shorter
+  window than the LEG); p_batt refuses (gauge 65 < bill 80).
+  MEASURED SURPRISE, on record: the p_* order chains ACCEPT the
+  crash_n work (work_ok TASK@102, accept@103) but the uav's
+  three-site dispatch/replace law STARVES the shove — no rover
+  ever joules — so the entry-45-style death my probe header
+  predicted never happens: ZERO shutdowns, mission NEVER anyway.
+  The delegation episode failing is what prices the probe, not a
+  battery death; headers rewritten to ledger truth BEFORE commit.
+- A/B ROW CENSUS: delegated rows ZERO across all six grant-free
+  cells (rung inert without a record — the nondelegation claim is
+  a COUNT, not a promise); protocol/bytes/drops/energy by MODE in
+  T4/T5; computational energy: ZERO rows, ZERO inferences, stated.
+ENFORCEMENT, three layers, each proven to BITE: (1) runtime — the
+sim refuses out-of-authority rows at the act; (2) dump-side —
+check.check_authority re-scores records + every delegated row +
+the joule ledger; tests/test_x49.py FORGES five things into REAL
+dumps (delete the record behind a real grant-basis work_start;
+relabel an issuer to the grantee; forge a self_task into the
+GRANT-FREE B dump; forge a release_grant; dress a grant basis with
+a mid) and the gate REFUSES all five while both clean dumps pass;
+(3) parse-side — the record laws refuse BEFORE the mission starts
+(the 9-case matrix in test_x49: self-grant, mission_goal klass,
+empty/undeclared sites, overlap, dup id, reversed window, trigger
+key, tier grantee). Plus the family cert re-runs four forgeries
+per cell every grid.
+TRACE-TOOL ANOMALY, kept on record (law, not defect): p_cap's
+rover_b self_task rides the WORK_ACTION record — the RUNG matches
+agent+site+window with NO klass filter; the record licenses the
+LEG, the klass licenses the ACT (the joule belt and the
+confirm-chain duty law are where klass bites). Consistent side:
+p_cap has no release_grant row — rover_b never held an assignment
+grant to expire.
+SELF-CAUGHT, on record: the flat-map loader refusal (above); the
+agent-gate fixture had NO `work:` datasheet — the honest belt
+refused a HEALTHY rover first, and the fix was the fixture (add
+the sheet), never the belt; ctx.note is a no-op without
+instrument=True so the note asserts moved to instrumented
+fixtures; release rows are klass ASSIGNMENT (my first check.py
+branch put the law under work and the forgery walked through);
+the cert's B clause wrongly assumed rover_a shoves (B-e's real
+shove is rover_b's, basis order, t=204) and the C confirmer law
+wrongly required rover_a in EVERY cell (l/n: the uav re-tasks —
+rover_b+uav carry the pair) — both rewritten to MEASURED laws
+before any claim shipped; e49_scan's remove_boxes SHIFTED w.name
+(stale-index phantom box) -> build_world() factory + names
+captured pre-edit; the probe predictions were wrong and the
+builder PROBE_TXT rewritten from the ledgers; pytest through
+"`| tail`" hid the rc again — PIPESTATUS halves.
+PACKAGE deliverables/entry49/ (BRIEFING/INTERFACE/RESULTS/
+CONCLUSIONS/REPRODUCE/CHECKLIST + configs 12 yamls + evidence:
+build/scan/cert/selfcheck/grid/cert logs + 24 grid logs + cert
+facts + tables verbatim + 12 trace.md + cited run dirs + gates +
+pytest logs, CHECKSUMS.sha256 NUL-safe). NOT RUN / NOT CLAIMED:
+zero inferences (no token/latency row; no LLM-directed delegation
+— the architecture stays READY for one: records are config data an
+LLM/RL chooser could emit, nothing was built for it this entry);
+no HPC connection attempted (entry-47 arm C stays unrun); NO
+figures/clips (HUMAN VISUAL INSPECTION: nothing owed).
+final_20261207/ + submission/ + entry-41..48 packages + every
+pinned digest/ledger/checkpoint UNTOUCHED.
