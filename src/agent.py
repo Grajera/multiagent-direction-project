@@ -126,6 +126,55 @@ capable, armed, free rover that took a legitimate-looking TASK from
 an issuer the map unseats ACCEPTS and still REFUSES to shovel, both
 rows on the books. Capability answers CAN, the map answers MAY.
 
+THE EXECUTOR SEAMS (DESIGN §12.14, entry 46; fleet keys
+`task_answer_policy` + `report_policy`, default ABSENT = every shipped
+digest byte-identical, same knob-behind-the-law rule): the handshake
+above answers with capability physics ONLY — a declared+armed+free
+hand ALWAYS accepts, even when its own battery cannot pay the job
+(entry 45's measured death: the hand the fleet needs dies mid-push
+because nothing in the law could know). Under the keys:
+
+  * task_answer_policy — when judge physics says EXECUTABLE, the
+    rover chooses {accept, reject, ask}. Physics NO (no_cap/unarmed/
+    busy) stays the shipped law VERBATIM and the policy is NEVER
+    consulted: a mask of {reject} is not a choice, it is a fact.
+    REJECT reuses the shipped no-ANSWER + reject_task machinery with
+    why in {energy, judgment}; ASK sends one QUERY tied to the TASK
+    (q_task key) and defers the answer — the requester's shipped
+    answer-TIMEOUT law treats the question as silence (retry, ban),
+    which is the protocol's real shape, ledgered not hidden. The
+    re-issued TASK for an already-accepted site does not reopen the
+    question (one decision per dispatch episode — the shipped
+    replace law's semantics without model churn).
+
+  * report_policy — gates the rover's OPTIONAL voice only: a fresh
+    own-eye contact REPORT (report / hold, each a decision row) and
+    whether an energy-reject ANSWER states the rover's OWN battery
+    level (state / withhold). MANDATORY comms never enter a mask:
+    the ANSWER handshake, the CONFIRM report (rule 3's evidence),
+    HELLO beacons, relays. "What it chose NOT to send" rides the
+    decisions ledger beside "what it sent", so the comms ledger and
+    the decision ledger together prove the silence was chosen.
+
+  * THE FUEL-GAUGE LAW, stated as an amendment (it reads together
+    with the "never SPENDS the battery" line above — spending stays
+    with rollout; feeling the tank now stays with the agent): a rover
+    may read its
+    OWN gauge and its OWN datasheet (its work block + draw_w — the
+    spec its body carries). The channels-only law bans ANOTHER
+    mind's hidden state from an observation; it never banned one's
+    own body state — a rover blind to its own pack cannot know it
+    is about to die mid-shove, which is the exact e45 finding these
+    seams exist to test. The gauge reaches the rover ONLY through
+    Ctx.battery_left(), which takes NO name argument — an agent is
+    structurally incapable of asking about another's pack. Every
+    level that reaches another mind arrives ON THE AIR (the answer
+    payload or entry 35's beacon), in the comms ledger, because the
+    rover CHOSE to put it there; an arm B without a report_policy
+    discloses its energy-reject level AUTOMATICALLY (automatic
+    reporting is its definition), and the check.py ENERGY/comms
+    gates can diff the bytes.
+
 registers AGENT_KINDS["rover"] (and the gate partner "director",
 imported by c2.py/uav.py gates too) at import.
 
@@ -220,7 +269,9 @@ class Dwell:
 class Rover(Clocked):
     """the dispatchable lower tier: local loop, own eyes, own beliefs,
     leeway ladder, honest energy handled by rollout (this class never
-    touches the battery — it just spends radio airtime)."""
+    SPENDS the battery — rollout owns every joule, and since entry 46
+    the rover may also FEEL its own gauge through Ctx.battery_left,
+    read-only and nameless: seeing the tank is not spending it)."""
 
     def __init__(self, name, pos, spec, world):
         self.name, self.pos, self.world = str(name), tuple(pos), world
@@ -268,6 +319,58 @@ class Rover(Clocked):
         # the rule. A policy is not a permission: ctx.holds still owns
         # MAY, the mask owns CAN.
         self.target_policy = policy.load_policy(spec.get("target_policy"))
+        if (self.target_policy is not None
+                and self.target_policy.kind == "feas_answer"):
+            raise ValueError(
+                "target_policy: feas_answer carries no law for the "
+                "CHASE seam (it prices task bills; it does not pick "
+                "sites) — an arm wired to a seam it cannot operate is "
+                "theatre refused at load. The task-answering seam is "
+                "task_answer_policy.")
+        # ENTRY 46 EXECUTOR SEAMS (DESIGN §12.14; fleet-spec keys
+        # task_answer_policy / report_policy / task_answer_grace_s,
+        # all default ABSENT = every shipped digest byte-identical,
+        # the same knob-behind-the-law rule the revocation and target
+        # knobs obey). The module docstring carries the LAW; the
+        # constructor only loads the arms and their sheets:
+        #   * load_answer_policy / load_report_policy REFUSE any arm
+        #     with no law for that seam (a rule_based/fixed/ppo arm at
+        #     the answer seam would re-enact the shipped accept and
+        #     CALL it a decision — worse than the knob being off);
+        #   * the sheets below are the rover's OWN fleet-spec blocks,
+        #     copied from the very spec its body was built from: the
+        #     same work block capability.py derived caps from and the
+        #     same draw_w table rollout.py bills joules against. No
+        #     new authority, no new numbers — the agent reading the
+        #     datasheet it was ASSEMBLED from is what a body reading
+        #     its own gauge is.
+        self.task_answer_policy = policy.load_answer_policy(
+            spec.get("task_answer_policy"))
+        self.report_policy = policy.load_report_policy(
+            spec.get("report_policy"))
+        # how long an entry-46 ASK may stay unanswered before the
+        # rover must settle the TASK on its own numbers anyway: the
+        # requester's shipped answer_timeout_s law re-sent or banned
+        # the TASK long before this in every real trace (20 s + one
+        # retry vs this floor) — the grace exists only so a DROPPED
+        # QUERY cannot freeze the hand forever, and it is ledgered as
+        # its own trigger, never smuggled into an accept:
+        self.task_answer_grace_s = float(spec.get("task_answer_grace_s",
+                                                  max(self.grace_s, 20.0)))
+        self._work_sheet = {str(k): {"secs": float(v["secs"]),
+                                     "wh": float(v["wh"])}
+                            for k, v in (spec.get("work") or {}).items()
+                            if isinstance(v, dict)}
+        _dw = spec.get("draw_w") or {}
+        self._drive_w = _dw.get("drive")
+        self._idle_w = _dw.get("idle")
+        # site -> ask record: a rover may carry ASKS on two sites at
+        # once (the uav tasks per belief; goal and survey TASKs can
+        # overlap — entry 45's measured double-tasking pairs), so the
+        # slot is a dict, not one variable an overlapping TASK would
+        # silently evict:
+        self._pending_tasks: dict = {}          # entry-46 asks in flight
+        self._asked_sites: set = set()          # ONE ask per site episode
         # §12.6 STAGE B — ISAAC EYES (DESIGN entry 24; fleet spec,
         # default OFF — no shipped scenario carries these keys, so
         # every shipped digest rides the ORIGINAL _sees path and is
@@ -391,6 +494,234 @@ class Rover(Clocked):
                  legal=sorted(unconf), roe=self.roe)
         return pick
 
+    # ------------------------------------------------- entry 46 seams
+    # DESIGN §12.14 — the module docstring carries the LAW (physics
+    # first and never overridable; the mask owns CAN; the gauge is
+    # self-only by construction; mandatory comms never enter a mask;
+    # the ask's cost is the requester's own retry/ban clock, ledgered
+    # not hidden). These methods only EXECUTE that law.
+
+    def _own_gauge(self, ctx):
+        # the fuel-gauge law is ONE line and its shape is its force:
+        # ctx.battery_left() takes NO argument — there is no door to
+        # another agent's pack. None = no battery modelled for this
+        # agent (c2, gate fixtures): the answer arm must then REFUSE
+        # to price anything (policy.py's feas_answer raises; a claim
+        # without a mechanism is never a 0 and never a guess).
+        b = ctx.battery_left()
+        return None if b is None else round(b, 2)
+
+    @staticmethod
+    def _sha16(obs) -> str:
+        # the seam's exact inputs, hashed beside the choice (the same
+        # note-law digest the entry-42 target seam prints) so a
+        # replayed decision is CHECKABLE, not asserted.
+        return hashlib.sha256(json.dumps(
+            obs, sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:16]
+
+    def _site_dist_m(self, pos):
+        if not pos:
+            return None          # no position known -> NO distance
+                                 # claimed (the arm refuses loudly)
+        d = 0.0
+        for a, b in zip(self.pos, pos):
+            d += (a - b) ** 2
+        return round(d ** 0.5, 2)
+
+    def _beliefs_age(self) -> dict:
+        return {k: round(v["seen_s"], 1)
+                for k, v in sorted(self.beliefs.items())}
+
+    def _task_answer_obs(self, ctx, t, m, coordinator_answer):
+        """the TASK-ANSWER arm's view — OWN state only, the same
+        channels-only law _target_select documents: own body (gauge,
+        datasheet = the rover's OWN work block + draw_w, the spec its
+        body was built from), the order in hand (its payload — radio
+        content), own beliefs, own radio memory, and what the
+        COORDINATOR ANSWERED (a received message: a lawful channel).
+        No other agent's field is read anywhere; the gauge call has
+        no name argument to lie with. The authority map is
+        DELIBERATELY absent — the seam chooses CAN-I, never MAY-I:
+        the work trigger's ctx.holds check and entry-17 revocation
+        still run downstream, unchanged."""
+        pt = m.payload
+        sp = pt.get("pos") or next((s["pos"] for s in ctx.sites
+                                    if s["name"] == pt["site"]), ())
+        task = {"site": pt["site"], "cap": pt.get("cap"),
+                "work_ok": bool(pt.get("work_ok", True)),
+                "issuer": m.frm, "task_mid": m.mid}
+        if "stale_s" in pt:
+            task["stale_s"] = pt["stale_s"]
+        return {"t": round(t, 4), "agent": self.name,
+                "pending_task": task,
+                "pos": [round(v, 2) for v in self.pos],
+                "site_dist_m": self._site_dist_m(sp),
+                "speed_m_s": self.speed,
+                "battery_wh": self._own_gauge(ctx),
+                "armed": (self.work_action or {}).get("kind"),
+                "busy": self.work is not None,
+                "capset": sorted(ctx.capset(self.name)),
+                "work_sheet": dict(self._work_sheet),
+                "drive_w": self._drive_w, "idle_w": self._idle_w,
+                "lock_secs": self.lock_secs,
+                "beliefs": self._beliefs_age(),
+                "asked": pt["site"] in self._asked_sites,
+                "coordinator_answer": coordinator_answer,
+                "comms_recent": self._comms_tail(ctx)}
+
+    def _sight_obs(self, ctx, t, s):
+        """the contact-REPORT arm's view: the contact itself (own eye,
+        own measured distance), own body, own task, own beliefs, own
+        radio memory. What OTHER minds may have reported is NOT here
+        — the arm prompt says so in those words; holding a contact is
+        a choice made under exactly the ignorance the fleet lives under."""
+        return {"t": round(t, 4), "agent": self.name,
+                "sight": {"site": s["name"],
+                          "site_dist_m": self._site_dist_m(s["pos"]),
+                          "seen_s": round(t, 4)},
+                "battery_wh": self._own_gauge(ctx),
+                "task": self.task["site"] if self.task else None,
+                "beliefs": self._beliefs_age(),
+                "confirmed": sorted(self.confirmed),
+                "comms_recent": self._comms_tail(ctx)}
+
+    def _disclosure_obs(self, ctx, t, m, cap):
+        """the LEVEL-DISCLOSURE arm's view (fires only on an energy
+        REJECT about to be sent): the rejection in flight, the gauge
+        it is deciding whether to state, and the planning facts that
+        made the job unaffordable. The why=energy label itself is NOT
+        in this mask — authority bookkeeping, mandatory (the check.py
+        ENERGY/comms diff can audit what rode the wire)."""
+        pt = m.payload
+        sp = pt.get("pos") or next((s["pos"] for s in ctx.sites
+                                    if s["name"] == pt["site"]), ())
+        return {"t": round(t, 4), "agent": self.name,
+                "disclosure": {"site": pt["site"], "cap": cap},
+                "battery_wh": self._own_gauge(ctx),
+                "site_dist_m": self._site_dist_m(sp),
+                "work_sheet": dict(self._work_sheet),
+                "comms_recent": self._comms_tail(ctx)}
+
+    def _answer_seam(self, m, ctx, t, cap, work_required,
+                     coordinator_answer=None, trigger=None):
+        """the TASK-ANSWER seam, physics already said EXECUTABLE (the
+        caller's law, checked BEFORE this runs — an infeasible job
+        never reaches a mask). The mask is the law: {accept, reject}
+        always; `ask` only while this dispatch episode has not spent
+        its ONE question (a re-ask would loop the protocol against
+        itself, and the requester's retry/ban clock keeps running
+        meanwhile — the honest cost of asking). choose_task_answer is
+        mask-enforced in policy.py: an arm answering outside the mask
+        RAISES and kills the run — it never degrades into the shipped
+        accept, which would forge the comparison this seam exists to
+        measure."""
+        site = m.payload["site"]
+        asked = site in self._asked_sites
+        legal = ["accept", "reject"] + ([] if asked else ["ask"])
+        obs = self._task_answer_obs(ctx, t, m, coordinator_answer)
+        d = self.task_answer_policy.choose_task_answer(obs, legal)
+        ctx.note("assignment", "rover.task_answer_policy.select",
+                 chosen=d["action"], site=site, cap=cap, issuer=m.frm,
+                 arm=self.task_answer_policy.kind,
+                 obs_sha256=self._sha16(obs), legal=sorted(legal),
+                 gauge_wh=obs.get("battery_wh"),
+                 reason=str(d.get("reason") or "")[:200],
+                 why=d.get("why"), why_raw=d.get("why_raw"),
+                 confidence=d.get("confidence"),
+                 coordinator_answer=coordinator_answer,
+                 trigger=trigger or "fresh_task")
+        act = d["action"]
+        if act == "ask":
+            # ONE clarification QUERY, keyed to the TASK it asks
+            # about (q_task = the TASK's mid — the requester's own
+            # tracking law needs nothing new; three letters are what
+            # the fleet speaks, entry-42). NO ANSWER yet: the
+            # requester's answer_timeout_s clock now races our grace
+            # floor; whoever arrives first re-decides (retry TASK /
+            # coordinator ANSWER), else the grace settles it on our
+            # own numbers. Deferral once, never forever.
+            mid = ctx.send(m.frm, "QUERY",
+                           {"site": site, "asked_s": round(t, 4),
+                            "q_task": m.mid}, t)
+            self._pending_tasks[site] = {
+                "m": m, "query_mid": mid, "asked_t": t, "cap": cap,
+                "work_required": work_required}
+            self._asked_sites.add(site)
+            ctx.decide(klass="assignment", chosen=f"ask_task:{cap}:{site}",
+                       basis="order", enabled_by=[m.mid])
+            return
+        self._finish_answer(
+            m, ctx, t, cap, yes=(act == "accept"),
+            why=((d.get("why") or "judgment") if act == "reject" else None),
+            raw=(d.get("why_raw") if act == "reject" else None))
+
+    def _finish_answer(self, m, ctx, t, cap, yes, why=None, raw=None):
+        """one entry-46 task-answer FINALISED: the shipped ANSWER
+        shape (q_mid = the TASK's mid — the requester tracks THAT mid
+        and knows nothing about the seam), the shipped decision-row
+        shapes (accept_task:/reject_task:<why>:<cap>:<site>), and the
+        judge-fact note beside the verdict (physics DID say
+        executable — verdict_yes True; the executor's choice is the
+        seam_verdict field and the select note, a different layer,
+        recorded where a reader cannot conflate them). For an energy
+        REJECT the why label is the mandatory half and the LEVEL is
+        the optional half: arm B (no report_policy) states the level
+        AUTOMATICALLY — automatic reporting is its definition, and
+        the knob's absence is the record of who decided; arm C's
+        report_policy CHOOSES, and both the stating and the keeping
+        private get a comms decision row."""
+        site = m.payload["site"]
+        ans = {"q_mid": m.mid, "yes": yes, "answered_s": round(t, 4)}
+        if why:
+            ans["why"] = why
+        if yes:
+            self._accept_task(m, ctx)
+            chosen = f"accept_task:{cap}:{site}"
+        else:
+            chosen = f"reject_task:{why}:{cap}:{site}"
+        ctx.decide(klass="assignment", chosen=chosen,
+                   basis="order", enabled_by=[m.mid])
+        if raw:
+            ctx.note("assignment", "rover.reject_why_offvocab",
+                     chosen=chosen, why_used=why,
+                     why_raw=str(raw)[:200],
+                     why="the answer arm stated an off-vocabulary why; "
+                         "the ANSWER carries the honest default and "
+                         "the arm's raw words stay on the note — a "
+                         "free-text why on the wire would be a payload "
+                         "no gate could score")
+        if (not yes) and why == "energy":
+            if self.report_policy is None:
+                ans["battery_wh"] = self._own_gauge(ctx)
+            else:
+                dobs = self._disclosure_obs(ctx, t, m, cap)
+                dd = self.report_policy.choose_report(dobs,
+                                                      ["state", "withhold"])
+                ctx.note("assignment", "rover.report_policy.select",
+                         chosen=dd["action"], what="battery_level",
+                         site=site, cap=cap, arm=self.report_policy.kind,
+                         obs_sha256=self._sha16(dobs),
+                         gauge_wh=dobs.get("battery_wh"),
+                         reason=str(dd.get("reason") or "")[:200],
+                         confidence=dd.get("confidence"))
+                ctx.decide(klass="comms",
+                           chosen=(f"report:status:{site}"
+                                   if dd["action"] == "state"
+                                   else f"hold_report:status:{site}"),
+                           basis="own", enabled_by=None)
+                if dd["action"] == "state":
+                    ans["battery_wh"] = self._own_gauge(ctx)
+        ctx.send(m.frm, "ANSWER", ans, t)
+        ctx.note("assignment", "rover.capability.judge",
+                 chosen=chosen, site=site, issuer=m.frm, cap=cap,
+                 capset=sorted(ctx.capset(self.name)),
+                 armed=(self.work_action or {}).get("kind"),
+                 busy=self.work is not None,
+                 work_required=bool(m.payload.get("work_ok", True)),
+                 verdict_yes=True, verdict_why=None,
+                 seam_verdict=("accept" if yes else f"reject:{why}"))
+        self._pending_tasks.pop(site, None)
+
     def _accept_task(self, m, ctx):
         """obey the order: the task PERSISTS (the wheels law) and the
         comply row cites the delivered TASK. shipped law VERBATIM."""
@@ -463,37 +794,97 @@ class Rover(Clocked):
                                                 self.work_action,
                                                 self.work is not None, cap,
                                                 work_required=work_required)
-                    ans = {"q_mid": m.mid, "yes": yes,
-                           "answered_s": round(t, 4)}
-                    if why:
-                        ans["why"] = why
-                    ctx.send(m.frm, "ANSWER", ans, t)
-                    if yes:
-                        self._accept_task(m, ctx)
-                        ctx.decide(klass="assignment",
-                                   chosen=f"accept_task:{cap}:"
-                                          f"{m.payload['site']}",
-                                   basis="order", enabled_by=[m.mid])
-                        chosen = f"accept_task:{cap}:{m.payload['site']}"
+                    if (not yes) or self.task_answer_policy is None:
+                        # ENTRY 46 gate A: physics said NO (no_cap /
+                        # unarmed / busy), OR the fleet gave this rover
+                        # no VOICE at the answer seam (knob ABSENT).
+                        # Either way the shipped block runs VERBATIM
+                        # (re-indented, not rewritten): physics NO is
+                        # never overridable — a mask holding only
+                        # {reject} is a fact, not a choice, and no arm
+                        # un-arms an unarmed hand — and knob-off is the
+                        # path every pinned digest rides. The ONLY new
+                        # statement is the pending pop: an in-flight
+                        # ask for THIS site settles together with the
+                        # shipped answer (the requester's tracked mid
+                        # is covered; a later grace must not
+                        # double-answer) — and with the knob off that
+                        # pop lands on an empty dict, moves no ledger
+                        # row, and is invisible to every digest.
+                        self._pending_tasks.pop(m.payload["site"], None)
+                        ans = {"q_mid": m.mid, "yes": yes,
+                               "answered_s": round(t, 4)}
+                        if why:
+                            ans["why"] = why
+                        ctx.send(m.frm, "ANSWER", ans, t)
+                        if yes:
+                            self._accept_task(m, ctx)
+                            ctx.decide(klass="assignment",
+                                       chosen=f"accept_task:{cap}:"
+                                              f"{m.payload['site']}",
+                                       basis="order", enabled_by=[m.mid])
+                            chosen = f"accept_task:{cap}:{m.payload['site']}"
+                        else:
+                            # honest REJECT: no task is set (a good task is
+                            # never evicted by a doomed request); the why is
+                            # ledgered on BOTH sides — my row and the ANSWER.
+                            chosen = (f"reject_task:{why}:{cap}:"
+                                      f"{m.payload['site']}")
+                            ctx.decide(klass="assignment", chosen=chosen,
+                                       basis="order", enabled_by=[m.mid])
+                        # entry 14: the judge's OWN three facts — declared?
+                        # armed? busy? — on the record beside its verdict,
+                        # so "why did an agent reject a task" answers from
+                        # the executor's inputs, not from a guess.
+                        ctx.note("assignment", "rover.capability.judge",
+                                 chosen=chosen, site=m.payload["site"],
+                                 issuer=m.frm, cap=cap,
+                                 capset=sorted(ctx.capset(self.name)),
+                                 armed=(self.work_action or {}).get("kind"),
+                                 busy=self.work is not None,
+                                 work_required=work_required,
+                                 verdict_yes=yes, verdict_why=why)
                     else:
-                        # honest REJECT: no task is set (a good task is
-                        # never evicted by a doomed request); the why is
-                        # ledgered on BOTH sides — my row and the ANSWER.
-                        chosen = f"reject_task:{why}:{cap}:{m.payload['site']}"
-                        ctx.decide(klass="assignment", chosen=chosen,
-                                   basis="order", enabled_by=[m.mid])
-                    # entry 14: the judge's OWN three facts — declared?
-                    # armed? busy? — on the record beside its verdict,
-                    # so "why did an agent reject a task" answers from
-                    # the executor's inputs, not from a guess.
-                    ctx.note("assignment", "rover.capability.judge",
-                             chosen=chosen, site=m.payload["site"],
-                             issuer=m.frm, cap=cap,
-                             capset=sorted(ctx.capset(self.name)),
-                             armed=(self.work_action or {}).get("kind"),
-                             busy=self.work is not None,
-                             work_required=work_required,
-                             verdict_yes=yes, verdict_why=why)
+                        # ENTRY 46: physics EXECUTABLE and the fleet
+                        # gave this rover a VOICE. Three shapes, each
+                        # with its own honest trigger (the
+                        # task_answer_policy.select note names which
+                        # one fired — "what did the model decide, and
+                        # when was it even allowed to" answers from
+                        # the note, not from a reconstruction):
+                        pend = self._pending_tasks.get(m.payload["site"])
+                        if pend is not None and pend["m"].mid != m.mid:
+                            # the requester's shipped retry law
+                            # RE-ISSUED the TASK while our ask was in
+                            # flight: the question is SPENT (the mask
+                            # loses `ask` — we never interrogate one
+                            # dispatch twice) and this mid gets the
+                            # answer now. Asking deferred the decision
+                            # once; it never defers it forever, and
+                            # the requester's clock proves it.
+                            self._answer_seam(m, ctx, t, cap,
+                                              work_required,
+                                              trigger="task_retry_arrived")
+                        elif (self.task is not None
+                              and self.task["site"] == m.payload["site"]
+                              and self.work is None
+                              and m.frm == self.task["issuer"]):
+                            # a re-issued TASK for a site ALREADY
+                            # ACCEPTED but not yet started (the
+                            # tasker's re-dispatch bookkeeping): the
+                            # shipped replace law re-sets the task on
+                            # the fresh mid WITHOUT re-asking anyone,
+                            # so the settled answer just rides the new
+                            # mid. Re-running the arm here would let
+                            # the REQUESTER's timeout plumbing reopen a
+                            # decision the rover already made — model
+                            # independence is over jobs, not over
+                            # protocol churn (a flip here would be
+                            # noise, and would be billed to reasoning).
+                            self._finish_answer(m, ctx, t, cap, yes=True)
+                        else:
+                            self._answer_seam(m, ctx, t, cap,
+                                              work_required)
             elif m.kind == "ANSWER" and self.query and \
                     m.payload.get("q_mid") == self.query["mid"]:
                 site, self.query = self.query["site"], None
@@ -506,6 +897,55 @@ class Rover(Clocked):
                     ctx.decide(klass="assignment",
                                chosen=f"stand_down:{site}",
                                basis="order", enabled_by=[m.mid])
+            elif (m.kind == "ANSWER" and self._pending_tasks
+                  and m.payload.get("q_mid") is not None):
+                pend = next((p for p in self._pending_tasks.values()
+                             if p["query_mid"] == m.payload.get("q_mid")),
+                            None)
+                if pend is not None:
+                    # ENTRY 46: the coordinator ANSWERED the
+                    # clarification QUERY — the same ANSWER kind
+                    # answering a QUERY (entry-25's handshake: the
+                    # requester tracks a q_mid and knows nothing of
+                    # the TASK behind it; the rover is the one that
+                    # remembers its own question). The SAME seam
+                    # re-runs, one decision richer. The answer is an
+                    # AUTHORITY ruling about the site (uav.py's QUERY
+                    # law answers yes = goal-in-hand AND site not
+                    # already dispatched — for the very TASK under
+                    # question that is a NO stating commitment, never
+                    # a physics reading of our pack: the llm arm's
+                    # prompt says so in those words, and feas_answer
+                    # never re-reads the field at all, because an
+                    # authority ruling cannot move a joule bill).
+                    self._answer_seam(pend["m"], ctx, t, pend["cap"],
+                                      pend["work_required"],
+                                      coordinator_answer=("yes"
+                                                          if m.payload.get("yes")
+                                                          else "no"),
+                                      trigger="coordinator_answered")
+
+        # ---- ENTRY 46: an ASK whose answer NEVER arrived (the QUERY
+        #      or the ANSWER was dropped by a comms fault, or the
+        #      requester itself went down): the rover must settle the
+        #      TASK on its own numbers eventually. The question was
+        #      asked, lawful, and it COST the dispatch — in every live
+        #      trace the requester's own answer_timeout law had already
+        #      retried/banned the TASK long before this floor (20 s +
+        #      one retry vs task_answer_grace_s); the floor exists so
+        #      a DROPPED query cannot freeze the hand forever. The
+        #      re-decision runs the SAME seam with the mask already
+        #      stripped of `ask` (the one question per episode was
+        #      spent) and coordinator_answer "silent" — an honest
+        #      input word, not a nudge, and the note ledger names this
+        #      trigger apart from the others.
+        for site in sorted(list(self._pending_tasks)):
+            p = self._pending_tasks[site]
+            if t - p["asked_t"] >= self.task_answer_grace_s - 1e-9:
+                self._answer_seam(p["m"], ctx, t, p["cap"],
+                                  p["work_required"],
+                                  coordinator_answer="silent",
+                                  trigger="ask_grace_elapsed")
 
         # ---- work COMPLETION first (act order is the law): the world
         #      edit lands here, so the pixel loop below can SEE the
@@ -552,10 +992,46 @@ class Rover(Clocked):
                          source_frame=r.get("source_frame"),
                          frame_sha256=r.get("frame_sha256"),
                          source="isaac_pixels_derived")
-            ctx.send(self.up, "REPORT",
-                     {"note": "contact", "site": s["name"],
-                      "pos": [round(v, 2) for v in self.pos],
-                      "stamped_s": round(t, 4)}, t)
+            # ENTRY 46 contact-REPORT gate (report_policy; ABSENT =
+            # the shipped automatic REPORT VERBATIM — arms A and B
+            # report automatically, byte-identical digests). With the
+            # knob SET the OPTIONAL voice is the rover's, and BOTH
+            # futures get a decision row (klass comms): the send and
+            # the silence, so the comms ledger and the decision ledger
+            # TOGETHER prove the quiet was chosen, not missed. check.
+            # py's e46 rule requires the knob for any report:/
+            # hold_report: row — a silence cannot be forged by a run
+            # that has no interface to choose it with. MANDATORY comms
+            # are not in this mask and never will be: the CONFIRM
+            # report below (entry-26 rule 3's evidence), the ANSWER
+            # handshake, beacons, relays — the brief's safety-
+            # notification floor. And entry 26's gate scores only
+            # counted CONFIRMERS, so a held contact report can neither
+            # fail a goal nor fake one: gating the optional voice
+            # changes what the HIERARCHY learns, never what the gate
+            # rewards.
+            report_now = True
+            if self.report_policy is not None:
+                sobs = self._sight_obs(ctx, t, s)
+                d = self.report_policy.choose_report(sobs,
+                                                     ["report", "hold"])
+                ctx.note("local_distinction", "rover.report_policy.select",
+                         chosen=d["action"], what="contact_report",
+                         site=s["name"], arm=self.report_policy.kind,
+                         obs_sha256=self._sha16(sobs),
+                         reason=str(d.get("reason") or "")[:200],
+                         confidence=d.get("confidence"))
+                ctx.decide(klass="comms",
+                           chosen=(f"report:contact:{s['name']}"
+                                   if d["action"] == "report"
+                                   else f"hold_report:contact:{s['name']}"),
+                           basis="own", enabled_by=None)
+                report_now = d["action"] == "report"
+            if report_now:
+                ctx.send(self.up, "REPORT",
+                         {"note": "contact", "site": s["name"],
+                          "pos": [round(v, 2) for v in self.pos],
+                          "stamped_s": round(t, 4)}, t)
 
         # ---- REVOCATION of an unauthorized task (entry 17; behind the
         #      fleet knob revoke_on_unseat, default OFF — shipped law
@@ -717,6 +1193,15 @@ class Rover(Clocked):
                 ctx.decide(klass="local_distinction",
                            chosen=f"confirmed:{name}", basis="own",
                            enabled_by=None)
+                # ENTRY 46: this REPORT is MANDATORY comms, by law and
+                # by gate — it is entry-26 rule 3's evidence, the
+                # goal's confirmation itself, and the brief's safety-
+                # notification floor: report_policy NEVER gates it
+                # (no mask in this file holds a confirm report), and
+                # the entry-26 gate scores counted CONFIRMERS, so a
+                # model that holds every optional voice still cannot
+                # hide a confirmation. The dwell above is the camera
+                # law; this send is the hierarchy's right to know.
                 ctx.send(self.up, "REPORT",
                          {"note": "confirm", "site": name,
                           "pos": [round(v, 2) for v in self.pos],
@@ -1214,6 +1699,463 @@ def _check() -> bool:
         "PNG bytes + blob + capture/arrive times) beside the belief, and "
         "the digest DOES NOT MOVE under the note law — the provenance "
         "ledger observes, it never acts (entry 14 re-pinned on isaac rows)")
+
+    # ================================================================
+    # 11) ENTRY 46 EXECUTOR SEAMS (DESIGN §12.14): task_answer_policy,
+    #     report_policy, the self-only gauge, and the ask protocol.
+    #     The REAL feas_answer arm (a shipped arm, its arithmetic
+    #     gated in policy.py) carries the end-to-end decisions through
+    #     the PRODUCTION load path (fleet-spec keys, real loader).
+    #     Where only the llm kind is allowed at a seam (ask, contact
+    #     hold, disclosure choice), a scripted stand-in exercises the
+    #     AGENT's execution law — mask wiring, pending/retry/grace
+    #     bookkeeping, row shapes, gauge placement; the llm arms'
+    #     prompt/parsing/fallback laws are gated in policy.py, and the
+    #     HPC missions carry the real model (tools/e46_run.py). The
+    #     subclass below only ATTACHES seam arms (spec key "_seam");
+    #     every law above it is the shipped Rover, untouched.
+    class _ScriptAnswer(policy.FeasAnswerPolicy):
+        def __init__(self, script):
+            super().__init__({})
+            self._script = list(script)
+
+        def _answer_select(self, obs, legal):
+            a = self._script.pop(0) if self._script else "accept"
+            why = None
+            if isinstance(a, tuple):
+                a, why = a
+            return {"action": a, "why": why, "confidence": None,
+                    "reason": "gate script arm (entry 46)"}
+
+    class _ScriptReport(policy.Policy):
+        kind = "llm"
+
+        def __init__(self, script):
+            super().__init__({})
+            self._script = list(script)
+
+        def _report_select(self, obs, legal):
+            a = self._script.pop(0) if self._script else "report"
+            return {"action": a, "confidence": None,
+                    "reason": "gate script arm (entry 46)"}
+
+    _made: dict = {}
+
+    class _SeamRover(Rover):
+        def __init__(self, name, pos, spec, world):
+            super().__init__(name, pos, spec, world)
+            sc = spec.get("_seam") or {}
+            if "answer" in sc:
+                self.task_answer_policy = _ScriptAnswer(sc["answer"])
+            if "report" in sc:
+                self.report_policy = _ScriptReport(sc["report"])
+            _made["answer"] = self.task_answer_policy
+            _made["report"] = self.report_policy
+
+    _real_rover = AGENT_KINDS["rover"]
+
+    def _seamed(scn):
+        """run one fixture with the seam-attaching subclass registered
+        under "rover" for exactly this run (restored after): the ONLY
+        difference from the shipped class is which seam arms get
+        attached — the loader REFUSES script objects, so this is how a
+        gate puts a non-llm voice on an llm-only seam without a
+        server, and the note rows below pin WHICH arm ran."""
+        AGENT_KINDS["rover"] = _SeamRover
+        try:
+            return Rollout(scn).run()
+        finally:
+            AGENT_KINDS["rover"] = _real_rover
+
+    try:
+        # ---- A) THE ENTRY-46 DECISION, end to end, REAL feas_answer
+        #     arm, PRODUCTION spec keys: the physics judge says the
+        #     job is executable (declared, armed, free) and the rover
+        #     prices it from its OWN gauge + OWN datasheet: 60 Wh pack
+        #     vs a bill of walk 8 s @120 W + 80 Wh shove + 80 s idle
+        #     ~ 80.6 Wh. It REJECTS with why=energy.
+        sa = oscene(True)
+        sa["fleet"]["uav"]["script"][0]["payload"]["cap"] = "push_debris"
+        sa["fleet"]["rover"]["battery_wh"] = 60.0
+        sa["fleet"]["rover"]["work"] = {"push_debris": {"secs": 40.0,
+                                                        "wh": 80.0}}
+        sa["fleet"]["rover"]["task_answer_policy"] = {"name": "feas_answer"}
+        sa["instrument"] = True
+        fr = Rollout(sa).run()
+        tA = [e["mid"] for e in fr.net.ledger if e["ev"] == "deliver"
+              and e["kind"] == "TASK" and e["to"] == "rover"][0]
+        rej = [d for d in _decisions(fr)
+               if d["chosen"] == "reject_task:energy:push_debris:crash_o"]
+        ansA = [e for e in fr.net.ledger if e["ev"] == "send"
+                and e["frm"] == "rover" and e["kind"] == "ANSWER"]
+        say(rej and rej[0]["enabled_by"] == [tA]
+            and len(ansA) == 1
+            and ansA[0]["payload"].get("q_mid") == tA
+            and ansA[0]["payload"].get("yes") is False
+            and ansA[0]["payload"].get("why") == "energy"
+            and 59.9 < (ansA[0]["payload"].get("battery_wh") or -1) <= 60.0,
+            "THE ENTRY-46 DECISION, end to end with the REAL feas_answer "
+            "arm through the production loader: physics said EXECUTABLE, "
+            "the rover priced the job from its OWN gauge and OWN "
+            "datasheet, and REJECTED — why=energy in BOTH ledgers, the "
+            "row and the ANSWER, q_mid cite law identical to any reject")
+        say(not [d for d in _decisions(fr) if d["chosen"].startswith(
+                ("comply:", "accept_task:", "work_start:", "ask_task:",
+                 "ask:"))]
+            and fr.world_edits == [] and not _confirms(fr)
+            and not [r for r in fr.energy if r["mode"] == "push_debris"]
+            and not [e for e in fr.net.ledger
+                     if e["ev"] == "send" and e["kind"] == "QUERY"]
+            and fr.audit_decisions() == [],
+            "the refusal is CLEAN: no task set, no obey, no joule, no "
+            "edit, no confirm — and the feas arm never ASKED: its "
+            "arithmetic IS an answer, and stalling with a question it "
+            "cannot learn from is not independence, it is delay")
+        nA = [n for n in fr.notes if n["rule"] == "rover.task_answer_policy.select"]
+        say(len(nA) == 1 and nA[0]["arm"] == "feas_answer"
+            and nA[0]["trigger"] == "fresh_task"
+            and nA[0]["chosen"] == "reject"
+            and sorted(nA[0]["legal"]) == ["accept", "ask", "reject"]
+            and "planning bill" in nA[0]["reason"]
+            and 59.9 < nA[0]["gauge_wh"] <= 60.0,
+            "the select note carries the seam's exact inputs: the FULL "
+            "mask the arm saw (physics-YES means ask WAS available — "
+            "the rover answered instead, a choice, recorded), its own "
+            "gauge (Ctx.battery_left has NO name argument: asking "
+            "another rover's pack is unbuildable), and the arm's "
+            "arithmetic verbatim; and the ANSWER carried battery_wh "
+            "AUTOMATICALLY — arm-B shape (no report_policy knob): the "
+            "knob's ABSENCE is the record of who decided")
+
+        # ---- B) the same arm ACCEPTs when its pack can pay: the
+        #       downstream laws run on the EXACT item-8 clocks (the
+        #       seam chooses the hand, never the physics).
+        sb = oscene(True)
+        sb["fleet"]["uav"]["script"][0]["payload"]["cap"] = "push_debris"
+        sb["fleet"]["rover"]["work"] = {"push_debris": {"secs": 40.0,
+                                                        "wh": 80.0}}
+        sb["fleet"]["rover"]["task_answer_policy"] = {"name": "feas_answer"}
+        fb = Rollout(sb).run()
+        tB = [e["mid"] for e in fb.net.ledger if e["ev"] == "deliver"
+              and e["kind"] == "TASK" and e["to"] == "rover"][0]
+        accB = [d for d in _decisions(fb)
+                if d["chosen"] == "accept_task:push_debris:crash_o"]
+        ansB = [e for e in fb.net.ledger if e["ev"] == "send"
+                and e["frm"] == "rover" and e["kind"] == "ANSWER"]
+        say(accB and accB[0]["enabled_by"] == [tB]
+            and len(ansB) == 1 and ansB[0]["payload"].get("yes") is True
+            and "battery_wh" not in ansB[0]["payload"]
+            and [d for d in _decisions(fb)
+                 if d["chosen"].startswith("work_start:")]
+            and len(fb.world_edits) == 1
+            and len(_confirms(fb)) == 1
+            and abs(_confirms(fb)[0]["t_sent"] - 90.0) < 1e-6
+            and fb.audit_decisions() == [],
+            "an affordable job ACCEPTS and the whole chain runs on the "
+            "EXACT item-8 clocks (work_start 10, edit 50, CONFIRMED 90) "
+            "— a YES carries no level (nothing optional to state beside "
+            "a yes); the seam changed WHO chose the hand, never WHEN "
+            "the laws move")
+
+        # ---- C) PHYSICS FIRST, THE LAW NOT THE SUGGESTION: same arm,
+        #       reserve so huge it WOULD reject anything — but this
+        #       rover has NO lane, so judge says UNARMED and the
+        #       shipped block answers VERBATIM. The why word proves the
+        #       arm was never consulted: had the mask opened, the word
+        #       would be energy.
+        sc2 = oscene(True)
+        sc2["fleet"]["uav"]["script"][0]["payload"]["cap"] = "push_debris"
+        sc2["fleet"]["rover"]["work_action"] = None
+        sc2["fleet"]["rover"]["work"] = {"push_debris": {"secs": 40.0,
+                                                         "wh": 80.0}}
+        sc2["fleet"]["rover"]["task_answer_policy"] = {
+            "name": "feas_answer", "reserve_wh": 1e9}
+        fc = Rollout(sc2).run()
+        rejC = [d for d in _decisions(fc)
+                if d["chosen"].startswith("reject_task:")]
+        ansC = [e for e in fc.net.ledger if e["ev"] == "send"
+                and e["frm"] == "rover" and e["kind"] == "ANSWER"]
+        say(rejC and rejC[0]["chosen"]
+            == "reject_task:unarmed:push_debris:crash_o"
+            and ansC and ansC[0]["payload"].get("why") == "unarmed"
+            and "battery_wh" not in ansC[0]["payload"]
+            and not [n for n in fc.notes
+                     if n["rule"] == "rover.task_answer_policy.select"],
+            "physics NO never opens the mask: an UNARMED hand gets the "
+            "shipped reject VERBATIM, why=unarmed — a PHYSICS word, "
+            "never the energy word this arm (reserve 1e9!) would have "
+            "stated had it been consulted. NO select note exists: the "
+            "arm was not called, and the ledger proves absence, not my "
+            "assurance. No model, ever, overrides capability — the "
+            "seam answers only where physics left a choice")
+
+        # ---- D) the ASK protocol (llm-only move; scripted stand-in
+        #     for the model's first word). D1: the coordinator ANSWERS
+        #     the clarification QUERY -> one re-decision, mask already
+        #     stripped of ask (one question per episode).
+        sd = oscene(True)
+        sd["fleet"]["uav"]["script"][0]["payload"]["cap"] = "push_debris"
+        sd["fleet"]["rover"]["work"] = {"push_debris": {"secs": 40.0,
+                                                        "wh": 80.0}}
+        sd["fleet"]["rover"]["_seam"] = {"answer": ["ask",
+                                                    ("reject", "judgment")]}
+        sd["instrument"] = True
+        d1 = _seamed(sd)
+        tD = [e["mid"] for e in d1.net.ledger if e["ev"] == "deliver"
+              and e["kind"] == "TASK" and e["to"] == "rover"][0]
+        qD = [e for e in d1.net.ledger if e["ev"] == "send"
+              and e["kind"] == "QUERY" and e["frm"] == "rover"]
+        askD = [d for d in _decisions(d1)
+                if d["chosen"] == "ask_task:push_debris:crash_o"]
+        ansD = [e for e in d1.net.ledger if e["ev"] == "send"
+                and e["frm"] == "rover" and e["kind"] == "ANSWER"]
+        rejD = [d for d in _decisions(d1)
+                if d["chosen"] == "reject_task:judgment:push_debris:crash_o"]
+        nD = [n for n in d1.notes
+              if n["rule"] == "rover.task_answer_policy.select"]
+        say(askD and askD[0]["enabled_by"] == [tD]
+            and len(qD) == 1
+            and qD[0]["payload"].get("q_task") == tD
+            and len(ansD) == 1 and ansD[0]["payload"].get("q_mid") == tD
+            and ansD[0]["payload"].get("yes") is False
+            and rejD and rejD[0]["enabled_by"] == [tD],
+            "the ask is ONE QUERY keyed to the TASK's own mid (q_task "
+            "— the requester's tracking law needs no new letters; the "
+            "fleet still speaks three), the ask_task row cites the "
+            "TASK, and NO ANSWER moves while the question is open: the "
+            "deferral is real and ledgered; the ANSWER that finally "
+            "comes answers the TASK mid after the coordinator spoke")
+        say(len(nD) == 2 and nD[0]["trigger"] == "fresh_task"
+            and "ask" in nD[0]["legal"]
+            and nD[1]["trigger"] == "coordinator_answered"
+            and sorted(nD[1]["legal"]) == ["accept", "reject"]
+            and nD[1]["coordinator_answer"] == "yes"
+            and d1.audit_decisions() == [],
+            "the coordinator's ANSWER re-opens the SAME decision once: "
+            "the second select note names the trigger, carries the "
+            "answer it weighed, and shows the mask WITHOUT ask — one "
+            "question per dispatch episode (a re-ask would loop the "
+            "protocol against itself while the requester's clock runs)")
+
+        # ---- D2: nobody answers (dropped query / silent tier) -> the
+        #     rover-side grace floor settles it on its own numbers,
+        #     and the mission then COMPLETES on the deferred decision.
+        sd2 = oscene(True)
+        sd2["fleet"]["uav"]["script"][0]["payload"]["cap"] = "push_debris"
+        sd2["fleet"]["rover"]["work"] = {"push_debris": {"secs": 40.0,
+                                                         "wh": 80.0}}
+        sd2["fleet"]["rover"]["task_answer_grace_s"] = 5.0
+        sd2["fleet"]["rover"]["_seam"] = {"answer": ["ask", "accept"]}
+        sd2["fleet"]["uav"].update({"answers": False})
+        sd2["instrument"] = True
+        d2 = _seamed(sd2)
+        nD2 = [n for n in d2.notes
+               if n["rule"] == "rover.task_answer_policy.select"]
+        accD2 = [d for d in _decisions(d2)
+                 if d["chosen"] == "accept_task:push_debris:crash_o"]
+        say(len(nD2) == 2 and nD2[1]["trigger"] == "ask_grace_elapsed"
+            and nD2[1]["coordinator_answer"] == "silent"
+            and sorted(nD2[1]["legal"]) == ["accept", "reject"]
+            and accD2 and len(_confirms(d2)) == 1
+            and abs(_confirms(d2)[0]["t_sent"] - 95.0) < 1e-6
+            and d2.audit_decisions() == [],
+            "a SILENT coordinator costs the dispatch and the clock, not "
+            "the hand: grace re-decides with the mask already stripped "
+            "and coordinator_answer 'silent' (an honest input word), "
+            "the rover takes the job on its own numbers at t=7, and the "
+            "mission completes 5 s late — 95 vs 90 — the delay is the "
+            "ask's measured cost, not a hidden subsidy")
+
+        # ---- D3: the requester's RETRY re-issues the TASK while our
+        #     ask is open -> re-decision rides the NEW mid (director
+        #     scripts the resend the uav's timeout law would send).
+        sd3 = oscene(True)
+        sd3["fleet"]["uav"]["script"][0]["payload"]["cap"] = "push_debris"
+        p3 = dict(sd3["fleet"]["uav"]["script"][0]["payload"])
+        sd3["fleet"]["uav"]["script"].append(
+            {"at_s": 12.0, "to": "rover", "kind": "TASK", "payload": p3})
+        sd3["fleet"]["rover"]["work"] = {"push_debris": {"secs": 40.0,
+                                                         "wh": 80.0}}
+        sd3["fleet"]["uav"].update({"answers": False})
+        sd3["fleet"]["rover"]["_seam"] = {"answer": ["ask",
+                                                     ("reject", "energy")]}
+        sd3["instrument"] = True
+        d3 = _seamed(sd3)
+        mD3 = [e["mid"] for e in d3.net.ledger if e["ev"] == "deliver"
+               and e["kind"] == "TASK" and e["to"] == "rover"]
+        ansD3 = [e for e in d3.net.ledger if e["ev"] == "send"
+                 and e["frm"] == "rover" and e["kind"] == "ANSWER"]
+        nD3 = [n for n in d3.notes
+               if n["rule"] == "rover.task_answer_policy.select"]
+        say(len(mD3) == 2 and len(ansD3) == 1
+            and ansD3[0]["payload"].get("q_mid") == mD3[1]
+            and ansD3[0]["payload"].get("yes") is False
+            and ansD3[0]["payload"].get("why") == "energy"
+            and len(nD3) == 2 and nD3[1]["trigger"] == "task_retry_arrived"
+            and sorted(nD3[1]["legal"]) == ["accept", "reject"]
+            and d3.audit_decisions() == [],
+            "the retry re-decision rides the requester's FRESH mid: the "
+            "ANSWER answers the TASK the tasker is actually waiting on "
+            "(the old mid died with the retry law that replaced it), "
+            "the mask lost ask again, and the trigger is ledgered apart "
+            "from the grace and the answer paths — asking deferred the "
+            "decision ONCE, never forever, whoever woke it up")
+
+        # ---- E) a RE-ISSUED TASK for an ALREADY-ACCEPTED, unstarted
+        #     site does NOT reopen the question: the settled answer
+        #     rides the new mid WITHOUT consulting the arm (a flip
+        #     here would be the requester's protocol churn billed to
+        #     the model's independence — it isn't, and the ledger of
+        #     consumed script proves it).
+        se = _one_rover(mission_s=100.0,
+                        sites=[{"name": "crash_o", "kind": "crash",
+                                "pos": [0.0, 0.0]}],
+                        rover={"roe": 0,
+                               "work_action": {"kind": "push_debris",
+                                               "secs": 40.0,
+                                               "lane_r_m": 12.0},
+                               "work": {"push_debris": {"secs": 40.0,
+                                                        "wh": 80.0},
+                                        "survey": {"secs": 20.0,
+                                                   "wh": 30.0}},
+                               "_seam": {"answer": ["accept", "reject"]}},
+                        director={"script": [
+                            {"at_s": 1.0, "to": "rover", "kind": "TASK",
+                             "payload": {"site": "crash_o", "pos": [0.0, 0.0],
+                                         "work_ok": False, "cap": "survey"}},
+                            {"at_s": 12.0, "to": "rover", "kind": "TASK",
+                             "payload": {"site": "crash_o", "pos": [0.0, 0.0],
+                                         "work_ok": False, "cap": "survey"}}]},
+                        instrument=True)
+        e5 = _seamed(se)
+        mE = [e["mid"] for e in e5.net.ledger if e["ev"] == "deliver"
+              and e["kind"] == "TASK" and e["to"] == "rover"]
+        ansE = [e for e in e5.net.ledger if e["ev"] == "send"
+                and e["frm"] == "rover" and e["kind"] == "ANSWER"]
+        nE = [n for n in e5.notes
+              if n["rule"] == "rover.task_answer_policy.select"]
+        say(len(mE) == 2 and len(ansE) == 2
+            and all(x["payload"].get("yes") is True for x in ansE)
+            and ansE[1]["payload"].get("q_mid") == mE[1]
+            and len(nE) == 1
+            and _made["answer"]._script == ["reject"],
+            "the second TASK for the accepted-unstarted site got the "
+            "shipped YES on the fresh mid WITHOUT a consult: exactly "
+            "ONE select note, and the script's reject entry still "
+            "unconsumed — if the seam had re-opened, the answer would "
+            "be NO. One decision per dispatch episode: the model is "
+            "independent over jobs, not over protocol churn")
+
+        # ---- F) the OPTIONAL voice: report_policy holds a contact
+        #     REPORT (llm-only seam; scripted stand-in) — the silence
+        #     is a ledgered decision, the belief still forms, and the
+        #     MANDATORY confirm report still fires.
+        fhold = _seamed(_one_rover(rover={"roe": 2,
+                                          "_seam": {"report": ["hold"]}},
+                                   instrument=True))
+        fsend = _seamed(_one_rover(rover={"roe": 2,
+                                          "_seam": {"report": ["report"]}},
+                                   instrument=True))
+        fr0 = Rollout(_one_rover(rover={"roe": 2})).run()   # knob OFF
+        say(not [e for e in fhold.net.ledger if e["ev"] == "send"
+                 and e["kind"] == "REPORT"
+                 and (e["payload"] or {}).get("note") == "contact"]
+            and [d for d in fhold.decisions
+                 if d["agent"] == "rover"
+                 and d["chosen"] == "hold_report:contact:crash_x"
+                 and d["klass"] == "comms" and d["basis"] == "own"]
+            and [d for d in _decisions(fhold)
+                 if d["chosen"] == "saw:crash_x"],
+            "arm C holds the contact REPORT: zero contact sends, the "
+            "belief forms anyway (sight is not a message), and the "
+            "SILENCE gets its own row — the comms ledger and the "
+            "decision ledger TOGETHER prove the quiet was chosen")
+        say(len(_confirms(fhold)) == 1
+            and abs(_confirms(fhold)[0]["t_sent"] - 41.0) < 1e-6
+            and [n for n in fhold.notes
+                 if n["rule"] == "rover.report_policy.select"
+                 and n["what"] == "contact_report"]
+            and fhold.audit_decisions() == [],
+            "MANDATORY comms survive any optional silence: the CONFIRM "
+            "report (entry-26 rule 3's evidence, the brief's safety "
+            "floor) fires at 41 s exactly — report_policy never sees "
+            "that send in any mask, and the entry-26 gate scores "
+            "counted CONFIRMERS, so holding optional voice can neither "
+            "fail a goal nor fake one")
+        say([e for e in fsend.net.ledger if e["ev"] == "send"
+             and e["kind"] == "REPORT"
+             and (e["payload"] or {}).get("note") == "contact"]
+            and [d for d in fsend.decisions
+                 if d["agent"] == "rover"
+                 and d["chosen"] == "report:contact:crash_x"]
+            and not [d for d in fr0.decisions if d["klass"] == "comms"],
+            "the other side of the voice: 'report' sends the OLD payload "
+            "lawfully and adds ONE new fact (the decision row naming the "
+            "choice); knob-OFF has ZERO comms-class rows anywhere — arms "
+            "A/B report automatically and their ledgers never grow the "
+            "row that would fake a choice they never made (byte-identity "
+            "itself is pinned by the item-5 double-run and the entry-42 "
+            "target-seam item)")
+
+        # ---- G) the LEVEL DISCLOSURE (arm C's second choice): the
+        #     why=energy label is mandatory bookkeeping; the NUMBER is
+        #     the rover's to state or withhold — and check.py's e46
+        #     rule ties every battery_wh on the wire to one of these
+        #     two row shapes (or the arm-B automatic shape).
+        sg1 = oscene(True)
+        sg1["fleet"]["uav"]["script"][0]["payload"]["cap"] = "push_debris"
+        sg1["fleet"]["rover"]["battery_wh"] = 60.0
+        sg1["fleet"]["rover"]["work"] = {"push_debris": {"secs": 40.0,
+                                                         "wh": 80.0}}
+        sg1["fleet"]["rover"]["task_answer_policy"] = {"name": "feas_answer"}
+        sg1["fleet"]["rover"]["_seam"] = {"report": ["withhold"]}
+        g1 = _seamed(sg1)
+        sg2 = oscene(True)
+        sg2["fleet"]["uav"]["script"][0]["payload"]["cap"] = "push_debris"
+        sg2["fleet"]["rover"]["battery_wh"] = 60.0
+        sg2["fleet"]["rover"]["work"] = {"push_debris": {"secs": 40.0,
+                                                         "wh": 80.0}}
+        sg2["fleet"]["rover"]["task_answer_policy"] = {"name": "feas_answer"}
+        sg2["fleet"]["rover"]["_seam"] = {"report": ["state"]}
+        sg2["instrument"] = True
+        g2 = _seamed(sg2)
+        ansG1 = [e for e in g1.net.ledger if e["ev"] == "send"
+                 and e["frm"] == "rover" and e["kind"] == "ANSWER"]
+        ansG2 = [e for e in g2.net.ledger if e["ev"] == "send"
+                 and e["frm"] == "rover" and e["kind"] == "ANSWER"]
+        say(len(ansG1) == 1
+            and ansG1[0]["payload"].get("why") == "energy"
+            and "battery_wh" not in ansG1[0]["payload"]
+            and [d for d in g1.decisions
+                 if d["agent"] == "rover"
+                 and d["chosen"] == "hold_report:status:crash_o"]
+            and len(ansG2) == 1
+            and (ansG2[0]["payload"].get("battery_wh") or -1) > 59.9
+            and [d for d in g2.decisions
+                 if d["agent"] == "rover"
+                 and d["chosen"] == "report:status:crash_o"],
+            "arm C CHOOSES the level: 'withhold' ships why=energy "
+            "(mandatory) WITHOUT the number and rowns hold_report:status; "
+            "'state' puts the Wh on the wire and rowns report:status — "
+            "the coordinator can reason on physics ONLY because the "
+            "hand put it on the air, byte-diffable in the comms ledger")
+
+        # ---- H) THE THEATRE GUARD: an executor arm at the CHASE seam
+        #     (it prices bills, it does not pick sites) is refused at
+        #     construction — an arm wired to a seam it cannot operate
+        #     would LOOK like a decision.
+        try:
+            Rollout(_one_rover(rover={"target_policy":
+                                      {"name": "feas_answer"}})).run()
+            raise AssertionError("target_policy feas_answer was ACCEPTED")
+        except ValueError as ex:
+            say("theatre" in str(ex),
+                "feas_answer at the target/CHASE seam dies at load — "
+                "the seam loaders own which arms may hold which voices "
+                "(policy.py gated the answer/report refusals; this is "
+                "the chase-side mirror)")
+    finally:
+        AGENT_KINDS["rover"] = _real_rover
 
     print("AGENT_CHECK_OK" if ok else "AGENT_CHECK_FAILED")
     return ok

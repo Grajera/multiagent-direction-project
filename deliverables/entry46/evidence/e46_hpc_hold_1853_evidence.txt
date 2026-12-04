@@ -1,0 +1,18 @@
+server :8001 healthy pid 66490
+server :8002 healthy pid 66491
+server :8003 healthy pid 66492
+HOLD_NODE adrian
+HOLD_JOB 1853
+HOLD_PORTS 8001 8002 8003
+THREE_SERVERS_UP
+holding 60 minutes — from PhDMachine: ssh -f -N -L 8001:adrian:8001 -L 8002:adrian:8002 -L 8003:adrian:8003 usu-hpc
+----NVIDIA
+----END
+1853         CANCELLED+      0:0   00:24:53 
+1853.batch    CANCELLED     0:15   00:24:54 
+name, memory.used [MiB], memory.total [MiB], utilization.gpu [%]
+NVIDIA GeForce RTX 5090, 12530 MiB, 32607 MiB, 0 %
+pid, used_gpu_memory [MiB]
+66492, 4170 MiB
+66491, 4170 MiB
+66490, 4170 MiB

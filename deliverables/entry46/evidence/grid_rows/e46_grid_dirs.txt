@@ -1,0 +1,6 @@
+e46_g1_run1 out/e46_g1_run1
+e46_g2_run1 out/e46_g2_run1
+e46_g1_run2 out/e46_g1_run2
+e46_g2_run2 out/e46_g2_run2
+e46_g1_run3 out/e46_g1_run3
+e46_g2_run3 out/e46_g2_run3

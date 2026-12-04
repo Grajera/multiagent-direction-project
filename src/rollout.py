@@ -230,6 +230,29 @@ class Ctx:
         accept/reject against (capability.judge)."""
         return self._ro.caps.get(name, frozenset())
 
+    def battery_left(self) -> float | None:
+        """entry 46 (DESIGN §12.14) FUEL-GAUGE LAW — the accounting
+        interface the brief asks for, and its SHAPE is its law: this
+        takes NO name argument. The executing agent may feel its OWN
+        pack exactly like it drives its own body; asking about
+        ANOTHER agent's pack is not banned by convention, it is
+        structurally unbuildable through this door (capability.py's
+        style: refuse to ship the cheat's interface, not the cheat).
+        The channels-only law banned ANOTHER mind's hidden state from
+        an observation — it never banned one's own body state, and an
+        executor that cannot see its own gauge cannot know it is
+        about to die mid-push (entry 45's measured death). Another
+        mind may still learn a level the lawful way: ON THE AIR —
+        entry 35's hello_battery beacon channel, or this agent's own
+        entry-46 answer payload — and only then, only because this
+        agent put it there, with the comms ledger as the witness.
+        None when no battery is modelled for this agent (c2, gate
+        fixtures): an absence the answer arm must face honestly
+        (feas_answer REFUSES to price a job with no gauge — never a
+        0, never a guess)."""
+        b = self._ro.batteries.get(self._ag.name)
+        return None if b is None else b.left
+
     def decide(self, klass, chosen, basis, enabled_by):
         links = sorted(tuple(sorted(p)) for p in self._ro.net.links_prev)
         self._ro.decisions.append({

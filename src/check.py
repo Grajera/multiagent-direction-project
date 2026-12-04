@@ -318,6 +318,136 @@ def check_authority(d: dict):
                            f"its fleet spec sets no revoke_on_unseat — "
                            f"the revocation law has no code path that "
                            f"could have produced it")
+    # ENTRY 46 (DESIGN §12.14) — the EXECUTOR-seam decision laws, scored
+    # from the DUMPS. Every new row shape and every new payload key
+    # REQUIRES the fleet knob that could have produced it (the x1
+    # knob-pairing family, three generations on), AND the decision
+    # ledger must AGREE with the comms ledger about every silence: a
+    # "held" row with a send on the wire, or a send with report_policy
+    # set and no choice row, are the two ways a run forges what the
+    # brief calls "what it chose NOT to send". Physics reject whys
+    # (no_cap/unarmed/busy, step-3 words) stay knob-free — they predate
+    # the seam; EXECUTOR whys (energy/judgment) require the arm.
+    _phys_why = ("no_cap", "unarmed", "busy")
+    for dec in d["decisions"]:
+        ag0, spec0 = dec["agent"], fleet.get(dec["agent"], {})
+        ch = dec["chosen"]
+        if dec["klass"] == "assignment" and ch.startswith("ask_task:"):
+            if not spec0.get("task_answer_policy"):
+                bad.append(f"{ag0} rows {ch!r} but its fleet spec sets no "
+                           "task_answer_policy — the TASK-answer ask has no "
+                           "code path that could have produced it (the "
+                           "leeway ask: row is a DIFFERENT, roe-gated law)")
+        if dec["klass"] == "assignment" and ch.startswith("reject_task:"):
+            why0 = ch.split(":", 2)[1]
+            if why0 not in _phys_why:
+                if not spec0.get("task_answer_policy"):
+                    bad.append(f"{ag0} rows {ch!r} — an EXECUTOR reject why "
+                               "with no task_answer_policy knob: the "
+                               "capability judge only ever states "
+                               f"{_phys_why}, so no path wrote this why")
+                elif why0 not in ("energy", "judgment"):
+                    bad.append(f"{ag0} executor-reject why {why0!r} is "
+                               "outside the answer-arm vocabulary "
+                               "{energy, judgment} — a why the fleet "
+                               "cannot score is a why the fleet must not "
+                               "put on the wire")
+        if (dec["klass"] == "comms"
+                and ch.startswith(("report:", "hold_report:"))):
+            if not spec0.get("report_policy"):
+                bad.append(f"{ag0} rows {ch!r} but its fleet spec sets no "
+                           "report_policy — an OPTIONAL-voice decision row "
+                           "with no optional voice installed: the silence "
+                           "is claimed by a run that never could have "
+                           "chosen it")
+        if (dec["klass"] == "comms"
+                and ch.startswith(("report:status:", "hold_report:status:"))
+                and not spec0.get("task_answer_policy")):
+            # the status choice only exists beside an energy-reject
+            # ANSWER, which only the answer seam can produce.
+            bad.append(f"{ag0} rows {ch!r} with no task_answer_policy — a "
+                       "DISCLOSURE choice presupposes a judged energy "
+                       "reject; neither exists without the answer seam")
+    for dec0 in d["decisions"]:
+        if (dec0["klass"] == "comms"
+                and dec0["chosen"].startswith("hold_report:contact:")):
+            site0 = dec0["chosen"].split(":", 2)[2]
+            if any(e.get("ev") == "send" and e.get("kind") == "REPORT"
+                   and (e.get("payload") or {}).get("note") == "contact"
+                   and (e.get("payload") or {}).get("site") == site0
+                   and e.get("frm") == dec0["agent"] for e in d["comms"]):
+                bad.append(f"{dec0['agent']} rows {dec0['chosen']!r} YET a "
+                           f"contact REPORT for {site0!r} from it IS on the "
+                           "wire — the silence and the send cannot both be "
+                           "true; one of the two ledgers is lying")
+    for e in d["comms"]:
+        p = e.get("payload") or {}
+        if (e.get("ev") == "send" and e.get("kind") == "QUERY"
+                and p.get("q_task") is not None):
+            if not fleet.get(e.get("frm"), {}).get("task_answer_policy"):
+                bad.append(f"QUERY from {e.get('frm')!r} carries q_task (a "
+                           "TASK-answer clarification) with no "
+                           "task_answer_policy knob — a protocol move no "
+                           "installed law could have made (entry-42: three "
+                           "letters, and this one's rider needs its arm)")
+        if (e.get("ev") == "send" and e.get("kind") == "REPORT"
+                and p.get("note") == "contact"
+                and fleet.get(e.get("frm"), {}).get("report_policy")):
+            row0 = f"report:contact:{p.get('site')}"
+            if not any(dd["chosen"] == row0 and dd["agent"] == e["frm"]
+                       for dd in d["decisions"]):
+                bad.append(f"contact REPORT from {e['frm']!r} for "
+                           f"{p.get('site')!r} with report_policy SET but "
+                           f"no {row0!r} row — an arm-gated send with no "
+                           "choice row is the seam silently bypassed")
+        if (e.get("ev") == "send" and e.get("kind") == "ANSWER"
+                and "battery_wh" in p):
+            frm0, spec0 = e["frm"], fleet.get(e.get("frm"), {})
+            if not spec0.get("task_answer_policy"):
+                bad.append(f"ANSWER from {frm0!r} carries battery_wh with "
+                           "no task_answer_policy — a level on the wire "
+                           "with no answer seam behind it (entry 35's "
+                           "beacon channel is the ONLY other lawful "
+                           "carrier, and it never rides an ANSWER)")
+            elif spec0.get("report_policy"):
+                # arm C: the level was a CHOICE — the comms ledger and
+                # the decision ledger must name the same site's choice.
+                sites0 = {(x.get("payload") or {}).get("site")
+                          for x in d["comms"]
+                          if x.get("ev") == "send"
+                          and x.get("kind") == "TASK"
+                          and x.get("mid") == p.get("q_mid")
+                          and x.get("to") == frm0}
+                if not any(dd["agent"] == frm0
+                           and dd["chosen"] == f"report:status:{s0}"
+                           for dd in d["decisions"] for s0 in sites0):
+                    bad.append(f"ANSWER from {frm0!r} states battery_wh "
+                               "with report_policy SET but no "
+                               "report:status:<site> row — the number "
+                               "reached the air without its recorded "
+                               "choice (forgery of arm C in one direction)")
+    for dec0 in d["decisions"]:
+        if (dec0["klass"] == "comms"
+                and dec0["chosen"].startswith("hold_report:status:")):
+            # the other direction of the disclosure pair: a recorded
+            # withholding must correspond to a real energy-reject
+            # ANSWER that carries NO number.
+            site0 = dec0["chosen"].split(":", 2)[2]
+            mids0 = {x["mid"] for x in d["comms"]
+                     if x.get("ev") == "send" and x.get("kind") == "TASK"
+                     and x.get("to") == dec0["agent"]
+                     and (x.get("payload") or {}).get("site") == site0}
+            if not any(e.get("ev") == "send" and e.get("kind") == "ANSWER"
+                       and e.get("frm") == dec0["agent"]
+                       and (e.get("payload") or {}).get("q_mid") in mids0
+                       and (e.get("payload") or {}).get("yes") is False
+                       and (e.get("payload") or {}).get("why") == "energy"
+                       and "battery_wh" not in (e.get("payload") or {})
+                       for e in d["comms"]):
+                bad.append(f"{dec0['agent']} rows {dec0['chosen']!r} but no "
+                           f"energy-reject ANSWER about {site0!r} withheld "
+                           "a level — a recorded silence with nothing "
+                           "held (forgery of arm C in the other direction)")
     for e in d["comms"]:
         if (e.get("ev") == "send" and e.get("kind") == "TASK"
                 and (e.get("payload") or {}).get("cap")):
@@ -835,6 +965,65 @@ def _check() -> int:
         if ok:
             bad.append("AUTHORITY did not catch a forged revoke_task "
                        "row on a scenario with no revoke_on_unseat knob")
+
+        # FORGE AN EXECUTOR DECISION (entry 46): s2's rover_b "refuses
+        # on energy" although its fleet spec carries NO
+        # task_answer_policy — physics whys only (no_cap/unarmed/busy)
+        # predate the seam, so an executor why on a knob-free fleet is
+        # the claim-without-its-mechanism family, one knob over.
+        def forge_exec_why(ds):
+            src = next(x for x in ds if x["klass"] == "assignment"
+                       and x["chosen"].startswith("task:"))
+            site = src["chosen"].split(":")[2]
+            ds.append(dict(src, agent="rover_b",
+                           chosen=f"reject_task:energy:push_debris:{site}",
+                           basis="order"))
+        t = tamper(td2, "decisions", forge_exec_why)
+        ok, _ = check_authority(t)
+        ok_n += 1 if not ok else 0
+        if ok:
+            bad.append("AUTHORITY did not catch a forged "
+                       "reject_task:energy row on a fleet with no "
+                       "task_answer_policy — the run claims a model "
+                       "refused when no model was installed")
+
+        # FORGE A CHOSEN SILENCE: a hold_report: row (arm C's ledger
+        # signature) on a fleet with no report_policy — the silence is
+        # claimed by a run that never had an optional voice to hold.
+        def forge_hold_row(ds):
+            src = next(x for x in ds if x["klass"] == "assignment"
+                       and x["chosen"].startswith("task:"))
+            ds.append(dict(src, agent="rover_b", klass="comms",
+                           chosen="hold_report:contact:crash_x",
+                           basis="own", enabled_by=None))
+        t = tamper(td2, "decisions", forge_hold_row)
+        ok, _ = check_authority(t)
+        ok_n += 1 if not ok else 0
+        if ok:
+            bad.append("AUTHORITY did not catch a forged hold_report "
+                       "row on a fleet with no report_policy — a "
+                       "silence attributed to no one")
+
+        # FORGE THE LEVEL ON THE WIRE: a battery_wh in an ANSWER
+        # payload from a fleet with no answer seam (entry 35's beacon
+        # channel is the only other lawful carrier, and it never
+        # rides an ANSWER — pairing that channel is entry 35's own
+        # gate, not a license here).
+        def forge_battery_answer(cs):
+            src = next(x for x in cs if x.get("ev") == "send"
+                       and x.get("kind") == "TASK")
+            cs.append(dict(src, kind="ANSWER", frm=src["to"],
+                           to=src["frm"], mid="forge46",
+                           payload={"q_mid": src["mid"], "yes": False,
+                                    "why": "energy", "battery_wh": 12.0}))
+        t = tamper(td2, "comms", forge_battery_answer)
+        ok, _ = check_authority(t)
+        ok_n += 1 if not ok else 0
+        if ok:
+            bad.append("AUTHORITY did not catch a forged battery_wh "
+                       "ANSWER on a fleet with no task_answer_policy — "
+                       "hidden state reaching the air with no law that "
+                       "could have released it")
 
         # FORGE THE PAIRING (entry 26): s2's shipped single-confirmer
         # trace re-labeled as if the map had DEMANDED two independent

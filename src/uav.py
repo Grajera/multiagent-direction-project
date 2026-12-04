@@ -217,6 +217,15 @@ class UAV(Clocked):
         # ctx.holds(assignment), and the rover still answers the TASK
         # under its own judge/busy law.
         self.task_policy = policy.load_policy(spec.get("task_policy"))
+        if (self.task_policy is not None
+                and self.task_policy.kind == "feas_answer"):
+            raise ValueError(
+                "task_policy: feas_answer is an EXECUTOR-seam arm — it "
+                "prices a rover's OWN task bill from its OWN gauge. "
+                "Wiring it to the tasker seam is theatre refused at "
+                "load: the tasker has no gauge to read and must not "
+                "gain one (the hidden-pack law, entry 46 — the tasker "
+                "learns a level only if the rover PUT it on the air).")
         self.lock_secs = float(spec.get("lock_secs", 40.0))
         self.lock_law = spec.get("lock_law", "continuous")
         # v1 tier discovery by name (the fleet is tiny); a scenario can
@@ -237,6 +246,16 @@ class UAV(Clocked):
                                          # completion trail's first leg)
         self.ineligible: dict = {}       # site -> rovers that REJECTED it
                                          # (the retry law's memory)
+        # entry 46 (DESIGN §12.14): the WHY a hand STATED when it
+        # rejected a capped TASK rides that ANSWER's payload — this
+        # uav's own radio ledger carried it all along; the record now
+        # KEEPS it, so a seam re-pick can be informed by the reason a
+        # hand gave, not only by a bare ban (the mask said "illegal";
+        # nobody ever said why). {site: {rover: why}}. Radio content,
+        # never sim truth — and ZERO of it moves the inline rule or a
+        # PPO vector (policy.py's gate: ppo_obs_vector bit-identical
+        # with the key present), so every pinned pick rides untouched.
+        self.rejected_whys: dict = {}
         self._wait_logged: set = set()   # (reason:site) stalls rown ONCE (s4)
         self._pick_facts: list = []      # entry 14: last pick's candidate
                                          # field (notes; never read by
@@ -484,6 +503,38 @@ class UAV(Clocked):
                "ineligible": {s2: sorted(self.ineligible[s2])
                               for s2 in sorted(self.ineligible)},
                "candidates": cands}
+        # entry 46: the whys this uav HEARD on the air (its own ANSWER
+        # payloads; see rejected_whys in __init__). TWO laws gate this
+        # key, and BOTH bit me at authoring — recorded because the
+        # guards earning them is the whole method:
+        #   (1) The §12.9.3 FIELD-EXACT observation law is PINNED for
+        # every trained/weights/rule arm: the RL training envs scan
+        # top-level obs keys EXACTLY, and pytest (test_rl_b_probe /
+        # test_rl_ppo / test_rl_train) caught my first version the
+        # day I wrote it — training stages have busy-rejects, so the
+        # key entered TRAINING observations. The key therefore rides
+        # ONLY for the language arm (kind llm): the prompt is the
+        # only consumer this entry has, and a frozen observation law
+        # gets NO "but it's radio content" exceptions — content or
+        # not, the field set is the law.
+        #   (2) Even for the language arm the key rides only when
+        # NON-empty: the LLMPolicy replay law re-verifies the
+        # recorded obs_sha before replaying any recorded answer, and
+        # the committed x42 traces have no rejections — an always-key
+        # version "drifted" their observation law with nothing added
+        # and REFUSED their replay (the guard was right, the observer
+        # was wrong; a fact that adds no fact must not change a
+        # hash).
+        # getattr, not attribute: the shipped test corps includes
+        # minimal hand-written policies that implement select() with
+        # NO .kind metadata (this line was the first uav read of kind
+        # and it broke one — full-suite caught it; a missing label
+        # must mean NOT-llm, i.e. the key NEVER rides wider).
+        if self.rejected_whys and \
+                getattr(self.task_policy, "kind", "") == "llm":
+            obs["rejected_whys"] = {s2: dict(sorted(w.items()))
+                                    for s2, w in sorted(
+                                        self.rejected_whys.items())}
         legal = [c["rover"] for c in cands] + ["wait"]
         action = self.task_policy.choose(obs, legal)
         ctx.note("assignment", "uav.task_policy.select", chosen=action,
@@ -608,6 +659,20 @@ class UAV(Clocked):
                 else:
                     self.dispatched.pop(d["site"], None)
                     self.ineligible.setdefault(d["site"], set()).add(d["rover"])
+                    # entry 46 (DESIGN §12.14): keep the WHY the hand
+                    # stated (physics whys no_cap/unarmed/busy rode
+                    # this payload long before entry 46; the executor
+                    # whys energy/judgment join them under the answer
+                    # seam). The ban already told every future pick
+                    # WHO may not be asked; this tells the seam
+                    # tasker WHY — and only the seam tasker ever reads
+                    # it (the inline rule never does; the PPO
+                    # vectorizer never does; the llm tasker's prompt
+                    # labels it as HEARD radio, not sim truth).
+                    w = m.payload.get("why")
+                    if w:
+                        self.rejected_whys.setdefault(
+                            d["site"], {})[d["rover"]] = str(w)
                     ctx.decide(klass="assignment",
                                chosen=f"task_rejected:{d['rover']}:{d['site']}",
                                basis="order", enabled_by=[m.mid])
@@ -1896,6 +1961,101 @@ def _check() -> bool:
             "halves of the energy channel PAIR BY REFUSAL, never by a "
             "silent zero (an invented 0 Wh would be hidden truth with "
             "a number on it)")
+
+    # 14) ENTRY 46 (DESIGN §12.14) ON THE TASKER SIDE: rejected_whys.
+    #     The WHY a hand stated when it refused rode the ANSWER payload
+    #     long before entry 46 (no_cap/unarmed/busy are step-3 facts);
+    #     the record now KEEPS it, so a seam re-pick CAN be informed by
+    #     the reason instead of only by the bare ban. (a) the physics
+    #     why from the item-9 stage lands in the uav's kept map:
+    say(dl.agents["uav"].rejected_whys == {"crash_w": {"rover_a": "unarmed"}},
+        "entry 46: the why this uav HEARD on the air (unarmed — a step-3 "
+        "physics word) is KEPT beside the ban that already came with the "
+        "NO: {site: {rover: why}}. Radio content, not sim truth: the "
+        "ANSWER payload carried it into this uav's own ledger; nothing "
+        "new reached the tasker, only something it already heard is now "
+        "REMEMBERED")
+
+    #     (b) the key rides ONLY the language arm, and only with
+    #         content. The RULE arm's §12.9.3 field-exact observation
+    #         is FROZEN — pytest's observation-scan trio
+    #         (test_rl_b_probe / test_rl_ppo / test_rl_train) caught
+    #         my first version the day I wrote it (training stages
+    #         have busy-rejects, so the key entered TRAINING obs),
+    #         and the fix is the CONSUMER law, never a wider field
+    #         set: a prompt feature rides prompts, nothing else.
+    class _WhySpy(policy.Policy):
+        def __init__(self, kind, real):
+            policy.Policy.__init__(self, {"name": kind})
+            self.kind = kind
+            self.real = real
+            self.seen = []
+
+        def select(self, obs, legal):
+            self.seen.append((dict(obs), list(legal)))
+            return self.real.select(obs, legal)
+
+    dwhy = _deleg_wreck(declare_a=True)
+    dwhy["fleet"]["uav"]["task_policy"] = {"name": "rule_based"}
+    ro_w = Rollout(dwhy)
+    spyw = _WhySpy("rule_based", policy.load_policy({"name": "rule_based"}))
+    ro_w.agents["uav"].task_policy = spyw
+    ro_w.run()
+    say(spyw.seen
+        and not any("rejected_whys" in s[0] for s in spyw.seen)
+        and any(d["chosen"].startswith("task_rejected:")
+                for d in ro_w.decisions)      # rejections DID happen...
+        and ro_w.agents["uav"].rejected_whys  # ...and ARE kept...
+        and ro_w.agents["c2"].goal_met and ro_w.audit_decisions() == [],
+        "the rule arm NEVER sees the key even though the rejections "
+        "happened and the uav REMEMBERS them: every rule-arm survey "
+        "stayed field-exact per §12.9.3 — the frozen observation law "
+        "gets no 'but it is radio-true content' exceptions; the scan "
+        "tests caught my first version, and the CONSUMER gets "
+        "narrowed, not the field set widened")
+    dwhy2 = _deleg_wreck(declare_a=True)
+    dwhy2["fleet"]["uav"]["task_policy"] = {"name": "rule_based"}
+    ro_l = Rollout(dwhy2)
+    spyl = _WhySpy("llm", policy.load_policy({"name": "rule_based"}))
+    ro_l.agents["uav"].task_policy = spyl
+    ro_l.run()
+    trej = min((d["t"] for d in ro_l.decisions
+                if d["chosen"].startswith("task_rejected:")), default=None)
+    say(spyl.seen and trej is not None
+        and not any("rejected_whys" in s[0] for s in spyl.seen
+                    if s[0]["t"] < trej)          # before the NO: the
+        #   language arm's survey is byte-identical to the pre-46 one
+        and all(s[0].get("rejected_whys") for s in spyl.seen
+                if "rejected_whys" in s[0])       # never key WITHOUT content
+        and any(s[0].get("rejected_whys")
+                == {"crash_w": {"rover_a": "unarmed"}}
+                for s in spyl.seen if s[0]["t"] >= trej)
+        and ro_l.agents["c2"].goal_met and ro_l.audit_decisions() == [],
+        "the language arm DOES see it, and only with content: early "
+        "surveys (nothing refused yet) are byte-identical to the "
+        "pre-entry-46 observation — the committed x42-era llm replays "
+        "keep passing their obs_sha law (the replay guard caught my "
+        "always-key version: guard right, observer wrong, recorded); "
+        "once rover_a's NO lands, the re-pick survey carries the why "
+        "the bare ban never told")
+
+    #     (c) THE THEATRE GUARD at the tasker seam: the executor arm
+    #         that PRICES a rover's own bill must never sit at the
+    #         tasker — the tasker has no gauge and must not gain one.
+    dg = _deleg_wreck()
+    dg["fleet"]["uav"]["task_policy"] = {"name": "feas_answer"}
+    try:
+        Rollout(dg).run()
+        say(False, "task_policy feas_answer at the tasker seam -> "
+                   "refused at load")
+    except ValueError as ex:
+        say("theatre" in str(ex),
+            "feas_answer wired to the TASKER seam dies at construction: "
+            "an arm at a seam it cannot operate looks like a decision "
+            "while re-enacting a baseline — refused loudly; the hidden-"
+            "pack law has a LOAD-TIME half (entry 46): the coordinator "
+            "learns a level only if a rover PUT it on the air, and no "
+            "arm choice smuggles the gauge the scenario did not")
 
     print("UAV_CHECK_OK" if ok else "UAV_CHECK_FAILED")
     return ok

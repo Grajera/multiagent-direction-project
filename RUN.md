@@ -985,6 +985,46 @@ CUDA_VISIBLE_DEVICES="" .venv-rl/bin/python3 tools/ppo_demo.py \
                              # (abstract 2-D, footer law on every frame; Isaac
                              # 3-D needs a MAP twin + an AUTHOR-RUN GPU window,
                              # demo/README.md procedure; Strata law).
+# ---- entry 46: independent specialist arms (DESIGN §12.14) ----
+python3 -I tools/e46_build.py          # REAL: E46_BUILD_OK — 13 x46 maps from e45
+                             # bytes, anchor-counted; refuses hand-edits; prints the
+                             # flat diffs (B-vs-C contrast = the 11-key report_policy set).
+python3 -I tools/e46_cert.py --self-check     # REAL: E46_CERT_SELFCHECK
+bash tools/run_grids_e46.sh  # REAL: GRID_RUNS_DONE — e46_g1 (hidden trio) + e46_g2
+                             # (_fa trio) x {inline,rule,fixed_a,fixed_b,ppo x10},
+                             # feas/ppo_bc EXCLUDED BY LAW (they READ the beacon
+                             # channel this family turns off); run TWICE; the
+                             # 3rd pass post-uav-fix also ran (out/e46_g*_run3).
+python3 -I tools/e46_cert.py --manifest out/e46_grid_dirs.txt
+                             # REAL: E46_CERT_OK (84 cells x 6 runs; twin/chain flat
+                             # diffs; digest identity; hidden bills 81.697/87.663 vs
+                             # e45 81.70/87.66; per-cell physics laws incl. the
+                             # accept-unaffordable-MUST-die law and the feas-never-
+                             # accepts law; HELLO-battery wire scan zero hits;
+                             # contrast + negative-control existence).
+python3 -I tools/e46_telem.py --manifest out/e46_grid_dirs.txt \
+        --llmrun out/e46run_... (x7)  # REAL: E46_TELEMETRY_OK — payload bytes only
+                             # (no protocol-overhead model -> no on-wire claim),
+                             # never-sent (hold_report) counted apart from dropped,
+                             # energy by mode, inference per seam.
+python3 -I tools/e46_tables.py         # REAL: E46_TABLES_OK (tables from machine facts).
+# HPC serving (entry-42 scripts REUSED unchanged):
+scp tools/hpc/serve_hold.slurm usu-hpc:~/e46_hold.slurm
+ssh usu-hpc 'E42_HOLD_MIN=60 sbatch -w adrian ~/e46_hold.slurm'   # REAL: job 1853
+ssh usu-hpc 'ssh-keyscan -t ed25519,ecdsa,rsa adrian 2>/dev/null' >> ~/.ssh/known_hosts
+                             # REAL: NEW law — from a fresh workstation pin adrian's
+                             # host key THROUGH the jump (login cannot reach compute
+                             # ports; the tunnel's first hop verifies it).
+ssh -o ExitOnForwardFailure=yes -f -N -J mgrajera@usu-hpc \
+    -L 8001:localhost:8001 -L 8002:localhost:8002 -L 8003:localhost:8003 mgrajera@adrian
+                             # REAL: TUNNEL_UP; curl /health 200 x3.
+.venv-rl/bin/python3 tools/e46_run.py --scenario x46_lb_llmB      # REAL: E46_RUN_OK
+                             # (x7 arms: llmB/llmC x {parent,la,lb} + lb_llmBt; 21
+                             # live calls 0 fallbacks; participation matrix from
+                             # select-notes x calls; NOT_EXERCISED labelled; replay
+                             # swap: offline rescore re-verifies masks + obs_sha).
+ssh usu-hpc 'scancel 1853'   # REAL: queue verified EMPTY; GPU handed back; runtime
+                             # nvidia lines + sacct CANCELLED+ trail in evidence/.
 # PLANNED, not implemented:
 python3 src/run_mission.py --scenario s3_uplink_cut --variant vote   # refuses AT LOAD,
                              # honestly: "vote" is not even a tier in authority.py, and

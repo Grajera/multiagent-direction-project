@@ -1,0 +1,4124 @@
+{
+ "cells": {
+  "x46/fixed_a": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46/fixed_b": {
+   "bytes_sent": {
+    "ANSWER": 54,
+    "HELLO": 18177,
+    "ORDER": 81,
+    "REPORT": 947,
+    "TASK": 138
+   },
+   "delivers": {
+    "ANSWER": 1,
+    "HELLO": 266,
+    "ORDER": 1,
+    "REPORT": 9,
+    "TASK": 1
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 11
+   },
+   "drops": {
+    "HELLO": 11
+   },
+   "energy_by_agent_mode": {
+    "rover_a.idle": 1.5700010000000726,
+    "rover_b.drive": 4.556666332999987,
+    "rover_b.idle": 2.6262505330000785,
+    "rover_b.push_debris": 80.48000000000059,
+    "uav.hover": 2.0216667029999886,
+    "uav.idle": 5.585001188000158
+   },
+   "energy_total": {
+    "rover_a": 1.5700010000000726,
+    "rover_b": 87.6629168659984,
+    "uav": 7.60666789100015
+   },
+   "hold_tasking": 91,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 1,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 9,
+    "TASK": 1
+   }
+  },
+  "x46/inline": {
+   "bytes_sent": {
+    "ANSWER": 108,
+    "HELLO": 18222,
+    "ORDER": 81,
+    "REPORT": 1223,
+    "TASK": 294
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 264,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 14
+   },
+   "drops": {
+    "HELLO": 14
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 5.563332794999872,
+    "rover_a.idle": 0.7570837949999881,
+    "rover_b.drive": 4.556666332999987,
+    "rover_b.idle": 2.6262505330000785,
+    "rover_b.push_debris": 80.48000000000059,
+    "uav.hover": 2.0716667029999885,
+    "uav.idle": 5.635001188000158
+   },
+   "energy_total": {
+    "rover_a": 6.32041658999973,
+    "rover_b": 87.6629168659984,
+    "uav": 7.7066678910001505
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 2
+   }
+  },
+  "x46/ppo:0": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46/ppo:1": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 294
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.6622222740000083,
+    "uav.idle": 5.457778904000142
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000095
+   },
+   "hold_tasking": 1,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46/ppo:2": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46/ppo:3": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 294
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.6622222740000083,
+    "uav.idle": 5.457778904000142
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000095
+   },
+   "hold_tasking": 1,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46/ppo:4": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46/ppo:5": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46/ppo:6": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46/ppo:7": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46/ppo:8": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46/ppo:9": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46/rule_based": {
+   "bytes_sent": {
+    "ANSWER": 108,
+    "HELLO": 18222,
+    "ORDER": 81,
+    "REPORT": 1223,
+    "TASK": 294
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 264,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 14
+   },
+   "drops": {
+    "HELLO": 14
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 5.563332794999872,
+    "rover_a.idle": 0.7570837949999881,
+    "rover_b.drive": 4.556666332999987,
+    "rover_b.idle": 2.6262505330000785,
+    "rover_b.push_debris": 80.48000000000059,
+    "uav.hover": 2.0716667029999885,
+    "uav.idle": 5.635001188000158
+   },
+   "energy_total": {
+    "rover_a": 6.32041658999973,
+    "rover_b": 87.6629168659984,
+    "uav": 7.7066678910001505
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 2
+   }
+  },
+  "x46_fa/fixed_a": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_fa/fixed_b": {
+   "bytes_sent": {
+    "ANSWER": 54,
+    "HELLO": 18177,
+    "ORDER": 81,
+    "REPORT": 947,
+    "TASK": 138
+   },
+   "delivers": {
+    "ANSWER": 1,
+    "HELLO": 266,
+    "ORDER": 1,
+    "REPORT": 9,
+    "TASK": 1
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 11
+   },
+   "drops": {
+    "HELLO": 11
+   },
+   "energy_by_agent_mode": {
+    "rover_a.idle": 1.5700010000000726,
+    "rover_b.drive": 4.556666332999987,
+    "rover_b.idle": 2.6262505330000785,
+    "rover_b.push_debris": 80.48000000000059,
+    "uav.hover": 2.0216667029999886,
+    "uav.idle": 5.585001188000158
+   },
+   "energy_total": {
+    "rover_a": 1.5700010000000726,
+    "rover_b": 87.6629168659984,
+    "uav": 7.60666789100015
+   },
+   "hold_tasking": 91,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 1,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 9,
+    "TASK": 1
+   }
+  },
+  "x46_fa/inline": {
+   "bytes_sent": {
+    "ANSWER": 108,
+    "HELLO": 18222,
+    "ORDER": 81,
+    "REPORT": 1223,
+    "TASK": 294
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 264,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 14
+   },
+   "drops": {
+    "HELLO": 14
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 5.563332794999872,
+    "rover_a.idle": 0.7570837949999881,
+    "rover_b.drive": 4.556666332999987,
+    "rover_b.idle": 2.6262505330000785,
+    "rover_b.push_debris": 80.48000000000059,
+    "uav.hover": 2.0716667029999885,
+    "uav.idle": 5.635001188000158
+   },
+   "energy_total": {
+    "rover_a": 6.32041658999973,
+    "rover_b": 87.6629168659984,
+    "uav": 7.7066678910001505
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 2
+   }
+  },
+  "x46_fa/ppo:0": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_fa/ppo:1": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 294
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.6622222740000083,
+    "uav.idle": 5.457778904000142
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000095
+   },
+   "hold_tasking": 1,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_fa/ppo:2": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_fa/ppo:3": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 294
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.6622222740000083,
+    "uav.idle": 5.457778904000142
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000095
+   },
+   "hold_tasking": 1,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_fa/ppo:4": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_fa/ppo:5": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_fa/ppo:6": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_fa/ppo:7": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_fa/ppo:8": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_fa/ppo:9": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_fa/rule_based": {
+   "bytes_sent": {
+    "ANSWER": 108,
+    "HELLO": 18222,
+    "ORDER": 81,
+    "REPORT": 1223,
+    "TASK": 294
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 264,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 14
+   },
+   "drops": {
+    "HELLO": 14
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 5.563332794999872,
+    "rover_a.idle": 0.7570837949999881,
+    "rover_b.drive": 4.556666332999987,
+    "rover_b.idle": 2.6262505330000785,
+    "rover_b.push_debris": 80.48000000000059,
+    "uav.hover": 2.0716667029999885,
+    "uav.idle": 5.635001188000158
+   },
+   "energy_total": {
+    "rover_a": 6.32041658999973,
+    "rover_b": 87.6629168659984,
+    "uav": 7.7066678910001505
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 2
+   }
+  },
+  "x46_la/fixed_a": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 14892,
+    "ORDER": 81,
+    "REPORT": 86,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 215,
+    "ORDER": 1,
+    "REPORT": 1,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 9
+   },
+   "drops": {
+    "HELLO": 9
+   },
+   "energy_by_agent_mode": {
+    "rover_a.dead": 0.0,
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 0.4887503429999945,
+    "rover_a.push_debris": 64.22458333300037,
+    "rover_b.idle": 4.210001000000142,
+    "uav.hover": 1.1733333539999953,
+    "uav.idle": 4.963334584000179
+   },
+   "energy_total": {
+    "rover_a": 65.00000031600038,
+    "rover_b": 4.210001000000142,
+    "uav": 6.136667938000207
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 228,
+    "ORDER": 1,
+    "REPORT": 1,
+    "TASK": 2
+   }
+  },
+  "x46_la/fixed_b": {
+   "bytes_sent": {
+    "ANSWER": 54,
+    "HELLO": 18177,
+    "ORDER": 81,
+    "REPORT": 947,
+    "TASK": 138
+   },
+   "delivers": {
+    "ANSWER": 1,
+    "HELLO": 266,
+    "ORDER": 1,
+    "REPORT": 9,
+    "TASK": 1
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 11
+   },
+   "drops": {
+    "HELLO": 11
+   },
+   "energy_by_agent_mode": {
+    "rover_a.idle": 1.5700010000000726,
+    "rover_b.drive": 4.556666332999987,
+    "rover_b.idle": 2.6262505330000785,
+    "rover_b.push_debris": 80.48000000000059,
+    "uav.hover": 2.0216667029999886,
+    "uav.idle": 5.585001188000158
+   },
+   "energy_total": {
+    "rover_a": 1.5700010000000726,
+    "rover_b": 87.6629168659984,
+    "uav": 7.60666789100015
+   },
+   "hold_tasking": 91,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 1,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 9,
+    "TASK": 1
+   }
+  },
+  "x46_la/inline": {
+   "bytes_sent": {
+    "ANSWER": 108,
+    "HELLO": 18222,
+    "ORDER": 81,
+    "REPORT": 1223,
+    "TASK": 294
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 264,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 14
+   },
+   "drops": {
+    "HELLO": 14
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 5.563332794999872,
+    "rover_a.idle": 0.7570837949999881,
+    "rover_b.drive": 4.556666332999987,
+    "rover_b.idle": 2.6262505330000785,
+    "rover_b.push_debris": 80.48000000000059,
+    "uav.hover": 2.0716667029999885,
+    "uav.idle": 5.635001188000158
+   },
+   "energy_total": {
+    "rover_a": 6.32041658999973,
+    "rover_b": 87.6629168659984,
+    "uav": 7.7066678910001505
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 2
+   }
+  },
+  "x46_la/ppo:0": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 14892,
+    "ORDER": 81,
+    "REPORT": 86,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 215,
+    "ORDER": 1,
+    "REPORT": 1,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 9
+   },
+   "drops": {
+    "HELLO": 9
+   },
+   "energy_by_agent_mode": {
+    "rover_a.dead": 0.0,
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 0.4887503429999945,
+    "rover_a.push_debris": 64.22458333300037,
+    "rover_b.idle": 4.210001000000142,
+    "uav.hover": 1.1733333539999953,
+    "uav.idle": 4.963334584000179
+   },
+   "energy_total": {
+    "rover_a": 65.00000031600038,
+    "rover_b": 4.210001000000142,
+    "uav": 6.136667938000207
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 228,
+    "ORDER": 1,
+    "REPORT": 1,
+    "TASK": 2
+   }
+  },
+  "x46_la/ppo:1": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 14892,
+    "ORDER": 81,
+    "REPORT": 86,
+    "TASK": 294
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 215,
+    "ORDER": 1,
+    "REPORT": 1,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 9
+   },
+   "drops": {
+    "HELLO": 9
+   },
+   "energy_by_agent_mode": {
+    "rover_a.dead": 0.0,
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 0.4887503429999945,
+    "rover_a.push_debris": 64.22458333300037,
+    "rover_b.idle": 4.210001000000142,
+    "uav.hover": 1.1233333539999955,
+    "uav.idle": 5.013334584000178
+   },
+   "energy_total": {
+    "rover_a": 65.00000031600038,
+    "rover_b": 4.210001000000142,
+    "uav": 6.1366679380002065
+   },
+   "hold_tasking": 1,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 228,
+    "ORDER": 1,
+    "REPORT": 1,
+    "TASK": 2
+   }
+  },
+  "x46_la/ppo:2": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 14892,
+    "ORDER": 81,
+    "REPORT": 86,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 215,
+    "ORDER": 1,
+    "REPORT": 1,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 9
+   },
+   "drops": {
+    "HELLO": 9
+   },
+   "energy_by_agent_mode": {
+    "rover_a.dead": 0.0,
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 0.4887503429999945,
+    "rover_a.push_debris": 64.22458333300037,
+    "rover_b.idle": 4.210001000000142,
+    "uav.hover": 1.1733333539999953,
+    "uav.idle": 4.963334584000179
+   },
+   "energy_total": {
+    "rover_a": 65.00000031600038,
+    "rover_b": 4.210001000000142,
+    "uav": 6.136667938000207
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 228,
+    "ORDER": 1,
+    "REPORT": 1,
+    "TASK": 2
+   }
+  },
+  "x46_la/ppo:3": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 14892,
+    "ORDER": 81,
+    "REPORT": 86,
+    "TASK": 294
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 215,
+    "ORDER": 1,
+    "REPORT": 1,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 9
+   },
+   "drops": {
+    "HELLO": 9
+   },
+   "energy_by_agent_mode": {
+    "rover_a.dead": 0.0,
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 0.4887503429999945,
+    "rover_a.push_debris": 64.22458333300037,
+    "rover_b.idle": 4.210001000000142,
+    "uav.hover": 1.1233333539999955,
+    "uav.idle": 5.013334584000178
+   },
+   "energy_total": {
+    "rover_a": 65.00000031600038,
+    "rover_b": 4.210001000000142,
+    "uav": 6.1366679380002065
+   },
+   "hold_tasking": 1,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 228,
+    "ORDER": 1,
+    "REPORT": 1,
+    "TASK": 2
+   }
+  },
+  "x46_la/ppo:4": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 14892,
+    "ORDER": 81,
+    "REPORT": 86,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 215,
+    "ORDER": 1,
+    "REPORT": 1,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 9
+   },
+   "drops": {
+    "HELLO": 9
+   },
+   "energy_by_agent_mode": {
+    "rover_a.dead": 0.0,
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 0.4887503429999945,
+    "rover_a.push_debris": 64.22458333300037,
+    "rover_b.idle": 4.210001000000142,
+    "uav.hover": 1.1733333539999953,
+    "uav.idle": 4.963334584000179
+   },
+   "energy_total": {
+    "rover_a": 65.00000031600038,
+    "rover_b": 4.210001000000142,
+    "uav": 6.136667938000207
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 228,
+    "ORDER": 1,
+    "REPORT": 1,
+    "TASK": 2
+   }
+  },
+  "x46_la/ppo:5": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 14892,
+    "ORDER": 81,
+    "REPORT": 86,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 215,
+    "ORDER": 1,
+    "REPORT": 1,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 9
+   },
+   "drops": {
+    "HELLO": 9
+   },
+   "energy_by_agent_mode": {
+    "rover_a.dead": 0.0,
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 0.4887503429999945,
+    "rover_a.push_debris": 64.22458333300037,
+    "rover_b.idle": 4.210001000000142,
+    "uav.hover": 1.1733333539999953,
+    "uav.idle": 4.963334584000179
+   },
+   "energy_total": {
+    "rover_a": 65.00000031600038,
+    "rover_b": 4.210001000000142,
+    "uav": 6.136667938000207
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 228,
+    "ORDER": 1,
+    "REPORT": 1,
+    "TASK": 2
+   }
+  },
+  "x46_la/ppo:6": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 14892,
+    "ORDER": 81,
+    "REPORT": 86,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 215,
+    "ORDER": 1,
+    "REPORT": 1,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 9
+   },
+   "drops": {
+    "HELLO": 9
+   },
+   "energy_by_agent_mode": {
+    "rover_a.dead": 0.0,
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 0.4887503429999945,
+    "rover_a.push_debris": 64.22458333300037,
+    "rover_b.idle": 4.210001000000142,
+    "uav.hover": 1.1733333539999953,
+    "uav.idle": 4.963334584000179
+   },
+   "energy_total": {
+    "rover_a": 65.00000031600038,
+    "rover_b": 4.210001000000142,
+    "uav": 6.136667938000207
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 228,
+    "ORDER": 1,
+    "REPORT": 1,
+    "TASK": 2
+   }
+  },
+  "x46_la/ppo:7": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 14892,
+    "ORDER": 81,
+    "REPORT": 86,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 215,
+    "ORDER": 1,
+    "REPORT": 1,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 9
+   },
+   "drops": {
+    "HELLO": 9
+   },
+   "energy_by_agent_mode": {
+    "rover_a.dead": 0.0,
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 0.4887503429999945,
+    "rover_a.push_debris": 64.22458333300037,
+    "rover_b.idle": 4.210001000000142,
+    "uav.hover": 1.1733333539999953,
+    "uav.idle": 4.963334584000179
+   },
+   "energy_total": {
+    "rover_a": 65.00000031600038,
+    "rover_b": 4.210001000000142,
+    "uav": 6.136667938000207
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 228,
+    "ORDER": 1,
+    "REPORT": 1,
+    "TASK": 2
+   }
+  },
+  "x46_la/ppo:8": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 14892,
+    "ORDER": 81,
+    "REPORT": 86,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 215,
+    "ORDER": 1,
+    "REPORT": 1,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 9
+   },
+   "drops": {
+    "HELLO": 9
+   },
+   "energy_by_agent_mode": {
+    "rover_a.dead": 0.0,
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 0.4887503429999945,
+    "rover_a.push_debris": 64.22458333300037,
+    "rover_b.idle": 4.210001000000142,
+    "uav.hover": 1.1733333539999953,
+    "uav.idle": 4.963334584000179
+   },
+   "energy_total": {
+    "rover_a": 65.00000031600038,
+    "rover_b": 4.210001000000142,
+    "uav": 6.136667938000207
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 228,
+    "ORDER": 1,
+    "REPORT": 1,
+    "TASK": 2
+   }
+  },
+  "x46_la/ppo:9": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 14892,
+    "ORDER": 81,
+    "REPORT": 86,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 215,
+    "ORDER": 1,
+    "REPORT": 1,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 9
+   },
+   "drops": {
+    "HELLO": 9
+   },
+   "energy_by_agent_mode": {
+    "rover_a.dead": 0.0,
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 0.4887503429999945,
+    "rover_a.push_debris": 64.22458333300037,
+    "rover_b.idle": 4.210001000000142,
+    "uav.hover": 1.1733333539999953,
+    "uav.idle": 4.963334584000179
+   },
+   "energy_total": {
+    "rover_a": 65.00000031600038,
+    "rover_b": 4.210001000000142,
+    "uav": 6.136667938000207
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 228,
+    "ORDER": 1,
+    "REPORT": 1,
+    "TASK": 2
+   }
+  },
+  "x46_la/rule_based": {
+   "bytes_sent": {
+    "ANSWER": 108,
+    "HELLO": 18222,
+    "ORDER": 81,
+    "REPORT": 1223,
+    "TASK": 294
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 264,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 14
+   },
+   "drops": {
+    "HELLO": 14
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 5.563332794999872,
+    "rover_a.idle": 0.7570837949999881,
+    "rover_b.drive": 4.556666332999987,
+    "rover_b.idle": 2.6262505330000785,
+    "rover_b.push_debris": 80.48000000000059,
+    "uav.hover": 2.0716667029999885,
+    "uav.idle": 5.635001188000158
+   },
+   "energy_total": {
+    "rover_a": 6.32041658999973,
+    "rover_b": 87.6629168659984,
+    "uav": 7.7066678910001505
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 2
+   }
+  },
+  "x46_la_fa/fixed_a": {
+   "bytes_sent": {
+    "ANSWER": 147,
+    "HELLO": 18627,
+    "ORDER": 81,
+    "REPORT": 576,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 249,
+    "ORDER": 1,
+    "REPORT": 5,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 30
+   },
+   "drops": {
+    "HELLO": 30
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 5.563332794999872,
+    "rover_a.idle": 0.7770837949999881,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 1.1733333539999953,
+    "uav.idle": 5.8633345840001745
+   },
+   "energy_total": {
+    "rover_a": 6.340416589999727,
+    "rover_b": 4.850000999999992,
+    "uav": 7.036667938000204
+   },
+   "hold_tasking": 99,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 5,
+    "TASK": 2
+   }
+  },
+  "x46_la_fa/fixed_b": {
+   "bytes_sent": {
+    "ANSWER": 54,
+    "HELLO": 18177,
+    "ORDER": 81,
+    "REPORT": 947,
+    "TASK": 138
+   },
+   "delivers": {
+    "ANSWER": 1,
+    "HELLO": 266,
+    "ORDER": 1,
+    "REPORT": 9,
+    "TASK": 1
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 11
+   },
+   "drops": {
+    "HELLO": 11
+   },
+   "energy_by_agent_mode": {
+    "rover_a.idle": 1.5700010000000726,
+    "rover_b.drive": 4.556666332999987,
+    "rover_b.idle": 2.6262505330000785,
+    "rover_b.push_debris": 80.48000000000059,
+    "uav.hover": 2.0216667029999886,
+    "uav.idle": 5.585001188000158
+   },
+   "energy_total": {
+    "rover_a": 1.5700010000000726,
+    "rover_b": 87.6629168659984,
+    "uav": 7.60666789100015
+   },
+   "hold_tasking": 91,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 1,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 9,
+    "TASK": 1
+   }
+  },
+  "x46_la_fa/inline": {
+   "bytes_sent": {
+    "ANSWER": 108,
+    "HELLO": 18222,
+    "ORDER": 81,
+    "REPORT": 1223,
+    "TASK": 294
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 264,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 14
+   },
+   "drops": {
+    "HELLO": 14
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 5.563332794999872,
+    "rover_a.idle": 0.7570837949999881,
+    "rover_b.drive": 4.556666332999987,
+    "rover_b.idle": 2.6262505330000785,
+    "rover_b.push_debris": 80.48000000000059,
+    "uav.hover": 2.0716667029999885,
+    "uav.idle": 5.635001188000158
+   },
+   "energy_total": {
+    "rover_a": 6.32041658999973,
+    "rover_b": 87.6629168659984,
+    "uav": 7.7066678910001505
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 2
+   }
+  },
+  "x46_la_fa/ppo:0": {
+   "bytes_sent": {
+    "ANSWER": 201,
+    "HELLO": 18243,
+    "ORDER": 81,
+    "REPORT": 1223,
+    "TASK": 449
+   },
+   "delivers": {
+    "ANSWER": 3,
+    "HELLO": 264,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 3
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 14
+   },
+   "drops": {
+    "HELLO": 14
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 5.563332794999872,
+    "rover_a.idle": 0.7770837949999881,
+    "rover_b.drive": 4.616666332999988,
+    "rover_b.idle": 2.5662505330000784,
+    "rover_b.push_debris": 80.4800000000006,
+    "uav.hover": 2.0438889229999897,
+    "uav.idle": 5.64611230800016
+   },
+   "energy_total": {
+    "rover_a": 6.340416589999727,
+    "rover_b": 87.66291686599847,
+    "uav": 7.690001231000158
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 3,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 3
+   }
+  },
+  "x46_la_fa/ppo:1": {
+   "bytes_sent": {
+    "ANSWER": 201,
+    "HELLO": 18243,
+    "ORDER": 81,
+    "REPORT": 1223,
+    "TASK": 449
+   },
+   "delivers": {
+    "ANSWER": 3,
+    "HELLO": 264,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 3
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 14
+   },
+   "drops": {
+    "HELLO": 14
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 5.563332794999872,
+    "rover_a.idle": 0.7770837949999881,
+    "rover_b.drive": 4.616666332999988,
+    "rover_b.idle": 2.5662505330000784,
+    "rover_b.push_debris": 80.4800000000006,
+    "uav.hover": 2.0438889229999897,
+    "uav.idle": 5.64611230800016
+   },
+   "energy_total": {
+    "rover_a": 6.340416589999727,
+    "rover_b": 87.66291686599847,
+    "uav": 7.690001231000158
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 3,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 3
+   }
+  },
+  "x46_la_fa/ppo:2": {
+   "bytes_sent": {
+    "ANSWER": 201,
+    "HELLO": 18243,
+    "ORDER": 81,
+    "REPORT": 1223,
+    "TASK": 449
+   },
+   "delivers": {
+    "ANSWER": 3,
+    "HELLO": 264,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 3
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 14
+   },
+   "drops": {
+    "HELLO": 14
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 5.563332794999872,
+    "rover_a.idle": 0.7770837949999881,
+    "rover_b.drive": 4.616666332999988,
+    "rover_b.idle": 2.5662505330000784,
+    "rover_b.push_debris": 80.4800000000006,
+    "uav.hover": 2.0438889229999897,
+    "uav.idle": 5.64611230800016
+   },
+   "energy_total": {
+    "rover_a": 6.340416589999727,
+    "rover_b": 87.66291686599847,
+    "uav": 7.690001231000158
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 3,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 3
+   }
+  },
+  "x46_la_fa/ppo:3": {
+   "bytes_sent": {
+    "ANSWER": 201,
+    "HELLO": 18243,
+    "ORDER": 81,
+    "REPORT": 1223,
+    "TASK": 449
+   },
+   "delivers": {
+    "ANSWER": 3,
+    "HELLO": 264,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 3
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 14
+   },
+   "drops": {
+    "HELLO": 14
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 5.563332794999872,
+    "rover_a.idle": 0.7770837949999881,
+    "rover_b.drive": 4.616666332999988,
+    "rover_b.idle": 2.5662505330000784,
+    "rover_b.push_debris": 80.4800000000006,
+    "uav.hover": 2.0438889229999897,
+    "uav.idle": 5.64611230800016
+   },
+   "energy_total": {
+    "rover_a": 6.340416589999727,
+    "rover_b": 87.66291686599847,
+    "uav": 7.690001231000158
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 3,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 3
+   }
+  },
+  "x46_la_fa/ppo:4": {
+   "bytes_sent": {
+    "ANSWER": 201,
+    "HELLO": 18243,
+    "ORDER": 81,
+    "REPORT": 1223,
+    "TASK": 449
+   },
+   "delivers": {
+    "ANSWER": 3,
+    "HELLO": 264,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 3
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 14
+   },
+   "drops": {
+    "HELLO": 14
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 5.563332794999872,
+    "rover_a.idle": 0.7770837949999881,
+    "rover_b.drive": 4.616666332999988,
+    "rover_b.idle": 2.5662505330000784,
+    "rover_b.push_debris": 80.4800000000006,
+    "uav.hover": 2.0438889229999897,
+    "uav.idle": 5.64611230800016
+   },
+   "energy_total": {
+    "rover_a": 6.340416589999727,
+    "rover_b": 87.66291686599847,
+    "uav": 7.690001231000158
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 3,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 3
+   }
+  },
+  "x46_la_fa/ppo:5": {
+   "bytes_sent": {
+    "ANSWER": 201,
+    "HELLO": 18243,
+    "ORDER": 81,
+    "REPORT": 1223,
+    "TASK": 449
+   },
+   "delivers": {
+    "ANSWER": 3,
+    "HELLO": 264,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 3
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 14
+   },
+   "drops": {
+    "HELLO": 14
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 5.563332794999872,
+    "rover_a.idle": 0.7770837949999881,
+    "rover_b.drive": 4.616666332999988,
+    "rover_b.idle": 2.5662505330000784,
+    "rover_b.push_debris": 80.4800000000006,
+    "uav.hover": 2.0438889229999897,
+    "uav.idle": 5.64611230800016
+   },
+   "energy_total": {
+    "rover_a": 6.340416589999727,
+    "rover_b": 87.66291686599847,
+    "uav": 7.690001231000158
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 3,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 3
+   }
+  },
+  "x46_la_fa/ppo:6": {
+   "bytes_sent": {
+    "ANSWER": 201,
+    "HELLO": 18243,
+    "ORDER": 81,
+    "REPORT": 1223,
+    "TASK": 449
+   },
+   "delivers": {
+    "ANSWER": 3,
+    "HELLO": 264,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 3
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 14
+   },
+   "drops": {
+    "HELLO": 14
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 5.563332794999872,
+    "rover_a.idle": 0.7770837949999881,
+    "rover_b.drive": 4.616666332999988,
+    "rover_b.idle": 2.5662505330000784,
+    "rover_b.push_debris": 80.4800000000006,
+    "uav.hover": 2.0438889229999897,
+    "uav.idle": 5.64611230800016
+   },
+   "energy_total": {
+    "rover_a": 6.340416589999727,
+    "rover_b": 87.66291686599847,
+    "uav": 7.690001231000158
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 3,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 3
+   }
+  },
+  "x46_la_fa/ppo:7": {
+   "bytes_sent": {
+    "ANSWER": 201,
+    "HELLO": 18243,
+    "ORDER": 81,
+    "REPORT": 1223,
+    "TASK": 449
+   },
+   "delivers": {
+    "ANSWER": 3,
+    "HELLO": 264,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 3
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 14
+   },
+   "drops": {
+    "HELLO": 14
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 5.563332794999872,
+    "rover_a.idle": 0.7770837949999881,
+    "rover_b.drive": 4.616666332999988,
+    "rover_b.idle": 2.5662505330000784,
+    "rover_b.push_debris": 80.4800000000006,
+    "uav.hover": 2.0438889229999897,
+    "uav.idle": 5.64611230800016
+   },
+   "energy_total": {
+    "rover_a": 6.340416589999727,
+    "rover_b": 87.66291686599847,
+    "uav": 7.690001231000158
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 3,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 3
+   }
+  },
+  "x46_la_fa/ppo:8": {
+   "bytes_sent": {
+    "ANSWER": 201,
+    "HELLO": 18243,
+    "ORDER": 81,
+    "REPORT": 1223,
+    "TASK": 449
+   },
+   "delivers": {
+    "ANSWER": 3,
+    "HELLO": 264,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 3
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 14
+   },
+   "drops": {
+    "HELLO": 14
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 5.563332794999872,
+    "rover_a.idle": 0.7770837949999881,
+    "rover_b.drive": 4.616666332999988,
+    "rover_b.idle": 2.5662505330000784,
+    "rover_b.push_debris": 80.4800000000006,
+    "uav.hover": 2.0438889229999897,
+    "uav.idle": 5.64611230800016
+   },
+   "energy_total": {
+    "rover_a": 6.340416589999727,
+    "rover_b": 87.66291686599847,
+    "uav": 7.690001231000158
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 3,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 3
+   }
+  },
+  "x46_la_fa/ppo:9": {
+   "bytes_sent": {
+    "ANSWER": 201,
+    "HELLO": 18243,
+    "ORDER": 81,
+    "REPORT": 1223,
+    "TASK": 449
+   },
+   "delivers": {
+    "ANSWER": 3,
+    "HELLO": 264,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 3
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 14
+   },
+   "drops": {
+    "HELLO": 14
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 5.563332794999872,
+    "rover_a.idle": 0.7770837949999881,
+    "rover_b.drive": 4.616666332999988,
+    "rover_b.idle": 2.5662505330000784,
+    "rover_b.push_debris": 80.4800000000006,
+    "uav.hover": 2.0438889229999897,
+    "uav.idle": 5.64611230800016
+   },
+   "energy_total": {
+    "rover_a": 6.340416589999727,
+    "rover_b": 87.66291686599847,
+    "uav": 7.690001231000158
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 3,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 3
+   }
+  },
+  "x46_la_fa/rule_based": {
+   "bytes_sent": {
+    "ANSWER": 108,
+    "HELLO": 18222,
+    "ORDER": 81,
+    "REPORT": 1223,
+    "TASK": 294
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 264,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 14
+   },
+   "drops": {
+    "HELLO": 14
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 5.563332794999872,
+    "rover_a.idle": 0.7570837949999881,
+    "rover_b.drive": 4.556666332999987,
+    "rover_b.idle": 2.6262505330000785,
+    "rover_b.push_debris": 80.48000000000059,
+    "uav.hover": 2.0716667029999885,
+    "uav.idle": 5.635001188000158
+   },
+   "energy_total": {
+    "rover_a": 6.32041658999973,
+    "rover_b": 87.6629168659984,
+    "uav": 7.7066678910001505
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 11,
+    "TASK": 2
+   }
+  },
+  "x46_lb/fixed_a": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_lb/fixed_b": {
+   "bytes_sent": {
+    "ANSWER": 54,
+    "HELLO": 15001,
+    "ORDER": 81,
+    "REPORT": 86,
+    "TASK": 138
+   },
+   "delivers": {
+    "ANSWER": 1,
+    "HELLO": 221,
+    "ORDER": 1,
+    "REPORT": 1,
+    "TASK": 1
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 9
+   },
+   "drops": {
+    "HELLO": 9
+   },
+   "energy_by_agent_mode": {
+    "rover_a.idle": 1.5100010000000728,
+    "rover_b.dead": 0.0,
+    "rover_b.drive": 4.556666332999987,
+    "rover_b.idle": 1.6325003460000267,
+    "rover_b.push_debris": 58.81083333300028,
+    "uav.hover": 1.1233333539999955,
+    "uav.idle": 5.413334584000176
+   },
+   "energy_total": {
+    "rover_a": 1.5100010000000728,
+    "rover_b": 65.00000001200023,
+    "uav": 6.536667938000205
+   },
+   "hold_tasking": 91,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 1,
+    "HELLO": 234,
+    "ORDER": 1,
+    "REPORT": 1,
+    "TASK": 1
+   }
+  },
+  "x46_lb/inline": {
+   "bytes_sent": {
+    "ANSWER": 108,
+    "HELLO": 15036,
+    "ORDER": 81,
+    "REPORT": 576,
+    "TASK": 294
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 219,
+    "ORDER": 1,
+    "REPORT": 5,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 12
+   },
+   "drops": {
+    "HELLO": 12
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 5.543332794999872,
+    "rover_a.idle": 0.7370837949999881,
+    "rover_b.dead": 0.0,
+    "rover_b.drive": 4.556666332999987,
+    "rover_b.idle": 1.6325003460000267,
+    "rover_b.push_debris": 58.81083333300028,
+    "uav.hover": 1.1733333539999953,
+    "uav.idle": 5.513334584000176
+   },
+   "energy_total": {
+    "rover_a": 6.280416589999729,
+    "rover_b": 65.00000001200023,
+    "uav": 6.686667938000205
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 234,
+    "ORDER": 1,
+    "REPORT": 5,
+    "TASK": 2
+   }
+  },
+  "x46_lb/ppo:0": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_lb/ppo:1": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 294
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.6622222740000083,
+    "uav.idle": 5.457778904000142
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000095
+   },
+   "hold_tasking": 1,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_lb/ppo:2": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_lb/ppo:3": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 294
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.6622222740000083,
+    "uav.idle": 5.457778904000142
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000095
+   },
+   "hold_tasking": 1,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_lb/ppo:4": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_lb/ppo:5": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_lb/ppo:6": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_lb/ppo:7": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_lb/ppo:8": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_lb/ppo:9": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_lb/rule_based": {
+   "bytes_sent": {
+    "ANSWER": 108,
+    "HELLO": 15036,
+    "ORDER": 81,
+    "REPORT": 576,
+    "TASK": 294
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 219,
+    "ORDER": 1,
+    "REPORT": 5,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 12
+   },
+   "drops": {
+    "HELLO": 12
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 5.543332794999872,
+    "rover_a.idle": 0.7370837949999881,
+    "rover_b.dead": 0.0,
+    "rover_b.drive": 4.556666332999987,
+    "rover_b.idle": 1.6325003460000267,
+    "rover_b.push_debris": 58.81083333300028,
+    "uav.hover": 1.1733333539999953,
+    "uav.idle": 5.513334584000176
+   },
+   "energy_total": {
+    "rover_a": 6.280416589999729,
+    "rover_b": 65.00000001200023,
+    "uav": 6.686667938000205
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 234,
+    "ORDER": 1,
+    "REPORT": 5,
+    "TASK": 2
+   }
+  },
+  "x46_lb_fa/fixed_a": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_lb_fa/fixed_b": {
+   "bytes_sent": {
+    "ANSWER": 93,
+    "HELLO": 18582,
+    "ORDER": 81,
+    "REPORT": 86,
+    "TASK": 138
+   },
+   "delivers": {
+    "ANSWER": 1,
+    "HELLO": 267,
+    "ORDER": 1,
+    "REPORT": 1,
+    "TASK": 1
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 9
+   },
+   "drops": {
+    "HELLO": 9
+   },
+   "energy_by_agent_mode": {
+    "rover_a.idle": 1.5500010000000728,
+    "rover_b.idle": 4.8700009999999905,
+    "uav.hover": 1.1233333539999955,
+    "uav.idle": 5.763334584000175
+   },
+   "energy_total": {
+    "rover_a": 1.5500010000000728,
+    "rover_b": 4.8700009999999905,
+    "uav": 6.886667938000204
+   },
+   "hold_tasking": 190,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 1,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 1,
+    "TASK": 1
+   }
+  },
+  "x46_lb_fa/inline": {
+   "bytes_sent": {
+    "ANSWER": 217,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 449
+   },
+   "delivers": {
+    "ANSWER": 3,
+    "HELLO": 232,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 3
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 47
+   },
+   "drops": {
+    "HELLO": 47
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.8700009999999905,
+    "uav.hover": 2.7622222740000124,
+    "uav.idle": 5.407778904000142
+   },
+   "energy_total": {
+    "rover_a": 81.6966674799949,
+    "rover_b": 4.8700009999999905,
+    "uav": 8.170001178000096
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 3,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 3
+   }
+  },
+  "x46_lb_fa/ppo:0": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_lb_fa/ppo:1": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 294
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.6622222740000083,
+    "uav.idle": 5.457778904000142
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000095
+   },
+   "hold_tasking": 1,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_lb_fa/ppo:2": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_lb_fa/ppo:3": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 294
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.6622222740000083,
+    "uav.idle": 5.457778904000142
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000095
+   },
+   "hold_tasking": 1,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_lb_fa/ppo:4": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_lb_fa/ppo:5": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_lb_fa/ppo:6": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_lb_fa/ppo:7": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_lb_fa/ppo:8": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_lb_fa/ppo:9": {
+   "bytes_sent": {
+    "ANSWER": 124,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 311
+   },
+   "delivers": {
+    "ANSWER": 2,
+    "HELLO": 230,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 2
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 49
+   },
+   "drops": {
+    "HELLO": 49
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.850000999999992,
+    "uav.hover": 2.712222274000008,
+    "uav.idle": 5.407778904000141
+   },
+   "energy_total": {
+    "rover_a": 81.69666747999482,
+    "rover_b": 4.850000999999992,
+    "uav": 8.120001178000097
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 2,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 2
+   }
+  },
+  "x46_lb_fa/rule_based": {
+   "bytes_sent": {
+    "ANSWER": 217,
+    "HELLO": 18744,
+    "ORDER": 81,
+    "REPORT": 840,
+    "TASK": 449
+   },
+   "delivers": {
+    "ANSWER": 3,
+    "HELLO": 232,
+    "ORDER": 1,
+    "REPORT": 7,
+    "TASK": 3
+   },
+   "drop_reasons": {
+    "no_link_at_beacon_instant": 47
+   },
+   "drops": {
+    "HELLO": 47
+   },
+   "energy_by_agent_mode": {
+    "rover_a.drive": 0.28666663999999964,
+    "rover_a.idle": 1.3300008400000338,
+    "rover_a.push_debris": 80.0800000000006,
+    "rover_b.idle": 4.8700009999999905,
+    "uav.hover": 2.7622222740000124,
+    "uav.idle": 5.407778904000142
+   },
+   "energy_total": {
+    "rover_a": 81.6966674799949,
+    "rover_b": 4.8700009999999905,
+    "uav": 8.170001178000096
+   },
+   "hold_tasking": 0,
+   "never_sent": {},
+   "sends": {
+    "ANSWER": 3,
+    "HELLO": 285,
+    "ORDER": 1,
+    "REPORT": 8,
+    "TASK": 3
+   }
+  }
+ },
+ "llm_runs": [
+  {
+   "digest": "88d05f78ee7959ad423b5f61610afd302ec94cb72f4f3d901038732899525618",
+   "git_sha": "d3b6531e9168cbe2d0a016510eac924a5a012157",
+   "goal_met": {
+    "at_s": 200.0,
+    "by": "c2"
+   },
+   "host": "PhDMachine",
+   "participation": {
+    "rover_a.task_answer_policy": {
+     "selects": 1
+    },
+    "rover_b.task_answer_policy": {
+     "selects": 1
+    }
+   },
+   "python": "3.14.4",
+   "run": "out/e46run_x46_lb_llmB",
+   "seams": {
+    "rover_a.task_answer_policy": {
+     "calls": 1,
+     "fallback": 0,
+     "ms_max": 403.0,
+     "ms_mean": 403.0,
+     "roles": {
+      "task_answer": 1
+     },
+     "tok_completion": 69,
+     "tok_prompt": 807
+    },
+    "rover_b.task_answer_policy": {
+     "calls": 1,
+     "fallback": 0,
+     "ms_max": 462.1,
+     "ms_mean": 462.1,
+     "roles": {
+      "task_answer": 1
+     },
+     "tok_completion": 22,
+     "tok_prompt": 761
+    }
+   }
+  },
+  {
+   "digest": "838bf77b0d9308d17ba21b9ca6de0ca855f56fb0634c32d580c229371c010c27",
+   "git_sha": "d3b6531e9168cbe2d0a016510eac924a5a012157",
+   "goal_met": {
+    "at_s": 200.0,
+    "by": "c2"
+   },
+   "host": "PhDMachine",
+   "participation": {
+    "rover_a.report_policy": {
+     "selects": 1
+    },
+    "rover_a.task_answer_policy": {
+     "selects": 1
+    },
+    "rover_b.report_policy": {
+     "selects": 0
+    },
+    "rover_b.task_answer_policy": {
+     "selects": 1
+    }
+   },
+   "python": "3.14.4",
+   "run": "out/e46run_x46_lb_llmC",
+   "seams": {
+    "rover_a.report_policy": {
+     "calls": 1,
+     "fallback": 0,
+     "ms_max": 332.2,
+     "ms_mean": 332.2,
+     "roles": {
+      "contact_report": 1
+     },
+     "tok_completion": 61,
+     "tok_prompt": 499
+    },
+    "rover_a.task_answer_policy": {
+     "calls": 1,
+     "fallback": 0,
+     "ms_max": 345.3,
+     "ms_mean": 345.3,
+     "roles": {
+      "task_answer": 1
+     },
+     "tok_completion": 84,
+     "tok_prompt": 807
+    },
+    "rover_b.task_answer_policy": {
+     "calls": 1,
+     "fallback": 0,
+     "ms_max": 279.9,
+     "ms_mean": 279.9,
+     "roles": {
+      "task_answer": 1
+     },
+     "tok_completion": 22,
+     "tok_prompt": 761
+    }
+   }
+  },
+  {
+   "digest": "caad44836b5e1792649e2e624386224d90859210d2f4344bdb1bfd1f3836a57e",
+   "git_sha": "d3b6531e9168cbe2d0a016510eac924a5a012157",
+   "goal_met": {
+    "at_s": 290.0,
+    "by": "c2"
+   },
+   "host": "PhDMachine",
+   "participation": {
+    "rover_a.task_answer_policy": {
+     "selects": 1
+    },
+    "rover_b.task_answer_policy": {
+     "selects": 1
+    }
+   },
+   "python": "3.14.4",
+   "run": "out/e46run_x46_llmB",
+   "seams": {
+    "rover_a.task_answer_policy": {
+     "calls": 1,
+     "fallback": 0,
+     "ms_max": 675.2,
+     "ms_mean": 675.2,
+     "roles": {
+      "task_answer": 1
+     },
+     "tok_completion": 85,
+     "tok_prompt": 809
+    },
+    "rover_b.task_answer_policy": {
+     "calls": 1,
+     "fallback": 0,
+     "ms_max": 522.2,
+     "ms_mean": 522.2,
+     "roles": {
+      "task_answer": 1
+     },
+     "tok_completion": 98,
+     "tok_prompt": 762
+    }
+   }
+  },
+  {
+   "digest": "7afbfc4c1e17300c0667473f0d3b0f3d8c3d4b95e4fb885598e8940d124bc319",
+   "git_sha": "d3b6531e9168cbe2d0a016510eac924a5a012157",
+   "goal_met": {
+    "at_s": 290.0,
+    "by": "c2"
+   },
+   "host": "PhDMachine",
+   "participation": {
+    "rover_a.report_policy": {
+     "selects": 1
+    },
+    "rover_a.task_answer_policy": {
+     "selects": 1
+    },
+    "rover_b.report_policy": {
+     "selects": 1
+    },
+    "rover_b.task_answer_policy": {
+     "selects": 1
+    }
+   },
+   "python": "3.14.4",
+   "run": "out/e46run_x46_llmC",
+   "seams": {
+    "rover_a.report_policy": {
+     "calls": 1,
+     "fallback": 0,
+     "ms_max": 324.1,
+     "ms_mean": 324.1,
+     "roles": {
+      "contact_report": 1
+     },
+     "tok_completion": 65,
+     "tok_prompt": 502
+    },
+    "rover_a.task_answer_policy": {
+     "calls": 1,
+     "fallback": 0,
+     "ms_max": 464.0,
+     "ms_mean": 464.0,
+     "roles": {
+      "task_answer": 1
+     },
+     "tok_completion": 85,
+     "tok_prompt": 809
+    },
+    "rover_b.report_policy": {
+     "calls": 1,
+     "fallback": 0,
+     "ms_max": 384.9,
+     "ms_mean": 384.9,
+     "roles": {
+      "contact_report": 1
+     },
+     "tok_completion": 61,
+     "tok_prompt": 497
+    },
+    "rover_b.task_answer_policy": {
+     "calls": 1,
+     "fallback": 0,
+     "ms_max": 441.2,
+     "ms_mean": 441.2,
+     "roles": {
+      "task_answer": 1
+     },
+     "tok_completion": 98,
+     "tok_prompt": 762
+    }
+   }
+  },
+  {
+   "digest": "d855b1fd473ee606fce6512f4991c0fe3d9fcf911a628394d72b53a4da0729a7",
+   "git_sha": "d3b6531e9168cbe2d0a016510eac924a5a012157",
+   "goal_met": {
+    "at_s": 290.0,
+    "by": "c2"
+   },
+   "host": "PhDMachine",
+   "participation": {
+    "rover_a.task_answer_policy": {
+     "selects": 1
+    },
+    "rover_b.task_answer_policy": {
+     "selects": 1
+    }
+   },
+   "python": "3.14.4",
+   "run": "out/e46run_x46_la_llmB",
+   "seams": {
+    "rover_a.task_answer_policy": {
+     "calls": 1,
+     "fallback": 0,
+     "ms_max": 461.8,
+     "ms_mean": 461.8,
+     "roles": {
+      "task_answer": 1
+     },
+     "tok_completion": 89,
+     "tok_prompt": 808
+    },
+    "rover_b.task_answer_policy": {
+     "calls": 1,
+     "fallback": 0,
+     "ms_max": 472.7,
+     "ms_mean": 472.7,
+     "roles": {
+      "task_answer": 1
+     },
+     "tok_completion": 98,
+     "tok_prompt": 762
+    }
+   }
+  },
+  {
+   "digest": "54c6b0527c1b42c264e5b9c62f65984ac63b6e7a21d2e3b9828b6bbeec67f766",
+   "git_sha": "d3b6531e9168cbe2d0a016510eac924a5a012157",
+   "goal_met": {
+    "at_s": 290.0,
+    "by": "c2"
+   },
+   "host": "PhDMachine",
+   "participation": {
+    "rover_a.report_policy": {
+     "selects": 1
+    },
+    "rover_a.task_answer_policy": {
+     "selects": 1
+    },
+    "rover_b.report_policy": {
+     "selects": 1
+    },
+    "rover_b.task_answer_policy": {
+     "selects": 1
+    }
+   },
+   "python": "3.14.4",
+   "run": "out/e46run_x46_la_llmC",
+   "seams": {
+    "rover_a.report_policy": {
+     "calls": 1,
+     "fallback": 0,
+     "ms_max": 326.5,
+     "ms_mean": 326.5,
+     "roles": {
+      "contact_report": 1
+     },
+     "tok_completion": 66,
+     "tok_prompt": 501
+    },
+    "rover_a.task_answer_policy": {
+     "calls": 1,
+     "fallback": 0,
+     "ms_max": 433.6,
+     "ms_mean": 433.6,
+     "roles": {
+      "task_answer": 1
+     },
+     "tok_completion": 89,
+     "tok_prompt": 808
+    },
+    "rover_b.report_policy": {
+     "calls": 1,
+     "fallback": 0,
+     "ms_max": 284.2,
+     "ms_mean": 284.2,
+     "roles": {
+      "contact_report": 1
+     },
+     "tok_completion": 63,
+     "tok_prompt": 497
+    },
+    "rover_b.task_answer_policy": {
+     "calls": 1,
+     "fallback": 0,
+     "ms_max": 407.3,
+     "ms_mean": 407.3,
+     "roles": {
+      "task_answer": 1
+     },
+     "tok_completion": 98,
+     "tok_prompt": 762
+    }
+   }
+  },
+  {
+   "digest": "88d05f78ee7959ad423b5f61610afd302ec94cb72f4f3d901038732899525618",
+   "git_sha": "d3b6531e9168cbe2d0a016510eac924a5a012157",
+   "goal_met": {
+    "at_s": 200.0,
+    "by": "c2"
+   },
+   "host": "PhDMachine",
+   "participation": {
+    "rover_a.task_answer_policy": {
+     "selects": 1
+    },
+    "rover_b.task_answer_policy": {
+     "selects": 1
+    },
+    "uav.task_policy": {
+     "selects": 3
+    }
+   },
+   "python": "3.14.4",
+   "run": "out/e46run_x46_lb_llmBt",
+   "seams": {
+    "rover_a.task_answer_policy": {
+     "calls": 1,
+     "fallback": 0,
+     "ms_max": 514.5,
+     "ms_mean": 514.5,
+     "roles": {
+      "task_answer": 1
+     },
+     "tok_completion": 84,
+     "tok_prompt": 807
+    },
+    "rover_b.task_answer_policy": {
+     "calls": 1,
+     "fallback": 0,
+     "ms_max": 217.7,
+     "ms_mean": 217.7,
+     "roles": {
+      "task_answer": 1
+     },
+     "tok_completion": 22,
+     "tok_prompt": 761
+    },
+    "uav.task_policy": {
+     "calls": 3,
+     "fallback": 0,
+     "ms_max": 466.4,
+     "ms_mean": 388.6,
+     "roles": {
+      "tasker": 3
+     },
+     "tok_completion": 201,
+     "tok_prompt": 1190
+    }
+   }
+  }
+ ],
+ "note_energy": "battery Wh are SIMULATED draws; LLM inference energy is host-side, not in any battery; the 80 Wh/40 s debris-clearing cost is a DECLARED HYPOTHETICAL parameter",
+ "note_never_sent": "never_sent rows (hold_report:*) are explicit not-send decisions; they are counted apart from dropped sends",
+ "note_protocol": "bytes = serialized PAYLOAD size the sim models; the sim defines no framing or protocol-overhead model, so NO on-wire byte estimate is claimed anywhere"
+}

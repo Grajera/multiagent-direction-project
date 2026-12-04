@@ -1,0 +1,51 @@
+scenario       arm          success   done_s  energyWh  sends   bytes  rej  hold  sdn  gates  digest
+x46            inline       YES        290.0    101.69    301   19928    0     0    0     OK  caad44836b5e
+x46            rule_based   YES        290.0    101.69    301   19928    0     0    0     OK  caad44836b5e
+x46            fixed_a      YES        200.0     94.67    298   20100    1     0    0     OK  23a282c24c74
+x46            fixed_b      YES        290.0     96.84    297   19397    0    91    0     OK  5fbd779585fc
+x46            ppo:0        YES        200.0     94.67    298   20100    1     0    0     OK  23a282c24c74
+x46            ppo:1        YES        200.0     94.67    298   20083    1     1    0     OK  9151b4626407
+x46            ppo:2        YES        200.0     94.67    298   20100    1     0    0     OK  23a282c24c74
+x46            ppo:3        YES        200.0     94.67    298   20083    1     1    0     OK  9151b4626407
+x46            ppo:4        YES        200.0     94.67    298   20100    1     0    0     OK  23a282c24c74
+x46            ppo:5        YES        200.0     94.67    298   20100    1     0    0     OK  23a282c24c74
+x46            ppo:6        YES        200.0     94.67    298   20100    1     0    0     OK  23a282c24c74
+x46            ppo:7        YES        200.0     94.67    298   20100    1     0    0     OK  23a282c24c74
+x46            ppo:8        YES        200.0     94.67    298   20100    1     0    0     OK  23a282c24c74
+x46            ppo:9        YES        200.0     94.67    298   20100    1     0    0     OK  23a282c24c74
+x46_la         inline       YES        290.0    101.69    301   19928    0     0    0     OK  d855b1fd473e
+x46_la         rule_based   YES        290.0    101.69    301   19928    0     0    0     OK  d855b1fd473e
+x46_la         fixed_a      NO         NEVER     75.35    234   15494    1     0    1     OK  41b248949a78
+x46_la         fixed_b      YES        290.0     96.84    297   19397    0    91    0     OK  4ae2dc4d378e
+x46_la         ppo:0        NO         NEVER     75.35    234   15494    1     0    1     OK  41b248949a78
+x46_la         ppo:1        NO         NEVER     75.35    234   15477    1     1    1     OK  27bff36da832
+x46_la         ppo:2        NO         NEVER     75.35    234   15494    1     0    1     OK  41b248949a78
+x46_la         ppo:3        NO         NEVER     75.35    234   15477    1     1    1     OK  27bff36da832
+x46_la         ppo:4        NO         NEVER     75.35    234   15494    1     0    1     OK  41b248949a78
+x46_la         ppo:5        NO         NEVER     75.35    234   15494    1     0    1     OK  41b248949a78
+x46_la         ppo:6        NO         NEVER     75.35    234   15494    1     0    1     OK  41b248949a78
+x46_la         ppo:7        NO         NEVER     75.35    234   15494    1     0    1     OK  41b248949a78
+x46_la         ppo:8        NO         NEVER     75.35    234   15494    1     0    1     OK  41b248949a78
+x46_la         ppo:9        NO         NEVER     75.35    234   15494    1     0    1     OK  41b248949a78
+x46_lb         inline       NO         NEVER     77.97    244   16095    0     0    1     OK  8f6806173c22
+x46_lb         rule_based   NO         NEVER     77.97    244   16095    0     0    1     OK  8f6806173c22
+x46_lb         fixed_a      YES        200.0     94.67    298   20100    1     0    0     OK  8a74dae1d082
+x46_lb         fixed_b      NO         NEVER     73.05    238   15360    0    91    1     OK  7f2e07d620f8
+x46_lb         ppo:0        YES        200.0     94.67    298   20100    1     0    0     OK  8a74dae1d082
+x46_lb         ppo:1        YES        200.0     94.67    298   20083    1     1    0     OK  b3eb851a618d
+x46_lb         ppo:2        YES        200.0     94.67    298   20100    1     0    0     OK  8a74dae1d082
+x46_lb         ppo:3        YES        200.0     94.67    298   20083    1     1    0     OK  b3eb851a618d
+x46_lb         ppo:4        YES        200.0     94.67    298   20100    1     0    0     OK  8a74dae1d082
+x46_lb         ppo:5        YES        200.0     94.67    298   20100    1     0    0     OK  8a74dae1d082
+x46_lb         ppo:6        YES        200.0     94.67    298   20100    1     0    0     OK  8a74dae1d082
+x46_lb         ppo:7        YES        200.0     94.67    298   20100    1     0    0     OK  8a74dae1d082
+x46_lb         ppo:8        YES        200.0     94.67    298   20100    1     0    0     OK  8a74dae1d082
+x46_lb         ppo:9        YES        200.0     94.67    298   20100    1     0    0     OK  8a74dae1d082
+
+surface x46            decisions=  2  2+-hand decisions=  1  mixed-grade=  1  hist={2: 1, 1: 1}
+surface x46_la         decisions=  2  2+-hand decisions=  1  mixed-grade=  1  hist={2: 1, 1: 1}
+surface x46_lb         decisions=  2  2+-hand decisions=  1  mixed-grade=  1  hist={2: 1, 1: 1}
+unc ppo        x46            seeds=10  succ=10/10  done mean=200.0 std=0.0  min=200.0  max=200.0  energyMean=94.6697  sendsMean=298.0  pairedDeltaVsRule=[-90.0, -90.0, -90.0, -90.0, -90.0, -90.0, -90.0, -90.0, -90.0, -90.0]
+unc ppo        x46_la         seeds=10  succ=0/10  done mean=None std=None  min=None  max=None  energyMean=75.3493  sendsMean=234.0  pairedDeltaVsRule=[None, None, None, None, None, None, None, None, None, None]
+unc ppo        x46_lb         seeds=10  succ=10/10  done mean=200.0 std=0.0  min=200.0  max=200.0  energyMean=94.6697  sendsMean=298.0  pairedDeltaVsRule=[None, None, None, None, None, None, None, None, None, None]
+RL_EXPERIMENT_OK (42 rows -> out/e46_g1_run3)

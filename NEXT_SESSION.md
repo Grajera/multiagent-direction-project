@@ -1,5 +1,55 @@
 # NEXT_SESSION.md — journal, newest first
 
+## 2026-12-03 (latest) — ENTRY 46 INDEPENDENT-SPECIALIST + SELECTIVE-COMMS ARMS: executor seams ship, the seam (not model reasoning) converts every hidden-channel death, and the LLM arms' own vocabulary failure is on record (DESIGN §12.14; deliverables/entry46/ COMMITTED SEPARATELY)
+
+x46 family = e45 geometry with hello_battery FALSE (coordinator's
+battery channel DARK; packs only in the owner's gauge via
+Ctx.battery_left — no name argument). Built by tools/e46_build.py
+(13 maps: hidden trio, _fa trio, llmB/llmC chain, llmBt; E46_BUILD_OK;
+cert re-proves every flat VALUE diff incl. the B-vs-C 11-key set).
+SEAMS (default OFF): rover task_answer_policy {feas_answer|llm}
+consulted only on physics-YES (shipped NO answers ride verbatim —
+llm runs prove it with an unconsulted why:busy ANSWER); reject why
+{energy,judgment}; feas PRICES its own bill from its own datasheet;
+report_policy = optional voice (contact report/hold; status
+state/withhold) — mandatory comms never in a mask; ask protocol
+(never chosen live in 91 missions; unit-gated, cost 95 vs 90 s
+measured); uav rejected_whys -> obs key ONLY for llm-kind taskers
+AND non-empty (three separate laws bit this session: §12.9.3 vector
+test, x42 obs_sha replay refusal, duck-typed-spy AttributeError —
+all respected, none relaxed).
+
+MEASURED (grids 2x + 3rd post-fix pass, E46_CERT_OK; bills re-
+measured on hidden map 81.697/87.663 vs e45 81.70/87.66 — dark
+channel moved no physics): death cells re-derive exactly (lb
+rule/fixed_b/inline; la ppo 10/10 census); the seam converts EVERY
+one (la ppo 10/10 death -> 10/10 ok@290; lb rule NEVER+death ->
+ok@200 via refusal 63.37 Wh on air + ban re-task); NEGATIVES:
+la_fa/fixed_a NEVER w/99 holds (rigid requester; unwinnable
+tasking — no single-message blame), llm never offered push on la,
+zero live hold_report/ask/status-consults. LIVE: 7 llm missions on
+lab HPC (job 1853 adrian RTX 5090; three llama-server Qwen3-4B-
+Instruct-2507-Q4 :8001-8003, one instance/agent; ssh -J tunnel +
+NEW law for a fresh workstation: pin adrian host key THROUGH the
+jump), E46_RUN_OK x7, 21 calls 0 fallbacks, replay rescored offline
+(mask+obs_sha); §9: the NEVER->200 gain is IDENTICAL in the feas
+ablation -> seam+information, NOT reasoning; llm tasker digest
+BYTE-EQUAL to inline law's picks; the llm refusal put "energy" in
+reason not why -> wire why=judgment -> battery computed, NEVER SENT
+(our arm's own never-sent-vs-lost finding). scancel'd, queue empty,
+Strata untouched.
+
+TESTED: policy66 agent59(+14) uav60(+consumer-law getattr fix) c2
+comms rollout check22(+3 tamper) run_mission; venv pytest FULL 365
+passed (the suite caught my .kind assumption — fixed same day);
+system-halves green. NO figures/clips owed (none ship; nothing
+visual claimed). NEXT (if 46b): why-vocabulary pressure before any
+B/C disclosure claim; a map where llm hand is offered the
+unaffordable job FIRST; ask-exercising map; uav C2-seek seam is the
+documented unwired boundary. Entry-41/45 author debts (cine window,
+e45 eyeball list) still open, unchanged.
+
+
 ## 2026-12-03 (latest) — ENTRY 45 HELD-OUT SAR GENERALIZATION GRID: frozen PPO transfers its decision 100% and fails structurally on the axis it cannot see (DESIGN §12.13; CPU-only, zero src/, NO training)
 
 `rl_coord_e45` + one-knob pack twins `_la`(65/150)/`_lb`(150,65):

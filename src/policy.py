@@ -154,10 +154,68 @@ hybrid       — entry 42: EXPLICIT ARBITRATION between the learned arm
                allocation" is a LAW, not a label. Every row records
                ppo_action, llm_action, confidence, chosen, agree.
 
+entry 46 (DESIGN §12.14): THE EXECUTOR-SIDE SEAMS. The two seams
+above sit with REQUESTERS (whom to task) and one CHASER (which own
+belief to pursue). Entry 46 grows the fleet's OTHER half — the
+EXECUTOR's own decisions — behind two new fleet-spec keys on a rover
+(task_answer_policy, report_policy), ABSENT = shipped law VERBATIM
+(the same knob-behind-the-law rule every pinned digest rides).
+
+  task_answer_policy — the TASK-ANSWER seam (agent.py). When the
+    shipped capability.judge physics says a capped TASK is EXECUTABLE
+    (declared? armed? free?), the shipped law answers ACCEPT and
+    nothing else ever. Under this key the rover CHOOSES among
+    {accept, reject, ask}: accept = shipped law's answer VERBATIM;
+    reject = the same honest no-ANSWER + reject_task row the physics
+    rejects write, with why in {"energy","judgment"} ("energy" = the
+    rover's OWN gauge cannot pay its OWN datasheet — the gauge is the
+    rover's own state, readable ONLY by itself: Ctx.battery_left()
+    takes NO name argument, an agent structurally cannot ask about
+    another's pack; other minds learn a level only if the rover PUTS
+    it on the air (the ANSWER payload or the entry-35 beacon) and the
+    comms ledger proves it); ask = ONE QUERY to the issuer before
+    answering — the shipped answer law answers AUTHORITY (may this
+    agent work that site), NOT physics, and the requester's
+    answer_timeout law treats a pending question as silence: asking
+    is lawful, informed, and COSTLY, and the cost is ledgered, not
+    hidden. WHERE PHYSICS SAYS NO (no_cap/unarmed/busy) the mask is
+    {reject} and the policy is NEVER consulted: an interface that
+    decorates an action with no alternative is theatre, and the
+    physics reject rows stay byte-identical to the shipped law.
+    Arms: llm (live/replay, same guards) or feas_answer — a HAND-SET
+    arm that reads the rover's own gauge, datasheet and drive facts
+    and rejects when its own planning bill exceeds the gauge: the
+    local-information-rule control that separates "the executor
+    knew" from "the executor reasoned".
+
+  report_policy — the SELECTIVE-COMMS seam (agent.py). The brief's
+    line: mandatory safety/authority comms stay automatic ALWAYS —
+    the ANSWER handshake, the CONFIRM report (rule 3's evidence),
+    HELLO beacons, relays. Under this key only the OPTIONAL voice is
+    decided: a fresh own-eye contact REPORT (report / hold), and
+    whether an energy-reject ANSWER STATES the rover's battery level
+    (state / withhold — the number only this rover can see, by
+    construction). A hold is a ledgered decision row
+    (hold_report:contact:<site>), so "what it chose NOT to say" is
+    in the same ledger as "what it said"; the comms ledger then
+    proves the wire stays silent.
+
+  Every new role's calls ride the SAME ledger + replay machinery
+  (role read from the obs shape; legal mask + obs_sha guards;
+  replay confirms, never invents). The tasker's own observation may
+  grow ONE lawful fact entry 42 left out of the record: rejected
+  whys the tasker HEARD on the air (uav.rejected_whys -> obs
+  "rejected_whys"); it moves ZERO PPO numbers (entry-33 hidden-key
+  invariance, gate-tested) and it makes an LLM tasker's re-pick
+  able to use what its radio actually delivered.
+
 every policy exposes select(obs, legal) -> action and accumulates
 MEASURED inference cost (calls / sum_ms / max_ms of select itself —
 a learned net costs real time, and the experiment metadata records
-it rather than claiming "negligible").
+it rather than claiming "negligible"). The two executor seams
+choose through choose_task_answer / choose_report — the SAME timed
++ mask-enforced wrappers, dict returns ({action, why?, reason?,
+confidence?}) so the model's stated why/reason ride the ledger.
 
 identity: the runner records sha256 of src/policy.py (the code the
 arm executes), the task_policy spec dict, and the checkpoint bytes
@@ -196,7 +254,12 @@ POLICY_KEYS = {"name", "seed", "checkpoint", "stats",
                # (hybrid). Unknown spec keys still REFUSE.
                "endpoint", "model", "timeout_s", "temperature",
                "max_tokens", "retries", "rows",
-               "ppo_checkpoint", "ppo_stats", "conf_min"}
+               "ppo_checkpoint", "ppo_stats", "conf_min",
+               # entry 46 (DESIGN §12.14): the feas_answer arm's declared
+               # planning margin (Wh of reserve the rover keeps above
+               # its own datasheet bill; default 0.0 — a margin with a
+               # stated number, never a vibe)
+               "reserve_wh"}
 POLICY_NAMES = ("rule_based", "random", "weights", "ppo",
                 # entry 37: hand-set arms of the SAME seam (labels ride
                 # every row; neither is RL — they are the controls the
@@ -204,7 +267,12 @@ POLICY_NAMES = ("rule_based", "random", "weights", "ppo",
                 "fixed", "feas",
                 # entry 42 (DESIGN §12.10): the llm arm and the
                 # ppo+llm arbitration arm
-                "llm", "hybrid")
+                "llm", "hybrid",
+                # entry 46 (DESIGN §12.14): the hand-set arm of the
+                # TASK-ANSWER seam — the local-information RULE the
+                # llm answer arm is measured against (labeled NOT RL,
+                # same family as fixed/feas)
+                "feas_answer")
 
 
 def code_sha256() -> str:
@@ -246,6 +314,55 @@ class Policy:
                 "A policy may score and rank; the mask is the law — "
                 "never the suggestion.")
         return a
+
+    # ---- entry 46 (DESIGN §12.14): the executor-seam enforcement.
+    # SAME timed + mask-checked law as choose(), dict contract: the
+    # action is an executor act, and the why/reason the arm states
+    # ride the ledger beside it.
+
+    def _answer_select(self, obs, legal):
+        raise NotImplementedError(
+            f"policy {self.kind!r} carries no TASK-ANSWER law — this "
+            "seam speaks {accept, reject, ask} (entry 46); only "
+            "llm and feas_answer have one")
+
+    def _report_select(self, obs, legal):
+        raise NotImplementedError(
+            f"policy {self.kind!r} carries no REPORT law — this seam "
+            "speaks {report, hold} / {state, withhold} (entry 46); "
+            "only llm has one")
+
+    def _timed_seam(self, fn, obs, legal):
+        assert legal, "seam asked to choose from an EMPTY mask"
+        t0 = time.perf_counter()
+        d = fn(obs, sorted(legal))
+        dt_ms = (time.perf_counter() - t0) * 1000.0
+        self.n_select += 1
+        self.sum_ms += dt_ms
+        self.max_ms = max(self.max_ms, dt_ms)
+        return d
+
+    def choose_task_answer(self, obs, legal) -> dict:
+        d = self._timed_seam(self._answer_select, obs, legal)
+        if not isinstance(d, dict) or d.get("action") not in legal:
+            raise ValueError(
+                f"task-answer policy {self.kind!r} chose "
+                f"{(d or {}).get('action')!r}, which the shipped "
+                f"legality masks out (legal: {sorted(legal)}). The "
+                "rover may judge; the mask is the law — never the "
+                "suggestion.")
+        return d
+
+    def choose_report(self, obs, legal) -> dict:
+        d = self._timed_seam(self._report_select, obs, legal)
+        if not isinstance(d, dict) or d.get("action") not in legal:
+            raise ValueError(
+                f"report policy {self.kind!r} chose "
+                f"{(d or {}).get('action')!r}, outside the optional-"
+                f"voice mask (legal: {sorted(legal)}). Mandatory comms "
+                "(ANSWER handshake, CONFIRM report, beacons, relays) "
+                "are never in any mask — they never reach this seam.")
+        return d
 
     def stats(self) -> dict:
         return {"kind": self.kind, "spec": self.spec,
@@ -715,10 +832,22 @@ class LLMPolicy(Policy):
             return "tasker"
         if "unconfirmed" in obs:
             return "rover"
+        # entry 46 (DESIGN §12.14): the executor roles, keyed off the
+        # same one observation-shape law — a role the seam builders
+        # never emit can never be hallucinated here, and a fed dict
+        # that is neither fails LOUD (no role, no prompt, no prompt
+        # with smuggled sim truth).
+        if "pending_task" in obs:
+            return "task_answer"
+        if "sight" in obs:
+            return "contact_report"
+        if "disclosure" in obs:
+            return "status_disclosure"
         raise ValueError("llm policy: observation is neither a tasker "
                          "survey (candidates) nor a rover ladder state "
-                         "(unconfirmed) — the seam would be fed sim "
-                         "truth it should not have")
+                         "(unconfirmed) nor an entry-46 executor state "
+                         "(pending_task/sight/disclosure) — the seam "
+                         "would be fed sim truth it should not have")
 
     def _messages(self, obs, legal, hint=None):
         role = self._role_of(obs)
@@ -740,7 +869,19 @@ class LLMPolicy(Policy):
                      f"dispatched={ {k: v for k, v in obs['dispatched'].items()} }",
                      f"ineligible(banned)={ {k: v for k, v in obs['ineligible'].items()} }",
                      "candidates:"] + _cand_lines(obs["candidates"])
-        else:
+            # entry 46 (DESIGN §12.14): whys the tasker actually HEARD —
+            # the ANSWER payloads that carried them are in its own radio
+            # ledger all along; the record now keeps them, so a re-pick
+            # CAN be informed by the reason a hand refused (a BAN never
+            # told the model why before). It is radio content, not sim
+            # truth, and it moves ZERO PPO numbers (vectorizer reads
+            # exactly its own fields — gate-tested).
+            if obs.get("rejected_whys"):
+                lines.append(
+                    "rejections you HEARD on the air (ban is legality; "
+                    "why is what the hand itself stated): "
+                    + json.dumps(obs["rejected_whys"], sort_keys=True))
+        elif role == "rover":
             sysm = (
                 "You are a ground rover. You may chase ONLY sites YOU have "
                 "seen (the unconfirmed list) — your camera is your only "
@@ -753,6 +894,98 @@ class LLMPolicy(Policy):
                      f"recent_own_radio_traffic={obs.get('comms_recent', [])}",
                      "unconfirmed (your legal choices):",
                      f"  {obs['unconfirmed']}"]
+        elif role == "task_answer":
+            pt = obs["pending_task"]
+            sysm = (
+                "You are a ground rover deciding whether to take a TASK "
+                "the coordinator sent you; you have NOT answered yet. You "
+                "know ONLY your own state: your battery gauge is YOURS "
+                "alone — the coordinator cannot see it on the air unless "
+                "you put it there — plus your own work lane, equipment "
+                "datasheet (a job costs wh over secs; the work AND the "
+                "40 s confirm dwell after it draw power), position, speed "
+                "and current job. Decide among: 'accept' (take it; the "
+                "energy and confirmation laws then run automatically), "
+                "'reject' (answer no with a stated why — 'energy' if your "
+                "own gauge cannot pay the job's bill, 'judgment' for any "
+                "other reason you can state; the tasker then bans you "
+                "from this site and looks elsewhere), or 'ask' (send ONE "
+                "clarification QUERY first — but its answer is an "
+                "AUTHORITY ruling about the site, never a physics answer "
+                "about your battery, and a TASK left unanswered this long "
+                "is treated as unreachable: one retry, then a ban. "
+                "Asking is lawful and it costs you the dispatch.) Your "
+                "final ANSWER is mandatory either way; the confirm dwell "
+                "and every safety report run regardless of your choice. "
+                "Judge feasibility from YOUR numbers — no one else has "
+                "them, and no one else can die mid-push for your math.")
+            lines = [f"t={obs['t']} rover={obs['agent']}",
+                     "task on the table (not yet answered):",
+                     f"  site={pt['site']} cap={pt.get('cap')} "
+                     f"work_ok={pt.get('work_ok')} issuer={pt['issuer']} "
+                     f"site_dist_m={obs.get('site_dist_m')}",
+                     f"  own gauge battery_wh={obs.get('battery_wh')} "
+                     "(yours; NOT on the air unless you state it)",
+                     f"armed lane={obs.get('armed')} "
+                     f"busy={obs.get('busy')} capset={obs.get('capset')}",
+                     f"datasheet={obs.get('work_sheet')} "
+                     f"drive_w={obs.get('drive_w')} "
+                     f"idle_w={obs.get('idle_w')} "
+                     f"speed_m_s={obs.get('speed_m_s')} "
+                     f"lock_secs={obs.get('lock_secs')}",
+                     f"beliefs(seen_s)={obs.get('beliefs')}",
+                     f"recent_own_radio_traffic={obs.get('comms_recent', [])}"]
+            if pt.get("stale_s") is not None:
+                lines.append(f"  (the tasker flagged the fix STALE: fix "
+                             f"age {pt['stale_s']} s rode the payload)")
+            if obs.get("asked"):
+                lines.append(
+                    f"you already asked about this task; coordinator "
+                    f"answer: {obs.get('coordinator_answer')!r} ('no' = "
+                    "the site is committed to you; 'silent' = your "
+                    "question never got answered; decide now — the "
+                    "tasker's retry/ban clock is running)")
+        elif role == "contact_report":
+            st = obs["sight"]
+            sysm = (
+                "You are a rover that just saw a site with your OWN "
+                "camera. Choose whether to REPORT the contact to your "
+                "chain of command now ('report') or stay silent for now "
+                "('hold'): if you hold, the hierarchy learns of this "
+                "site only if you or some other reporter later speaks — "
+                "you cannot know what they already heard. Holding changes "
+                "nothing else: the 40 s confirm dwell, the mandatory "
+                "confirm reports and every TASK ANSWER run regardless. "
+                "This choice is only about THIS contact message, and both "
+                "sending and holding are ledgered decisions.")
+            lines = [f"t={obs['t']} rover={obs['agent']}",
+                     f"sight: {st['site']} site_dist_m={st['site_dist_m']} "
+                     f"seen_s={st['seen_s']}",
+                     f"own gauge battery_wh={obs.get('battery_wh')}",
+                     f"task={obs.get('task')}",
+                     f"beliefs(seen_s)={obs.get('beliefs')}",
+                     f"confirmed={obs.get('confirmed')}",
+                     f"recent_own_radio_traffic={obs.get('comms_recent', [])}"]
+        elif role == "status_disclosure":
+            ds = obs["disclosure"]
+            sysm = (
+                "You are a rover about to REJECT a task because your own "
+                "battery gauge cannot pay it. Your mandatory ANSWER must "
+                "state the reason 'energy' — that part is authority "
+                "bookkeeping, never optional. You alone decide whether "
+                "that ANSWER ALSO states your battery level in Wh: the "
+                "coordinator has NO other lawful way to see the number "
+                "(beacons carry levels only in scenarios that declared "
+                "the battery channel). 'state' gives the tasker real "
+                "physics to reason with; 'withhold' keeps your pack "
+                "private and the wire shorter.")
+            lines = [f"t={obs['t']} rover={obs['agent']}",
+                     f"rejecting task: site={ds['site']} cap={ds.get('cap')} "
+                     "(why=energy is mandatory in the ANSWER)",
+                     f"own gauge battery_wh={obs.get('battery_wh')}",
+                     f"planning facts: site_dist_m={obs.get('site_dist_m')} "
+                     f"work_sheet={obs.get('work_sheet')}",
+                     f"recent_own_radio_traffic={obs.get('comms_recent', [])}"]
         if self._recent:
             lines.append("your recent decisions:")
             for r in self._recent[-6:]:
@@ -770,11 +1003,15 @@ class LLMPolicy(Policy):
         # input the prompt never requested. The hybrid hint asks for a
         # confidence; the JSON contract must ask too — one line, all
         # roles. (llm rows grow richer; the law itself is unchanged.)
-        lines.append('Reply with STRICTLY ONE JSON object and nothing '
-                     'else: {"action": "<one legal action>", '
-                     '"confidence": <number 0.0-1.0, how sure you are '
-                     'this action is right>, '
-                     '"reason": "<= %d chars>"}' % REASON_MAX_CHARS)
+        contract = ('Reply with STRICTLY ONE JSON object and nothing '
+                    'else: {"action": "<one legal action>", '
+                    '"confidence": <number 0.0-1.0, how sure you are '
+                    'this action is right>, '
+                    '"reason": "<= %d chars>"}' % REASON_MAX_CHARS)
+        if role == "task_answer":
+            contract += (' — when the action is "reject", ALSO state '
+                         '"why": one of "energy" or "judgment"')
+        lines.append(contract)
         return [{"role": "system", "content": sysm},
                 {"role": "user", "content": "\n".join(lines)}]
 
@@ -800,20 +1037,45 @@ class LLMPolicy(Policy):
             except (TypeError, ValueError):
                 conf = None
         reason = obj.get("reason")
-        return {"action": obj["action"], "confidence": conf,
-                "reason": ("" if reason is None else str(reason))[:REASON_MAX_CHARS]}
+        out = {"action": obj["action"], "confidence": conf,
+               "reason": ("" if reason is None else str(reason))[:REASON_MAX_CHARS]}
+        # entry 46: the reject-why the task_answer role must state.
+        # The VOCABULARY is the law ({energy, judgment}); anything else
+        # the model said rides the ledger as why_raw for the audit and
+        # comes back None — the agent layer then answers "judgment",
+        # the honest default, LOUDLY beside the raw word. A free-text
+        # why on the wire would be a payload no gate could score.
+        why = obj.get("why")
+        if isinstance(why, str):
+            w = why.strip().lower()
+            if w in ("energy", "judgment"):
+                out["why"] = w
+            else:
+                out["why"], out["why_raw"] = None, w[:REASON_MAX_CHARS]
+        return out
 
     def _fallback(self, obs, legal) -> str:
         """the SHIPPED law's own pick — the same nearest scan
         RuleBasedPolicy/leeway rung make, replayed on the observation
         the seam already built. Not a guess: the baseline the arm was
         measured against, LOUDLY labeled as the fallback."""
-        if self._role_of(obs) == "tasker":
+        role = self._role_of(obs)
+        if role == "tasker":
             best, bd = "wait", None
             for c in obs["candidates"]:
                 if bd is None or c["dist_m"] < bd:
                     best, bd = c["rover"], c["dist_m"]
             return best
+        if role == "task_answer":
+            # the SHIPPED answer law, not a guess: physics said
+            # executable, the shipped executor answers ACCEPT. A down
+            # door or a bad answer never invents a refusal a legal
+            # mission never made.
+            return "accept"
+        if role == "contact_report":
+            return "report"        # shipped law: eyes belong to the
+        if role == "status_disclosure":
+            return "state"         # hierarchy (knob OFF = VERBATIM)
         return sorted(legal)[0]
 
     # --------------------------------------------------------- calls
@@ -847,6 +1109,7 @@ class LLMPolicy(Policy):
                         "fallback": rec["fallback"],
                         "action": rec["action"],
                         "confidence": rec.get("confidence"),
+                        "why": rec.get("why"),
                         "reason": rec.get("reason", ""),
                         "latency_ms": None, "replayed_from": rec["t"]})
             self.calls.append(row)
@@ -895,13 +1158,17 @@ class LLMPolicy(Policy):
                         "llm_action": (parsed["action"] if parsed else None),
                         "action": self._fallback(obs, legal),
                         "confidence": (parsed or {}).get("confidence"),
+                        "why": (parsed or {}).get("why"),
                         "reason": (parsed or {}).get("reason", "")})
             self.n_fallback += 1
         else:
             row.update({"parsed_ok": True, "fallback": False,
                         "action": parsed["action"],
                         "confidence": parsed["confidence"],
+                        "why": parsed.get("why"),
                         "reason": parsed["reason"]})
+            if parsed.get("why_raw"):
+                row["why_raw"] = parsed["why_raw"]
         self.calls.append(row)
         return row
 
@@ -916,6 +1183,30 @@ class LLMPolicy(Policy):
         self._recent.append({"t": row["t"], "action": row["action"],
                              "why": row.get("reason", "")})
         return row["action"]
+
+    def _answer_select(self, obs, legal):
+        """entry 46 TASK-ANSWER seam path: the SAME _call machinery —
+        live/replay, transport law, stated retry, ledgered fallback —
+        with the dict contract (the model's stated why/reason ride the
+        row; an out-of-mask action dies at choose_task_answer)."""
+        row = self._call(obs, legal)
+        self._recent.append({"t": row["t"], "action": row["action"],
+                             "why": row.get("reason", "")})
+        return {"action": row["action"], "why": row.get("why"),
+                "why_raw": row.get("why_raw"),
+                "reason": row.get("reason", ""),
+                "confidence": row.get("confidence")}
+
+    def _report_select(self, obs, legal):
+        """entry 46 optional-voice seam path (contact report gate,
+        level disclosure): same machinery again — one arm, one
+        ledger, one replay law, three executor roles."""
+        row = self._call(obs, legal)
+        self._recent.append({"t": row["t"], "action": row["action"],
+                             "why": row.get("reason", "")})
+        return {"action": row["action"], "why": row.get("why"),
+                "reason": row.get("reason", ""),
+                "confidence": row.get("confidence")}
 
     def advise(self, obs, legal, tentative):
         """the hybrid arm's advisor path: proposes, NEVER falls back —
@@ -1007,6 +1298,117 @@ class HybridPolicy(Policy):
         return s
 
 
+# ------------------------------------------------------------- entry 46
+# (DESIGN §12.14) THE EXECUTOR-SEAM ARM AND THE SEAM LOADERS.
+
+class FeasAnswerPolicy(Policy):
+    """entry 46's HAND-SET TASK-ANSWER arm (the label says NOT RL — it
+    is the local-information RULE the llm answer arm is measured
+    against, the same control role feas/fixed play for the tasker).
+    It reads ONLY the rover's OWN facts, all on the observation agent.py
+    built from the rover's own state: its gauge (Ctx.battery_left —
+    no name argument, an agent cannot ask about another's pack), its
+    datasheet, its distance/speed, its job. The arithmetic, stated
+    HERE once and riding the arm's own reason string and note row:
+
+        bill = drive (site_dist_m / speed_m_s * drive_w Wh)
+             + work_wh + (work_secs + lock_secs) * idle_w    when the
+               TASK ORDERS work (work_ok — the joule AND the staring
+               that confirms it are the rover's own foreseeable cost)
+        bill = walk only                                     when the
+               TASK asks a go-and-look (work_ok False: no joule is
+               ordered and none is ever billed — s4's measured law)
+        reject(why=energy) iff battery_wh < bill + reserve_wh
+
+    A missing gauge/dist/speed/draw RAISES — a feasibility answer
+    without a number is the claim-without-a-mechanism this series
+    refuses everywhere, never a 0. And honesty about the estimate:
+    this is a PLANNING model — entry 45's CERT-1 family says a
+    planning under-call must be MEASURED against the fixed arms'
+    actual bills, never papered over. reserve_wh is a DECLARED margin
+    (default 0.0); an un-vibed number or no number, same law."""
+    kind = "feas_answer"
+
+    def __init__(self, spec):
+        super().__init__(spec)
+        self.reserve = float(spec.get("reserve_wh", 0.0))
+
+    def _answer_select(self, obs, legal):
+        pt = obs["pending_task"]
+        bat = obs.get("battery_wh")
+        dist, speed = obs.get("site_dist_m"), obs.get("speed_m_s")
+        drive_w, idle_w = obs.get("drive_w"), obs.get("idle_w")
+        for nm, v in (("battery_wh", bat), ("site_dist_m", dist),
+                      ("speed_m_s", speed), ("drive_w", drive_w)):
+            if v is None:
+                raise ValueError(
+                    f"feas_answer: the rover's own {nm} is absent — a "
+                    "feasibility answer with no number is a claim with "
+                    "no mechanism (REFUSED, never a 0, never a guess)")
+        bill = dist / speed * float(drive_w) / 3600.0
+        parts = [f"walk {dist / speed:.0f}s @ {drive_w:.0f} W"]
+        if pt.get("work_ok"):
+            sheet = (obs.get("work_sheet") or {}).get(pt.get("cap"))
+            if not sheet:
+                raise ValueError(
+                    f"feas_answer: a work_ok TASK caps {pt.get('cap')!r} "
+                    "but the rover's datasheet has no entry for it — "
+                    "judge said declared, the sheet disagrees; refusing "
+                    "rather than inventing a bill")
+            bill += float(sheet["wh"])
+            idle_secs = float(sheet["secs"]) + float(obs.get("lock_secs",
+                                                             40.0))
+            if idle_w:
+                bill += idle_secs * float(idle_w) / 3600.0
+            parts.append(f"work {float(sheet['wh']):.0f} Wh + work+dwell "
+                         f"idle {idle_secs:.0f}s @ {idle_w:.0f} W")
+        else:
+            parts.append("work_ok False: walk-only bill, no work joule "
+                         "ordered (s4)")
+        if bat < bill + self.reserve:
+            if "reject" not in legal:
+                raise ValueError(
+                    "feas_answer computed an infeasible job but the "
+                    "mask carries no 'reject' — the seam builder and "
+                    "the physics disagree; refusing loudly")
+            return {"action": "reject", "why": "energy",
+                    "confidence": None,
+                    "reason": f"own gauge {bat:.2f} Wh < planning bill "
+                              f"{bill:.2f} Wh ({'; '.join(parts)})"
+                              + (f" + reserve {self.reserve:.1f}"
+                                 if self.reserve else "")}
+        return {"action": "accept", "why": None, "confidence": None,
+                "reason": f"own gauge {bat:.2f} Wh >= planning bill "
+                          f"{bill:.2f} Wh ({'; '.join(parts)})"}
+
+
+ANSWER_SEAM_ARMS = ("feas_answer", "llm")
+REPORT_SEAM_ARMS = ("llm",)
+
+
+def _load_seam(spec, allowed: tuple, what: str):
+    if spec is None:
+        return None                      # absent = the shipped law
+    p = load_policy(spec)                # name + unknown-key law shared
+    if p.kind not in allowed:
+        raise ValueError(
+            f"{what}: arm {p.kind!r} carries no law for this seam "
+            f"(allowed: {sorted(allowed)}). A rule_based/fixed/random/"
+            "ppo arm at an executor seam is theatre: it would either "
+            "re-enact the shipped accept VERBATIM (worse than the "
+            "knob being off, because it looks like a decision) or "
+            "crash — refused at load, loudly.")
+    return p
+
+
+def load_answer_policy(spec) -> Policy | None:
+    return _load_seam(spec, ANSWER_SEAM_ARMS, "task_answer_policy")
+
+
+def load_report_policy(spec) -> Policy | None:
+    return _load_seam(spec, REPORT_SEAM_ARMS, "report_policy")
+
+
 def load_policy(spec) -> Policy | None:
     """fleet-spec `task_policy` -> a policy object, or None = the
     shipped INLINE law (every pinned scenario; the seam is inert).
@@ -1044,6 +1446,11 @@ def load_policy(spec) -> Policy | None:
         return LLMPolicy(spec)
     if name == "hybrid":
         return HybridPolicy(spec)
+    if name == "feas_answer":
+        # entry 46 (DESIGN §12.14): legal under the executor seam
+        # loaders only — load_answer_policy gates the arm set; here
+        # the name maps to its class like any other.
+        return FeasAnswerPolicy(spec)
     return WeightsPolicy(spec)
 
 
@@ -1530,6 +1937,221 @@ def _check() -> bool:
     except FileNotFoundError:
         cond("hybrid with MISSING ppo files -> FileNotFoundError (the "
              "ppo arm's own refuse-before-import law, inherited)", True)
+
+    # ---- entry 46 (DESIGN §12.14): the EXECUTOR-side seams. Gate
+    # stubs again (no network, no sim run): the arithmetic, the mask,
+    # the fallbacks, the role law, the replay guards, and the seam
+    # loaders refusing arms that have no law for the seam they sit on.
+    def _ans_obs(bat, work_ok=True, cap="push_debris"):
+        return {"t": 100.0, "agent": "rover_b",
+                "pending_task": {"site": "crash_n",
+                                 "goal": "locate_and_confirm_crash",
+                                 "cap": cap, "work_ok": work_ok,
+                                 "issuer": "uav", "task_mid": "m000042"},
+                "site_dist_m": 250.0, "speed_m_s": 2.5, "battery_wh": bat,
+                "armed": "push_debris", "busy": False,
+                "capset": ["push_debris"],
+                "work_sheet": {"push_debris": {"secs": 40.0, "wh": 80.0}},
+                "drive_w": 120.0, "idle_w": 15.0, "lock_secs": 40.0,
+                "beliefs": {}, "asked": False, "coordinator_answer": None,
+                "comms_recent": []}
+
+    fa = FeasAnswerPolicy({"name": "feas_answer"})
+    # bill = 250/2.5=100s*120W/3600 (3.33) + 80 + (40+40)*15/3600 (.333)
+    #      = 83.667 Wh  — the rover's OWN datasheet arithmetic.
+    d_hi = fa.choose_task_answer(_ans_obs(150.0), ["accept", "reject", "ask"])
+    d_lo = fa.choose_task_answer(_ans_obs(65.0), ["accept", "reject", "ask"])
+    cond("feas_answer at gauge 150 ACCEPTs (150 >= 83.67 planning bill) and "
+         "at gauge 65 REJECTs why=energy (65 < 83.67 — the e45-lb hand's "
+         "own verdict), the planning bill stated in the reason string",
+         d_hi["action"] == "accept" and d_lo["action"] == "reject"
+         and d_lo["why"] == "energy" and "83.67" in d_lo["reason"])
+    d_walk = fa.choose_task_answer(_ans_obs(2.0, work_ok=False),
+                                   ["accept", "reject", "ask"])
+    cond("a go-and-look task (work_ok False, the s4 law) bills the WALK "
+         "only — no work joule ordered, none estimated (survey wh never "
+         "burns on a look-order): gauge 2 >= walk 3.33... -> REJECT on "
+         "the walk bill alone",
+         d_walk["action"] == "reject" and "walk" in d_walk["reason"]
+         and "80" not in d_walk["reason"].replace("m000042", ""))
+    try:
+        fa.choose_task_answer(_ans_obs(None), ["accept", "reject", "ask"])
+        cond("feas_answer with no gauge -> ValueError", False)
+    except ValueError:
+        cond("feas_answer with a MISSING own gauge -> ValueError (a "
+             "feasibility answer without the number: the feas-arm's "
+             "claim-without-a-mechanism law, carried to the executor "
+             "side — never a 0, never a guess)", True)
+    fr = FeasAnswerPolicy({"name": "feas_answer", "reserve_wh": 20.0})
+    d_res = fr.choose_task_answer(_ans_obs(90.0), ["accept", "reject", "ask"])
+    cond("reserve_wh is a DECLARED margin: gauge 90 >= bill 83.67 but "
+         "< 83.67+20 -> reject — a margin without a stated number is "
+         "the same un-vibed claim the fixed/feas arms refuse",
+         d_res["action"] == "reject" and d_res["why"] == "energy")
+
+    class _GhostAnswer(FeasAnswerPolicy):
+        kind = "ghost_answer"
+
+        def _answer_select(self, obs, legal):
+            return {"action": "ghost"}
+    try:
+        _GhostAnswer({}).choose_task_answer(_ans_obs(150.0),
+                                            ["accept", "reject", "ask"])
+        cond("task-answer mask violation -> ValueError", False)
+    except ValueError:
+        cond("task-answer arm returning an action outside "
+             "{accept, reject, ask} -> ValueError at the seam (the mask "
+             "is the law for executors too — physics-YES is the ONLY "
+             "state where this seam is consulted at all)", True)
+
+    # roles read off the observation SHAPE (the one role law, grown):
+    cond("roles: pending_task -> task_answer, sight -> contact_report, "
+         "disclosure -> status_disclosure (a role no seam builder "
+         "emits can never be hallucinated; an unknown shape REFUSES)",
+         LLMPolicy._role_of(_ans_obs(150.0)) == "task_answer"
+         and LLMPolicy._role_of({"t": 5.0, "agent": "rover_a",
+                                 "sight": {"site": "crash_s",
+                                           "site_dist_m": 300.0,
+                                           "seen_s": 5.0}}) == "contact_report"
+         and LLMPolicy._role_of({"t": 5.0, "agent": "rover_b",
+                                 "disclosure": {"site": "crash_n",
+                                                "cap": "push_debris"}})
+         == "status_disclosure")
+
+    # the llm answer arm: real machinery, stub client (GATE ONLY).
+    lp6 = LLMPolicy({"name": "llm", "endpoint": "http://gate.stub/x",
+                     "model": "stub-gate"})
+    lp6.client = _StubClient(['{"action": "reject", "why": "energy", '
+                              '"confidence": 0.9, "reason": "my gauge '
+                              'cannot pay the shove"}'])
+    d = lp6.choose_task_answer(_ans_obs(65.0), ["accept", "reject", "ask"])
+    c = lp6.calls[-1]
+    cond("llm answer arm: model REJECT with why=energy is TAKEN verbatim; "
+         "the call ledger carries role=task_answer, the legal mask and "
+         "the raw text",
+         d["action"] == "reject" and d["why"] == "energy"
+         and c["role"] == "task_answer" and not c["fallback"]
+         and c["legal"] == ["accept", "ask", "reject"])
+
+    lp7 = LLMPolicy({"name": "llm", "endpoint": "http://gate.stub/x",
+                     "model": "stub-gate"})
+    lp7.client = _StubClient(['{"action": "reject", "why": "battery low", '
+                              '"reason": "off-vocabulary why"}'])
+    d = lp7.choose_task_answer(_ans_obs(65.0), ["accept", "reject", "ask"])
+    cond("a why OUTSIDE {energy, judgment}: the raw word rides the "
+         "ledger (why_raw) and the wire answers the honest default "
+         "'judgment' — a free-text why is a payload no gate could score",
+         d["action"] == "reject" and d["why"] is None
+         and lp7.calls[-1]["why_raw"] == "battery low")
+
+    lp8 = LLMPolicy({"name": "llm", "endpoint": "http://gate.stub/x",
+                     "model": "stub-gate"})
+    lp8.client = _DownClient()
+    d = lp8.choose_task_answer(_ans_obs(65.0), ["accept", "reject", "ask"])
+    cond("endpoint down at the answer seam: the SHIPPED law answers "
+         "(physics YES -> ACCEPT — a down door never invents a refusal "
+         "the legal mission never made), row ledgered with the error",
+         d["action"] == "accept" and lp8.calls[-1]["fallback"]
+         and "error" in lp8.calls[-1])
+
+    # replay rides the SAME guards for the new roles:
+    lpr = LLMPolicy({"name": "llm", "model": "stub-gate",
+                     "rows": [lp6.calls[-1]]})
+    d = lpr.choose_task_answer(_ans_obs(65.0), ["accept", "reject", "ask"])
+    cond("recorded answer-row REPLAYS identical at the answer seam "
+         "(mask + obs_sha guards, isaac-feed precedent unchanged)",
+         d["action"] == "reject" and d["why"] == "energy"
+         and lpr.mode == "replay")
+    try:
+        lpr2 = LLMPolicy({"name": "llm", "model": "stub-gate",
+                          "rows": [lp6.calls[-1]]})
+        lpr2.choose_task_answer(_ans_obs(140.0),
+                                ["accept", "reject", "ask"])  # gauge moved
+        cond("replay with a drifted gauge -> refusal", False)
+    except ValueError:
+        cond("replay whose obs_sha differs (the gauge changed under the "
+             "row) RAISES — replay confirms, never re-aims an old "
+             "answer at a new question", True)
+
+    # the optional-voice seam: contact-report gate + disclosure gate.
+    sight = {"t": 200.0, "agent": "rover_a",
+             "sight": {"site": "crash_s", "site_dist_m": 300.0,
+                       "seen_s": 200.0},
+             "battery_wh": 300.0, "task": "crash_s", "beliefs": {},
+             "confirmed": [], "comms_recent": []}
+    lp9 = LLMPolicy({"name": "llm", "endpoint": "http://gate.stub/x",
+                     "model": "stub-gate"})
+    lp9.client = _StubClient(['{"action": "hold", "reason": "coordinator '
+                              'was hovering right there"}'])
+    d = lp9.choose_report(sight, ["hold", "report"])
+    cond("report arm: 'hold' is TAKEN — the decision not to speak rides "
+         "the ledger; mandatory comms (ANSWER/CONFIRM/beacons/relays) "
+         "are never in any mask and never reach this seam",
+         d["action"] == "hold" and lp9.calls[-1]["role"] == "contact_report")
+    d = lp9.choose_report({"t": 205.0, "agent": "rover_b",
+                           "disclosure": {"site": "crash_n",
+                                          "cap": "push_debris"},
+                           "battery_wh": 61.0, "site_dist_m": 250.0,
+                           "work_sheet": {}, "comms_recent": []},
+                          ["state", "withhold"])
+    cond("disclosure arm answers on the same machinery (stub 'hold' is "
+         "outside {state, withhold} -> the ILLEGAL answer is a recorded "
+         "model fact (entry-42 law: only MALFORMED content gets the one "
+         "stated retry), then the shipped auto-state fallback, LOUDLY "
+         "flagged)",
+         d["action"] == "state" and lp9.calls[-1]["fallback"]
+         and lp9.calls[-1]["llm_action"] == "hold")
+    lp10 = LLMPolicy({"name": "llm", "endpoint": "http://gate.stub/x",
+                      "model": "stub-gate"})
+    lp10.client = _StubClient(['{"action": "silence_everything", "reason": '
+                               '"mute the fleet"}'])
+    n_retr_before = lp10.n_content_retry
+    d = lp10.choose_report(sight, ["hold", "report"])
+    cond("an answer OUTSIDE the optional-voice mask ('silence_"
+         "everything') is a recorded model fact straight to the "
+         "shipped AUTO law (report) — the arm can never mute what "
+         "the law mandates; the attempt is ledgered fallback, never "
+         "silence (n_content_retry UNMOVED: entry-42 law reserves the "
+         "one stated retry for MALFORMED content)",
+         d["action"] == "report" and lp10.calls[-1]["fallback"]
+         and lp10.calls[-1]["llm_action"] == "silence_everything"
+         and lp10.n_content_retry == n_retr_before)
+
+    # the seam loaders: an arm with no law for its seam is theatre.
+    cond("load_answer_policy(None) / load_report_policy(None) = the "
+         "shipped law VERBATIM (every pinned digest rides the knob-off "
+         "path)", load_answer_policy(None) is None
+         and load_report_policy(None) is None)
+    for nm, loader, what in (("rule_based", load_answer_policy, "answer"),
+                             ("fixed", load_answer_policy, "answer"),
+                             ("random", load_answer_policy, "answer"),
+                             ("feas_answer", load_report_policy, "report"),
+                             ("hybrid", load_answer_policy, "answer")):
+        try:
+            loader({"name": nm})
+            cond(f"{nm} at the {what} seam -> refusal", False)
+        except ValueError:
+            cond(f"{nm} at the {what} seam -> ValueError (an arm with "
+                 "no law for the seam it sits on would either re-enact "
+                 "the shipped answer VERBATIM — worse than the knob "
+                 "being off, because it LOOKS like a decision — or "
+                 "crash; refused at load, loudly)", True)
+    cond("load_answer_policy(feas_answer) / load_report_policy(llm) "
+         "BUILD", load_answer_policy({"name": "feas_answer"}).kind
+         == "feas_answer"
+         and load_report_policy({"name": "llm",
+                                 "endpoint": "http://x/y"}).kind == "llm")
+
+    # the tasker-obs extension (rejected_whys): ZERO numbers move in
+    # the PPO vector (entry-33 hidden-key invariance, re-pinned).
+    v_wo = ppo_obs_vector(OBS_V)
+    v_wi = ppo_obs_vector({**OBS_V,
+                           "rejected_whys": {"crash_w": {"rover_a":
+                                                         "energy"}}})
+    cond("uav obs grows 'rejected_whys' (radio-delivered facts, entry "
+         "46): the PPO vector is BIT-IDENTICAL with the key present — "
+         "the net stays blind to what it never trained on, the llm "
+         "tasker can read it", v_wo == v_wi)
 
     if bad:
         print("POLICY_CHECK_FAILED")

@@ -1,0 +1,27 @@
+{"agent": "c2", "basis": "standing", "chosen": "order:locate_and_confirm_crash", "comms": "62f911bd", "decided_by": "c2", "enabled_by": null, "klass": "mission_goal", "t": 10.0}
+{"agent": "uav", "basis": "order", "chosen": "accept_order:locate_and_confirm_crash", "comms": "17c00c28", "decided_by": "uav", "enabled_by": ["m000010"], "klass": "assignment", "t": 102.0}
+{"agent": "uav", "basis": "order", "chosen": "task:rover_b:crash_n", "comms": "17c00c28", "decided_by": "uav", "enabled_by": ["m000010"], "klass": "assignment", "t": 102.0}
+{"agent": "rover_b", "basis": "order", "chosen": "comply:crash_n", "comms": "17c00c28", "decided_by": "rover_b", "enabled_by": ["m000095"], "klass": "assignment", "t": 103.0}
+{"agent": "rover_b", "basis": "order", "chosen": "accept_task:push_debris:crash_n", "comms": "17c00c28", "decided_by": "rover_b", "enabled_by": ["m000095"], "klass": "assignment", "t": 103.0}
+{"agent": "uav", "basis": "order", "chosen": "task_accepted:rover_b:crash_n", "comms": "17c00c28", "decided_by": "uav", "enabled_by": ["m000096"], "klass": "assignment", "t": 104.0}
+{"agent": "uav", "basis": "own", "chosen": "saw:crash_s", "comms": "17c00c28", "decided_by": "uav", "enabled_by": null, "klass": "local_distinction", "t": 120.0}
+{"agent": "uav", "basis": "order", "chosen": "task:rover_a:crash_s:stale", "comms": "17c00c28", "decided_by": "uav", "enabled_by": ["m000010"], "klass": "assignment", "t": 120.0}
+{"agent": "rover_a", "basis": "order", "chosen": "comply:crash_s", "comms": "17c00c28", "decided_by": "rover_a", "enabled_by": ["m000119"], "klass": "assignment", "t": 121.0}
+{"agent": "rover_a", "basis": "order", "chosen": "accept_task:survey:crash_s", "comms": "17c00c28", "decided_by": "rover_a", "enabled_by": ["m000119"], "klass": "assignment", "t": 121.0}
+{"agent": "uav", "basis": "order", "chosen": "task_accepted:rover_a:crash_s", "comms": "17c00c28", "decided_by": "uav", "enabled_by": ["m000120"], "klass": "assignment", "t": 122.0}
+{"agent": "rover_a", "basis": "own", "chosen": "saw:crash_s", "comms": "2d249ece", "decided_by": "rover_a", "enabled_by": null, "klass": "local_distinction", "t": 195.0}
+{"agent": "rover_a", "basis": "own", "chosen": "report:contact:crash_s", "comms": "2d249ece", "decided_by": "rover_a", "enabled_by": null, "klass": "comms", "t": 195.0}
+{"agent": "uav", "basis": "standing", "chosen": "forward:REPORT:rover_a", "comms": "2d249ece", "decided_by": "uav", "enabled_by": ["m000190"], "klass": "assignment", "t": 196.0}
+{"agent": "rover_b", "basis": "order", "chosen": "work_start:push_debris:crash_n", "comms": "2d249ece", "decided_by": "rover_b", "enabled_by": ["m000095"], "klass": "work", "t": 204.0}
+{"agent": "rover_a", "basis": "own", "chosen": "confirmed:crash_s", "comms": "2d249ece", "decided_by": "rover_a", "enabled_by": null, "klass": "local_distinction", "t": 235.0}
+{"agent": "uav", "basis": "standing", "chosen": "forward:REPORT:rover_a", "comms": "2d249ece", "decided_by": "uav", "enabled_by": ["m000228"], "klass": "assignment", "t": 236.0}
+{"agent": "rover_b", "basis": "order", "chosen": "work_done:push_debris:crash_n", "comms": "2d249ece", "decided_by": "rover_b", "enabled_by": ["m000095"], "klass": "work", "t": 244.0}
+{"agent": "rover_b", "basis": "own", "chosen": "saw:crash_n", "comms": "2d249ece", "decided_by": "rover_b", "enabled_by": null, "klass": "local_distinction", "t": 244.0}
+{"agent": "rover_b", "basis": "own", "chosen": "report:contact:crash_n", "comms": "2d249ece", "decided_by": "rover_b", "enabled_by": null, "klass": "comms", "t": 244.0}
+{"agent": "uav", "basis": "own", "chosen": "saw:crash_n", "comms": "2d249ece", "decided_by": "uav", "enabled_by": null, "klass": "local_distinction", "t": 244.0}
+{"agent": "uav", "basis": "standing", "chosen": "forward:REPORT:rover_b", "comms": "2d249ece", "decided_by": "uav", "enabled_by": ["m000239"], "klass": "assignment", "t": 246.0}
+{"agent": "rover_b", "basis": "own", "chosen": "confirmed:crash_n", "comms": "2d249ece", "decided_by": "rover_b", "enabled_by": null, "klass": "local_distinction", "t": 284.0}
+{"agent": "uav", "basis": "own", "chosen": "confirmed:crash_n", "comms": "2d249ece", "decided_by": "uav", "enabled_by": null, "klass": "local_distinction", "t": 284.0}
+{"agent": "uav", "basis": "standing", "chosen": "forward:REPORT:rover_b", "comms": "2d249ece", "decided_by": "uav", "enabled_by": ["m000278"], "klass": "assignment", "t": 286.0}
+{"agent": "c2", "basis": "own", "chosen": "accept2:crash_n", "comms": "8ce92117", "decided_by": "c2", "enabled_by": ["m000279", "m000283"], "klass": "confirm_accept", "t": 290.0}
+{"agent": "c2", "basis": "standing", "chosen": "goal_met", "comms": "8ce92117", "decided_by": "c2", "enabled_by": null, "klass": "mission_goal", "t": 290.0}

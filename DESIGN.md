@@ -8214,3 +8214,97 @@ SUPERSEDED by fixed-arm control rows on the benchmark itself — the
 yaml headers say so). The class `submission/` fallback stays
 UNREPLACED; entry-44 remains the submitted package, entry-45 is
 committed SEPARATELY per the brief.
+
+## 12.14 Entry 46 — independent specialist intelligence and selective communication (2026-12-03; CPU grids + THREE LIVE llama-server arms on the lab HPC; src/ = decision/accounting interfaces ONLY)
+
+THE QUESTION (brief): can RL/agents help a team decide HOW to
+coordinate when a specialist holds local feasibility information the
+coordinator cannot see? Effect A = centralized tasker +
+deterministic specialist executors + automatic reporting; B = the
+same seams driven by small MODELS + automatic reporting; C = models
++ SELECTIVE reporting; rule/PPO baselines matched. The stage: e45's
+held-out SAR map with the COORDINATOR'S BATTERY CHANNEL DARK
+(hello_battery FALSE) — packs live only in the owning hand's gauge.
+
+SEAMS SHIPPED (all default-OFF; zero-src-identity preserved — the
+x46 fixed-arm bills land within 0.003 Wh of e45's):
+* rover `task_answer_policy` {feas_answer|llm}: consulted ONLY when
+  capability.judge physics says YES (physics-NO answers ride
+  shipped VERBATIM, ledgered by ABSENT select note — the llm runs
+  show the t=121 why:"busy" ANSWER with no call behind it); mask
+  accept/reject(+ask-once); reject why in {energy,judgment};
+  feas_answer PRICES its own bill from its OWN datasheet (raise on
+  missing gauge/dist/speed/draw — "a claim without a mechanism is
+  never a 0"); Ctx.battery_left() takes NO name argument (fuel-gauge
+  law: an agent cannot read another's pack, structurally).
+* rover `report_policy` (llm): OPTIONAL-voice only — contact_report
+  [report,hold] and status_disclosure [state,withhold] after an
+  ENERGY reject; mandatory comms (ANSWER handshake, CONFIRM, HELLO,
+  relays) NEVER in any mask; check.py pairs disclosure rows both
+  directions + 3 new tamper catches (forged exec why / forged hold
+  row / forged battery ANSWER).
+* ask protocol: ONE QUERY per site (q_task), four re-decision
+  triggers, grace max(grace_s,20); unit-measured cost 95 vs 90 s;
+  NEVER exercised live in 91 missions (labelled, not hidden).
+* uav `rejected_whys` kept from ANSWER payloads; the obs key rides
+  ONLY llm-kind taskers AND only non-empty — pinned TWICE by
+  machinery (pytest test_ppo_vector caught the training-obs widening;
+  the x42 obs_sha replay guard REFUSED an always-key version on
+  committed traces; and the full suite later caught the first uav
+  read of .kind breaking a duck-typed spy -> getattr, missing label
+  = NOT-llm). uav refuses a feas_answer task_policy at load (no
+  gauge to price with — theatre guard).
+
+MEASURES: grids x46{,_la,_lb} and x46_*_fa {inline,rule,fixed_a,
+fixed_b,ppo x10} ran 2x (+3rd pass post-uav-fix, digest-identical);
+tools/e46_cert.py E46_CERT_OK (twin/chain FLAT VALUE diffs —
+phantom-config family law; hidden bills re-measured 81.697/87.663;
+per-cell physics: accepted-unaffordable MUST die, feas-accept-on-
+seam = apparatus bug, an LLM accept-die is a REPORTED bad decision
+not a gate failure; HELLO-battery wire scan zero hits in 91 rows;
+contrast + negative-control existence gated); telemetry (payload
+bytes only, never-sent vs dropped counted apart, energy by mode,
+inference per seam: 21 calls, 0 fallback, per-seam tokens/latency).
+
+HEADLINE (T1-T3): physics-only death cells re-derive EXACTLY under
+the hidden channel (lb rule/fixed_b/inline die mid-push; la ppo
+census 10/10 die); the executor seam converts EVERY death to
+survival — la ppo 10/10 death -> 10/10 ok@290; lb rule NEVER+death
+-> ok@200 (refusal 63.37 Wh on air + ban-law re-task). NEGATIVES:
+la_fa/fixed_a NEVER w/ 99 holds (rigid requester relocates failure
+death->non-completion; physics says that tasking was unwinnable
+anyway — no single-message blame); llm arm never offered the push
+on la; ask never live; withhold never live.
+
+LIVE ARMS (HPC route reused; job 1853 adrian RTX 5090, runtime
+nvidia lines + sacct CANCELLED+ trail committed; first-from-this-box
+tunnel needed adrian host key pinned THROUGH the jump): 7 missions,
+n=1, E46_RUN_OK each (participation: selects x calls x fallbacks;
+NOT_EXERCISED labelled). §9 ATTRIBUTION (measured): the NEVER->200
+gain is IDENTICAL in the rule ablation -> attributed to seam+local
+information, NOT to model reasoning; the llm coordinator's 3
+reasoning texts made the inline law's picks (digest BYTE-equal);
+the llm refusal SAVED the mission but put "energy" in reason, not
+why -> wire why=judgment -> the battery number was computed and
+NEVER SENT (never-sent, not lost — exactly the brief's distinction,
+in our own arm). Model arithmetic wrong-but-action-right on la
+(64.38 Wh "covers 30+80"); raw texts committed verbatim.
+
+PACKAGE: deliverables/entry46/ (BRIEFING / INTERFACE / RESULTS
+(tables generated from machine facts) / CONCLUSIONS / REPRODUCE;
+configs = the 13-family yamls; evidence = 4 grid row-sets + run-3,
+5 cited cell ledger-sets, 7 llm run dirs (llm_decisions raw text
+incl.), telemetry/cert/tables JSON+MD, HPC hold evidence). NO
+figures/clips (nothing visual to inspect; HUMAN VISUAL INSPECTION:
+nothing owed). final_20261207/ + submission/ UNTOUCHED.
+
+GATES: policy66 agent59(+14) uav60(+1 consumer-law update) c2
+comms rollout check22(+3) run_mission; E46_BUILD_OK E46_CERT_OK(6
+runs) E46_CERT_SELFCHECK E46_TELEMETRY_OK E46_TABLES_OK E46_RUN_OK
+x7; venv pytest FULL 365 passed post-fix (the one failure the suite
+CAUGHT and I fixed the same day); system-halves + bash -n +
+py_compile clean. WHAT DID NOT MOVE: energy/comms/authority/confirm
+laws, every pinned digest/ledger/report (spot + run-3 digest
+identity re-proved after the uav getattr fix), checkpoints
+(read-only, never retrained), no new robot types/world engine/
+training/HPC infra; Strata untouched.
