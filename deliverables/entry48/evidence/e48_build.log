@@ -1,0 +1,289 @@
+$ python3 -I tools/e48_build.py
+  x48_e_A: up to date
+  x48_e_A0: up to date
+  x48_e_B: up to date
+  x48_e_C: up to date
+  x48_e_D: up to date
+  x48_e_D2: up to date
+  x48_l_A: up to date
+  x48_l_A0: up to date
+  x48_l_B: up to date
+  x48_l_C: up to date
+  x48_l_D: up to date
+  x48_l_D2: up to date
+  x48_n_A: up to date
+  x48_n_A0: up to date
+  x48_n_B: up to date
+  x48_n_C: up to date
+  x48_n_D: up to date
+  x48_n_D2: up to date
+
+flat value diffs vs the PARENT x47_c (parsed, not comments):
+  x47_c vs x48_e_A: 12 value diff(s)
+      .authority.assignment: 'uav'->'<absent>'
+      .authority.confirm_accept: 'c2'->'<absent>'
+      .authority.discrimination: 'agent'->'<absent>'
+      .authority.mission_goal: 'c2'->'<absent>'
+      .authority.policy: '<absent>'->'centralized'
+      .authority.route: 'agent'->'<absent>'
+      .authority.work_action: 'uav'->'<absent>'
+      .fleet.rover_a.grace_proceed: '<absent>'->'hold'
+      .fleet.rover_a.roe: 0->1
+      .fleet.rover_b.grace_proceed: '<absent>'->'hold'
+      .fleet.rover_b.roe: 0->1
+      .variant: 'e47_c'->'e48_e_A'
+  x47_c vs x48_e_A0: 8 value diff(s)
+      .authority.assignment: 'uav'->'<absent>'
+      .authority.confirm_accept: 'c2'->'<absent>'
+      .authority.discrimination: 'agent'->'<absent>'
+      .authority.mission_goal: 'c2'->'<absent>'
+      .authority.policy: '<absent>'->'centralized'
+      .authority.route: 'agent'->'<absent>'
+      .authority.work_action: 'uav'->'<absent>'
+      .variant: 'e47_c'->'e48_e_A0'
+  x47_c vs x48_e_B: 1 value diff(s)
+      .variant: 'e47_c'->'e48_e_B'
+  x47_c vs x48_e_C: 3 value diff(s)
+      .fleet.rover_a.roe: 0->2
+      .fleet.rover_b.roe: 0->2
+      .variant: 'e47_c'->'e48_e_C'
+  x47_c vs x48_e_D: 14 value diff(s)
+      .authority.assignment: 'uav'->'<absent>'
+      .authority.base: '<absent>'->'centralized'
+      .authority.confirm_accept: 'c2'->'<absent>'
+      .authority.discrimination: 'agent'->'<absent>'
+      .authority.grants[0].grant.assignment: '<absent>'->'uav'
+      .authority.grants[0].grant.work_action: '<absent>'->'uav'
+      .authority.grants[0].name: '<absent>'->'declared_bounded_delegation'
+      .authority.grants[0].window_s[0]: '<absent>'->0.0
+      .authority.grants[0].window_s[1]: '<absent>'->105.0
+      .authority.mission_goal: 'c2'->'<absent>'
+      .authority.policy: '<absent>'->'adaptive'
+      .authority.route: 'agent'->'<absent>'
+      .authority.work_action: 'uav'->'<absent>'
+      .variant: 'e47_c'->'e48_e_D'
+  x47_c vs x48_e_D2: 16 value diff(s)
+      .authority.assignment: 'uav'->'<absent>'
+      .authority.base: '<absent>'->'centralized'
+      .authority.confirm_accept: 'c2'->'<absent>'
+      .authority.discrimination: 'agent'->'<absent>'
+      .authority.grants[0].grant.assignment: '<absent>'->'uav'
+      .authority.grants[0].grant.work_action: '<absent>'->'uav'
+      .authority.grants[0].name: '<absent>'->'declared_bounded_delegation'
+      .authority.grants[0].window_s[0]: '<absent>'->0.0
+      .authority.grants[0].window_s[1]: '<absent>'->105.0
+      .authority.mission_goal: 'c2'->'<absent>'
+      .authority.policy: '<absent>'->'adaptive'
+      .authority.route: 'agent'->'<absent>'
+      .authority.work_action: 'uav'->'<absent>'
+      .fleet.rover_a.revoke_on_unseat: '<absent>'->True
+      .fleet.rover_b.revoke_on_unseat: '<absent>'->True
+      .variant: 'e47_c'->'e48_e_D2'
+  x48_e_A vs x48_l_A: 3 diff(s) ['faults[0].at_s', 'faults[0].until_s', 'variant'] OK
+  x48_e_A vs x48_n_A: 6 diff(s) ['faults[0].at_s', 'faults[0].kind', 'faults[0].pair[0]', 'faults[0].pair[1]', 'faults[0].until_s', 'variant'] OK
+  x48_e_A0 vs x48_l_A0: 3 diff(s) ['faults[0].at_s', 'faults[0].until_s', 'variant'] OK
+  x48_e_A0 vs x48_n_A0: 6 diff(s) ['faults[0].at_s', 'faults[0].kind', 'faults[0].pair[0]', 'faults[0].pair[1]', 'faults[0].until_s', 'variant'] OK
+  x48_e_B vs x48_l_B: 3 diff(s) ['faults[0].at_s', 'faults[0].until_s', 'variant'] OK
+  x48_e_B vs x48_n_B: 6 diff(s) ['faults[0].at_s', 'faults[0].kind', 'faults[0].pair[0]', 'faults[0].pair[1]', 'faults[0].until_s', 'variant'] OK
+  x48_e_C vs x48_l_C: 3 diff(s) ['faults[0].at_s', 'faults[0].until_s', 'variant'] OK
+  x48_e_C vs x48_n_C: 6 diff(s) ['faults[0].at_s', 'faults[0].kind', 'faults[0].pair[0]', 'faults[0].pair[1]', 'faults[0].until_s', 'variant'] OK
+  x48_e_D vs x48_l_D: 3 diff(s) ['faults[0].at_s', 'faults[0].until_s', 'variant'] OK
+  x48_e_D vs x48_n_D: 6 diff(s) ['faults[0].at_s', 'faults[0].kind', 'faults[0].pair[0]', 'faults[0].pair[1]', 'faults[0].until_s', 'variant'] OK
+  x48_e_D2 vs x48_l_D2: 3 diff(s) ['faults[0].at_s', 'faults[0].until_s', 'variant'] OK
+  x48_e_D2 vs x48_n_D2: 6 diff(s) ['faults[0].at_s', 'faults[0].kind', 'faults[0].pair[0]', 'faults[0].pair[1]', 'faults[0].until_s', 'variant'] OK
+  x47_c vs x48_l_A: 14 value diff(s)
+      .authority.assignment: 'uav'->'<absent>'
+      .authority.confirm_accept: 'c2'->'<absent>'
+      .authority.discrimination: 'agent'->'<absent>'
+      .authority.mission_goal: 'c2'->'<absent>'
+      .authority.policy: '<absent>'->'centralized'
+      .authority.route: 'agent'->'<absent>'
+      .authority.work_action: 'uav'->'<absent>'
+      .faults[0].at_s: 0.0->100.0
+      .faults[0].until_s: 100.0->220.0
+      .fleet.rover_a.grace_proceed: '<absent>'->'hold'
+      .fleet.rover_a.roe: 0->1
+      .fleet.rover_b.grace_proceed: '<absent>'->'hold'
+      .fleet.rover_b.roe: 0->1
+      .variant: 'e47_c'->'e48_l_A'
+  x47_c vs x48_l_A0: 10 value diff(s)
+      .authority.assignment: 'uav'->'<absent>'
+      .authority.confirm_accept: 'c2'->'<absent>'
+      .authority.discrimination: 'agent'->'<absent>'
+      .authority.mission_goal: 'c2'->'<absent>'
+      .authority.policy: '<absent>'->'centralized'
+      .authority.route: 'agent'->'<absent>'
+      .authority.work_action: 'uav'->'<absent>'
+      .faults[0].at_s: 0.0->100.0
+      .faults[0].until_s: 100.0->220.0
+      .variant: 'e47_c'->'e48_l_A0'
+  x47_c vs x48_l_B: 3 value diff(s)
+      .faults[0].at_s: 0.0->100.0
+      .faults[0].until_s: 100.0->220.0
+      .variant: 'e47_c'->'e48_l_B'
+  x47_c vs x48_l_C: 5 value diff(s)
+      .faults[0].at_s: 0.0->100.0
+      .faults[0].until_s: 100.0->220.0
+      .fleet.rover_a.roe: 0->2
+      .fleet.rover_b.roe: 0->2
+      .variant: 'e47_c'->'e48_l_C'
+  x47_c vs x48_l_D: 16 value diff(s)
+      .authority.assignment: 'uav'->'<absent>'
+      .authority.base: '<absent>'->'centralized'
+      .authority.confirm_accept: 'c2'->'<absent>'
+      .authority.discrimination: 'agent'->'<absent>'
+      .authority.grants[0].grant.assignment: '<absent>'->'uav'
+      .authority.grants[0].grant.work_action: '<absent>'->'uav'
+      .authority.grants[0].name: '<absent>'->'declared_bounded_delegation'
+      .authority.grants[0].window_s[0]: '<absent>'->0.0
+      .authority.grants[0].window_s[1]: '<absent>'->105.0
+      .authority.mission_goal: 'c2'->'<absent>'
+      .authority.policy: '<absent>'->'adaptive'
+      .authority.route: 'agent'->'<absent>'
+      .authority.work_action: 'uav'->'<absent>'
+      .faults[0].at_s: 0.0->100.0
+      .faults[0].until_s: 100.0->220.0
+      .variant: 'e47_c'->'e48_l_D'
+  x47_c vs x48_l_D2: 18 value diff(s)
+      .authority.assignment: 'uav'->'<absent>'
+      .authority.base: '<absent>'->'centralized'
+      .authority.confirm_accept: 'c2'->'<absent>'
+      .authority.discrimination: 'agent'->'<absent>'
+      .authority.grants[0].grant.assignment: '<absent>'->'uav'
+      .authority.grants[0].grant.work_action: '<absent>'->'uav'
+      .authority.grants[0].name: '<absent>'->'declared_bounded_delegation'
+      .authority.grants[0].window_s[0]: '<absent>'->0.0
+      .authority.grants[0].window_s[1]: '<absent>'->105.0
+      .authority.mission_goal: 'c2'->'<absent>'
+      .authority.policy: '<absent>'->'adaptive'
+      .authority.route: 'agent'->'<absent>'
+      .authority.work_action: 'uav'->'<absent>'
+      .faults[0].at_s: 0.0->100.0
+      .faults[0].until_s: 100.0->220.0
+      .fleet.rover_a.revoke_on_unseat: '<absent>'->True
+      .fleet.rover_b.revoke_on_unseat: '<absent>'->True
+      .variant: 'e47_c'->'e48_l_D2'
+  x48_e_A vs x48_l_A: 3 diff(s) ['faults[0].at_s', 'faults[0].until_s', 'variant'] OK
+  x48_e_A vs x48_n_A: 6 diff(s) ['faults[0].at_s', 'faults[0].kind', 'faults[0].pair[0]', 'faults[0].pair[1]', 'faults[0].until_s', 'variant'] OK
+  x48_e_A0 vs x48_l_A0: 3 diff(s) ['faults[0].at_s', 'faults[0].until_s', 'variant'] OK
+  x48_e_A0 vs x48_n_A0: 6 diff(s) ['faults[0].at_s', 'faults[0].kind', 'faults[0].pair[0]', 'faults[0].pair[1]', 'faults[0].until_s', 'variant'] OK
+  x48_e_B vs x48_l_B: 3 diff(s) ['faults[0].at_s', 'faults[0].until_s', 'variant'] OK
+  x48_e_B vs x48_n_B: 6 diff(s) ['faults[0].at_s', 'faults[0].kind', 'faults[0].pair[0]', 'faults[0].pair[1]', 'faults[0].until_s', 'variant'] OK
+  x48_e_C vs x48_l_C: 3 diff(s) ['faults[0].at_s', 'faults[0].until_s', 'variant'] OK
+  x48_e_C vs x48_n_C: 6 diff(s) ['faults[0].at_s', 'faults[0].kind', 'faults[0].pair[0]', 'faults[0].pair[1]', 'faults[0].until_s', 'variant'] OK
+  x48_e_D vs x48_l_D: 3 diff(s) ['faults[0].at_s', 'faults[0].until_s', 'variant'] OK
+  x48_e_D vs x48_n_D: 6 diff(s) ['faults[0].at_s', 'faults[0].kind', 'faults[0].pair[0]', 'faults[0].pair[1]', 'faults[0].until_s', 'variant'] OK
+  x48_e_D2 vs x48_l_D2: 3 diff(s) ['faults[0].at_s', 'faults[0].until_s', 'variant'] OK
+  x48_e_D2 vs x48_n_D2: 6 diff(s) ['faults[0].at_s', 'faults[0].kind', 'faults[0].pair[0]', 'faults[0].pair[1]', 'faults[0].until_s', 'variant'] OK
+  x47_c vs x48_n_A: 17 value diff(s)
+      .authority.assignment: 'uav'->'<absent>'
+      .authority.confirm_accept: 'c2'->'<absent>'
+      .authority.discrimination: 'agent'->'<absent>'
+      .authority.mission_goal: 'c2'->'<absent>'
+      .authority.policy: '<absent>'->'centralized'
+      .authority.route: 'agent'->'<absent>'
+      .authority.work_action: 'uav'->'<absent>'
+      .faults[0].at_s: 0.0->'<absent>'
+      .faults[0].kind: 'uplink_cut'->'<absent>'
+      .faults[0].pair[0]: 'c2'->'<absent>'
+      .faults[0].pair[1]: 'uav'->'<absent>'
+      .faults[0].until_s: 100.0->'<absent>'
+      .fleet.rover_a.grace_proceed: '<absent>'->'hold'
+      .fleet.rover_a.roe: 0->1
+      .fleet.rover_b.grace_proceed: '<absent>'->'hold'
+      .fleet.rover_b.roe: 0->1
+      .variant: 'e47_c'->'e48_n_A'
+  x47_c vs x48_n_A0: 13 value diff(s)
+      .authority.assignment: 'uav'->'<absent>'
+      .authority.confirm_accept: 'c2'->'<absent>'
+      .authority.discrimination: 'agent'->'<absent>'
+      .authority.mission_goal: 'c2'->'<absent>'
+      .authority.policy: '<absent>'->'centralized'
+      .authority.route: 'agent'->'<absent>'
+      .authority.work_action: 'uav'->'<absent>'
+      .faults[0].at_s: 0.0->'<absent>'
+      .faults[0].kind: 'uplink_cut'->'<absent>'
+      .faults[0].pair[0]: 'c2'->'<absent>'
+      .faults[0].pair[1]: 'uav'->'<absent>'
+      .faults[0].until_s: 100.0->'<absent>'
+      .variant: 'e47_c'->'e48_n_A0'
+  x47_c vs x48_n_B: 6 value diff(s)
+      .faults[0].at_s: 0.0->'<absent>'
+      .faults[0].kind: 'uplink_cut'->'<absent>'
+      .faults[0].pair[0]: 'c2'->'<absent>'
+      .faults[0].pair[1]: 'uav'->'<absent>'
+      .faults[0].until_s: 100.0->'<absent>'
+      .variant: 'e47_c'->'e48_n_B'
+  x47_c vs x48_n_C: 8 value diff(s)
+      .faults[0].at_s: 0.0->'<absent>'
+      .faults[0].kind: 'uplink_cut'->'<absent>'
+      .faults[0].pair[0]: 'c2'->'<absent>'
+      .faults[0].pair[1]: 'uav'->'<absent>'
+      .faults[0].until_s: 100.0->'<absent>'
+      .fleet.rover_a.roe: 0->2
+      .fleet.rover_b.roe: 0->2
+      .variant: 'e47_c'->'e48_n_C'
+  x47_c vs x48_n_D: 19 value diff(s)
+      .authority.assignment: 'uav'->'<absent>'
+      .authority.base: '<absent>'->'centralized'
+      .authority.confirm_accept: 'c2'->'<absent>'
+      .authority.discrimination: 'agent'->'<absent>'
+      .authority.grants[0].grant.assignment: '<absent>'->'uav'
+      .authority.grants[0].grant.work_action: '<absent>'->'uav'
+      .authority.grants[0].name: '<absent>'->'declared_bounded_delegation'
+      .authority.grants[0].window_s[0]: '<absent>'->0.0
+      .authority.grants[0].window_s[1]: '<absent>'->105.0
+      .authority.mission_goal: 'c2'->'<absent>'
+      .authority.policy: '<absent>'->'adaptive'
+      .authority.route: 'agent'->'<absent>'
+      .authority.work_action: 'uav'->'<absent>'
+      .faults[0].at_s: 0.0->'<absent>'
+      .faults[0].kind: 'uplink_cut'->'<absent>'
+      .faults[0].pair[0]: 'c2'->'<absent>'
+      .faults[0].pair[1]: 'uav'->'<absent>'
+      .faults[0].until_s: 100.0->'<absent>'
+      .variant: 'e47_c'->'e48_n_D'
+  x47_c vs x48_n_D2: 21 value diff(s)
+      .authority.assignment: 'uav'->'<absent>'
+      .authority.base: '<absent>'->'centralized'
+      .authority.confirm_accept: 'c2'->'<absent>'
+      .authority.discrimination: 'agent'->'<absent>'
+      .authority.grants[0].grant.assignment: '<absent>'->'uav'
+      .authority.grants[0].grant.work_action: '<absent>'->'uav'
+      .authority.grants[0].name: '<absent>'->'declared_bounded_delegation'
+      .authority.grants[0].window_s[0]: '<absent>'->0.0
+      .authority.grants[0].window_s[1]: '<absent>'->105.0
+      .authority.mission_goal: 'c2'->'<absent>'
+      .authority.policy: '<absent>'->'adaptive'
+      .authority.route: 'agent'->'<absent>'
+      .authority.work_action: 'uav'->'<absent>'
+      .faults[0].at_s: 0.0->'<absent>'
+      .faults[0].kind: 'uplink_cut'->'<absent>'
+      .faults[0].pair[0]: 'c2'->'<absent>'
+      .faults[0].pair[1]: 'uav'->'<absent>'
+      .faults[0].until_s: 100.0->'<absent>'
+      .fleet.rover_a.revoke_on_unseat: '<absent>'->True
+      .fleet.rover_b.revoke_on_unseat: '<absent>'->True
+      .variant: 'e47_c'->'e48_n_D2'
+  x48_e_A vs x48_l_A: 3 diff(s) ['faults[0].at_s', 'faults[0].until_s', 'variant'] OK
+  x48_e_A vs x48_n_A: 6 diff(s) ['faults[0].at_s', 'faults[0].kind', 'faults[0].pair[0]', 'faults[0].pair[1]', 'faults[0].until_s', 'variant'] OK
+  x48_e_A0 vs x48_l_A0: 3 diff(s) ['faults[0].at_s', 'faults[0].until_s', 'variant'] OK
+  x48_e_A0 vs x48_n_A0: 6 diff(s) ['faults[0].at_s', 'faults[0].kind', 'faults[0].pair[0]', 'faults[0].pair[1]', 'faults[0].until_s', 'variant'] OK
+  x48_e_B vs x48_l_B: 3 diff(s) ['faults[0].at_s', 'faults[0].until_s', 'variant'] OK
+  x48_e_B vs x48_n_B: 6 diff(s) ['faults[0].at_s', 'faults[0].kind', 'faults[0].pair[0]', 'faults[0].pair[1]', 'faults[0].until_s', 'variant'] OK
+  x48_e_C vs x48_l_C: 3 diff(s) ['faults[0].at_s', 'faults[0].until_s', 'variant'] OK
+  x48_e_C vs x48_n_C: 6 diff(s) ['faults[0].at_s', 'faults[0].kind', 'faults[0].pair[0]', 'faults[0].pair[1]', 'faults[0].until_s', 'variant'] OK
+  x48_e_D vs x48_l_D: 3 diff(s) ['faults[0].at_s', 'faults[0].until_s', 'variant'] OK
+  x48_e_D vs x48_n_D: 6 diff(s) ['faults[0].at_s', 'faults[0].kind', 'faults[0].pair[0]', 'faults[0].pair[1]', 'faults[0].until_s', 'variant'] OK
+  x48_e_D2 vs x48_l_D2: 3 diff(s) ['faults[0].at_s', 'faults[0].until_s', 'variant'] OK
+  x48_e_D2 vs x48_n_D2: 6 diff(s) ['faults[0].at_s', 'faults[0].kind', 'faults[0].pair[0]', 'faults[0].pair[1]', 'faults[0].until_s', 'variant'] OK
+
+ARM CONTRASTS at condition e (keys that differ; every other leaf is SHARED physics):
+  B vs A0: ['.authority.assignment', '.authority.confirm_accept', '.authority.discrimination', '.authority.mission_goal', '.authority.policy', '.authority.route', '.authority.work_action', '.variant']   (variant + authority block ONLY)
+  A0 vs A: ['.fleet.rover_a.grace_proceed', '.fleet.rover_a.roe', '.fleet.rover_b.grace_proceed', '.fleet.rover_b.roe', '.variant']   (variant + roe + grace_proceed ONLY)
+  B vs C: ['.fleet.rover_a.roe', '.fleet.rover_b.roe', '.variant']   (variant + roe ONLY (map IDENTICAL))
+  B vs D: ['.authority.assignment', '.authority.base', '.authority.confirm_accept', '.authority.discrimination', '.authority.grants[0].grant.assignment', '.authority.grants[0].grant.work_action', '.authority.grants[0].name', '.authority.grants[0].window_s[0]', '.authority.grants[0].window_s[1]', '.authority.mission_goal', '.authority.policy', '.authority.route', '.authority.work_action', '.variant']   (variant + authority block ONLY (window vs map))
+  D vs D2: ['.fleet.rover_a.revoke_on_unseat', '.fleet.rover_b.revoke_on_unseat', '.variant']   (variant + revoke knob ONLY)
+  A vs D: ['.authority.base', '.authority.grants[0].grant.assignment', '.authority.grants[0].grant.work_action', '.authority.grants[0].name', '.authority.grants[0].window_s[0]', '.authority.grants[0].window_s[1]', '.authority.policy', '.fleet.rover_a.grace_proceed', '.fleet.rover_a.roe', '.fleet.rover_b.grace_proceed', '.fleet.rover_b.roe', '.variant']   (variant + authority form + roe rung)
+E48_BUILD_OK (18 files; every diff inside the declared set)
+RC=0

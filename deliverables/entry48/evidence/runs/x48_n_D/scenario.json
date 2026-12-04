@@ -1,0 +1,257 @@
+{
+ "scen": {
+  "authority": {
+   "assignment": "c2",
+   "confirm_accept": "c2",
+   "discrimination": "agent",
+   "mission_goal": "c2",
+   "route": "agent",
+   "work_action": "c2"
+  },
+  "authority_grants": [
+   [
+    0.0,
+    105.0,
+    "assignment",
+    "uav"
+   ],
+   [
+    0.0,
+    105.0,
+    "work_action",
+    "uav"
+   ]
+  ],
+  "authority_policy": "adaptive",
+  "dt_s": 0.1,
+  "faults": [],
+  "fleet": {
+   "c2": {
+    "confirm_required": 2,
+    "goal": "locate_and_confirm_crash",
+    "kind": "c2",
+    "pos": [
+     -400.0,
+     150.0
+    ],
+    "radio": {
+     "bitrate_bps": 4800,
+     "latency_s": 0.5,
+     "r_m": 1500
+    },
+    "target_site": "crash_n",
+    "tempo_s": 10,
+    "uplink": {
+     "bitrate_bps": 4800,
+     "latency_s": 0.5,
+     "r_m": 1500,
+     "to": "uav"
+    }
+   },
+   "rover_a": {
+    "battery_wh": 150.0,
+    "camera": {
+     "apw_mm": 20.955,
+     "focal_mm": 8.0,
+     "marker_size_m": 1.2,
+     "min_px": 2.0,
+     "res_x": 960
+    },
+    "draw_w": {
+     "drive": 120,
+     "idle": 15,
+     "push_debris": 7200.0,
+     "survey": 5400.0,
+     "tx_wh_per_msg": 0.02
+    },
+    "kind": "rover",
+    "lock_law": "continuous",
+    "lock_secs": 40,
+    "radio": {
+     "bitrate_bps": 9600,
+     "hello_s": 60,
+     "latency_s": 0.2,
+     "r_m": 500
+    },
+    "roe": 0,
+    "speed_m_s": 2.5,
+    "start": [
+     20.0,
+     0.0
+    ],
+    "tempo_s": 1,
+    "up": "uav",
+    "work": {
+     "push_debris": {
+      "lane_r_m": 12.0,
+      "secs": 40,
+      "wh": 80
+     },
+     "survey": {
+      "secs": 20,
+      "wh": 30
+     }
+    },
+    "work_action": {
+     "kind": "push_debris",
+     "lane_r_m": 12.0,
+     "secs": 40.0
+    },
+    "z_m": 2.0
+   },
+   "rover_b": {
+    "battery_wh": 150.0,
+    "camera": {
+     "apw_mm": 20.955,
+     "focal_mm": 8.0,
+     "marker_size_m": 1.2,
+     "min_px": 2.0,
+     "res_x": 960
+    },
+    "draw_w": {
+     "drive": 120,
+     "idle": 15,
+     "push_debris": 7200.0,
+     "tx_wh_per_msg": 0.02
+    },
+    "kind": "rover",
+    "lock_law": "continuous",
+    "lock_secs": 40,
+    "radio": {
+     "bitrate_bps": 9600,
+     "hello_s": 5,
+     "latency_s": 0.2,
+     "r_m": 500
+    },
+    "roe": 0,
+    "speed_m_s": 2.5,
+    "start": [
+     -249.392,
+     17.445
+    ],
+    "tempo_s": 1,
+    "up": "uav",
+    "work": {
+     "push_debris": {
+      "lane_r_m": 12.0,
+      "secs": 40,
+      "wh": 80
+     }
+    },
+    "work_action": {
+     "kind": "push_debris",
+     "lane_r_m": 12.0,
+     "secs": 40.0
+    },
+    "z_m": 2.0
+   },
+   "uav": {
+    "battery_wh": 500,
+    "camera": {
+     "apw_mm": 20.955,
+     "focal_mm": 8.0,
+     "marker_size_m": 1.2,
+     "min_px": 2.0,
+     "res_x": 1920
+    },
+    "draw_w": {
+     "drive": 90,
+     "hover": 140,
+     "idle": 20,
+     "tx_wh_per_msg": 0.05
+    },
+    "kind": "uav",
+    "lock_law": "continuous",
+    "lock_secs": 40,
+    "max_fix_age_s": 30,
+    "move_mode": "hover",
+    "radio": {
+     "bitrate_bps": 9600,
+     "hello_s": 10,
+     "latency_s": 0.2,
+     "r_m": 450
+    },
+    "relay_provenance": true,
+    "speed_m_s": 15,
+    "stale_task_ok_s": 60,
+    "start": [
+     -140.0,
+     240.0
+    ],
+    "tempo_s": 2,
+    "z_m": 80.0
+   }
+  },
+  "hello_battery": false,
+  "instrument": true,
+  "mission_s": 400,
+  "scenario": "rl_coord",
+  "sites": [
+   {
+    "kind": "crash",
+    "name": "crash_n",
+    "pos": [
+     0.0,
+     0.0
+    ],
+    "task_cap": "push_debris"
+   },
+   {
+    "kind": "crash",
+    "name": "crash_s",
+    "pos": [
+     320.0,
+     -270.0
+    ],
+    "task_cap": "survey"
+   },
+   {
+    "kind": "crash",
+    "name": "crash_t",
+    "pos": [
+     -330.0,
+     -60.0
+    ],
+    "rover_only_lock": true,
+    "task_cap": "survey",
+    "wreck_footprint": [
+     -355.0,
+     -85.0,
+     -305.0,
+     -35.0
+    ]
+   }
+  ],
+  "variant": "e48_n_D",
+  "world": {
+   "boxes": [
+    [
+     [
+      -10.0,
+      -10.0,
+      0.0
+     ],
+     [
+      10.0,
+      10.0,
+      3.0
+     ]
+    ],
+    [
+     [
+      -355.0,
+      -85.0,
+      3.0
+     ],
+     [
+      -305.0,
+      -35.0,
+      10.0
+     ]
+    ]
+   ],
+   "empty": true
+  }
+ },
+ "source_path": "/home/michael/projects/direction-2-agent-sim/scenarios/x48_n_D.yaml"
+}

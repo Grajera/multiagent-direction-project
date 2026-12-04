@@ -1,0 +1,12 @@
+notes       6 rule evaluations -> out/e48_g1_run2/x48_n_A0/notes.jsonl (NOT hashed: the six-ledger digest is unchanged)
+digest      42e37c8d4eb77848e6a154a1236fc3ad5be646585f69d91d24b1f767a4bd7dca
+mission     rl_coord variant e48_n_A0 (400 s, dt 0.1)
+goal_met    YES accepted by c2 at t=200
+audit       clean
+decisions   24  assignment=11  confirm_accept=1  local_distinction=8  mission_goal=2  work=2
+energy      rover_a  left   147.95 / 150 Wh  spent idle:1.67 tx:0.38
+energy      rover_b  left    60.70 / 150 Wh  spent drive:3.34 idle:1.08 push_debris:80.00 tx:4.88
+energy      uav      left   488.30 / 500 Wh  spent hover:3.59 idle:1.71 tx:6.40
+comms       790 ledger rows, 1 partition events, 0 node_down faults
+world       1 world edits ledgered  [rover_b push_debris crash_n t=152, 1 boxes]
+out         out/e48_g1_run2/x48_n_A0/  (6 .jsonl ledgers + scenario.json — self-contained: `python3 -I src/check.py out/e48_g1_run2/x48_n_A0` scores it)

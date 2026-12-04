@@ -1,0 +1,2 @@
+E48_GRID_OK 36 rows (18 cells x 2 runs)
+E48_CERT_OK (18 cells x 2 runs; family law re-proved from on-disk yamls AND the dumped scenario.jsons; check.py AUTHORITY gate passed per cell = the simulator's enforcement is certified from the ledgers; facts -> out/e48_cert_facts.json)

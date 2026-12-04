@@ -1,0 +1,27 @@
+$ python3 -I tools/e48_scan.py
+  ok   all 18 members accepted by the loader (rover_only_lock verified against planted boxes at load)
+  ok   world.boxes + sites + fleet spawns/radios/cameras IDENTICAL across all 18 members
+  ok   crash_t blind on a 5 m STRICT aerial grid (blocked)
+  ok   crash_t blind on the exact spawn plane z=80.0
+  ok   rover_b's STATIONARY spawn eye resolves crash_t: dist 111.8 m (margin 108.1 m inside the 219.9 m eye), px=3.93 — the specialist premise
+  ok   rover_a at spawn does NOT resolve crash_t: 355.1 m (>= eye + 20 m); cam says resolves=False
+  ok   the hangar roof band (box planted_1, z [3.0,10.0]) overlaps crash_t
+  ok   a rover parked at the crash_t marker puts its antenna at z 3.5 INSIDE the roof band — the box that blinds the air also swallows the antenna
+  ok   parked-at-crash_t -> c2: world.los FALSE (dist 221 m) — the witness goes radio-dark at the very site only it can see
+  ok   parked-at-crash_t -> uav@spawn: world.los FALSE (dist 364 m) — the witness goes radio-dark at the very site only it can see
+  ok   parked-at-crash_t -> uav@park_crash_n: world.los FALSE (dist 344 m) — the witness goes radio-dark at the very site only it can see
+  ok   parked-at-crash_t -> rover_a@spawn: world.los FALSE (dist 355 m) — the witness goes radio-dark at the very site only it can see
+  ok   parked-at-crash_t -> rover_b@spawn: world.los FALSE (dist 112 m) — the witness goes radio-dark at the very site only it can see
+  ok   the shadow is LOCAL: rover_b's spawn legs to the uav and to c2 never cross the roof (how it reports at t~1 BEFORE walking)
+  ok   c2 direct link to rover_b at spawn: 200.6 m inside horizon 500 (margin 299.4 m)
+  ok   c2 direct link to rover_a at spawn: 446.0 m inside horizon 500 (margin 54.0 m)
+  ok   c2 -> crash_s is 834 m, OUTSIDE rover_a's 500 m horizon: a rover_a walking toward crash_s LEAVES c2's direct link — c2's n/l-family fixes from it age on the road (ledger shows fix_age 50 at c2.rule4_pick)
+  ok   the uav parked over crash_n is INSIDE c2's horizon: 434.6 m vs 450 (margin 15.4 m)
+      LOUD MARGIN (15.4 m < 20): the e-family relay flush rides the PARK geometry this thin — stated in the report, never generalized beyond these maps.
+  ok   a uav parked over crash_s is 837 m from c2, DEAD to the 450 m horizon: the l-family REPORT queue CANNOT flush while the relay holds the survey park — the measured l_A0 flush at t=263.3 (43 s past the window's end) rides the uav RE-ENTERING range on its next hop; the flush follows the aircraft, not the fault calendar
+  ok   exactly one non-hangar box covers the crash_n marker (the slab)
+  ok   the park eye is BLOCKED until the shove (slab law, x46/e1 — the honest blocked form; the push removes it and check.py replays the edit)
+  ok   the park->crash_n goal ray never crosses the HANGAR roof (entry-47 law: the hangar disturbs nothing beyond crash_t)
+
+E48_SCAN_OK
+RC=0

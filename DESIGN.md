@@ -8402,3 +8402,110 @@ packages; no new robot/world law/RL training/Isaac infra; NO GPU
 used anywhere; Strata NEVER touched. PACKAGE deliverables/entry47/
 (146 files, CHECKSUMS.sha256 -c CLEAN). HUMAN VISUAL INSPECTION:
 nothing owed (no visual artifact ships).
+
+## 12.16 Entry 48 — WHO MAY DECIDE when higher command is unreachable: fixed authority arrangements vs bounded delegation on one matched SAR stage (2026-12-04; CPU-only; ZERO src/ changes; NO LLM/HPC/Isaac — per brief and the entry-47 close-out)
+
+QUESTION (brief): rule of primacy under comms failure — who is
+authorized to decide when higher-level command is unavailable, and
+what does each arrangement COST. STAGE: the x47_c hangar/SAR map
+bytes; 18 scenarios x48_{e,l,n}_{A,A0,B,C,D,D2} built by
+tools/e48_build.py (counted-anchor edits + parsed guards +
+flat-VALUE diff inside the declared set — E48_BUILD_OK). Conditions
+are FAULT-TWINS (only the [c2,uav] uplink_cut block moves: e [0,100)
+over tasking, l [100,220) over the work/confirm chain, n NONE).
+ARMS are all knob-level on the SHIPPED authority layer
+(authority.py UNCHANGED): A/A0 centralized map (rover roe 1 +
+grace_proceed:hold vs roe 0); B shipped delegated map (= x47_c,
+the pinned anchor); C = B's map BYTE-IDENTICAL + rover roe 2; D
+policy adaptive base centralized + ONE declared grant window
+[0,105) (assignment+work_action->uav); D2 = D + revoke_on_unseat.
+GAP the brief anticipated, DOCUMENTED not faked: authority.py's
+ALLOWED_OWNERS REFUSES "agent" for assignment/work_action (the s3
+stub was never built) — a true rover-delegation map is NOT
+representable, and NO permission framework was added; arm C rides
+the shipped agent-side leeway ladder instead, making B-vs-C a pure
+counterfactual while the joule-instant issuer check still bars
+arm-C work it was never delegated (it executed ZERO work at e).
+
+GRID: 18 cells x 2 runs (run-2 digest identity = apparatus proof;
+manifest row-count guard; E48_GRID_OK/E48_CERT_OK 36 rows). check.py
+AUTHORITY gate PASSED per run (it re-scores every task/answer/
+revoke seat FROM THE DUMP — the enforcement claim certified, and
+tests/test_x48.py proves it BITES: relabeled seat, forged revoke,
+flipped work basis all FAIL the gate; clean dump passes). ANCHOR:
+x48_e_B (variant-only twin) digest EQUALS the pinned entry-47 x47_c
+grid digest (cert prints it; test re-runs BOTH yamls in-process
+unconditionally).
+
+RESULT (all GENERATED, tools/e48_tables.py; every RESULTS claim
+re-derived by tools/e48_audit.py — 116 claims):
+- GOAL MATRIX (e/l/n): A/A0 200.0/270.0/200.0; B 290.0/270.0/200.0;
+  C UNMET/280.0/210.0; D 200.0/270.0/200.0; D2 200.0/280.0/210.0.
+  confirm_accept=c2 is the ONE class no arm moves; every goal row
+  replays the two_agents pair (>=2 distinct confirmed:crash_n).
+- THE DECISION + ENFORCEMENT: under e the ORDER queues to ~100.5;
+  the delegated tier idles 90 s; c2, seated with DIRECT rover
+  HELLO fixes (rover_b 200.6 m, margin 299.4 m — e48_scan), tasks
+  rover_b at t=10 on the c2->rover link and the goal lands 90 s
+  earlier. The uav emitted ZERO task/answer rows in EVERY A/A0 cell;
+  B/C emitted ZERO c2 tasks. Authority, not information: the scan
+  shows rover_b's eye saw crash_t from t=1 in EVERY arm; under A/A0
+  crash_t was NEVER lawfully actionable (rule-4 tasking is
+  target-scoped; the uav unseated; the ONE answer_yes:crash_t@110
+  arrived 99 s after the asker's comply cleared its query and was
+  never acted on — ZERO pursue rows in all A cells).
+- COUNTERFACTUAL B->C at e (roe ONLY): 290.0 -> UNMET. rover_b
+  pursues its own eye at t=1, dwelling-confirms crash_t@41, parks
+  UNDER the roof — the planted box puts its antenna (z 3.5) inside
+  the roof band, killing every LOS (scan claim 5) — 278 comms drops,
+  fix goes stale, the staleness law never re-tasks it, and the
+  replace law pulls rover_a off crash_n at 120-121: ZERO work_start,
+  ZERO confirmers, mission UNMET at 400 s. Broader rover freedom
+  converted success into total failure; costs measured on the wire.
+- COSTS of broader authority, loud: ask rung (A vs A0, physics and
+  goal IDENTICAL in all 3 conditions): +5774/+5240/+5774 non-HELLO
+  bytes, 22/20/22 asks, 21/20/22 answer_no (denial law: site in
+  c2.tasked), zero benefit. Bounded-delegation mid-flip (D at e):
+  one refused_work_ok@204.0 (joule check re-scored from the scenario
+  window by the trace tool) PREVENTED a duplicate ~80.48 Wh shove;
+  the wasted leg is 4.60 Wh drive. D2 revoke@105.0 saves it (0.09
+  Wh) BUT NEGATIVE, asserted: under l/n the re-seated c2 re-tasks
+  the SAME hand at 110 (pick note: EXACT 20.0/20.0 as-heard tie,
+  freshness 5 s vs 50 s wins; joule@114 4 s later) — l/n drive Wh
+  D vs D2 equal to the cent, and D2's GOAL COSTS +10 s there.
+- LATE OUTAGES RIDE RELAY GEOMETRY: all six l cells shovel and
+  confirm; the c2 latch waits because by t=220 the relay sits 809.9 m
+  from c2 (crash_s park, 837 m per scan) and 6-8 held uav->c2
+  REPORTs release at 263.3..273.4 exactly on horizon re-entry
+  (448.4 m measured; trace asserts both distances per cell); goal
+  = next c2 cycle. Under n (NO faults) 1-5 messages STILL queue —
+  ALL sent at/after the goal tick (assert per cell): REACH and
+  OUTAGE are separate axes; the no-outage counterpart needed ZERO
+  queued messages.
+- APPARATUS honesty: caught BEFORE claims — uav-geometry helper
+  min(key=t) vs max (the 287 m spawn fiction, caught by its OWN
+  assert against 809.9 m real); comms_queued counted every deliver
+  row (t_queued ~= t_sent serialization stamps ALL messages; backlog
+  = lag>1 s; caught by the "n has no faults, why 320 queued?"
+  assert); builder allowed-set carried the leading-dot bug (FOURTH
+  bite: declared ".authority.*" vs normalized diffs — x48_e_A
+  REFUSED for its own knobs); self-check probe first tested a LEGAL
+  l-member window move; my pre-compaction "6 cm margin" note was
+  FALSE against the committed pick notes (exact 20.0/20.0 tie) —
+  the ledger is the citation; the push cost is PER-HAND (rover_a
+  80.06, rover_b 80.48), caught by the audit when I wrote one
+  number. LOUD margins: relay park rides 15.4 m inside the 450 m
+  horizon (the whole e-flush geometry); c2<->rover_a rides 54 m and
+  walkers LEAVE it (834 m at crash_s — why c2 fixes age fix_age 50);
+  arm-A claims rest on the rover_b link only.
+- NOT RUN / NOT CLAIMED: zero model inferences (no token/latency
+  row anywhere; the entry-47 LLM arm stays an OPEN GAP, no HPC
+  connection attempted per brief); no rover-tier delegation map
+  (documented gap above); NO figures/clips (HUMAN VISUAL
+  INSPECTION: nothing owed).
+PACKAGE deliverables/entry48/ (BRIEFING/INTERFACE/RESULTS/
+CONCLUSIONS/REPRODUCE/CHECKLIST + configs 18 yamls + evidence:
+grid/cert/scan/trace/tables/audit/gates/pytest logs, manifest,
+cert facts, tables verbatim, 18 trace.md, 7 cited run dirs
+{e_A,e_B,e_C,e_D,e_D2,l_A0,n_D}, CHECKSUMS.sha256). final_20261207/
++ submission/ UNTOUCHED.

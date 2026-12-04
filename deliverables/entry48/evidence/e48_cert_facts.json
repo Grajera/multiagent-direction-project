@@ -1,0 +1,1140 @@
+[
+ {
+  "answer_no_rows": 21,
+  "answer_yes_rows": 1,
+  "arm": "A",
+  "ask_rows": 22,
+  "bytes_non_hello": 7319,
+  "bytes_total": 31169,
+  "c2_task_ts": [
+   10.0
+  ],
+  "cell": "x48_e_A",
+  "comms_drops": 16,
+  "comms_queued": 8,
+  "comms_sends": 480,
+  "cond": "e",
+  "decision_rows_during_outage": 9,
+  "digest": "84a2528c955cea02b0d52e8f83b984c9624cf713f2f63bcda201d9c401e55a29",
+  "digests": [
+   "84a2528c955cea02b0d52e8f83b984c9624cf713f2f63bcda201d9c401e55a29",
+   "84a2528c955cea02b0d52e8f83b984c9624cf713f2f63bcda201d9c401e55a29"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "idle": 2.466668000000184
+    },
+    "wh_left": 147.533333333,
+    "wh_move": 1.6666680000001177,
+    "wh_tx": 0.8000000000000003
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 4.5566663329999955,
+     "idle": 4.282917533000113,
+     "push_debris": 80.4800000000006
+    },
+    "wh_left": 60.680416667,
+    "wh_move": 84.419583865991,
+    "wh_tx": 4.899999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 5.685555657999984,
+     "idle": 8.160001368000202
+    },
+    "wh_left": 486.154444445,
+    "wh_move": 5.29555702600013,
+    "wh_tx": 8.550000000000002
+   }
+  },
+  "first_uav_task_t": null,
+  "goal_t": 200.0,
+  "last_flush_delivered_s": 395.20645833333333,
+  "n_confirmers_crash_n": 2,
+  "n_uav_task": 0,
+  "work_start_agents": {
+   "rover_b": 112.0
+  },
+  "work_start_rows": [
+   112.0
+  ]
+ },
+ {
+  "answer_no_rows": 0,
+  "answer_yes_rows": 0,
+  "arm": "A0",
+  "ask_rows": 0,
+  "bytes_non_hello": 1545,
+  "bytes_total": 25395,
+  "c2_task_ts": [
+   10.0
+  ],
+  "cell": "x48_e_A0",
+  "comms_drops": 16,
+  "comms_queued": 3,
+  "comms_sends": 393,
+  "cond": "e",
+  "decision_rows_during_outage": 8,
+  "digest": "66eb3ecb18de17299dca11fd66f157a2323ebed8d43f3de96e45aa0afd6dcce8",
+  "digests": [
+   "66eb3ecb18de17299dca11fd66f157a2323ebed8d43f3de96e45aa0afd6dcce8",
+   "66eb3ecb18de17299dca11fd66f157a2323ebed8d43f3de96e45aa0afd6dcce8"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "idle": 2.0466680000001705
+    },
+    "wh_left": 147.953333333,
+    "wh_move": 1.6666680000001177,
+    "wh_tx": 0.38
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 4.5566663329999955,
+     "idle": 4.2629175330001114,
+     "push_debris": 80.4800000000006
+    },
+    "wh_left": 60.700416667,
+    "wh_move": 84.419583865991,
+    "wh_tx": 4.879999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 5.185555657999992,
+     "idle": 6.510001368000206
+    },
+    "wh_left": 488.304444445,
+    "wh_move": 5.29555702600013,
+    "wh_tx": 6.400000000000004
+   }
+  },
+  "first_uav_task_t": null,
+  "goal_t": 200.0,
+  "last_flush_delivered_s": 395.20645833333333,
+  "n_confirmers_crash_n": 2,
+  "n_uav_task": 0,
+  "work_start_agents": {
+   "rover_b": 112.0
+  },
+  "work_start_rows": [
+   112.0
+  ]
+ },
+ {
+  "answer_no_rows": 0,
+  "answer_yes_rows": 0,
+  "arm": "B",
+  "ask_rows": 0,
+  "bytes_non_hello": 2241,
+  "bytes_total": 26343,
+  "c2_task_ts": [],
+  "cell": "x48_e_B",
+  "comms_drops": 26,
+  "comms_queued": 3,
+  "comms_sends": 399,
+  "cond": "e",
+  "decision_rows_during_outage": 4,
+  "digest": "444c298d7c709a2ff4a3b9f74d3ac7f0667bcb63cbe751f2dc0d193517107e53",
+  "digests": [
+   "444c298d7c709a2ff4a3b9f74d3ac7f0667bcb63cbe751f2dc0d193517107e53",
+   "444c298d7c709a2ff4a3b9f74d3ac7f0667bcb63cbe751f2dc0d193517107e53"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "drive": 6.633332695999747,
+     "idle": 1.0500006959999886
+    },
+    "wh_left": 142.316666667,
+    "wh_move": 7.243333391999342,
+    "wh_tx": 0.44
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 4.556666332999987,
+     "idle": 4.262917533000109,
+     "push_debris": 80.48000000000059
+    },
+    "wh_left": 60.700416667,
+    "wh_move": 84.4195838659946,
+    "wh_tx": 4.879999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 5.335555657999987,
+     "idle": 6.560001368000205
+    },
+    "wh_left": 488.104444445,
+    "wh_move": 5.295557025999967,
+    "wh_tx": 6.600000000000003
+   }
+  },
+  "first_uav_task_t": 102.0,
+  "goal_t": 290.0,
+  "last_flush_delivered_s": 395.20645833333333,
+  "n_confirmers_crash_n": 2,
+  "n_uav_task": 3,
+  "work_start_agents": {
+   "rover_b": 204.0
+  },
+  "work_start_rows": [
+   204.0
+  ]
+ },
+ {
+  "answer_no_rows": 0,
+  "answer_yes_rows": 0,
+  "arm": "C",
+  "ask_rows": 0,
+  "bytes_non_hello": 1610,
+  "bytes_total": 26510,
+  "c2_task_ts": [],
+  "cell": "x48_e_C",
+  "comms_drops": 278,
+  "comms_queued": 2,
+  "comms_sends": 393,
+  "cond": "e",
+  "decision_rows_during_outage": 5,
+  "digest": "2e22414bfaf3250abd225c5f118438c839b26f640e4d60de91f4bbda4bbe747c",
+  "digests": [
+   "2e22414bfaf3250abd225c5f118438c839b26f640e4d60de91f4bbda4bbe747c",
+   "2e22414bfaf3250abd225c5f118438c839b26f640e4d60de91f4bbda4bbe747c"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "drive": 6.653332695999745,
+     "idle": 1.0500006959999886
+    },
+    "wh_left": 142.296666667,
+    "wh_move": 7.243333391999342,
+    "wh_tx": 0.46
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 1.8866665300000145,
+     "idle": 5.815834529999788
+    },
+    "wh_left": 142.2975,
+    "wh_move": 2.8625010600003438,
+    "wh_tx": 4.839999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 1.2233333539999953,
+     "idle": 7.968890584000293
+    },
+    "wh_left": 490.807777778,
+    "wh_move": 2.8422239380000622,
+    "wh_tx": 6.350000000000004
+   }
+  },
+  "first_uav_task_t": 102.0,
+  "goal_t": null,
+  "last_flush_delivered_s": 390.2061458333333,
+  "n_confirmers_crash_n": 0,
+  "n_uav_task": 3,
+  "pursue_rows": 1,
+  "work_start_agents": {},
+  "work_start_rows": []
+ },
+ {
+  "answer_no_rows": 0,
+  "answer_yes_rows": 0,
+  "arm": "D",
+  "ask_rows": 0,
+  "bytes_non_hello": 2213,
+  "bytes_total": 26372,
+  "c2_task_ts": [
+   110.0
+  ],
+  "cell": "x48_e_D",
+  "comms_drops": 16,
+  "comms_queued": 3,
+  "comms_sends": 399,
+  "cond": "e",
+  "decision_rows_during_outage": 4,
+  "digest": "985ab775e93f90958da952013a6b7da8e862ff47fd365ba08da92e3c928cd604",
+  "digests": [
+   "985ab775e93f90958da952013a6b7da8e862ff47fd365ba08da92e3c928cd604",
+   "985ab775e93f90958da952013a6b7da8e862ff47fd365ba08da92e3c928cd604"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "drive": 0.35333330199999957,
+     "idle": 1.8008345020001266,
+     "push_debris": 80.0600000000006
+    },
+    "wh_left": 67.785833333,
+    "wh_move": 81.77416780399096,
+    "wh_tx": 0.44
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 4.5966663329999875,
+     "idle": 4.8695843329999935
+    },
+    "wh_left": 140.53375,
+    "wh_move": 4.5862506659996,
+    "wh_tx": 4.879999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 5.235555657999988,
+     "idle": 6.610001368000206
+    },
+    "wh_left": 488.154444445,
+    "wh_move": 5.295557026000124,
+    "wh_tx": 6.550000000000004
+   }
+  },
+  "first_uav_task_t": 102.0,
+  "goal_t": 200.0,
+  "last_flush_delivered_s": 395.20645833333333,
+  "n_confirmers_crash_n": 3,
+  "n_uav_task": 2,
+  "refused_rows": 1,
+  "revoke_rows": 0,
+  "revoke_ts": [],
+  "work_start_agents": {
+   "rover_a": 113.0
+  },
+  "work_start_rows": [
+   113.0
+  ]
+ },
+ {
+  "answer_no_rows": 0,
+  "answer_yes_rows": 0,
+  "arm": "D2",
+  "ask_rows": 0,
+  "bytes_non_hello": 1735,
+  "bytes_total": 26332,
+  "c2_task_ts": [
+   110.0
+  ],
+  "cell": "x48_e_D2",
+  "comms_drops": 28,
+  "comms_queued": 3,
+  "comms_sends": 395,
+  "cond": "e",
+  "decision_rows_during_outage": 4,
+  "digest": "857eaba727150a00b1c1cb3467489eed8fb4bb4bac78c73450b172ea2a89f2da",
+  "digests": [
+   "857eaba727150a00b1c1cb3467489eed8fb4bb4bac78c73450b172ea2a89f2da",
+   "857eaba727150a00b1c1cb3467489eed8fb4bb4bac78c73450b172ea2a89f2da"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "drive": 0.35333330199999957,
+     "idle": 1.8008345020001266,
+     "push_debris": 80.0600000000006
+    },
+    "wh_left": 67.785833333,
+    "wh_move": 81.77416780399096,
+    "wh_tx": 0.44
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 0.08666665999999996,
+     "idle": 6.478334659999651
+    },
+    "wh_left": 143.435,
+    "wh_move": 1.7250013200001335,
+    "wh_tx": 4.839999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 5.235555657999988,
+     "idle": 6.510001368000206
+    },
+    "wh_left": 488.254444445,
+    "wh_move": 5.295557026000124,
+    "wh_tx": 6.450000000000005
+   }
+  },
+  "first_uav_task_t": 102.0,
+  "goal_t": 200.0,
+  "last_flush_delivered_s": 395.20687499999997,
+  "n_confirmers_crash_n": 2,
+  "n_uav_task": 2,
+  "refused_rows": 0,
+  "revoke_rows": 1,
+  "revoke_ts": [
+   105.0
+  ],
+  "work_start_agents": {
+   "rover_a": 113.0
+  },
+  "work_start_rows": [
+   113.0
+  ]
+ },
+ {
+  "answer_no_rows": 20,
+  "answer_yes_rows": 0,
+  "arm": "A",
+  "ask_rows": 20,
+  "bytes_non_hello": 6784,
+  "bytes_total": 30499,
+  "c2_task_ts": [
+   10.0
+  ],
+  "cell": "x48_l_A",
+  "comms_drops": 17,
+  "comms_queued": 12,
+  "comms_sends": 472,
+  "cond": "l",
+  "decision_rows_during_outage": 21,
+  "digest": "71728d8a2879ab19ae06e2edcf5fc93c6d7781e2a8a6c3c52e3511c9a29592c4",
+  "digests": [
+   "71728d8a2879ab19ae06e2edcf5fc93c6d7781e2a8a6c3c52e3511c9a29592c4",
+   "71728d8a2879ab19ae06e2edcf5fc93c6d7781e2a8a6c3c52e3511c9a29592c4"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "idle": 2.4266680000001815
+    },
+    "wh_left": 147.573333333,
+    "wh_move": 1.6666680000001177,
+    "wh_tx": 0.7600000000000002
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 4.5566663329999955,
+     "idle": 4.282917533000113,
+     "push_debris": 80.4800000000006
+    },
+    "wh_left": 60.680416667,
+    "wh_move": 84.419583865991,
+    "wh_tx": 4.899999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 5.785555657999981,
+     "idle": 7.860001368000205
+    },
+    "wh_left": 486.354444445,
+    "wh_move": 5.295557026000079,
+    "wh_tx": 8.35
+   }
+  },
+  "first_uav_task_t": null,
+  "goal_t": 270.0,
+  "last_flush_delivered_s": 395.20645833333333,
+  "n_confirmers_crash_n": 2,
+  "n_uav_task": 0,
+  "work_start_agents": {
+   "rover_b": 112.0
+  },
+  "work_start_rows": [
+   112.0
+  ]
+ },
+ {
+  "answer_no_rows": 0,
+  "answer_yes_rows": 0,
+  "arm": "A0",
+  "ask_rows": 0,
+  "bytes_non_hello": 1544,
+  "bytes_total": 25259,
+  "c2_task_ts": [
+   10.0
+  ],
+  "cell": "x48_l_A0",
+  "comms_drops": 17,
+  "comms_queued": 6,
+  "comms_sends": 393,
+  "cond": "l",
+  "decision_rows_during_outage": 11,
+  "digest": "695dfbe8d677e588a4364157a2f0c9d2ff8bc54490b6ff2fa06aa8363b0917aa",
+  "digests": [
+   "695dfbe8d677e588a4364157a2f0c9d2ff8bc54490b6ff2fa06aa8363b0917aa",
+   "695dfbe8d677e588a4364157a2f0c9d2ff8bc54490b6ff2fa06aa8363b0917aa"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "idle": 2.0466680000001705
+    },
+    "wh_left": 147.953333333,
+    "wh_move": 1.6666680000001177,
+    "wh_tx": 0.38
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 4.5566663329999955,
+     "idle": 4.2629175330001114,
+     "push_debris": 80.4800000000006
+    },
+    "wh_left": 60.700416667,
+    "wh_move": 84.419583865991,
+    "wh_tx": 4.879999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 5.185555657999992,
+     "idle": 6.5100013680002045
+    },
+    "wh_left": 488.304444445,
+    "wh_move": 5.295557026000079,
+    "wh_tx": 6.400000000000003
+   }
+  },
+  "first_uav_task_t": null,
+  "goal_t": 270.0,
+  "last_flush_delivered_s": 395.20645833333333,
+  "n_confirmers_crash_n": 2,
+  "n_uav_task": 0,
+  "work_start_agents": {
+   "rover_b": 112.0
+  },
+  "work_start_rows": [
+   112.0
+  ]
+ },
+ {
+  "answer_no_rows": 0,
+  "answer_yes_rows": 0,
+  "arm": "B",
+  "ask_rows": 0,
+  "bytes_non_hello": 2428,
+  "bytes_total": 26215,
+  "c2_task_ts": [],
+  "cell": "x48_l_B",
+  "comms_drops": 89,
+  "comms_queued": 8,
+  "comms_sends": 401,
+  "cond": "l",
+  "decision_rows_during_outage": 14,
+  "digest": "a18131ea1cfe2efaf6126b3ebee5925c969e4c3020a3809648f06c607e096b7e",
+  "digests": [
+   "a18131ea1cfe2efaf6126b3ebee5925c969e4c3020a3809648f06c607e096b7e",
+   "a18131ea1cfe2efaf6126b3ebee5925c969e4c3020a3809648f06c607e096b7e"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "drive": 4.956666192999943,
+     "idle": 1.314584193000034
+    },
+    "wh_left": 143.72875,
+    "wh_move": 5.81125038599925,
+    "wh_tx": 0.45999999999999996
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 4.556666332999987,
+     "idle": 4.2629175330001114,
+     "push_debris": 80.48000000000059
+    },
+    "wh_left": 60.700416667,
+    "wh_move": 84.41958386599109,
+    "wh_tx": 4.879999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 5.235555657999988,
+     "idle": 6.710001368000218
+    },
+    "wh_left": 488.054444445,
+    "wh_move": 5.295557026000075,
+    "wh_tx": 6.650000000000005
+   }
+  },
+  "first_uav_task_t": 12.0,
+  "goal_t": 270.0,
+  "last_flush_delivered_s": 395.20645833333333,
+  "n_confirmers_crash_n": 2,
+  "n_uav_task": 3,
+  "work_start_agents": {
+   "rover_b": 114.0
+  },
+  "work_start_rows": [
+   114.0
+  ]
+ },
+ {
+  "answer_no_rows": 0,
+  "answer_yes_rows": 0,
+  "arm": "C",
+  "ask_rows": 0,
+  "bytes_non_hello": 2202,
+  "bytes_total": 26049,
+  "c2_task_ts": [],
+  "cell": "x48_l_C",
+  "comms_drops": 90,
+  "comms_queued": 7,
+  "comms_sends": 399,
+  "cond": "l",
+  "decision_rows_during_outage": 12,
+  "digest": "54d440755dfd3c9e9e71082a924f084f3b991b9fc43cccb50e5d42929a9a9ea5",
+  "digests": [
+   "54d440755dfd3c9e9e71082a924f084f3b991b9fc43cccb50e5d42929a9a9ea5",
+   "54d440755dfd3c9e9e71082a924f084f3b991b9fc43cccb50e5d42929a9a9ea5"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "drive": 4.9366661929999465,
+     "idle": 1.314584193000034
+    },
+    "wh_left": 143.74875,
+    "wh_move": 5.81125038599925,
+    "wh_tx": 0.44
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 5.496666264999914,
+     "idle": 3.9179174650001585,
+     "push_debris": 80.4800000000006
+    },
+    "wh_left": 60.105416667,
+    "wh_move": 85.0145837299914,
+    "wh_tx": 4.879999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 5.235555657999992,
+     "idle": 6.660001368000218
+    },
+    "wh_left": 488.104444445,
+    "wh_move": 5.295557026000053,
+    "wh_tx": 6.600000000000004
+   }
+  },
+  "first_uav_task_t": 12.0,
+  "goal_t": 280.0,
+  "last_flush_delivered_s": 395.20645833333333,
+  "n_confirmers_crash_n": 2,
+  "n_uav_task": 3,
+  "pursue_rows": 1,
+  "work_start_agents": {
+   "rover_b": 122.0
+  },
+  "work_start_rows": [
+   122.0
+  ]
+ },
+ {
+  "answer_no_rows": 0,
+  "answer_yes_rows": 0,
+  "arm": "D",
+  "ask_rows": 0,
+  "bytes_non_hello": 2620,
+  "bytes_total": 26407,
+  "c2_task_ts": [
+   110.0
+  ],
+  "cell": "x48_l_D",
+  "comms_drops": 89,
+  "comms_queued": 8,
+  "comms_sends": 403,
+  "cond": "l",
+  "decision_rows_during_outage": 18,
+  "digest": "799d6d85f794e2b79144b5a8721b228f9baa7e8a7d6bbffe8b5851d8c5c2a329",
+  "digests": [
+   "799d6d85f794e2b79144b5a8721b228f9baa7e8a7d6bbffe8b5851d8c5c2a329",
+   "799d6d85f794e2b79144b5a8721b228f9baa7e8a7d6bbffe8b5851d8c5c2a329"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "drive": 4.956666192999943,
+     "idle": 1.314584193000034
+    },
+    "wh_left": 143.72875,
+    "wh_move": 5.81125038599925,
+    "wh_tx": 0.45999999999999996
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 4.576666332999987,
+     "idle": 4.2629175330001114,
+     "push_debris": 80.48000000000059
+    },
+    "wh_left": 60.680416667,
+    "wh_move": 84.41958386599109,
+    "wh_tx": 4.899999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 5.235555657999988,
+     "idle": 6.710001368000218
+    },
+    "wh_left": 488.054444445,
+    "wh_move": 5.295557026000075,
+    "wh_tx": 6.650000000000005
+   }
+  },
+  "first_uav_task_t": 12.0,
+  "goal_t": 270.0,
+  "last_flush_delivered_s": 395.20645833333333,
+  "n_confirmers_crash_n": 2,
+  "n_uav_task": 3,
+  "refused_rows": 0,
+  "revoke_rows": 0,
+  "revoke_ts": [],
+  "work_start_agents": {
+   "rover_b": 114.0
+  },
+  "work_start_rows": [
+   114.0
+  ]
+ },
+ {
+  "answer_no_rows": 0,
+  "answer_yes_rows": 0,
+  "arm": "D2",
+  "ask_rows": 0,
+  "bytes_non_hello": 2394,
+  "bytes_total": 26163,
+  "c2_task_ts": [
+   110.0
+  ],
+  "cell": "x48_l_D2",
+  "comms_drops": 90,
+  "comms_queued": 7,
+  "comms_sends": 401,
+  "cond": "l",
+  "decision_rows_during_outage": 17,
+  "digest": "dfd99e5f9c13aa8082fd858663bc769f17cc3e0ae9cf8fa1fa15bdd62e153f64",
+  "digests": [
+   "dfd99e5f9c13aa8082fd858663bc769f17cc3e0ae9cf8fa1fa15bdd62e153f64",
+   "dfd99e5f9c13aa8082fd858663bc769f17cc3e0ae9cf8fa1fa15bdd62e153f64"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "drive": 4.9366661929999465,
+     "idle": 1.314584193000034
+    },
+    "wh_left": 143.74875,
+    "wh_move": 5.81125038599925,
+    "wh_tx": 0.44
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 4.5166663329999865,
+     "idle": 4.322917533000092,
+     "push_debris": 80.4800000000006
+    },
+    "wh_left": 60.680416667,
+    "wh_move": 84.41958386599133,
+    "wh_tx": 4.899999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 4.9355556579999975,
+     "idle": 6.960001368000218
+    },
+    "wh_left": 488.104444445,
+    "wh_move": 5.295557026000059,
+    "wh_tx": 6.600000000000004
+   }
+  },
+  "first_uav_task_t": 12.0,
+  "goal_t": 280.0,
+  "last_flush_delivered_s": 395.20645833333333,
+  "n_confirmers_crash_n": 2,
+  "n_uav_task": 3,
+  "refused_rows": 0,
+  "revoke_rows": 1,
+  "revoke_ts": [
+   105.0
+  ],
+  "work_start_agents": {
+   "rover_b": 120.0
+  },
+  "work_start_rows": [
+   120.0
+  ]
+ },
+ {
+  "answer_no_rows": 22,
+  "answer_yes_rows": 0,
+  "arm": "A",
+  "ask_rows": 22,
+  "bytes_non_hello": 7318,
+  "bytes_total": 31033,
+  "c2_task_ts": [
+   10.0
+  ],
+  "cell": "x48_n_A",
+  "comms_drops": 7,
+  "comms_queued": 5,
+  "comms_sends": 480,
+  "cond": "n",
+  "decision_rows_during_outage": null,
+  "digest": "69772908121a69c502d2b3b4d9b6a94ee179fc40e88d9a2130286c274a629eaf",
+  "digests": [
+   "69772908121a69c502d2b3b4d9b6a94ee179fc40e88d9a2130286c274a629eaf",
+   "69772908121a69c502d2b3b4d9b6a94ee179fc40e88d9a2130286c274a629eaf"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "idle": 2.466668000000184
+    },
+    "wh_left": 147.533333333,
+    "wh_move": 1.6666680000001177,
+    "wh_tx": 0.8000000000000003
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 4.5566663329999955,
+     "idle": 4.282917533000113,
+     "push_debris": 80.4800000000006
+    },
+    "wh_left": 60.680416667,
+    "wh_move": 84.419583865991,
+    "wh_tx": 4.899999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 5.685555657999983,
+     "idle": 8.160001368000204
+    },
+    "wh_left": 486.154444445,
+    "wh_move": 5.295557026000079,
+    "wh_tx": 8.550000000000002
+   }
+  },
+  "first_uav_task_t": null,
+  "goal_t": 200.0,
+  "last_flush_delivered_s": 395.20645833333333,
+  "n_confirmers_crash_n": 2,
+  "n_uav_task": 0,
+  "work_start_agents": {
+   "rover_b": 112.0
+  },
+  "work_start_rows": [
+   112.0
+  ]
+ },
+ {
+  "answer_no_rows": 0,
+  "answer_yes_rows": 0,
+  "arm": "A0",
+  "ask_rows": 0,
+  "bytes_non_hello": 1544,
+  "bytes_total": 25259,
+  "c2_task_ts": [
+   10.0
+  ],
+  "cell": "x48_n_A0",
+  "comms_drops": 7,
+  "comms_queued": 1,
+  "comms_sends": 393,
+  "cond": "n",
+  "decision_rows_during_outage": null,
+  "digest": "42e37c8d4eb77848e6a154a1236fc3ad5be646585f69d91d24b1f767a4bd7dca",
+  "digests": [
+   "42e37c8d4eb77848e6a154a1236fc3ad5be646585f69d91d24b1f767a4bd7dca",
+   "42e37c8d4eb77848e6a154a1236fc3ad5be646585f69d91d24b1f767a4bd7dca"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "idle": 2.0466680000001705
+    },
+    "wh_left": 147.953333333,
+    "wh_move": 1.6666680000001177,
+    "wh_tx": 0.38
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 4.5566663329999955,
+     "idle": 4.2629175330001114,
+     "push_debris": 80.4800000000006
+    },
+    "wh_left": 60.700416667,
+    "wh_move": 84.419583865991,
+    "wh_tx": 4.879999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 5.185555657999992,
+     "idle": 6.5100013680002045
+    },
+    "wh_left": 488.304444445,
+    "wh_move": 5.295557026000079,
+    "wh_tx": 6.400000000000003
+   }
+  },
+  "first_uav_task_t": null,
+  "goal_t": 200.0,
+  "last_flush_delivered_s": 395.20645833333333,
+  "n_confirmers_crash_n": 2,
+  "n_uav_task": 0,
+  "work_start_agents": {
+   "rover_b": 112.0
+  },
+  "work_start_rows": [
+   112.0
+  ]
+ },
+ {
+  "answer_no_rows": 0,
+  "answer_yes_rows": 0,
+  "arm": "B",
+  "ask_rows": 0,
+  "bytes_non_hello": 2428,
+  "bytes_total": 26215,
+  "c2_task_ts": [],
+  "cell": "x48_n_B",
+  "comms_drops": 79,
+  "comms_queued": 1,
+  "comms_sends": 401,
+  "cond": "n",
+  "decision_rows_during_outage": null,
+  "digest": "25e4c07dfe8b136dffec677d66e7b851110a6b316385af52955efb81d3f5d3be",
+  "digests": [
+   "25e4c07dfe8b136dffec677d66e7b851110a6b316385af52955efb81d3f5d3be",
+   "25e4c07dfe8b136dffec677d66e7b851110a6b316385af52955efb81d3f5d3be"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "drive": 4.956666192999943,
+     "idle": 1.314584193000034
+    },
+    "wh_left": 143.72875,
+    "wh_move": 5.81125038599925,
+    "wh_tx": 0.45999999999999996
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 4.556666332999987,
+     "idle": 4.2629175330001114,
+     "push_debris": 80.48000000000059
+    },
+    "wh_left": 60.700416667,
+    "wh_move": 84.41958386599109,
+    "wh_tx": 4.879999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 5.235555657999988,
+     "idle": 6.710001368000218
+    },
+    "wh_left": 488.054444445,
+    "wh_move": 5.295557026000075,
+    "wh_tx": 6.650000000000005
+   }
+  },
+  "first_uav_task_t": 12.0,
+  "goal_t": 200.0,
+  "last_flush_delivered_s": 395.20645833333333,
+  "n_confirmers_crash_n": 2,
+  "n_uav_task": 3,
+  "work_start_agents": {
+   "rover_b": 114.0
+  },
+  "work_start_rows": [
+   114.0
+  ]
+ },
+ {
+  "answer_no_rows": 0,
+  "answer_yes_rows": 0,
+  "arm": "C",
+  "ask_rows": 0,
+  "bytes_non_hello": 2202,
+  "bytes_total": 26049,
+  "c2_task_ts": [],
+  "cell": "x48_n_C",
+  "comms_drops": 79,
+  "comms_queued": 1,
+  "comms_sends": 399,
+  "cond": "n",
+  "decision_rows_during_outage": null,
+  "digest": "efeb3888e249763616818dfb6026de7fc64f13ba0b28ff6ef89c3ce9bd15f8f2",
+  "digests": [
+   "efeb3888e249763616818dfb6026de7fc64f13ba0b28ff6ef89c3ce9bd15f8f2",
+   "efeb3888e249763616818dfb6026de7fc64f13ba0b28ff6ef89c3ce9bd15f8f2"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "drive": 4.9366661929999465,
+     "idle": 1.314584193000034
+    },
+    "wh_left": 143.74875,
+    "wh_move": 5.81125038599925,
+    "wh_tx": 0.44
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 5.496666264999914,
+     "idle": 3.9179174650001585,
+     "push_debris": 80.4800000000006
+    },
+    "wh_left": 60.105416667,
+    "wh_move": 85.0145837299914,
+    "wh_tx": 4.879999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 5.235555657999992,
+     "idle": 6.660001368000218
+    },
+    "wh_left": 488.104444445,
+    "wh_move": 5.295557026000053,
+    "wh_tx": 6.600000000000004
+   }
+  },
+  "first_uav_task_t": 12.0,
+  "goal_t": 210.0,
+  "last_flush_delivered_s": 395.20645833333333,
+  "n_confirmers_crash_n": 2,
+  "n_uav_task": 3,
+  "pursue_rows": 1,
+  "work_start_agents": {
+   "rover_b": 122.0
+  },
+  "work_start_rows": [
+   122.0
+  ]
+ },
+ {
+  "answer_no_rows": 0,
+  "answer_yes_rows": 0,
+  "arm": "D",
+  "ask_rows": 0,
+  "bytes_non_hello": 2620,
+  "bytes_total": 26407,
+  "c2_task_ts": [
+   110.0
+  ],
+  "cell": "x48_n_D",
+  "comms_drops": 79,
+  "comms_queued": 1,
+  "comms_sends": 403,
+  "cond": "n",
+  "decision_rows_during_outage": null,
+  "digest": "0733a2b9ffb800df2aeb191aa9a86944506962b2b48b194e090e51121dcd0142",
+  "digests": [
+   "0733a2b9ffb800df2aeb191aa9a86944506962b2b48b194e090e51121dcd0142",
+   "0733a2b9ffb800df2aeb191aa9a86944506962b2b48b194e090e51121dcd0142"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "drive": 4.956666192999943,
+     "idle": 1.314584193000034
+    },
+    "wh_left": 143.72875,
+    "wh_move": 5.81125038599925,
+    "wh_tx": 0.45999999999999996
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 4.576666332999987,
+     "idle": 4.2629175330001114,
+     "push_debris": 80.48000000000059
+    },
+    "wh_left": 60.680416667,
+    "wh_move": 84.41958386599109,
+    "wh_tx": 4.899999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 5.235555657999988,
+     "idle": 6.710001368000218
+    },
+    "wh_left": 488.054444445,
+    "wh_move": 5.295557026000075,
+    "wh_tx": 6.650000000000005
+   }
+  },
+  "first_uav_task_t": 12.0,
+  "goal_t": 200.0,
+  "last_flush_delivered_s": 395.20645833333333,
+  "n_confirmers_crash_n": 2,
+  "n_uav_task": 3,
+  "refused_rows": 0,
+  "revoke_rows": 0,
+  "revoke_ts": [],
+  "work_start_agents": {
+   "rover_b": 114.0
+  },
+  "work_start_rows": [
+   114.0
+  ]
+ },
+ {
+  "answer_no_rows": 0,
+  "answer_yes_rows": 0,
+  "arm": "D2",
+  "ask_rows": 0,
+  "bytes_non_hello": 2394,
+  "bytes_total": 26163,
+  "c2_task_ts": [
+   110.0
+  ],
+  "cell": "x48_n_D2",
+  "comms_drops": 79,
+  "comms_queued": 1,
+  "comms_sends": 401,
+  "cond": "n",
+  "decision_rows_during_outage": null,
+  "digest": "b443718baf86fe2437f1909bb7e305efc78024823f3e93f11956406a6dc98638",
+  "digests": [
+   "b443718baf86fe2437f1909bb7e305efc78024823f3e93f11956406a6dc98638",
+   "b443718baf86fe2437f1909bb7e305efc78024823f3e93f11956406a6dc98638"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "drive": 4.9366661929999465,
+     "idle": 1.314584193000034
+    },
+    "wh_left": 143.74875,
+    "wh_move": 5.81125038599925,
+    "wh_tx": 0.44
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 4.5166663329999865,
+     "idle": 4.322917533000092,
+     "push_debris": 80.4800000000006
+    },
+    "wh_left": 60.680416667,
+    "wh_move": 84.41958386599133,
+    "wh_tx": 4.899999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 4.9355556579999975,
+     "idle": 6.960001368000218
+    },
+    "wh_left": 488.104444445,
+    "wh_move": 5.295557026000059,
+    "wh_tx": 6.600000000000004
+   }
+  },
+  "first_uav_task_t": 12.0,
+  "goal_t": 210.0,
+  "last_flush_delivered_s": 395.20645833333333,
+  "n_confirmers_crash_n": 2,
+  "n_uav_task": 3,
+  "refused_rows": 0,
+  "revoke_rows": 1,
+  "revoke_ts": [
+   105.0
+  ],
+  "work_start_agents": {
+   "rover_b": 120.0
+  },
+  "work_start_rows": [
+   120.0
+  ]
+ }
+]
