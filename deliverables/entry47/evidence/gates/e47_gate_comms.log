@@ -1,0 +1,15 @@
+  ok  not delivered at send time (latency respected)
+  ok  delivered once after latency+serial
+  ok  out of range -> never delivered
+  ok  outbox hold cap enforced (hold_expired)
+  ok  uplink_cut: nothing from c2 lands after at_s
+  ok  link_down event logged for the cut pair
+  ok  queued while link down
+  ok  store-and-forward: queued msg rode the link back up
+  ok  fix_age reports stale hello (0.9s)
+  ok  never heard = no fix at all
+  ok  hello_battery OFF: HELLO payload key set EXACTLY {who,pos,stamped_s} — the bytes every shipped digest hashed
+  ok  hello_battery ON: a battery-carrying radio states remaining Wh NOW; a battery-less one says NOTHING about battery (no fake 0)
+  ok  the beacon's extra bytes pay REAL serialization time (bytes grew for the battery-carrying beacon; the battery-less rows kept their shipped bytes) — the knob's delivery-time cost is physics, not silence
+  ok  double run is byte-identical
+COMMS_CHECK_OK

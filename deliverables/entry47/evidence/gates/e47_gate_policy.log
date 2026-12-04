@@ -1,0 +1,77 @@
+POLICY_CHECK_OK (76 items)
+  ok rule arm picks the nearest current hand (54 m beats 140 m)
+  ok rule arm ties keep the FIRST candidate (strict <, same as capability.pick — the s1/s2 byte-law)
+  ok rule arm picks the outdated hand ONLY when it is the only lawful one (the survey put outdated_ok in only when the scenario knob allowed it)
+  ok rule arm waits ONLY with no lawful hand (the shipped law tasks whenever the mask holds one)
+  ok masked action from a policy -> ValueError (the mask is the shipped legality: never-heard / refused-fix / cap-absent / banned hands are not in `legal`, and a policy reaching for one dies at the seam, not in the comms ledger)
+  ok unseeded random policy -> ValueError (the arm must be reproducible from the run trace; the SIM's seed stays null — the stream is the AGENT's)
+  ok same seed -> identical draw sequence; every draw inside the mask
+  ok weights arm loads a checkpoint, records its sha256 + policy_id + origin (identity law, DESIGN §12.9.7)
+  ok weights arm scores the OBSERVATION (already_tasked penalty + site distance): the nearer-to-site FREE hand beats the tasked one nearer to the UAV — the exact tradeoff the shipped rule is blind to
+  ok checkpoint weight naming a non-feature ('hidden_truth') -> ValueError (a weight with no observable mechanism behind it is the same claim-without-a-mechanism forgery check.py's knob law catches)
+  ok missing checkpoint file -> FileNotFoundError (an RL arm without its checkpoint is REFUSED, never run as a mystery policy)
+  ok unknown policy name -> ValueError (a typo'd arm name silently running as the baseline would forge the comparison)
+  ok load_policy(None) = the shipped INLINE law (every pinned scenario keeps its byte-identical path; the seam is inert unless a fleet spec names it)
+  ok choose() accumulates n_select / mean ms / max ms around select (measured inference cost rides experiment metadata; a learned net costs real time and the experiment says so)
+  ok code_sha256() is this file's bytes (the arm's executed code is identified, not merely named)
+  ok ppo arm missing checkpoint or stats -> ValueError BEFORE any torch import (the refusal runs in pure python; an RL arm without its files never runs as a mystery policy)
+  ok ppo arm naming absent files -> FileNotFoundError (loud, path-named, never a silent fall-through)
+  ok ppo_obs_vector: len == ppo_obs_dim, scales /100 + /60 IDENTICAL to the linear class (t/100=1.2, dist 3.0, fix_age 0.5, empty slot zeros — train and eval hand the net the SAME numbers)
+  ok ppo vector reads EXACTLY the shipped observation fields: an extra hidden-truth key on the obs changes NO number in the vector (the entry-33 field-by-field honesty law, guarded at the vectorizer too)
+  ok index law round trip: mask=[wait, rover_b, dead] and index 1 -> 'rover_b' (candidate ORDER is the sim's survey order — the action space is law-stable, never re-shuffled)
+  ok ppo stats sidecar whose mean/var length disagrees with the obs vector -> ValueError (an observation-law change never silently reinterprets an old net — refused BEFORE any torch import)
+  ok entry-34 base vector BIT-IDENTICAL with a battery key riding the candidate (blind stays blind: the extra key changes ZERO numbers; len == ppo_obs_dim(slots, ()))
+  ok cand_extra=('battery_wh',): trailing per-candidate battery /100 in candidate ORDER (5.905, then 4.100), empty-slot padding grows with the extra
+  ok an energy-visible vector on a candidate with NO battery key -> ValueError (a missing level is NEVER a 0)
+  ok cand_extra naming a feature with no vectorizer law -> ValueError (a feature with no stated transform is a claim with no mechanism — the weights-arm law, carried to the net)
+  ok fixed arm names the named rover EVEN when it is the farther hand (54 m rover_a right there -> fixed_b still picks rover_b), and WAITS when the named hand is not legal (dead/aged-out: legal [rover_a, wait] -> wait; it NEVER falls back to the rule — the constant is the arm)
+  ok fixed arm with no spec.rover -> ValueError (a constant arm without a constant is a claim without a mechanism)
+  ok feas arm picks the ONLY feasible hand EVEN when it is the farther one (rover_a 54 m with 40 Wh is INFEASIBLE below the declared 85 Wh bill; rover_b 140 m at 150 Wh is the pick — reading the number IS the arm)
+  ok feas both-feasible -> the NEAREST (the shipped strict-< tie law, not a new preference); feas NONE-feasible -> WAIT (the honest hold — it cannot un-die a doomed push; the LEDGER difference vs task-then-die is the report's, never a prose saving)
+  ok feas on a stage whose candidates carry NO battery key -> ValueError (feasibility without the number REFUSES: never a 0, never a fallback to the rule — the same law as the vectorizer's missing-level refusal, from the rule side)
+  ok feas with no declared bill_wh -> ValueError (a threshold with no stated number is a claim without a mechanism)
+  ok llm without endpoint -> ValueError
+  ok True
+  ok True
+  ok True
+  ok replay with a moved legal mask RAISES (replay confirms, never adapts: llm replay: recorded legal mask ['rover_a', 'wait'] != the r...)
+  ok replay with a drifted obs RAISES on the obs_sha compare (old answers are never re-aimed at new questions)
+  ok True
+  ok True
+  ok True
+  ok True
+  ok True
+  ok hybrid WITHOUT ppo_checkpoint/ppo_stats -> ValueError (arbitration with no learned half is a claim without a mechanism — refused BEFORE importing torch)
+  ok hybrid with MISSING ppo files -> FileNotFoundError (the ppo arm's own refuse-before-import law, inherited)
+  ok feas_answer at gauge 150 ACCEPTs (150 >= 83.67 planning bill) and at gauge 65 REJECTs why=energy (65 < 83.67 — the e45-lb hand's own verdict), the planning bill stated in the reason string
+  ok a go-and-look task (work_ok False, the s4 law) bills the WALK only — no work joule ordered, none estimated (survey wh never burns on a look-order): gauge 2 >= walk 3.33... -> REJECT on the walk bill alone
+  ok feas_answer with a MISSING own gauge -> ValueError (a feasibility answer without the number: the feas-arm's claim-without-a-mechanism law, carried to the executor side — never a 0, never a guess)
+  ok reserve_wh is a DECLARED margin: gauge 90 >= bill 83.67 but < 83.67+20 -> reject — a margin without a stated number is the same un-vibed claim the fixed/feas arms refuse
+  ok task-answer arm returning an action outside {accept, reject, ask} -> ValueError at the seam (the mask is the law for executors too — physics-YES is the ONLY state where this seam is consulted at all)
+  ok roles: pending_task -> task_answer, sight -> contact_report, disclosure -> status_disclosure (a role no seam builder emits can never be hallucinated; an unknown shape REFUSES)
+  ok llm answer arm: model REJECT with why=energy is TAKEN verbatim; the call ledger carries role=task_answer, the legal mask and the raw text
+  ok a why OUTSIDE {energy, judgment}: the raw word rides the ledger (why_raw) and the wire answers the honest default 'judgment' — a free-text why is a payload no gate could score
+  ok endpoint down at the answer seam: the SHIPPED law answers (physics YES -> ACCEPT — a down door never invents a refusal the legal mission never made), row ledgered with the error
+  ok recorded answer-row REPLAYS identical at the answer seam (mask + obs_sha guards, isaac-feed precedent unchanged)
+  ok replay whose obs_sha differs (the gauge changed under the row) RAISES — replay confirms, never re-aims an old answer at a new question
+  ok report arm: 'hold' is TAKEN — the decision not to speak rides the ledger; mandatory comms (ANSWER/CONFIRM/beacons/relays) are never in any mask and never reach this seam
+  ok disclosure arm answers on the same machinery (stub 'hold' is outside {state, withhold} -> the ILLEGAL answer is a recorded model fact (entry-42 law: only MALFORMED content gets the one stated retry), then the shipped auto-state fallback, LOUDLY flagged)
+  ok an answer OUTSIDE the optional-voice mask ('silence_everything') is a recorded model fact straight to the shipped AUTO law (report) — the arm can never mute what the law mandates; the attempt is ledgered fallback, never silence (n_content_retry UNMOVED: entry-42 law reserves the one stated retry for MALFORMED content)
+  ok auto_report arm states the shipped law as an arm decision: contact -> report, disclosure -> state (the knob-ON control: same WIRE as knob-off, plus the decision rows the arm's law writes)
+  ok silent_report arm (the NEGATIVE CONTROL): every contact held BY ARM LAW — the wire stays silent and the hold row is the authored record; this fixed pattern makes 'did the report matter?' answerable from the ledger at zero model cost
+  ok selective_report threshold law on ONE stated number (e47's own map distances): 105 m <= 120 -> report; 205 m > 120 -> hold — the deterministic condition-B criterion the llm's choices are measured against; the number rides the reason row
+  ok selective with a sight that carries NO distance RAISES — a criterion without a number is the claim-without-a-mechanism this series refuses (never a 0)
+  ok selective at the disclosure mask RAISES — an arm states only the criterion it owns; a face it has no law for is an apparatus bug, not a default
+  ok selective_report without select_dist_m REFUSES at load — no default range, never a vibe
+  ok even a deterministic arm cannot step outside the mask: report wanted, mask ['hold'] -> RAISES (the mask is the law for rule and model alike)
+  ok load_answer_policy(None) / load_report_policy(None) = the shipped law VERBATIM (every pinned digest rides the knob-off path)
+  ok rule_based at the answer seam -> ValueError (an arm with no law for the seam it sits on would either re-enact the shipped answer VERBATIM — worse than the knob being off, because it LOOKS like a decision — or crash; refused at load, loudly)
+  ok fixed at the answer seam -> ValueError (an arm with no law for the seam it sits on would either re-enact the shipped answer VERBATIM — worse than the knob being off, because it LOOKS like a decision — or crash; refused at load, loudly)
+  ok random at the answer seam -> ValueError (an arm with no law for the seam it sits on would either re-enact the shipped answer VERBATIM — worse than the knob being off, because it LOOKS like a decision — or crash; refused at load, loudly)
+  ok feas_answer at the report seam -> ValueError (an arm with no law for the seam it sits on would either re-enact the shipped answer VERBATIM — worse than the knob being off, because it LOOKS like a decision — or crash; refused at load, loudly)
+  ok hybrid at the answer seam -> ValueError (an arm with no law for the seam it sits on would either re-enact the shipped answer VERBATIM — worse than the knob being off, because it LOOKS like a decision — or crash; refused at load, loudly)
+  ok auto_report at the answer seam -> ValueError (an arm with no law for the seam it sits on would either re-enact the shipped answer VERBATIM — worse than the knob being off, because it LOOKS like a decision — or crash; refused at load, loudly)
+  ok silent_report at the answer seam -> ValueError (an arm with no law for the seam it sits on would either re-enact the shipped answer VERBATIM — worse than the knob being off, because it LOOKS like a decision — or crash; refused at load, loudly)
+  ok selective_report at the answer seam -> ValueError (an arm with no law for the seam it sits on would either re-enact the shipped answer VERBATIM — worse than the knob being off, because it LOOKS like a decision — or crash; refused at load, loudly)
+  ok load_answer_policy(feas_answer) / load_report_policy(llm) BUILD
+  ok uav obs grows 'rejected_whys' (radio-delivered facts, entry 46): the PPO vector is BIT-IDENTICAL with the key present — the net stays blind to what it never trained on, the llm tasker can read it

@@ -1,0 +1,48 @@
+RUN_MISSION_CHECK_OK (47 items)
+  ok c2 uplink radio merged (r 1500, 4800 bps, 0.5 s lat)
+  ok c2 uplink.to kept for the brain
+  ok confirm block injected on uav+rovers (40 s continuous)
+  ok uav hovers (move_mode: hover -> spawn z = ground+80)
+  ok uav fix window from yaml (max_fix_age_s 30)
+  ok work blocks passed through inert
+  ok c2 carries the goal text
+  ok authority divergence (assignment: vote) -> NotImplementedError
+  ok seed: 7 -> NotImplementedError
+  ok confirm.need: 'three' -> NotImplementedError (entry 26 implemented 'one' and 'two_agents'; more needs a stated law for what each extra witness adds)
+  ok confirm.need: two_agents TRANSLATES (entry 26): c2.confirm_required=2 and every uav relay_provenance=True — the loader turns the verification policy into the fleet knobs c2.py rule 3 and uav.py actually read (the un-provenanced collision is the stall the uav gate scores; the loader refuses to set it)
+  ok site beacon: true -> NotImplementedError
+  ok unregistered kind (hider) -> NotImplementedError
+  ok site task_cap non-str (42) -> ValueError (a non-str cap matches nothing and silently un-tasks the site — the same typo-as-law refusal as every other knob)
+  ok sites[].task_cap (str) passes through the loader intact — a tagged s1 copy loads clean and keeps the tag for the brains; the loader never reads its meaning
+  ok _wreck_check HONEST planted case: hangar box over the marker -> rover_only_lock VERIFIED against the scenario's own occluders (entry 47's loader fix makes the blindness claim checkable on planted maps at all)
+  ok hangar removed -> rover_only_lock RAISES (open sky resolves it): the loader tests the claim against the world the mission actually runs on — an unverified 'blind' marker is the phantom-config family in a physics costume
+  ok double-run digest identical (DETERMINISM over the real s1)
+  ok decision audit clean (every cite landed)
+  ok goal_met accepted (the whole chain completed)
+  ok every decision klass of the chain present (mission_goal/assignment/local_distinction/confirm_accept)
+  ok the chain markers ran: order -> accept_order -> task -> confirmed -> accept
+  ok rover_a never heard, never tasked (discovery law, yaml land)
+  ok rover_b heard (194 m) and tasked
+  ok s2 loads: the wreck asserts passed at load time (buried pile + STRICT and exact-plane aerial blindness on the real map)
+  ok work draw DERIVED from the yaml units: 80 Wh / 40 s -> 7200 W exactly (energy ledger can never contradict the yaml)
+  ok the lane_r_m knob ARMS spec work_action
+  ok rover_a's lane-less work block stays inert BY LAW (draw derived, no work_action — s1's work block proves the knob is what arms it)
+  ok c2 names target_site and the loader accepted the named site
+  ok double-run digest identical (DETERMINISM over the real wreck)
+  ok s2 decision audit clean
+  ok s2 goal_met YES — accepted by c2 on radio evidence
+  ok the work_start decision CITES the radio msg that authorised it
+  ok world edits ledgered: rover_b pushed crash_w (kind push_debris)
+  ok the shove opened BOTH eyes on the real map (no buried-shovel fiction): rover_b polls at the push instant, the uav at its next 2 s poll — the edit lands between its polls, honestly
+  ok both eyes hold their OWN 40 s lock: each confirms exactly 40 s after its own saw (the confirm law credited twice, per tempo)
+  ok NO work block -> no world edits -> goal_met NO: the confirm rides the shovel, and the loader proves it on the real map
+  ok unknown site key -> loud refusal
+  ok c2 target_site naming a nonexistent site -> loud refusal
+  ok wreck_footprint that does not hold the marker -> loud refusal
+  ok a shovel spawn whose sensor plane buries it under the marker -> loud refusal (s2's FIRST layout, -76.24/256.96: plane 19.6 vs marker 32.4 — the test caught the buried-camera fiction)
+  ok the flat six-key yaml form still resolves, named 'yaml', to a map byte-identical to authority.CONTROL (s1/s2 yaml untouched, trace format unchanged)
+  ok policy: delegated VALIDATES AND RUNS — s2 under the named arm redigests BYTE-IDENTICAL to base (delegated IS the shipped map: the arms are configs over ONE sim, DESIGN §12.2, proven on the real wreck)
+  ok authority work_action: agent — a TIER that exists but owns no decision site for that slot (ALLOWED_OWNERS: c2|uav) -> NotImplementedError from the loader's unimplemented() check
+  ok policy: centralized LOADS AND RUNS on the real s2 stage: zero TASK rows (the UAV dispatcher leg is OFF under this map), C2 cannot lawfully HELLO the 250 m rovers so rule 4 never fires, and the mission STALLS HONESTLY — goal_met None, digest differs from the control arm, audit clean, arm byte-reproducible. centralizing a commander that cannot reach the hands is MEASURED, not refused
+  ok unknown top-level key (instrumentt: true) -> NotImplementedError (TOP level is validated the way site level always was)
+  ok instrument: true on the REAL s1 yaml loads (coerced to bool), reaches Rollout, and the DIGEST DOES NOT MOVE: instrumented s1 == plain s1 digest exactly, audit clean — and the notes ledger is NON-EMPTY on the real mission (the rule evaluations were really recorded, not a stub knob). Instrumentation observes, it never acts.

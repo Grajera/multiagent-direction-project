@@ -1,0 +1,2 @@
+E47_GRID_OK 32 rows (16 cells x 2 runs)
+E47_CERT_OK (16 cells x 2 runs; twin law re-proved from the dumped scenario.jsons; digest identity holds; facts -> out/e47_cert_facts.json)

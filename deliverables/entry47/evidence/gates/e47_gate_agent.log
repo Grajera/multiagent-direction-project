@@ -1,0 +1,60 @@
+  ok  rung2: first sight at t=1 is a local_distinction, basis own
+  ok  the REPORT contact rides the SAME act as the sight (stamped at send)
+  ok  rung2: exactly one CONFIRMED, 40 s of dwell after the sight (t=41)
+  ok  CONFIRMED is its own decision row: basis own, no msg cites it
+  ok  rung2 chose its own target (basis own) — the ladder's top rung
+  ok  rung2 run: decision audit clean
+  ok  CONFIRM backed by 40 s of GEOMETRICALLY REAL camera lock: cam_sees re-run at EVERY tick of the credited window
+  ok  rung0: reports only what its own eyes saw — the ladder gates ACTION, not silence (the eyes belong to the hierarchy)
+  ok  rung0: the HOLD is logged once as a decision (inaction is a decision)
+  ok  rung0: untasked it holds position
+  ok  rung1: QUERY -> ANSWER -> pursue:granted cites the ANSWER it received
+  ok  rung1: the granted pursuit still completes the dwell
+  ok  rung1 run: audit clean (granted cites land)
+  ok  rung1 + silence: after grace_s it proceeds anyway, basis own (this is the exact behaviour s3's uplink_cut measures)
+  ok  grace-proceed still completes the dwell lawfully
+  ok  continuous law: the 22-51 s gap RESETS the clock -> CONFIRMED at t=92
+  ok  cumulative law: the same gap costs nothing -> CONFIRMED at t=72
+  ok  the 29 s decoy dwell confirms NOTHING (the law is a threshold, not a vibe)
+  ok  both law runs audit clean (the scripted TASKs were delivered before their comply rows)
+  ok  the comms ledger row carries the payload (contact-vs-confirm is checkable from the trace alone)
+  ok  brains double-run byte-identical (DETERMINISM)
+  ok  work_start at t=10: roe 0 obeyed at 2, then 20 m / 2.5 m/s = 8 s of drive — the act right after the rover PARKS ON the marker cites the delivered TASK that authorised the work (there is no separate work-QUERY to deadlock on)
+  ok  work_done at t=50 = start + secs: the push is a timed act
+  ok  the ONLY sight row lands at t_edit exactly — completion runs before the pixel loop, so belief cannot precede the shove
+  ok  exactly ONE ledgered edit removed BOTH planted occluders from the live world (indices 0,1 = the scenario's own order)
+  ok  energy-honest: exactly secs/dt = 400 rows under push_debris, summing to 80.0 Wh at 7200 W — no phantom work for free
+  ok  CONFIRMED at t=90: 40 s of dwell measured entirely AFTER the edit
+  ok  post-edit the parked rover (sensor plane, 1.4 m over the marker) geometrically resolves it — the opening is REAL
+  ok  no work_ok, no work: parked ON the lid the rover stays blind to t=100 and confirms NOTHING — the order's authorisation, not the geometry, is what moves debris
+  ok  planted-world double-run byte-identical (scenario.json alone rebuilds the same occlusion — the replayed gate can re-detect)
+  ok  an unauthorized issuer's work_ok is refused EXACTLY ONCE at the park instant, citing the delivered TASK that carried the bogus flag — the shovel checks WHO authorized the work, not just that some flag rode the payload
+  ok  refused work: no shove, no edit, no joule, no confirm — and the refusal row itself audits clean
+  ok  revoke_on_unseat: the never-authorized task is RELEASED at the rover's first act after the order lands — ONE revoke_task row citing the delivered TASK — instead of being chased to a park-instant refusal
+  ok  the release is CLEAN and total: no refusal row, no work, no joule, no confirm, the audit passes — the WHEELS stop too (drive rows end long before the 10 s park: the chase died with the order it came from)
+  ok  the rover ACCEPTS a capped TASK it is BUILT and ARMED for: an accept_task row names the cap it took, and the ANSWER back cites the TASK's own mid — accept/reject on the shipped TASK/ANSWER kinds, no new msg letters
+  ok  a cap-accepted task completes on the EXACT item-6 clocks (work_start t=10, one edit t=50, CONFIRMED t=90) — the handshake adds facts, it does not bend laws
+  ok  a request this robot was not BUILT for is REJECTED with its reason in the ledger row AND in the ANSWER — the requester learns WHY, it does not guess
+  ok  rejected task: never set, so nothing obeys it — zero work rows, zero edits, zero joules, zero confirms (the work_ok flag rode the payload, but capability closed the door before it reached the shovel)
+  ok  isaac eyes ON + EMPTY feed: NO sight, NO REPORT, anywhere — the isaac observation is LOAD-BEARING, not decorative: cameras armed + clear geometry + roe 2 is NOT enough when the pixel rows never land (this is live_seam's feed-off control leg)
+  ok  a frame captured at t=1 with sensor latency landing it at 7.5 fires the belief on the FIRST ACT at or after arrival (act grid 1.0 -> t=8.0): basis own + enabled_by None — pixels are not messages, the cite law stays exactly as shipped
+  ok  the dwell clock rides the PIXEL belief: 8 + 40 -> CONFIRMED at t=48 — the 40 s law itself is UNCHANGED, only what LIGHTS it comes from isaac frames
+  ok  a below_min_px capture (t=2) lights NOTHING — insufficient image evidence is not a sight (entry 22's honest category); the belief rides the 6.0 'detected' row
+  ok  the not_detected capture at 26 REPLACES the positive (eye law: the capture grid rules in BOTH directions; between frames the last verdict holds) and the continuous clock resets — the 36 restart only banks 24 s by t=60: NO confirm
+  ok  the isaac_pixel_sight note names the EXACT frame (sha256 of the PNG bytes + blob + capture/arrive times) beside the belief, and the digest DOES NOT MOVE under the note law — the provenance ledger observes, it never acts (entry 14 re-pinned on isaac rows)
+  ok  THE ENTRY-46 DECISION, end to end with the REAL feas_answer arm through the production loader: physics said EXECUTABLE, the rover priced the job from its OWN gauge and OWN datasheet, and REJECTED — why=energy in BOTH ledgers, the row and the ANSWER, q_mid cite law identical to any reject
+  ok  the refusal is CLEAN: no task set, no obey, no joule, no edit, no confirm — and the feas arm never ASKED: its arithmetic IS an answer, and stalling with a question it cannot learn from is not independence, it is delay
+  ok  the select note carries the seam's exact inputs: the FULL mask the arm saw (physics-YES means ask WAS available — the rover answered instead, a choice, recorded), its own gauge (Ctx.battery_left has NO name argument: asking another rover's pack is unbuildable), and the arm's arithmetic verbatim; and the ANSWER carried battery_wh AUTOMATICALLY — arm-B shape (no report_policy knob): the knob's ABSENCE is the record of who decided
+  ok  an affordable job ACCEPTS and the whole chain runs on the EXACT item-8 clocks (work_start 10, edit 50, CONFIRMED 90) — a YES carries no level (nothing optional to state beside a yes); the seam changed WHO chose the hand, never WHEN the laws move
+  ok  physics NO never opens the mask: an UNARMED hand gets the shipped reject VERBATIM, why=unarmed — a PHYSICS word, never the energy word this arm (reserve 1e9!) would have stated had it been consulted. NO select note exists: the arm was not called, and the ledger proves absence, not my assurance. No model, ever, overrides capability — the seam answers only where physics left a choice
+  ok  the ask is ONE QUERY keyed to the TASK's own mid (q_task — the requester's tracking law needs no new letters; the fleet still speaks three), the ask_task row cites the TASK, and NO ANSWER moves while the question is open: the deferral is real and ledgered; the ANSWER that finally comes answers the TASK mid after the coordinator spoke
+  ok  the coordinator's ANSWER re-opens the SAME decision once: the second select note names the trigger, carries the answer it weighed, and shows the mask WITHOUT ask — one question per dispatch episode (a re-ask would loop the protocol against itself while the requester's clock runs)
+  ok  a SILENT coordinator costs the dispatch and the clock, not the hand: grace re-decides with the mask already stripped and coordinator_answer 'silent' (an honest input word), the rover takes the job on its own numbers at t=7, and the mission completes 5 s late — 95 vs 90 — the delay is the ask's measured cost, not a hidden subsidy
+  ok  the retry re-decision rides the requester's FRESH mid: the ANSWER answers the TASK the tasker is actually waiting on (the old mid died with the retry law that replaced it), the mask lost ask again, and the trigger is ledgered apart from the grace and the answer paths — asking deferred the decision ONCE, never forever, whoever woke it up
+  ok  the second TASK for the accepted-unstarted site got the shipped YES on the fresh mid WITHOUT a consult: exactly ONE select note, and the script's reject entry still unconsumed — if the seam had re-opened, the answer would be NO. One decision per dispatch episode: the model is independent over jobs, not over protocol churn
+  ok  arm C holds the contact REPORT: zero contact sends, the belief forms anyway (sight is not a message), and the SILENCE gets its own row — the comms ledger and the decision ledger TOGETHER prove the quiet was chosen
+  ok  MANDATORY comms survive any optional silence: the CONFIRM report (entry-26 rule 3's evidence, the brief's safety floor) fires at 41 s exactly — report_policy never sees that send in any mask, and the entry-26 gate scores counted CONFIRMERS, so holding optional voice can neither fail a goal nor fake one
+  ok  the other side of the voice: 'report' sends the OLD payload lawfully and adds ONE new fact (the decision row naming the choice); knob-OFF has ZERO comms-class rows anywhere — arms A/B report automatically and their ledgers never grow the row that would fake a choice they never made (byte-identity itself is pinned by the item-5 double-run and the entry-42 target-seam item)
+  ok  arm C CHOOSES the level: 'withhold' ships why=energy (mandatory) WITHOUT the number and rowns hold_report:status; 'state' puts the Wh on the wire and rowns report:status — the coordinator can reason on physics ONLY because the hand put it on the air, byte-diffable in the comms ledger
+  ok  feas_answer at the target/CHASE seam dies at load — the seam loaders own which arms may hold which voices (policy.py gated the answer/report refusals; this is the chase-side mirror)
+AGENT_CHECK_OK

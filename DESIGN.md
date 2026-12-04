@@ -8308,3 +8308,97 @@ laws, every pinned digest/ledger/report (spot + run-3 digest
 identity re-proved after the uav getattr fix), checkpoints
 (read-only, never retrained), no new robot types/world engine/
 training/HPC infra; Strata untouched.
+
+## 12.15 Entry 47 — selective communication made DECISIONAL: the hangar stage makes the optional REPORT the only lawful knowledge path, and a one-number local criterion beats unconditional reporting where a choice exists (2026-12-03/04; CPU-only; live-LLM stage BLOCKED by cluster outage and CLOSED OUT per author instruction — zero inference claimed)
+
+STAGE (scenario + policy arms ONLY + two loader fixes): x47 family
+(20 yamls, tools/e47_build.py from x46 bytes; flat diffs re-proved
+at cert time from the DUMPED scenario.jsons). crash_t planted under
+a 50x50 m hangar (roof band z 3..10): loader-verified rover_only_lock,
+re-swept 5 m by tools/e47_scan.py (E47_SCAN_OK: blindness on strict
+aerial grid; rover_b spawn eye resolves at 111.8 (near)/200.2 m
+(far, 19.7 m margin); rover_a never untasked (355/429 m); antenna z
+3.5 IS inside the roof band so any radio leg through the footprint
+dies — scan proves the decision legs never cross it). The ONLY
+lawful path from "a hand knows" to "the fleet acts" is the OPTIONAL
+contact REPORT — exactly the entry-46 seam's channel. Mandatory
+channels untouched BY CONSTRUCTION and by measurement (goal_met at
+EXACTLY 290.0 s in 16/16 cells).
+
+LOADER LAWS LEARNED (src/run_mission.py, RUN_MISSION_CHECK_OK 45->47):
+(1) a rover_only_lock claim on a PLANTED map must be checked against
+the scenario's OWN world.boxes — _wreck_check now mirrors
+rollout.py:312 (World.empty() + planted-boxes injection); my own
+scan's first version used bare World() and "found" LOS failures from
+the REAL wrecked-site terrain (phantom-world costume); (2) gate
+pair: honest planted hangar at the real map's box-free corner passes,
+hangar-removed raises.
+
+ARMS (src/policy.py, POLICY_CHECK_OK 66->76): auto_report /
+silent_report / selective_report (raises without select_dist_m;
+disclosure mask raises — no criterion = apparatus bug, never 0);
+A = no knob (shipped auto-send). Inline coordinator EVERYWHERE; no
+answer seam (the shipped TASK-accept ACK {yes,q_mid} is NOT the
+seam — my first cert gate conflated them; the seam speaks why:/
+battery_wh). Zero shutdowns (energy is not this axis).
+
+THE RESULT (16 cells x 2 runs, E47_GRID_OK + E47_CERT_OK +
+E47_AUDIT_OK — tables+prose re-derived from RAW ledgers):
+- INTERFACE EXERCISED BOTH WAYS: 19 report rows / 17 hold rows
+  (entry-46's "4 consults, 0 withholds" closed); auto arm
+  wire-IDENTICAL to no-knob default (byte-multiset equality) — the
+  seam costs ZERO.
+- SOLO maps: report -> belief@2 -> task:rover_a:crash_t:stale@102
+  -> walking resolve@saw158/188 -> walking-dwell CONFIRMED@198.0/
+  227.0 (before arrival); hold -> ZERO wire (audited), c2 never
+  told. c2 relay timeline: spawn-eye contact delivered 100.22
+  (through the whole cut), walking contact 160.3/188.3, confirm
+  200.3/228.3 — never latched (one lawful ground eye per hangar
+  site: two_agents structurally cannot fire there — stated limit).
+- CONTESTED maps: the premature-report cost is REAL but SMALL and
+  lands on the SURVEY site: crash_s first-confirm 247.0/245.0 vs
+  235.0 (+12.0/+10.0 s) + 45 m wasted leg (+1.0 Wh); the replace
+  law (sorted-belief + holds(assignment) + walking-not-busy)
+  pre-empts the mid-walk crash_t task at 121-122; nobody ever
+  confirms crash_t there. THE STACK, not the communicator, prices
+  the report — communication advantage is CONDITIONAL on the
+  coordinator's clock.
+- B130 (report iff sight<=130, criterion in config AND in every
+  decision row reason): never worse than A, strictly better on BOTH
+  far maps (hold: 0.00 vs 5.54-6.63 Wh drive, ~760 fewer
+  non-HELLO bytes, survey 10-12 s earlier); IDENTICAL to A on both
+  near maps (the only consult sits at 111.8 m — reported as a
+  null result). HONEST CONFOUND stated: 130 m was calibrated by me
+  against the planted 111.8/200.2 (58 m margin) — the experiment
+  shows a matched local criterion reproduces the situationally
+  better choice at zero behavioral cost; the UN-calibrated chooser
+  (arm C) is the open gap.
+
+OPEN GAP (loud): ZERO live LLM evaluations. usu-hpc unreachable
+(TCP 22/4242 "Network is unreachable", 100% packet loss) from
+2026-12-03 into 2026-12-04, probes spanning ~45 min; watcher
+stopped per author close-out; NO job ever submitted (queue never
+touched); NO model substitution attempted or permitted in this
+comparison. Resume = one command: E47_HOLD_MIN=75
+bash tools/e47_hpc_llm.sh (entry-42/46 route UNCHANGED; self-
+cleaning trap; participation+isolation law in tools/e47_run.py;
+T3/T4 wired into tools/e47_tables.py --llmrun). The deterministic
+ablation (T4) compares the model's per-consult decisions against
+the four fixed patterns — entry-46's "the seam, not model
+reasoning" is the pre-registered expectation, reportable either way.
+
+GATES: policy76(+10) run_mission47(+2) agent uav c2 comms rollout
+check22; E47_BUILD_OK E47_SCAN_OK E47_CERT_SELFCHECK E47_GRID_OK
+E47_CERT_OK E47_AUDIT_OK E47_TABLES_OK TRACE_OK x16; venv pytest
+FULL 365 passed rc0; system halves 204+6/142+2 rc0+0; bash -n +
+py_compile clean. FIRST GRID SILENTLY SHRANK TO 24/32 CELLS
+(word-split ate the empty A-arm suffix) — caught by the manifest
+row-count guard, FULLY RE-RUN; cert self-check caught the flat-key
+leading-dot fixture bug (third member of that family); audit caught
+my own relay/driver/row-filter definitional slips before commit.
+WHAT DID NOT MOVE: every sim law, all pinned digests/ledgers/
+checkpoints, final_20261207/ + submission/ (UNTOUCHED), e45/e46
+packages; no new robot/world law/RL training/Isaac infra; NO GPU
+used anywhere; Strata NEVER touched. PACKAGE deliverables/entry47/
+(146 files, CHECKSUMS.sha256 -c CLEAN). HUMAN VISUAL INSPECTION:
+nothing owed (no visual artifact ships).

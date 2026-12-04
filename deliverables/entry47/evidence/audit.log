@@ -1,0 +1,4 @@
+live-LLM state: 0 run dirs -> NO inference claim may appear anywhere (none do; see RESULTS.md status)
+audit matched 16/16 table rows to raw ledgers; every B130 consult re-derived from its own reason string
+run-2 dirs present: 16/16 (digest identity itself was proved by E47_CERT_OK via check.digest_from_rows)
+E47_AUDIT_OK

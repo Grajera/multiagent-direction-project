@@ -89,6 +89,8 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import numpy as np              # entry 47: _wreck_check mirrors
+                                 # rollout's planted-box injection
 import yaml
 
 import agent as _agent_mod      # import = AGENT_KINDS registration
@@ -161,6 +163,27 @@ def _wreck_check(fleet: dict, sites: list, wcfg: dict) -> None:
     if wcfg.get("geom_npz"):
         kw["geom_npz"] = wcfg["geom_npz"]
     w = World(**kw)
+
+    if wcfg.get("boxes"):
+        # ENTRY 47 (DESIGN §12.15): the PLANTED-BOXES mirror of
+        # rollout.py's law — a planted-world scenario states its
+        # occluders in world.boxes, and the blindness claim MUST be
+        # checked against THOSE boxes, never the open sky this
+        # scenario never runs on. Without this, rover_only_lock on a
+        # planted map is unverifiable at load: the loader would
+        # silently test geometry the mission never sees — the
+        # phantom-config family wearing a physics costume. No shipped
+        # scenario is touched: the wrecked-site set (s2/s3/x1/x42) is
+        # all real-map and carries no planted world.boxes; planted
+        # maps (e45/x46) carry boxes but no blindness claims.
+        lo = [b[0] for b in wcfg["boxes"]]
+        hi = [b[1] for b in wcfg["boxes"]]
+        for i in range(len(lo)):
+            assert all(hi[i][a] > lo[i][a] for a in range(3)), \
+                f"planted box {i} needs 3-D thickness"
+        w.lo = np.concatenate([w.lo, np.asarray(lo, float)])
+        w.hi = np.concatenate([w.hi, np.asarray(hi, float)])
+        w.name += [f"planted_{i}" for i in range(len(lo))]
 
     if tgt and armed:                       # the SHOVELED-PLANE law
         site = next((s for s in sites if s["name"] == tgt), None)
@@ -611,6 +634,44 @@ def _check() -> int:
              False)
     finally:
         os.unlink(_p)
+
+    # ENTRY 47 (DESIGN §12.15): the planted-boxes injection into
+    # _wreck_check, tested BOTH ways on the real map's verified
+    # box-free corner (world.py's own gate chooses it). The claim
+    # under test is the scenario's: "no aerial vantage can ever
+    # resolve this marker" — with the planted hangar it is true;
+    # with the hangar removed it is a lie, and a loader that cannot
+    # see the scenario's own occluders could never catch that.
+    _fleet47 = {"uav": {"start": [-490.0, 490.0], "z_m": 80.0,
+                        "camera": {"focal_mm": 8.0, "res_x": 1920,
+                                   "apw_mm": 20.955, "min_px": 2.0,
+                                   "marker_size_m": 1.2}}}
+    _site47 = {"name": "hangar_site", "kind": "crash",
+               "pos": [-490.0, 490.0], "task_cap": "survey",
+               "wreck_footprint": [-515.0, 465.0, -465.0, 515.0],
+               "rover_only_lock": True}
+    _hangar = {"empty": True,
+               "boxes": [[[-515.0, 465.0, 3.0], [-465.0, 515.0, 10.0]]]}
+    try:
+        _wreck_check(_fleet47, [dict(_site47)], _hangar)
+        cond("_wreck_check HONEST planted case: hangar box over the "
+             "marker -> rover_only_lock VERIFIED against the "
+             "scenario's own occluders (entry 47's loader fix makes "
+             "the blindness claim checkable on planted maps at all)",
+             True)
+    except Exception as e:
+        cond(f"_wreck_check HONEST planted case must PASS (got {e!r})",
+             False)
+    try:
+        _wreck_check(_fleet47, [dict(_site47)], {"empty": True,
+                                                 "boxes": []})
+        cond("hangar removed -> rover_only_lock must RAISE", False)
+    except ValueError:
+        cond("hangar removed -> rover_only_lock RAISES (open sky "
+             "resolves it): the loader tests the claim against the "
+             "world the mission actually runs on — an unverified "
+             "'blind' marker is the phantom-config family in a "
+             "physics costume", True)
 
     # the full mission, twice, on the real map and the real file:
     a = Rollout(scen).run()

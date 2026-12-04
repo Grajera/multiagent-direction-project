@@ -1,0 +1,257 @@
+# x47_sf_auto — ENTRY 47 STAGE (DESIGN §12.15): the x46 SAR stage with a
+# THIRD, GROUND-ONLY crash marker under a planted HANGAR; the
+# hierarchy learns it ONLY if a rover speaks. the SOLO FAR map: no contest, contact beyond the selective arm's stated range. (Body comments naming crash_s ride the PARENT bytes and describe the x46 map — the SOLO twins delete exactly that one site block; the flat diff shows the deletion).
+# BUILT BY tools/e47_build.py from x46.yaml bytes with the EXACT edit
+# list and re-proven by tools/e47_cert.py every run (the e45 lesson:
+# comments and rc never proved anything — the flat VALUE diff does).
+#
+# THE COMMUNICATION DECISION (brief §2, no scripted winner):
+#   * rover_b sits 111.8/200.1 m from crash_t; its stationary eye
+#     resolves the marker at t~1 (the hangar floor 3 m clears every
+#     rover ray; the roof band 3..10 m blocks every aerial ray —
+#     loader-VERIFIED rover_only_lock against the scenario's own
+#     boxes, the entry-47 planted-boxes fix in run_mission._wreck_check).
+#   * the uav — the only coordinator — can NEVER see it, and rovers
+#     at roe 0 cannot task themselves. The OPTIONAL contact REPORT
+#     (entry-46 seam) is therefore the ONLY lawful path from "a hand
+#     knows" to "the fleet acts": belief -> task -> walk -> dwell.
+#   * CONTESTED maps add the cost of speaking too early: the crash_s
+#     consult (the uav's own eye, at snap-to-hover t~120) REPLACES
+#     the mid-walk crash_t task — wasted walk, late crash_s, and
+#     crash_t never worked. SOLO maps price only the walk.
+#   * mandatory comms (ORDER/TASK/ANSWER, CONFIRM, HELLO, relays)
+#     are UNTOUCHED law — report_policy gates the optional voice
+#     ONLY; the cert proves the confirm/beacon wires unchanged.
+#
+# CONDITIONS (the ONLY difference across a matrix row — brief §3):
+#   (base) = A automatic; _auto = knob ON, shipped law as an arm
+#   decision; _B130 = B the stated criterion "report iff
+#   site_dist_m <= 130"; _silent = negative control; _llmC = C a
+#   small model at the SAME seam on the SAME observation channels.
+#   NO task_answer_policy anywhere (isolation law — the parser guard
+#   REFUSES one); the tasker is the INLINE law in every member.
+#
+# ENERGY IS NOT THE AXIS THIS ENTRY: both packs 150 Wh, no battery
+# knobs, no executor seam — the cert asserts NO shutdown in any cell
+# (a death here is apparatus drift, not a result). mission_s raised
+# 300 -> 400 so the survey walks and dwells COMPLETE inside the run
+# on every map (declared, uniform); goal physics itself is unchanged
+# and the cert pins goal time against the x46 grid rows.
+#
+# EXPECTED DYNAMICS (MEASURED, never asserted — the cert owns every
+# number): A/auto report -> crash_t believed ~t=2, rover_a dispatched
+# at the FIRST act with the ORDER in hand (its 42 s-old fix = the
+# e45 :stale law re-derived); B130 reports near / holds far; silent
+# holds everywhere; llmC decides per event and every decision is
+# replay-verified offline (masks + obs_sha, entry-46 law).
+#
+# WHAT DID NOT MOVE (vs x46, beyond the declared edits): every law,
+# authority map, confirm (two_agents), fault windows (uplink cut
+# 0..100 — the relay of a delivered contact QUEUES behind it, the
+# store-and-forward story now applies to the REPORT itself),
+# staleness cadences (hello_s 60/5), draws, work bills (the 80 Wh/40 s
+# DECLARED hypothetical), cameras/radios, site names and the
+# hover-chase sort law (crash_n < crash_s < crash_t).
+# (NOTE: the comment block under hello_battery in the body below is
+#  INHERITED from e45 and describes the TRUE setting; this family —
+#  like all of x46 — keeps the channel FALSE: no HELLO carries a
+#  battery, and nothing in entry 47 arms one. Read it with this note.)
+scenario: rl_coord
+variant: e47_sf_auto
+mission_s: 400
+dt_s: 0.1
+seed: null                                  # zero-RNG law; stochastic
+                                            # POLICIES carry their own
+                                            # seed in the fleet spec
+
+hello_battery: false                         # entry 35's lawful battery
+                                            # channel; the loader arms
+                                            # battery_watch on the uav
+                                            # (the pair law). REQUIRED
+                                            # by the ppo_bc/feas
+                                            # comparators; the blind
+                                            # ppo family stays blind
+                                            # by law (the channel
+                                            # changes none of its
+                                            # numbers, §12.9.13).
+
+world:
+  empty: true                               # planted synthetic stage
+                                            # (the class's no-real-map
+                                            # law; "rugged terrain" is
+                                            # the framing, the slab is
+                                            # the geometry — stated in
+                                            # the report, never sold)
+  boxes:
+    - [[-10.0, -10.0, 0.0],                 # the slab OVER crash_n:
+      [10.0, 10.0, 3.0]]                    # marker (0,0,0.6) inside
+                                            # its footprint -> the
+                                            # e1/e2 always-blocked law
+    - [[-415.0, -150.0, 3.0],                 # the HANGAR over crash_t (entry 47):
+      [-365.0, -100.0, 10.0]]                 # roof ONLY: band z 3..10; every aerial ray to the marker
+                                              # crosses it, every ground ray (eye z 2.0) passes UNDER —
+                                              # the loader verifies the site's rover_only_lock claim
+                                              # against THIS box (planted-boxes injection, entry 47)
+
+fleet:
+  c2:
+    pos: [-400.0, 150.0]
+    tempo_s: 10
+    goal: locate_and_confirm_crash
+    target_site: crash_n                    # the ORDER seeds the
+                                            # primary belief (tier-1
+                                            # knowledge, s2 law)
+    uplink: {to: uav, r_m: 1500, bitrate_bps: 4800, latency_s: 0.5}
+  uav:
+    start: [-140.0, 240.0]                  # 289.0 m 3D from crash_n
+                                            # (the slab hides that
+                                            # marker from any vantage
+                                            # anyway); 691.4 m from
+                                            # crash_s -> invisible
+                                            # until the CHASE parks
+                                            # it over the goal
+                                            # (426.2 m from there,
+                                            # inside the 439.8 m
+                                            # resolve radius).
+                                            # Chosen so rover_b's HELLO
+                                            # fix is UNAMBIGUOUSLY the
+                                            # nearer one to the uav at
+                                            # spawn (260.0 m vs 298.8
+                                            # to rover_a): the rule's
+                                            # constant pick rests on
+                                            # ~39 m of margin, not on
+                                            # rounding — the first
+                                            # smoke run's pick was a
+                                            # 0.2 m tie-break, and a
+                                            # mission-deciding law
+                                            # must not hang on 20 cm.
+    z_m: 80.0
+    tempo_s: 2
+    speed_m_s: 15
+    move_mode: hover
+    max_fix_age_s: 30                       # shipped tier
+    stale_task_ok_s: 60                     # shipped knob (stage a/c
+                                            # values, moved here as-is)
+    battery_wh: 500                         # stage-a/b/c uav pack,
+                                            # never a factor (500 Wh
+                                            # vs ~12 Wh of hover)
+    draw_w: {idle: 20, hover: 140, drive: 90, tx_wh_per_msg: 0.05}
+    radio: {r_m: 450, bitrate_bps: 9600, latency_s: 0.2, hello_s: 10}
+    camera: {focal_mm: 8.0, res_x: 1920, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+  rover_a:
+    start: [20.0, 0.0]                      # 20.0 m from crash_n (the
+                                            # NEAR hand). Real-map
+                                            # ground 12.19 -> sensor
+                                            # plane 14.19 m clears the
+                                            # marker (4.8) by 9.4 m:
+                                            # the loader's shovel-
+                                            # plane law passes with
+                                            # margin (measured via the
+                                            # loader itself, §12.13).
+    z_m: 2.0
+    tempo_s: 1
+    speed_m_s: 2.5
+    roe: 0
+    up: uav
+    battery_wh: 150.0                       # THE VARIANT KNOB:
+                                            # parent 150; la 65;
+                                            # lb 150 — E2_DRAWS
+                                            # certified levels
+    draw_w: {idle: 15, drive: 120, tx_wh_per_msg: 0.02}
+    radio: {r_m: 500, bitrate_bps: 9600, latency_s: 0.2, hello_s: 60}
+    report_policy: {name: auto_report}   # ENTRY 47 CONDITION B/control
+    # THE STALENESS ELEMENT: 60 s beacons (stage c used 40): at the
+    # first consult t=102 its last fix (t=60) is 42 s old -> outdated_ok
+    # (a HOLDING arm watches the grade flip back to current at t=122 —
+    # the c-stage hold-vs-task-stale fork, re-opened on new geometry).
+    camera: {focal_mm: 8.0, res_x: 960, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+    work: {push_debris: {secs: 40, wh: 80, lane_r_m: 12.0},  # ARMED;
+                                                   # 80 Wh / 40 s = the
+                                                   # declared 7200 W
+                                                   # HYPOTHETICAL
+           survey: {secs: 20, wh: 30}}             # declares survey
+                                                   # (the crash_s cap)
+  rover_b:
+    start: [-249.392, 17.445]               # 250.0 m from crash_n (the
+                                            # FAR hand). VERBATIM
+                                            # e2-certified spawn; the
+                                            # real-map shovel-plane
+                                            # clearance here is 0.65 m
+                                            # (entry 36's law, same
+                                            # row, re-verified).
+    z_m: 2.0
+    tempo_s: 1
+    speed_m_s: 2.5
+    roe: 0
+    up: uav
+    battery_wh: 150.0                       # THE VARIANT KNOB:
+                                            # parent 150; la 150;
+                                            # lb 65 — E2_DRAWS
+                                            # certified levels
+    draw_w: {idle: 15, drive: 120, tx_wh_per_msg: 0.02}
+    radio: {r_m: 500, bitrate_bps: 9600, latency_s: 0.2, hello_s: 5}
+    report_policy: {name: auto_report}   # ENTRY 47 CONDITION B/control
+    # fresh fixes every 5 s -> grade current at every early consult.
+    camera: {focal_mm: 8.0, res_x: 960, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+    work: {push_debris: {secs: 40, wh: 80, lane_r_m: 12.0}}
+    # ARMED for the shove; does NOT declare survey -> the crash_s
+    # consult's mask is h1-style narrowed (capability is the law's).
+
+sites:
+  - {name: crash_n, kind: crash, pos: [0.0, 0.0],     task_cap: push_debris}
+  - {name: crash_t, kind: crash, pos: [-390.0, -125.0], task_cap: survey, rover_only_lock: true, wreck_footprint: [-415.0, -150.0, -365.0, -100.0]}   # ENTRY 47 ground-only site (hangar; loader-verified blindness). SORT LAW (e43 hover-chase): crash_n < crash_s < crash_t, so the uav never parks over crash_t before the goal latches — and its hangar makes any parking moot anyway
+  # SOLO map (entry 47): crash_s is ABSENT — no survey contest. The
+  # report decision is measured against an otherwise-idle hand: the
+  # ONLY lawful source of a crash_t belief anywhere in the hierarchy
+  # is a rover's OPTIONAL contact REPORT (the hangar makes the uav
+  # blind from every vantage it can ever reach — loader-verified;
+  # rovers at roe 0 cannot self-task what they see). Report ->
+  # located + worked + dwelled; hold -> NEVER located. The e43
+  # hover-chase sort law rides (crash_n < crash_t): the uav stays
+  # parked over the PRIMARY until the goal latches either way.
+faults:
+  - {kind: uplink_cut, pair: [c2, uav], at_s: 0.0, until_s: 100.0}
+    # stage c's mechanism, window moved 75 -> 100. c2 issues its ONE
+    # ORDER at its first tick t=10 and never re-sends (rule 1); the
+    # cut queues it (comms store-and-forward for point-to-point
+    # messages) and it FLUSHES the moment the link reopens: ORDER
+    # deliver t=100.517 measured at the parent smoke, first tasking
+    # consult t=102. Before 100 the cut can only ever hold c2<->uav
+    # traffic: the ORDER above, and the uav's own HELLO beacons to
+    # c2, which DROP at the beacon instant (beacons never queue —
+    # comms.py). Rovers broadcast HELLO to EVERY node in range
+    # (measured: rover_b sits 200.6 m from c2 and its fixes reach c2
+    # DIRECTLY from t=15; rover_a 446.0 m, in range until it walks
+    # out) — none of that rides the cut pair. The slab blinds the
+    # primary marker to every eye and crash_s is out of range of
+    # every eye (above), so no site REPORT exists to cut before 100.
+
+authority:                                  # the shipped control map,
+  mission_goal: c2                          # UNTOUCHED — this entry
+  assignment: uav                           # moves the CHOICE test,
+  route: agent                              # never the authority map,
+  discrimination: agent                     # never the confirmation,
+  confirm_accept: c2                        # energy, or comms LAWS.
+  work_action: uav
+
+confirm: {lock_secs: 40, law: continuous, need: two_agents}
+# entry 26's verification law as a scenario KNOB (config, not src):
+# the loader translates this to c2.confirm_required=2 AND arms
+# relay_provenance on the uav — the pair can never half-exist. WHY
+# here: c2.py rule 3 ends the mission on ANY confirmed crash marker
+# (the no-eyes tier has no site scoping); a single rover walking past
+# crash_s confirms it at the 40 s law and would latch the mission
+# before the primary shove's decision has any consequence (the first
+# smoke run measured exactly that: goal at t=210 via a lone walking
+# confirmer, the only push still walking at 228). Two distinct
+# confirmers make the PRIMARY site — hover dwell + shoveled-hand
+# dwell, both at edit+40, e43's measured pairing — the only site
+# that can reach 2; a lone secondary confirmer is counted (the
+# relay names its reporter) and never latches. The 40 s dwell law,
+# the continuous law, and every confirmation MECHANISM are UNCHANGED.
+
+instrument: true                            # the seventh ledger carries
+                                            # the seam's candidate/
+                                            # legality notes — the
+                                            # decision-timeline
+                                            # deliverable reads them.

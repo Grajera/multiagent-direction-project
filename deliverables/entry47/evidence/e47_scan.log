@@ -1,0 +1,62 @@
+
+== x47_c ==
+  loader accepted rover_only_lock (planted-boxes verification ran at load)
+  ok  x47_c: crash_t blind on a 5 m STRICT aerial grid (blocked)
+  ok  x47_c: crash_t blind on the exact spawn plane z=80.0 blocked
+  ok  x47_c: rover_b spawn EYE resolves crash_t: dist 111.8 m (margin 108.1 m inside the 219.9 m radius), px=3.93, LOS clear
+  ok  x47_c: rover_a spawn NEVER resolves crash_t: 355.1 m (>= eye + 20 m margin)
+  ok  x47_c: crash_s walk route stays outside crash_t's resolve ball: min 355.1 m
+  ok  x47_c: crash_t leg (report cells): rover_a WILL resolve crash_t mid-walk at ~135 m walked (walking-reporter law; SECOND live consult — expected, labelled)
+  ok  x47_c: rover_b<->uav(spawn) REPORT leg: ant-dist 260.0 m vs min(r) = 450, LOS clear -> link UP at the contact instant
+  ok  x47_c: rover_b<->c2 beacon leg: ant-dist 200.6 m vs min(r) = 500, LOS clear -> link UP at the contact instant
+  ok  x47_c: c2<->uav(spawn) post-cut leg: ant-dist 286.5 m vs min(r) = 450, LOS clear -> link UP at the contact instant
+  ok  x47_c: a roof band (z>=3) overlaps crash_t
+  ok  x47_c: uav park -> crash_n marker (post-push eye law) never crosses the hangar roof
+  ok  x47_c: uav park -> crash_s marker (contested survey eye) never crosses the hangar roof
+  ok  x47_c: rover_b's radio legs never cross the hangar roof
+
+== x47_f ==
+  loader accepted rover_only_lock (planted-boxes verification ran at load)
+  ok  x47_f: crash_t blind on a 5 m STRICT aerial grid (blocked)
+  ok  x47_f: crash_t blind on the exact spawn plane z=80.0 blocked
+  ok  x47_f: rover_b spawn EYE resolves crash_t: dist 200.2 m (margin 19.7 m inside the 219.9 m radius), px=2.20, LOS clear
+  ok  x47_f: rover_a spawn NEVER resolves crash_t: 428.6 m (>= eye + 20 m margin)
+  ok  x47_f: crash_s walk route stays outside crash_t's resolve ball: min 428.6 m
+  ok  x47_f: crash_t leg (report cells): rover_a WILL resolve crash_t mid-walk at ~209 m walked (walking-reporter law; SECOND live consult — expected, labelled)
+  ok  x47_f: rover_b<->uav(spawn) REPORT leg: ant-dist 260.0 m vs min(r) = 450, LOS clear -> link UP at the contact instant
+  ok  x47_f: rover_b<->c2 beacon leg: ant-dist 200.6 m vs min(r) = 500, LOS clear -> link UP at the contact instant
+  ok  x47_f: c2<->uav(spawn) post-cut leg: ant-dist 286.5 m vs min(r) = 450, LOS clear -> link UP at the contact instant
+  ok  x47_f: a roof band (z>=3) overlaps crash_t
+  ok  x47_f: uav park -> crash_n marker (post-push eye law) never crosses the hangar roof
+  ok  x47_f: uav park -> crash_s marker (contested survey eye) never crosses the hangar roof
+  ok  x47_f: rover_b's radio legs never cross the hangar roof
+
+== x47_sn ==
+  loader accepted rover_only_lock (planted-boxes verification ran at load)
+  ok  x47_sn: crash_t blind on a 5 m STRICT aerial grid (blocked)
+  ok  x47_sn: crash_t blind on the exact spawn plane z=80.0 blocked
+  ok  x47_sn: rover_b spawn EYE resolves crash_t: dist 111.8 m (margin 108.1 m inside the 219.9 m radius), px=3.93, LOS clear
+  ok  x47_sn: rover_a spawn NEVER resolves crash_t: 355.1 m (>= eye + 20 m margin)
+  ok  x47_sn: crash_t leg (report cells): rover_a WILL resolve crash_t mid-walk at ~135 m walked (walking-reporter law; SECOND live consult — expected, labelled)
+  ok  x47_sn: rover_b<->uav(spawn) REPORT leg: ant-dist 260.0 m vs min(r) = 450, LOS clear -> link UP at the contact instant
+  ok  x47_sn: rover_b<->c2 beacon leg: ant-dist 200.6 m vs min(r) = 500, LOS clear -> link UP at the contact instant
+  ok  x47_sn: c2<->uav(spawn) post-cut leg: ant-dist 286.5 m vs min(r) = 450, LOS clear -> link UP at the contact instant
+  ok  x47_sn: a roof band (z>=3) overlaps crash_t
+  ok  x47_sn: uav park -> crash_n marker (post-push eye law) never crosses the hangar roof
+  ok  x47_sn: rover_b's radio legs never cross the hangar roof
+
+== x47_sf ==
+  loader accepted rover_only_lock (planted-boxes verification ran at load)
+  ok  x47_sf: crash_t blind on a 5 m STRICT aerial grid (blocked)
+  ok  x47_sf: crash_t blind on the exact spawn plane z=80.0 blocked
+  ok  x47_sf: rover_b spawn EYE resolves crash_t: dist 200.2 m (margin 19.7 m inside the 219.9 m radius), px=2.20, LOS clear
+  ok  x47_sf: rover_a spawn NEVER resolves crash_t: 428.6 m (>= eye + 20 m margin)
+  ok  x47_sf: crash_t leg (report cells): rover_a WILL resolve crash_t mid-walk at ~209 m walked (walking-reporter law; SECOND live consult — expected, labelled)
+  ok  x47_sf: rover_b<->uav(spawn) REPORT leg: ant-dist 260.0 m vs min(r) = 450, LOS clear -> link UP at the contact instant
+  ok  x47_sf: rover_b<->c2 beacon leg: ant-dist 200.6 m vs min(r) = 500, LOS clear -> link UP at the contact instant
+  ok  x47_sf: c2<->uav(spawn) post-cut leg: ant-dist 286.5 m vs min(r) = 450, LOS clear -> link UP at the contact instant
+  ok  x47_sf: a roof band (z>=3) overlaps crash_t
+  ok  x47_sf: uav park -> crash_n marker (post-push eye law) never crosses the hangar roof
+  ok  x47_sf: rover_b's radio legs never cross the hangar roof
+
+E47_SCAN_OK

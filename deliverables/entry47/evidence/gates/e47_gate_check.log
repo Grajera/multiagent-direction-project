@@ -1,0 +1,1 @@
+CHECK_CHECK_OK (22 checks: clean s1 + clean s2 + planted-world replay + 19 tamper catches)

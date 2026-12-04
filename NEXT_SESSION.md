@@ -1,6 +1,5 @@
 # NEXT_SESSION.md — journal, newest first
-
-## 2026-12-03 (latest) — ENTRY 46 INDEPENDENT-SPECIALIST + SELECTIVE-COMMS ARMS: executor seams ship, the seam (not model reasoning) converts every hidden-channel death, and the LLM arms' own vocabulary failure is on record (DESIGN §12.14; deliverables/entry46/ COMMITTED SEPARATELY)
+## 2026-12-03 — ENTRY 46 INDEPENDENT-SPECIALIST + SELECTIVE-COMMS ARMS: executor seams ship, the seam (not model reasoning) converts every hidden-channel death, and the LLM arms' own vocabulary failure is on record (DESIGN §12.14; deliverables/entry46/ COMMITTED SEPARATELY)
 
 x46 family = e45 geometry with hello_battery FALSE (coordinator's
 battery channel DARK; packs only in the owner's gauge via
@@ -49,6 +48,40 @@ unaffordable job FIRST; ask-exercising map; uav C2-seek seam is the
 documented unwired boundary. Entry-41/45 author debts (cine window,
 e45 eyeball list) still open, unchanged.
 
+## 2026-12-04/07 (latest) — ENTRY 47 SELECTIVE COMMUNICATION MADE DECISIONAL: hangar stage closes entry-46's "0 withholds" defect; a one-number local criterion beats unconditional reporting where a choice exists; arm C BLOCKED by cluster outage — ZERO inference claimed, resumable in one command (DESIGN §12.15; deliverables/entry47/ committed)
+
+x47 family (20 yamls from x46 bytes, flat-diff-certed): crash_t under
+a loader-VERIFIED hangar (roof band z3..10; rover_only_lock checked
+against the scenario's OWN world.boxes — new run_mission loader law
++ gate pair; my scan's bare World() inherited REAL terrain phantom
+LOS and taught it). The OPTIONAL contact REPORT becomes the ONLY
+lawful knowledge path. 16 cells x 2 runs (run-2 = digest-identity
+apparatus): E47_GRID_OK E47_CERT_OK E47_AUDIT_OK (tables+prose
+re-derived from RAW ledgers). Arms A/auto/B130(<=130 m)/silent:
+19 report / 17 hold rows — selective BOTH ways (entry-46's 0
+withholds CLOSED); auto == no-knob wire-identical (seam costs zero);
+goal 290.0 s in 16/16 (mandatory chain untouched). SOLO: report ->
+task:stale@102 -> walking-dwell CONFIRMED@198/227; c2 relay timeline
+100.22/160.3/200.3 never latched (one lawful ground eye per hangar
+site — two_agents limit STATED). CONTESTED: the replace law
+pre-empts the mid-walk task at ~121 — premature cost lands on
+crash_s (+12/+10 s confirm, +1 Wh leg): the STACK prices the report,
+not the communicator. B130 never worse than A, strictly better on
+both far maps (~760 fewer bytes, 0 vs 5.5-6.6 Wh, survey 10-12 s
+earlier); IDENTICAL on near maps (null result REPORTED); 130 m was
+author-calibrated to the planted 111.8/200.2 — confound stated; the
+uncalibrated chooser (C) is the open gap. C: ZERO runs — usu-hpc
+"Network unreachable" (22/4242) 2026-12-03..04, probes >45 min,
+watcher stopped per author close-out; NO job ever submitted; NO
+substitution. Resume: squeue check, E47_HOLD_MIN=75
+bash tools/e47_hpc_llm.sh, then e47_tables --llmrun -> T3/T4 (T4 =
+pattern ablation, entry-46 expects "the seam, not the model").
+GATES: policy76(+10) run_mission47(+2) agent uav c2 comms rollout
+check22; pytest venv FULL 365 + system halves 204+6/142+2 rc0.
+First grid silently shrank 24/32 (word-split ate the empty A suffix)
+— manifest guard, fully re-run. 2026-12-07 = the class-package date:
+final_20261207/ COMPLETE and UNTOUCHED by entry 47; hand-in is an
+author action. Strata NEVER touched; no GPU anywhere.
 
 ## 2026-12-03 (latest) — ENTRY 45 HELD-OUT SAR GENERALIZATION GRID: frozen PPO transfers its decision 100% and fails structurally on the axis it cannot see (DESIGN §12.13; CPU-only, zero src/, NO training)
 

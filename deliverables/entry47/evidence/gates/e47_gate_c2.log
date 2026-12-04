@@ -1,0 +1,28 @@
+  ok  exactly ONE order ever leaves C2 — authority that repeats contradicts itself (mission ends at goal_met; t=10.0)
+  ok  the goal is C2's standing intent (basis standing) — nobody ordered it
+  ok  exactly one CONFIRM accepted — C2's own judgment on radio evidence (basis own), and goal_met latches: no second accept decision ever
+  ok  the accept cites the delivered REPORT mid, landed before the decision
+  ok  one confirm REPORT ever reaches c2 in the whole run — nothing to re-litigate after goal_met
+  ok  belief stamped at the SEEING time (payload 25.0), not at c2's arrival (delivered ~30.7) — the stamp rides the hop, latency cannot re-age knowledge
+  ok  mission_goal: goal_met recorded once, from that accept onward
+  ok  exactly two mission_goal rows (the order, the goal_met) — c2 is done and stays done
+  ok  no sends from c2 after the mission is met — no nagging the middle man
+  ok  audit clean — c2's one cite (confirm_accept -> mid) had that msg landed before the decision was made
+  ok  double-run byte-identical (DETERMINISM)
+  ok  the s2 ORDER carries target_site — the tier with NO eyes names the one site shovels may touch (payload rides the ledger, so check.py can re-detect it from the trace alone)
+  ok  no target_site without the knob: s1's ORDER stays pure locate
+  ok  targeted scenario double-run byte-identical
+  ok  policy: centralized MOVES the flow, not a label: every TASK send row is frm c2 (the radio it now must hear), and the UAV sends none — its dispatcher leg is OFF under this map
+  ok  c2's task row cites a HELLO DELIVERED TO C2 — it tasks on radio knowledge it actually received (the fresh-fix law, c2's own), never on the fleet's eyes
+  ok  the control twin is UNCHANGED: c2 decides zero assignment rows and the UAV dispatches — the MAP moved the behavior, not the model
+  ok  the centralized MISSION still completes — drive blind, one push, confirm accepted over the air — audit clean, the arms' digests DIFFER (a different agent made the decision), and the arm itself is byte-reproducible
+  ok  c2's DIRECT task skips the nearer hand: rover_a sits closer to crash_w AND is lawfully heard (its HELLO landed at c2, a fix in hand) — cap-aware nearest still tasks rover_b, the only rover that DECLARES push_debris; the skip is capability, not comms
+  ok  the handshake closes over c2's OWN radio: rover_b ACCEPTs citing the TASK delivered to it, its ANSWER lands at c2, and c2's task_accepted row cites THAT landing — the tier with no eyes now tracks who accepted its work on radio evidence alone, and the mission still finishes (one push, goal_met, audit clean)
+  ok  c2's OWN timeout law, on its own radio: ONE task to the dead hand (its fix was CURRENT when chosen), ONE retry at +20 s — identical payload, fresh mid — then timed_out + ban at +40 s; the SAME step re-picks and the cap-silent rover_a never inherits the job: one honest none_eligible wait (t=50, the timed-out row's own step), and ZERO TASKs delivered to a dead radio
+  ok  the rescue cites only msgs that LANDED at c2 — both timeout rows cite the SAME HELLO fix the dispatch rode (c2's fix law, no self-cites), the wait cites nothing (standing basis) — audit clean, and the mission STALLS honestly: the only hand declaring the cap is radio-dead, the other is cap-silent, so no fallback is invented — knob arm byte-reproducible, and the knob ON/OFF digests DIFFER (the law changed the trace)
+  ok  knob OFF on the SAME dead-hand stage: the task simply PENDS — one TASK send, zero retry/timeout rows, no re-pick row at all (the site stays tasked forever), mission stalls, audit clean, byte-reproducible: the ENTIRE rescue branch is UNREACHABLE without answer_timeout_s — which is exactly why the s1/s2/s4 digests don't move when the law exists
+  ok  confirm_required=2: the FIRST confirm lands with no accept row (counted, not acted on); the SECOND distinct confirmer triggers ONE accept2 citing BOTH landed msgs, and goal_met follows only then — the accept never predates its weakest cite (audit clean)
+  ok  one confirmer where the POLICY demands two: the mission simply NEVER ends — c2 counts honestly and refuses to latch on one voice. The verification policy can change the OUTCOME; it can never be quietly satisfied (byte-reproducible)
+  ok  confirm_required ABSENT (every shipped arm): rule 3 is the shipped first-confirm law VERBATIM — this gate's own s1-era echo digest above is UNMOVED by entry 26
+  ok  confirm_required=0 refused at construction (ValueError)
+C2_CHECK_OK

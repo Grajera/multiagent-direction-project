@@ -1,0 +1,20 @@
+  ok  double rollout byte-identical (DETERMINISM)
+  ok  no decision cites an undelivered msg
+  ok  battery never negative
+  ok  draws balance the ledger; tx Wh == radio's real sends
+  ok  dead rover has a SHUTDOWN record
+  ok  the fatal draw was CAPPED, the cap recorded, left lands on exactly 0.0
+  ok  dead rover's position is frozen
+  ok  dead rover's radio is silent
+  ok  C2 ORDER rode c2->uav and the UAV relayed it to rover_a
+  ok  c2 tempo clock: exactly one send per period
+  ok  the UAV relayed each ORDER it received exactly once, no more (rows count up)
+  ok  no authority keys -> the CONTROL map; ctx.holds matches what the hardcoded brains assumed
+  ok  capability DERIVED at rollout time from the fleet's own declarations: _demo declares none, so the registry is all-empty — the inert path every pre-capability scenario takes (no new yaml key, nothing in any ledger)
+  ok  ctx.capable/capset answer CAN from the declarations right beside ctx.holds: rover_b becomes CAPABLE of push_debris while the map still refuses it every assignment — capable != authorized, the two seams never touch
+  ok  ctx.note writes the SEVENTH ledger only when scen[instrument] names it: off the list stays empty (every shipped run), on the row carries t/agent/klass/rule/chosen plus the rule's own facts — and a set fact RAISES, because iteration order of a set is process-seeded and a note must be as deterministic as every other row
+  ok  dump grows notes.jsonl ONLY when instrumented, the six ledgers are BYTE-identical under the knob, and the digest does not move — instrumentation observes, it never acts
+  ok  a named fleet kind with no registered brain RAISES instead of silently scripting: scenario digest must never depend on the process's import order (only a spec with NO kind key is Scripted, per the contract)
+  ok  the audit accepts a mid delivered MULTIPLE times when at least one landing preceded the decision (the HELLO mid-reuse quirk is scenario truth, not a violation) and still rejects a mid whose EARLIEST landing postdates it — the law scores the earliest chance to know, not the last delivery
+  ok  positions stay inside the grid bounds
+ROLLOUT_CHECK_OK

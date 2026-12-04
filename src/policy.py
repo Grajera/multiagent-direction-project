@@ -200,6 +200,20 @@ EXECUTOR's own decisions — behind two new fleet-spec keys on a rover
     in the same ledger as "what it said"; the comms ledger then
     proves the wire stays silent.
 
+  entry 47 (DESIGN §12.15) grew the REPORT seam's arm set from
+  ("llm",) to four: auto_report / silent_report / selective_report —
+  HAND-SET arms (labeled NOT RL) that answer the same mask with a
+  FIXED pattern or ONE stated number. They are not theatre: each
+  carries its own law (shipped-law-as-decision / constant silence /
+  the distance criterion) and each RAISES on any mask it has no
+  criterion for, exactly like the entry-46 refusal, just aimed the
+  other way (a comms arm on the answer seam is refused at load too).
+  The research question they exist for: does a SELECTIVE voice beat
+  the automatic voice and the silent voice at all, and does any gain
+  REQUIRE model reasoning, or does the pattern explain it (the
+  entry-46 finding, re-tested where withholding is a plausible
+  choice rather than a free one)?
+
   Every new role's calls ride the SAME ledger + replay machinery
   (role read from the obs shape; legal mask + obs_sha guards;
   replay confirms, never invents). The tasker's own observation may
@@ -259,7 +273,10 @@ POLICY_KEYS = {"name", "seed", "checkpoint", "stats",
                # planning margin (Wh of reserve the rover keeps above
                # its own datasheet bill; default 0.0 — a margin with a
                # stated number, never a vibe)
-               "reserve_wh"}
+               "reserve_wh",
+               # entry 47 (DESIGN §12.15): the selective_report arm's
+               # stated reporting range (m) — REQUIRED, no default
+               "select_dist_m"}
 POLICY_NAMES = ("rule_based", "random", "weights", "ppo",
                 # entry 37: hand-set arms of the SAME seam (labels ride
                 # every row; neither is RL — they are the controls the
@@ -272,7 +289,15 @@ POLICY_NAMES = ("rule_based", "random", "weights", "ppo",
                 # TASK-ANSWER seam — the local-information RULE the
                 # llm answer arm is measured against (labeled NOT RL,
                 # same family as fixed/feas)
-                "feas_answer")
+                "feas_answer",
+                # entry 47 (DESIGN §12.15): the hand-set arms of the
+                # REPORT seam — auto (shipped law as an arm decision),
+                # silent (negative control), selective (the stated
+                # distance criterion). All labeled NOT RL: they are
+                # the fixed patterns the selective/llm comparison is
+                # measured against. They carry a law ONLY for the
+                # report seam; anywhere else they raise.
+                "auto_report", "silent_report", "selective_report")
 
 
 def code_sha256() -> str:
@@ -330,7 +355,8 @@ class Policy:
         raise NotImplementedError(
             f"policy {self.kind!r} carries no REPORT law — this seam "
             "speaks {report, hold} / {state, withhold} (entry 46); "
-            "only llm has one")
+            "llm and the entry-47 hand-set arms (auto_report, "
+            "silent_report, selective_report) have one, nobody else")
 
     def _timed_seam(self, fn, obs, legal):
         assert legal, "seam asked to choose from an EMPTY mask"
@@ -1382,8 +1408,129 @@ class FeasAnswerPolicy(Policy):
                           f"{bill:.2f} Wh ({'; '.join(parts)})"}
 
 
+class AutoReportPolicy(Policy):
+    """ENTRY 47 (DESIGN §12.15): the knob-ON control of the optional
+    voice. It answers the seam the way the SHIPPED law does (fresh
+    contact -> report; energy-reject status -> state) at every
+    consult — so "arm A with the machinery wired" and "arm A without
+    the knob" must produce the same WIRE, and the only difference is
+    the decision rows the arm's law itself writes. It has no criteria
+    of its own; claiming one would be theatre. NOT RL, NOT reasoning:
+    it is the fixed pattern every selective/llm gain is measured
+    against (the fixed/fixed_a family's role at this seam)."""
+    kind = "auto_report"
+
+    def _report_select(self, obs, legal):
+        m = set(legal)
+        if m == {"report", "hold"}:
+            return {"action": "report", "why": None, "confidence": None,
+                    "reason": "auto_report: shipped contact law "
+                              "(report every own-eye sight) stated as "
+                              "an arm decision"}
+        if m == {"state", "withhold"}:
+            return {"action": "state", "why": None, "confidence": None,
+                    "reason": "auto_report: shipped disclosure law "
+                              "(level rides the energy-reject ANSWER)"}
+        raise ValueError(
+            f"auto_report: mask {sorted(legal)} speaks a language this "
+            "arm has no law for — refusing loudly, never guessing")
+
+
+class SilentReportPolicy(Policy):
+    """ENTRY 47: the NEGATIVE CONTROL at the optional-voice seam:
+    every contact is held, every level withheld, BY ARM LAW. This is
+    the fixed pattern that makes "did the information matter?"
+    answerable from the wire: the silent arm's cells show the world
+    with the report never sent, at zero LLM cost. A hold here is a
+    decision row like any other (check.py refuses a hold row on a
+    fleet with no report_policy — the silence is still authored)."""
+    kind = "silent_report"
+
+    def _report_select(self, obs, legal):
+        m = set(legal)
+        if m == {"report", "hold"}:
+            return {"action": "hold", "why": None, "confidence": None,
+                    "reason": "silent_report: negative control — this "
+                              "contact stays home by arm law (the wire "
+                              "stays silent; the hold row is the record)"}
+        if m == {"state", "withhold"}:
+            return {"action": "withhold", "why": None, "confidence": None,
+                    "reason": "silent_report: negative control — the "
+                              "level never reaches the air"}
+        raise ValueError(
+            f"silent_report: mask {sorted(legal)} speaks a language "
+            "this arm has no law for — refusing loudly, never guessing")
+
+
+class SelectiveReportPolicy(Policy):
+    """ENTRY 47 condition B — SELECTIVE DETERMINISTIC REPORTING, the
+    explicit local criterion the LLM's choices are measured against
+    (the feas_answer role, moved to the comms seam). ONE criterion,
+    stated once here and printed on every decision's reason row:
+
+        report iff sight.site_dist_m <= select_dist_m
+
+    — "I state a contact only while it is close enough that I, the
+    reporter, could act on it myself"; far contacts are held. The
+    distance is the sight's own geometry (the belief's pos is the
+    site the eye resolved), so the criterion reads ONLY the
+    observation agent.py built for the llm arm — matched channels,
+    by construction, never a wider view.
+    `select_dist_m` has NO default: a criterion without a number is
+    the claim-without-a-mechanism this series refuses everywhere, and
+    a missing sight distance RAISES rather than pricing at 0. Like
+    FeasAnswerPolicy: NOT RL, labelled, hand-set.
+    The disclosure face (state/withhold) has NO criterion here — a
+    mask this arm has not earned RAISES (entry-46 law: a seam
+    consulted without a law for it is an apparatus bug, not a
+    default)."""
+    kind = "selective_report"
+
+    def __init__(self, spec):
+        super().__init__(spec)
+        if "select_dist_m" not in spec:
+            raise ValueError(
+                "selective_report: spec.select_dist_m missing — a "
+                "reporting criterion without a stated distance is a "
+                "claim with no mechanism (REFUSED at load, never a "
+                "vibe, never a default)")
+        self.sel_m = float(spec["select_dist_m"])
+        if self.sel_m < 0:
+            raise ValueError(
+                f"selective_report: select_dist_m={self.sel_m} is "
+                "negative — no such range exists; refusing")
+
+    def _report_select(self, obs, legal):
+        m = set(legal)
+        if m == {"report", "hold"}:
+            st = obs.get("sight") or {}
+            dist = st.get("site_dist_m")
+            if dist is None:
+                raise ValueError(
+                    "selective_report: the sight carries no "
+                    "site_dist_m — a criterion with no number "
+                    "(REFUSED, never a 0)")
+            act = "report" if dist <= self.sel_m else "hold"
+            return {"action": act, "why": None, "confidence": None,
+                    "reason": f"selective_report: sight {dist:.1f} m "
+                              f"{'<=' if act == 'report' else '>'} "
+                              f"select_dist_m {self.sel_m:.1f} -> "
+                              f"{act}"}
+        raise ValueError(
+            f"selective_report: mask {sorted(legal)} has no criterion "
+            "this arm states — arm llm for that face or do not open "
+            "it; refusing loudly rather than choosing by default")
+
+
 ANSWER_SEAM_ARMS = ("feas_answer", "llm")
-REPORT_SEAM_ARMS = ("llm",)
+# entry 47 (DESIGN §12.15): the deterministic arms of the optional
+# voice. The "theatre" refusal law (_load_seam) is UNCHANGED — an arm
+# with no law for the seam still refuses at load; what grew is WHO
+# has a law: the three hand-set arms above each carry one, so they
+# are not theatre, they are the fixed patterns the selective/llm
+# comparison is measured AGAINST.
+REPORT_SEAM_ARMS = ("auto_report", "silent_report",
+                    "selective_report", "llm")
 
 
 def _load_seam(spec, allowed: tuple, what: str):
@@ -1451,7 +1598,16 @@ def load_policy(spec) -> Policy | None:
         # loaders only — load_answer_policy gates the arm set; here
         # the name maps to its class like any other.
         return FeasAnswerPolicy(spec)
-    return WeightsPolicy(spec)
+    if name == "auto_report":
+        # entry 47 (DESIGN §12.15): the report-seam arms map here;
+        # load_report_policy gates the arm set, and each class RAISES
+        # on any seam its mask language doesn't cover.
+        return AutoReportPolicy(spec)
+    if name == "silent_report":
+        return SilentReportPolicy(spec)
+    if name == "selective_report":
+        return SelectiveReportPolicy(spec)
+    return WeightsPolicy(spec)      # name == "weights" (POLICY_NAMES)
 
 
 # ------------------------------------------------------------------ gate
@@ -2117,6 +2273,76 @@ def _check() -> bool:
          and lp10.calls[-1]["llm_action"] == "silence_everything"
          and lp10.n_content_retry == n_retr_before)
 
+    # ENTRY 47 (DESIGN §12.15): the deterministic arms of the optional
+    # voice — the FIXED PATTERNS every selective/llm gain is measured
+    # against. Same mask law, same dict contract, zero reasoning.
+    ar = load_report_policy({"name": "auto_report"})
+    cond("auto_report arm states the shipped law as an arm decision: "
+         "contact -> report, disclosure -> state (the knob-ON control: "
+         "same WIRE as knob-off, plus the decision rows the arm's law "
+         "writes)", ar._report_select(sight, ["hold", "report"])["action"]
+         == "report" and ar._report_select(
+             {"t": 205.0, "agent": "rover_b",
+              "disclosure": {"site": "crash_n", "cap": "push_debris"}},
+             ["state", "withhold"])["action"] == "state")
+    sr = load_report_policy({"name": "silent_report"})
+    d = sr._report_select(sight, ["hold", "report"])
+    cond("silent_report arm (the NEGATIVE CONTROL): every contact held "
+         "BY ARM LAW — the wire stays silent and the hold row is the "
+         "authored record; this fixed pattern makes 'did the report "
+         "matter?' answerable from the ledger at zero model cost",
+         d["action"] == "hold" and "negative control" in d["reason"])
+    sel = load_report_policy({"name": "selective_report",
+                              "select_dist_m": 120.0})
+    near = {**sight, "sight": {"site": "crash_t", "site_dist_m": 105.0,
+                               "seen_s": 1.4}}
+    far = {**sight, "sight": {"site": "crash_t", "site_dist_m": 205.0,
+                              "seen_s": 1.4}}
+    dn, df = (sel._report_select(o, ["hold", "report"])
+              for o in (near, far))
+    cond("selective_report threshold law on ONE stated number "
+         "(e47's own map distances): 105 m <= 120 -> report; 205 m > "
+         "120 -> hold — the deterministic condition-B criterion the "
+         "llm's choices are measured against; the number rides the "
+         "reason row", dn["action"] == "report"
+         and df["action"] == "hold" and "120.0" in dn["reason"]
+         and "205.0" in df["reason"])
+    try:
+        sel._report_select({**sight, "sight": {"site": "x",
+                                               "seen_s": 1.0}},
+                           ["hold", "report"])
+        cond("selective with a sight that carries NO distance raises",
+             False)
+    except ValueError:
+        cond("selective with a sight that carries NO distance RAISES — "
+             "a criterion without a number is the claim-without-a-"
+             "mechanism this series refuses (never a 0)", True)
+    try:
+        sel._report_select(near, ["state", "withhold"])
+        cond("selective at the disclosure mask raises (no criterion)",
+             False)
+    except ValueError:
+        cond("selective at the disclosure mask RAISES — an arm states "
+             "only the criterion it owns; a face it has no law for is "
+             "an apparatus bug, not a default", True)
+    try:
+        load_report_policy({"name": "selective_report"})
+        cond("selective_report without select_dist_m refuses at load",
+             False)
+    except ValueError:
+        cond("selective_report without select_dist_m REFUSES at load — "
+             "no default range, never a vibe", True)
+    try:
+        sel_c = load_report_policy({"name": "selective_report",
+                                    "select_dist_m": 120.0})
+        sel_c.choose_report(near, ["hold"])
+        cond("selective wanting to report while the mask offers only "
+             "hold raises", False)
+    except ValueError:
+        cond("even a deterministic arm cannot step outside the mask: "
+             "report wanted, mask ['hold'] -> RAISES (the mask is the "
+             "law for rule and model alike)", True)
+
     # the seam loaders: an arm with no law for its seam is theatre.
     cond("load_answer_policy(None) / load_report_policy(None) = the "
          "shipped law VERBATIM (every pinned digest rides the knob-off "
@@ -2126,7 +2352,16 @@ def _check() -> bool:
                              ("fixed", load_answer_policy, "answer"),
                              ("random", load_answer_policy, "answer"),
                              ("feas_answer", load_report_policy, "report"),
-                             ("hybrid", load_answer_policy, "answer")):
+                             ("hybrid", load_answer_policy, "answer"),
+                             # entry 47 the other way: a comms-voice arm
+                             # sitting on the TASK-ANSWER seam has no
+                             # law for it — refused at load as loudly
+                             # as the entry-46 direction.
+                             ("auto_report", load_answer_policy, "answer"),
+                             ("silent_report", load_answer_policy,
+                              "answer"),
+                             ("selective_report", load_answer_policy,
+                              "answer")):
         try:
             loader({"name": nm})
             cond(f"{nm} at the {what} seam -> refusal", False)
