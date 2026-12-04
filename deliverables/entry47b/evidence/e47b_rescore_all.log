@@ -1,0 +1,24 @@
+e47run_x47_sn_llmC SCORE_OK
+  DETERMINISM_OK  replay == trace (512195b84a03), 16000 pos rows
+  COMMS_AUDIT_OK  30 decisions, every cite landed first
+  AUTHORITY_OK  30 decisions: map owners match, bases legal, every order cites a msg, no blind 'sight', every capped TASK names a declaring hand, every stale flag rides a real fix age inside its tasker's own window, every retry/timeout row sits behind its knob, every counted confirmer owns its own dwell row
+  CONFIRM_LAW_OK  3 confirm(s) re-detected by geometry at every grid sample of the credited window (1 world edit(s) replayed + paired)
+  ENERGY_OK  3 batteries balanced; tx Wh == ledger sends (rover_a 143.77 Wh left, rover_b 60.70 Wh left, uav 489.96 Wh left)
+e47run_x47_sf_llmC SCORE_OK
+  DETERMINISM_OK  replay == trace (70f224f6c84e), 16000 pos rows
+  COMMS_AUDIT_OK  30 decisions, every cite landed first
+  AUTHORITY_OK  30 decisions: map owners match, bases legal, every order cites a msg, no blind 'sight', every capped TASK names a declaring hand, every stale flag rides a real fix age inside its tasker's own window, every retry/timeout row sits behind its knob, every counted confirmer owns its own dwell row
+  CONFIRM_LAW_OK  3 confirm(s) re-detected by geometry at every grid sample of the credited window (1 world edit(s) replayed + paired)
+  ENERGY_OK  3 batteries balanced; tx Wh == ledger sends (rover_a 142.91 Wh left, rover_b 60.70 Wh left, uav 489.79 Wh left)
+e47run_x47_c_llmC SCORE_OK
+  DETERMINISM_OK  replay == trace (66a6bee341ae), 16000 pos rows
+  COMMS_AUDIT_OK  36 decisions, every cite landed first
+  AUTHORITY_OK  36 decisions: map owners match, bases legal, every order cites a msg, no blind 'sight', every capped TASK names a declaring hand, every stale flag rides a real fix age inside its tasker's own window, every retry/timeout row sits behind its knob, every counted confirmer owns its own dwell row
+  CONFIRM_LAW_OK  4 confirm(s) re-detected by geometry at every grid sample of the credited window (1 world edit(s) replayed + paired)
+  ENERGY_OK  3 batteries balanced; tx Wh == ledger sends (rover_a 142.32 Wh left, rover_b 60.70 Wh left, uav 488.10 Wh left)
+e47run_x47_f_llmC SCORE_OK
+  DETERMINISM_OK  replay == trace (33b349f22e69), 16000 pos rows
+  COMMS_AUDIT_OK  36 decisions, every cite landed first
+  AUTHORITY_OK  36 decisions: map owners match, bases legal, every order cites a msg, no blind 'sight', every capped TASK names a declaring hand, every stale flag rides a real fix age inside its tasker's own window, every retry/timeout row sits behind its knob, every counted confirmer owns its own dwell row
+  CONFIRM_LAW_OK  4 confirm(s) re-detected by geometry at every grid sample of the credited window (1 world edit(s) replayed + paired)
+  ENERGY_OK  3 batteries balanced; tx Wh == ledger sends (rover_a 142.37 Wh left, rover_b 60.70 Wh left, uav 488.01 Wh left)

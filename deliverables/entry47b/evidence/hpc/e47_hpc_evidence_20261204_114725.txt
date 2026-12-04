@@ -1,0 +1,35 @@
+=== e47 HPC hold 2026-12-04T11:47:25-07:00 ===
+HOLD_JOB 1887
+waiting for THREE_SERVERS_UP (model load ~2-4 min)
+--- hold log head (runtime nvidia-smi evidence rides it, entry-42 audit law):
+server :8001 healthy pid 68561
+server :8002 healthy pid 68562
+server :8003 healthy pid 68563
+HOLD_NODE adrian
+HOLD_JOB 1887
+HOLD_PORTS 8001 8002 8003
+THREE_SERVERS_UP
+name, memory.used [MiB], memory.total [MiB], utilization.gpu [%]
+NVIDIA GeForce RTX 5090, 12530 MiB, 32607 MiB, 0 %
+pid, used_gpu_memory [MiB]
+68562, 4170 MiB
+68561, 4170 MiB
+HOLD_NODE adrian
+TUNNEL pid 811578
+endpoint :8002 healthy
+endpoint :8003 healthy
+E47_RUN_OK scenario=x47_sn_llmC goal_met=('c2', 290.0) llm_seams=2
+participation rover_a  report_policy      selects=1   calls=1   fallback=0   retry=0   tok_prompt/comp=502/67 ms_mean=430.306696 EXERCISED
+participation rover_b  report_policy      selects=2   calls=2   fallback=0   retry=0   tok_prompt/comp=808/119 ms_mean=411.864791 EXERCISED
+E47_RUN_OK scenario=x47_sf_llmC goal_met=('c2', 290.0) llm_seams=2
+participation rover_a  report_policy      selects=1   calls=1   fallback=0   retry=0   tok_prompt/comp=502/64 ms_mean=424.269512 EXERCISED
+participation rover_b  report_policy      selects=2   calls=2   fallback=0   retry=0   tok_prompt/comp=809/121 ms_mean=384.745239 EXERCISED
+E47_RUN_OK scenario=x47_c_llmC goal_met=('c2', 290.0) llm_seams=2
+participation rover_a  report_policy      selects=1   calls=1   fallback=0   retry=0   tok_prompt/comp=503/65 ms_mean=306.708387 EXERCISED
+participation rover_b  report_policy      selects=2   calls=2   fallback=0   retry=0   tok_prompt/comp=810/110 ms_mean=254.103101 EXERCISED
+E47_RUN_OK scenario=x47_f_llmC goal_met=('c2', 290.0) llm_seams=2
+participation rover_a  report_policy      selects=1   calls=1   fallback=0   retry=0   tok_prompt/comp=503/65 ms_mean=331.164693 EXERCISED
+participation rover_b  report_policy      selects=2   calls=2   fallback=0   retry=0   tok_prompt/comp=809/121 ms_mean=297.264921 EXERCISED
+             JOBID PARTITION     NAME     USER ST       TIME  NODES NODELIST(REASON)
+E47_HPC_LLM_OK — 4 missions, queue verified empty, tunnel closed
+CLEANUP: scancel attempted; tunnel killed (idempotent)

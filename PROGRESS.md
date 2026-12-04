@@ -99,3 +99,33 @@ eyeball lists (clips/stills/figures) and the cine/GPU window —
 none are entry-49 items (nothing visual ships here: HUMAN VISUAL
 INSPECTION: nothing owed). 2026-12-07 class-package hand-in: an
 author action; the repo did everything asked of it.
+
+## Entry 47B (2026-12-04) — the live-LLM communication experiment COMPLETED: the independent model reports 12/12, 0 holds, and is digest-identical to the always-report arm — measured ZERO of model judgment; the one-number deterministic criterion stays ahead (DESIGN §12.18; deliverables/entry47b/ committed SEPARATELY)
+
+The entry-49 "arm C STILL unrun" gap bullet above is SUPERSEDED:
+connectivity returned, the first bounded probe passed, and the
+committed one-command resume ran UNMODIFIED (hold 1887, adrian RTX
+5090, THREE_SERVERS_UP, same Qwen3-4B file as entries 42/46 — NO
+substitution; four E47_RUN_OK; scancel; queue verified EMPTY;
+Strata NEVER touched). T3/T4 + traces emitted; new tools-only
+files: e47b_prompts (exact prompts preserved, digest-proven,
+zero-network), e47b_compare (T5/T6/T7 + the brief's laws asserted:
+consult pairing, enabled_by delivery mirrored from rollout,
+isolation), e47b_audit (E47B_AUDIT_OK, 121 claims re-derived
+independently). MEASURED (census n=1/map, temp 0, zero seeds):
+12/12 reports, 0/12 holds, conf 0.95-0.99; T4: always-report
+reproduces the model 4/4; live missions DIGEST-IDENTICAL to the
+auto arm 4/4; costs vs B130: bytes +226/+226/+705/+653, sf drops
+57 vs 9, rover_a drive 5.96 vs 0.00 Wh (SIMULATED); goal 290.0
+invariant in all 16 cells (reporting = coverage, not clock);
+inference 12 calls / 5246+732 tok / 252-430 ms measured at the
+server. Why: the seam's prompt states what HOLDING costs, not what
+REPORTING EARLY costs — the 4B's prior fills the gap (open
+question: cost-aware seam prompt; NOT started, no entry 50).
+Self-caught: entry-47 REPRODUCE §3's --llmrun flag form (append
+per dir; corrected HERE, entry-47 file byte-identical); audit's
+own regex/wording bugs caught on first run. GATES: battery 10/10
+RC=0; offline re-score x4; venv pytest FULL 376 passed RC=0;
+halves 222+7 / 135+1 RC 0+0. src/, scenarios/, checkpoints,
+final_20261207/, every prior package: UNTOUCHED. NO figures/clips
+(HUMAN VISUAL INSPECTION: nothing owed).

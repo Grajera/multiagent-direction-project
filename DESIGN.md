@@ -8706,3 +8706,85 @@ no HPC connection attempted (entry-47 arm C stays unrun); NO
 figures/clips (HUMAN VISUAL INSPECTION: nothing owed).
 final_20261207/ + submission/ + entry-41..48 packages + every
 pinned digest/ledger/checkpoint UNTOUCHED.
+
+## 12.18 Entry 47B — the live-LLM communication experiment entry 47 left unrun, RUN: an independent small model at the selective-report seam reports 12/12, matches the auto arm byte-for-byte, and contributes MEASURED ZERO of judgment (2026-12-04; LIVE HPC via SLURM; ZERO src/ changes; the entry-42/46 serving route reused UNCHANGED)
+
+THE GAP CLOSED: entry 47's arm C (llmC) had ZERO live evaluations —
+usu-hpc was unreachable and the close-out law left a one-command
+resume. Connectivity returned 2026-12-04; the FIRST bounded probe
+passed (empty queue) and `E47_HOLD_MIN=75 bash tools/e47_hpc_llm.sh`
+ran UNMODIFIED: hold 1887 (debug partition, adrian, RTX 5090;
+THREE_SERVERS_UP with the runtime nvidia-smi trail — three llama-
+server pids x 4170 MiB; same model file as entries 42/46,
+Qwen3-4B-Instruct-2507-Q4_K_M.gguf 2497280448 bytes, unchanged —
+NO substitution, NO rebuild), one instance PER AGENT (:8002
+rover_a, :8003 rover_b; :8001 UP but NOT_EXERCISED — no uav seam in
+this family, labelled never counted), four x47_*_llmC missions,
+E47_RUN_OK x4, scancel, queue verified EMPTY, trap cleanup. Then
+T3/T4 (E47_TABLES_OK), traces, and two NEW tools-only additions:
+tools/e47b_prompts.py preserves the EXACT prompts (zero-network
+reconstruction on the live code path; proof = per-call obs_sha +
+mask + full ledger-row identity + digest equality vs the live dump;
+E47B_PROMPTS_OK 12/12) and tools/e47b_compare.py emits T5/T6/T7 +
+asserts the brief's laws per run (consult pairing report=>exactly-
+1-send / hold=>ZERO bytes; rollout's shipped enabled_by delivery
+law MIRRORED; crash_t tasked only after the relay lands; C==auto
+digest identity; isolation; E47B_COMPARE_OK). tools/e47b_audit.py
+re-derives every package number independently: E47B_AUDIT_OK
+(121 claims).
+
+MEASURED (census: n=1 per map, zero seeds, temperature 0 — no
+significance statistics anywhere): THE MODEL WAS NEVER SELECTIVE:
+12/12 reports, 0/12 holds; it reported at every distance up to
+218.64 m — every consult ABOVE the B130 arm's 130 m criterion that
+B130 held back (6/6 such consults); confidences uniformly
+0.95-0.99 ("immediate reporting ensures mission safety" is the
+uniform reason prose). T4 fixed-pattern ablation: always-report
+(A) reproduces its decisions 4/4 — and STRONGER, the live missions
+are DIGEST-IDENTICAL to the committed auto arm on ALL FOUR maps
+(512195b84a03 / 70f224f6c84e / 66a6bee341ae / 33b349f22e69): the
+seam + the agent's own channels did the work; model reasoning
+added a measured ZERO (entry-46 law, now on the comms seam). Costs
+vs B130 (SIMULATED): non-HELLO bytes +226/+226/+705/+653
+(sn/c/sf/f); sf drops 57 vs 9 (the t=1 report queued into the
+declared [c2,uav] cut); rover_a drive 5.96 vs 0.00 Wh on sf.
+goal_t 290.0 INVARIANT in all 16 arm-cells — reporting buys
+KNOWLEDGE COVERAGE (relay delivered@100.220625 -> tasked@102.0 vs
+never-known under silent), not clock time. Inference (MEASURED at
+the server, kept SEPARATE from simulated energy): 12 calls,
+5246/732 tok, 252.445-430.255 ms.
+
+WHY the 4B never held, LEDGER-STYLE (stated as observation, not
+theory): the contact_report prompt spells what HOLDING costs
+(nothing else changes; the hierarchy learns only if someone
+speaks) but not what REPORTING EARLY costs (replace law pulls the
+dispatched hand mid-walk on contested maps); the prior fills the
+gap. A chooser cannot select on a cost the observation never
+shows — the 130 m criterion needs only site_dist_m, a field the
+prompt DOES show (and entry 47 already flagged its calibration
+confound). The cost-aware seam prompt is an OPEN question, NOT
+started (no entry 50).
+
+SELF-CAUGHT, on record: entry-47's committed REPRODUCE §3 printed
+`--llmrun DIR DIR...` but the flag is action="append" (every dir
+needs its own --llmrun) — caught on first execution, corrected in
+this package's REPRODUCE, entry-47's file left byte-identical; the
+hold's sacct Elapsed=00:00:33 vs the hold-log wall window
+(11:47:25->11:51:35) recorded un-reconciled per the entry-42 audit
+law (nvidia-smi trail is the GPU evidence here); the audit tool's
+first run caught its OWN gguf-regex and wording-negative bugs and
+a missing literal ("0/12 holds") before any claim shipped.
+
+GATES/REGRESSION: 10-gate battery all RC=0 (POLICY 76, AGENT, UAV,
+C2, COMMS, ROLLOUT, RUN_MISSION 55, CHECK 26/23, AUTHORITY 44,
+CAPABILITY 11); offline re-score of all four live dirs SCORE_OK x4
+(replay rows, NO network); venv pytest FULL 376 passed RC=0;
+system halves 222+7skipped RC=0 / 135+1skipped RC=0 (PIPESTATUS
+law — never bare "| tail"); py_compile clean. WHAT DID NOT MOVE:
+every src/ file (git diff fdca3be -- src/ scenarios/ EMPTY), every
+pinned digest/ledger/checkpoint, entry-44 final_20261207/ +
+submission/ fallback, entry-41..49 packages (entry-47's package
+byte-identical — this addendum supersedes ONLY its open gap); no
+new robot/world law, no RL training, no new scenario; Strata NEVER
+touched; entry 50 NOT begun. NO figures/clips/PDF (HUMAN VISUAL
+INSPECTION: nothing owed).

@@ -1,0 +1,17 @@
+=== src/policy.py
+  ok selective_report at the answer seam -> ValueError (an arm with no law for the seam it sits on would either re-enact the shipped answer VERBATIM — worse than the knob being off, because it LOOKS like a decision — or crash; refused at load, loudly)
+RC=0
+  ok uav obs grows 'rejected_whys' (radio-delivered facts, entry 46): the PPO vector is BIT-IDENTICAL with the key present — the net stays blind to what it never trained on, the llm tasker can read it
+=== src/run_mission.py
+RUN_MISSION_CHECK_OK (55 items)
+RC=0
+  ok instrument: true on the REAL s1 yaml loads (coerced to bool), reaches Rollout, and the DIGEST DOES NOT MOVE: instrumented s1 == plain s1 digest exactly, audit clean — and the notes ledger is NON-EMPTY on the real mission (the rule evaluations were really recorded, not a stub knob). Instrumentation observes, it never acts.
+=== src/authority.py
+AUTHORITY_CHECK_OK (44 items)
+RC=0
+  ok reversed agent-grant window -> ValueError (same boundary law as every window in this file)
+=== src/capability.py
+CAPABILITY_CHECK_OK (11 items)
+RC=0
+  ok malformed work block at the fact site -> ValueError (the same refusal the loader makes, restated where the registry is built)
+POLICY_CHECK_OK (76 items)

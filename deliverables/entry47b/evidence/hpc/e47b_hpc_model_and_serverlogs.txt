@@ -1,0 +1,36 @@
+-rw-r--r--. 1 mgrajera mgrajera 2497280448 Dec  2 22:04 /home/mgrajera/e42/model/Qwen3-4B-Instruct-2507-Q4_K_M.gguf
+
+LATEST_HOLD_DIR=/home/mgrajera/e42/hold/20261204_115103/
+== server_8001.log (head 6):
+0.00.190.644 I srv  llama_server: initializing ...
+0.00.190.650 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.191.242 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.193.495 I srv    load_model: loading model '/home/mgrajera/e42/model/Qwen3-4B-Instruct-2507-Q4_K_M.gguf'
+0.00.482.260 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.822.508 I cmn          init: llama threadpool init, n_threads = 16
+== server_8001.log (tail 3):
+0.00.952.214 I srv  server_run_i: model loaded
+0.00.953.381 I srv  server_on_li: listening on http://127.0.0.1:8001
+0.31.251.077 I srv    operator(): operator(): cleaning up before exit...
+== server_8002.log (head 6):
+0.00.195.846 I srv  llama_server: initializing ...
+0.00.195.851 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.196.444 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.198.485 I srv    load_model: loading model '/home/mgrajera/e42/model/Qwen3-4B-Instruct-2507-Q4_K_M.gguf'
+0.00.482.701 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.823.407 I cmn          init: llama threadpool init, n_threads = 16
+== server_8002.log (tail 3):
+0.28.799.325 I slot print_timing: id  0 | task 199 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.28.799.355 I slot      release: id  0 | task 199 | stop processing: n_tokens = 567, truncated = 0
+0.31.251.754 I srv    operator(): operator(): cleaning up before exit...
+== server_8003.log (head 6):
+0.00.025.110 I srv  llama_server: initializing ...
+0.00.025.114 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.025.668 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.027.592 I srv    load_model: loading model '/home/mgrajera/e42/model/Qwen3-4B-Instruct-2507-Q4_K_M.gguf'
+0.00.239.718 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.442.651 I cmn          init: llama threadpool init, n_threads = 16
+== server_8003.log (tail 3):
+0.23.810.863 I slot print_timing: id  0 | task 418 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.23.810.887 I slot      release: id  0 | task 418 | stop processing: n_tokens = 607, truncated = 0
+0.25.859.282 I srv    operator(): operator(): cleaning up before exit...

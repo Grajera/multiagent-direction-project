@@ -1,0 +1,11 @@
+run dir    out/e47run_x47_f_llmC
+wall       1.92 s   mission sim t up to 400.0
+participation rover_a  report_policy      selects=1   calls=1   fallback=0   retry=0   tok_prompt/comp=503/65 ms_mean=331.164693 EXERCISED
+participation rover_b  report_policy      selects=2   calls=2   fallback=0   retry=0   tok_prompt/comp=809/121 ms_mean=297.264921 EXERCISED
+DETERMINISM_OK  replay == trace (33b349f22e69), 16000 pos rows
+COMMS_AUDIT_OK  36 decisions, every cite landed first
+AUTHORITY_OK  36 decisions: map owners match, bases legal, every order cites a msg, no blind 'sight', every capped TASK names a declaring hand, every stale flag rides a real fix age inside its tasker's own window, every retry/timeout row sits behind its knob, every counted confirmer owns its own dwell row
+CONFIRM_LAW_OK  4 confirm(s) re-detected by geometry at every grid sample of the credited window (1 world edit(s) replayed + paired)
+ENERGY_OK  3 batteries balanced; tx Wh == ledger sends (rover_a 142.37 Wh left, rover_b 60.70 Wh left, uav 488.01 Wh left)
+digest      33b349f22e6935a148ed24109466b55d2a583d800206375ec89f3d9b3f14ad3f
+E47_RUN_OK scenario=x47_f_llmC goal_met=('c2', 290.0) llm_seams=2

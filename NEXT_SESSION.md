@@ -1,5 +1,45 @@
 # NEXT_SESSION.md — journal, newest first
-## 2026-12-04 (latest) — ENTRY 49 BOUNDED DELEGATION MADE REAL: six-key grant records close entry 48's capability gap WITHOUT touching ALLOWED_OWNERS; bounded rover delegation beats both entry-48 arms in every comms condition; the duty law (work buys the shovel, assignment buys the eyes) ships as measured law (DESIGN §12.17; deliverables/entry49/ committed SEPARATELY)
+## 2026-12-04 (latest) — ENTRY 47B LIVE-LLM COMMUNICATION COMPLETED: the independent model at the selective-report seam reports 12/12 with 0 holds, is DIGEST-IDENTICAL to the always-report arm on all four maps, and contributes MEASURED ZERO of judgment — the deterministic one-number criterion stays ahead (DESIGN §12.18; deliverables/entry47b/ committed SEPARATELY; entry-47's package byte-identical, its arm-C gap CLOSED)
+
+Connectivity returned; the ONE bounded precondition check passed
+(empty queue) and the committed resume ran UNMODIFIED: hold 1887
+(debug, adrian, RTX 5090, THREE_SERVERS_UP, nvidia-smi trail, the
+SAME Qwen3-4B gguf as entries 42/46 — no substitution), one
+llama-server PER AGENT (:8002/:8003; :8001 NOT_EXERCISED), four
+x47_*_llmC E47_RUN_OK, scancel, queue EMPTY, Strata NEVER touched.
+Offline re-score x4 green (replay rows, no network). New tools:
+e47b_prompts (E47B_PROMPTS_OK — exact prompts preserved verbatim,
+proof = per-call obs_sha/mask/ledger identity + digest equality vs
+the live dump, zero network); e47b_compare (E47B_COMPARE_OK —
+T5/T6/T7 + asserted laws: report=>exactly-1-send / hold=>zero-bytes
+pairing, rollout's enabled_by delivery law mirrored, crash_t
+tasked@102.0 only after relay delivery 100.220625, C==auto digest
+identity 4/4, isolation); e47b_audit (E47B_AUDIT_OK, 121 claims).
+MEASURED (census: n=1/map, temp 0): 12/12 reports, 0/12 holds,
+conf 0.95-0.99; reported at every distance up to 218.64 m — all 6
+consults over B130's 130 m that B130 held; T4 pattern A reproduces
+the model 4/4; C digest-identical to auto 4/4. Costs vs B130
+(SIMULATED energy): bytes +226/+226/+705/+653 (sn/c/sf/f), sf
+drops 57 vs 9, rover_a drive 5.96 vs 0.00 Wh. goal_t 290.0
+invariant in ALL 16 cells — reporting buys coverage, not clock.
+Inference MEASURED at the server: 12 calls, 5246/732 tok,
+252.445-430.255 ms. WHY the 4B never held: the contact_report
+prompt spells what HOLDING costs but not what REPORTING EARLY
+costs (replace law mid-walk) — the prior fills the gap. OPEN
+questions (author's call, NOT started, no entry 50): cost-aware
+seam prompts; entry-49's LLM grant-chooser idea now has BOTH seam
+families measured NO at temperature 0 — the grant chooser's value
+proposition weakens accordingly (records still chooser-shaped).
+Self-caught: entry-47 REPRODUCE §3 printed --llmrun once but the
+flag is append-per-dir (corrected in entry47b/REPRODUCE, entry-47
+file untouched); sacct Elapsed quirk recorded; audit caught its
+own regex + a missing literal before shipping. GATES: battery
+10/10 RC=0; venv FULL 376 passed RC=0; halves 222+7/135+1 RC 0+0;
+py_compile clean. src/ + scenarios/ + checkpoints + final_20261207/
++ every prior package UNTOUCHED. NO figures/clips (HUMAN VISUAL
+INSPECTION: nothing owed).
+
+## 2026-12-04 — ENTRY 49 BOUNDED DELEGATION MADE REAL: six-key grant records close entry 48's capability gap WITHOUT touching ALLOWED_OWNERS; bounded rover delegation beats both entry-48 arms in every comms condition; the duty law (work buys the shovel, assignment buys the eyes) ships as measured law (DESIGN §12.17; deliverables/entry49/ committed SEPARATELY)
 
 src/ CHANGED this entry (the brief asked for the smallest
 backward-compatible extension): authority.agent_grants = named

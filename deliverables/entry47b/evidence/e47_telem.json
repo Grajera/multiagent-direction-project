@@ -1,0 +1,1156 @@
+{
+ "_llm": [
+  "e47run_x47_sn_llmC",
+  "e47run_x47_sf_llmC",
+  "e47run_x47_c_llmC",
+  "e47run_x47_f_llmC"
+ ],
+ "x47_c": {
+  "arm": "A",
+  "bytes_all": 26343,
+  "bytes_non_hello": 2241,
+  "cell": "x47_c",
+  "comms_bytes": 26343,
+  "comms_bytes_non_hello": 2241,
+  "comms_delivered": 368,
+  "comms_dropped": 26,
+  "comms_sends": 399,
+  "crash_s_first_confirm_s": 247.0,
+  "crash_s_task": "task:rover_a:crash_s:stale",
+  "crash_s_task_rows": [
+   "task:rover_a:crash_s:stale"
+  ],
+  "crash_t_comms_rows": 6,
+  "crash_t_confirmed_t": [],
+  "crash_t_first_confirm_s": null,
+  "crash_t_hold_rows": 0,
+  "crash_t_relay_to_c2_delivered_s": 100.220625,
+  "crash_t_report_rows": 0,
+  "crash_t_saw_t": [
+   1.0
+  ],
+  "crash_t_task": "task:rover_a:crash_t:stale",
+  "crash_t_task_chosen": "task:rover_a:crash_t:stale",
+  "digest": "444c298d7c709a2ff4a3b9f74d3ac7f0667bcb63cbe751f2dc0d193517107e53",
+  "digests": [
+   "444c298d7c709a2ff4a3b9f74d3ac7f0667bcb63cbe751f2dc0d193517107e53",
+   "444c298d7c709a2ff4a3b9f74d3ac7f0667bcb63cbe751f2dc0d193517107e53"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "drive": 6.633332695999747,
+     "idle": 1.0500006959999886
+    },
+    "wh_left": 142.316666667,
+    "wh_move": 7.243333391999342,
+    "wh_tx": 0.44
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 4.556666332999987,
+     "idle": 4.262917533000109,
+     "push_debris": 80.48000000000059
+    },
+    "wh_left": 60.700416667,
+    "wh_move": 84.4195838659946,
+    "wh_tx": 4.879999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 5.335555657999987,
+     "idle": 6.560001368000205
+    },
+    "wh_left": 488.104444445,
+    "wh_move": 5.295557025999967,
+    "wh_tx": 6.600000000000003
+   }
+  },
+  "goal_t": 290.0,
+  "hold_rows_n": 0,
+  "map": "x47_c",
+  "msgs_attempted": 399,
+  "msgs_delivered": 368,
+  "msgs_dropped": 26,
+  "near": true,
+  "report_rows_n": 0,
+  "reporting": true,
+  "solo": false
+ },
+ "x47_c_B130": {
+  "arm": "B130",
+  "bytes_all": 26117,
+  "bytes_non_hello": 2015,
+  "cell": "x47_c_B130",
+  "comms_bytes": 26117,
+  "comms_bytes_non_hello": 2015,
+  "comms_delivered": 366,
+  "comms_dropped": 26,
+  "comms_sends": 397,
+  "crash_s_first_confirm_s": 247.0,
+  "crash_s_task": "task:rover_a:crash_s:stale",
+  "crash_s_task_rows": [
+   "task:rover_a:crash_s:stale"
+  ],
+  "crash_t_comms_rows": 6,
+  "crash_t_confirmed_t": [],
+  "crash_t_first_confirm_s": null,
+  "crash_t_hold_rows": 0,
+  "crash_t_relay_to_c2_delivered_s": 100.220625,
+  "crash_t_report_rows": 1,
+  "crash_t_saw_t": [
+   1.0
+  ],
+  "crash_t_task": "task:rover_a:crash_t:stale",
+  "crash_t_task_chosen": "task:rover_a:crash_t:stale",
+  "digest": "d648baef2f57677a168277a61255537752303aa2df3fe35441efb94e7b92f23c",
+  "digests": [
+   "d648baef2f57677a168277a61255537752303aa2df3fe35441efb94e7b92f23c",
+   "d648baef2f57677a168277a61255537752303aa2df3fe35441efb94e7b92f23c"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "drive": 6.61333269599975,
+     "idle": 1.0500006959999886
+    },
+    "wh_left": 142.336666667,
+    "wh_move": 7.243333391999342,
+    "wh_tx": 0.42000000000000004
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 4.556666332999987,
+     "idle": 4.262917533000109,
+     "push_debris": 80.48000000000059
+    },
+    "wh_left": 60.700416667,
+    "wh_move": 84.4195838659946,
+    "wh_tx": 4.879999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 5.335555657999987,
+     "idle": 6.510001368000205
+    },
+    "wh_left": 488.154444445,
+    "wh_move": 5.295557025999967,
+    "wh_tx": 6.550000000000003
+   }
+  },
+  "goal_t": 290.0,
+  "hold_rows_n": 1,
+  "map": "x47_c",
+  "msgs_attempted": 397,
+  "msgs_delivered": 366,
+  "msgs_dropped": 26,
+  "near": true,
+  "report_rows_n": 2,
+  "reporting": true,
+  "solo": false
+ },
+ "x47_c_auto": {
+  "arm": "auto",
+  "bytes_all": 26343,
+  "bytes_non_hello": 2241,
+  "cell": "x47_c_auto",
+  "comms_bytes": 26343,
+  "comms_bytes_non_hello": 2241,
+  "comms_delivered": 368,
+  "comms_dropped": 26,
+  "comms_sends": 399,
+  "crash_s_first_confirm_s": 247.0,
+  "crash_s_task": "task:rover_a:crash_s:stale",
+  "crash_s_task_rows": [
+   "task:rover_a:crash_s:stale"
+  ],
+  "crash_t_comms_rows": 6,
+  "crash_t_confirmed_t": [],
+  "crash_t_first_confirm_s": null,
+  "crash_t_hold_rows": 0,
+  "crash_t_relay_to_c2_delivered_s": 100.220625,
+  "crash_t_report_rows": 1,
+  "crash_t_saw_t": [
+   1.0
+  ],
+  "crash_t_task": "task:rover_a:crash_t:stale",
+  "crash_t_task_chosen": "task:rover_a:crash_t:stale",
+  "digest": "66a6bee341ae56a3dd4a40fe555fac7ba95883f08a389c5cf0dcb14047baff3e",
+  "digests": [
+   "66a6bee341ae56a3dd4a40fe555fac7ba95883f08a389c5cf0dcb14047baff3e",
+   "66a6bee341ae56a3dd4a40fe555fac7ba95883f08a389c5cf0dcb14047baff3e"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "drive": 6.633332695999747,
+     "idle": 1.0500006959999886
+    },
+    "wh_left": 142.316666667,
+    "wh_move": 7.243333391999342,
+    "wh_tx": 0.44
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 4.556666332999987,
+     "idle": 4.262917533000109,
+     "push_debris": 80.48000000000059
+    },
+    "wh_left": 60.700416667,
+    "wh_move": 84.4195838659946,
+    "wh_tx": 4.879999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 5.335555657999987,
+     "idle": 6.560001368000205
+    },
+    "wh_left": 488.104444445,
+    "wh_move": 5.295557025999967,
+    "wh_tx": 6.600000000000003
+   }
+  },
+  "goal_t": 290.0,
+  "hold_rows_n": 0,
+  "map": "x47_c",
+  "msgs_attempted": 399,
+  "msgs_delivered": 368,
+  "msgs_dropped": 26,
+  "near": true,
+  "report_rows_n": 3,
+  "reporting": true,
+  "solo": false
+ },
+ "x47_c_silent": {
+  "arm": "silent",
+  "bytes_all": 25444,
+  "bytes_non_hello": 1375,
+  "cell": "x47_c_silent",
+  "comms_bytes": 25444,
+  "comms_bytes_non_hello": 1375,
+  "comms_delivered": 360,
+  "comms_dropped": 25,
+  "comms_sends": 391,
+  "crash_s_first_confirm_s": 235.0,
+  "crash_s_task": "task:rover_a:crash_s:stale",
+  "crash_s_task_rows": [
+   "task:rover_a:crash_s:stale"
+  ],
+  "crash_t_comms_rows": 0,
+  "crash_t_confirmed_t": [],
+  "crash_t_first_confirm_s": null,
+  "crash_t_hold_rows": 1,
+  "crash_t_relay_to_c2_delivered_s": null,
+  "crash_t_report_rows": 0,
+  "crash_t_saw_t": [
+   1.0
+  ],
+  "crash_t_task": null,
+  "crash_t_task_chosen": null,
+  "digest": "3095f5a33d35706bf1e31cb04d52db021cdf7fc47901a6b89279cd54652f9e67",
+  "digests": [
+   "3095f5a33d35706bf1e31cb04d52db021cdf7fc47901a6b89279cd54652f9e67",
+   "3095f5a33d35706bf1e31cb04d52db021cdf7fc47901a6b89279cd54652f9e67"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "drive": 5.543332794999875,
+     "idle": 1.233750795000016
+    },
+    "wh_left": 143.222916667,
+    "wh_move": 6.377083589999406,
+    "wh_tx": 0.39999999999999997
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 4.556666332999987,
+     "idle": 4.222917533000127,
+     "push_debris": 80.48000000000059
+    },
+    "wh_left": 60.740416667,
+    "wh_move": 84.4195838659946,
+    "wh_tx": 4.839999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 2.7622222740000124,
+     "idle": 7.413334904000259
+    },
+    "wh_left": 489.824444445,
+    "wh_move": 3.775557178000076,
+    "wh_tx": 6.400000000000003
+   }
+  },
+  "goal_t": 290.0,
+  "hold_rows_n": 3,
+  "map": "x47_c",
+  "msgs_attempted": 391,
+  "msgs_delivered": 360,
+  "msgs_dropped": 25,
+  "near": true,
+  "report_rows_n": 0,
+  "reporting": false,
+  "solo": false
+ },
+ "x47_f": {
+  "arm": "A",
+  "bytes_all": 26363,
+  "bytes_non_hello": 2240,
+  "cell": "x47_f",
+  "comms_bytes": 26363,
+  "comms_bytes_non_hello": 2240,
+  "comms_delivered": 368,
+  "comms_dropped": 26,
+  "comms_sends": 399,
+  "crash_s_first_confirm_s": 245.0,
+  "crash_s_task": "task:rover_a:crash_s:stale",
+  "crash_s_task_rows": [
+   "task:rover_a:crash_s:stale"
+  ],
+  "crash_t_comms_rows": 6,
+  "crash_t_confirmed_t": [],
+  "crash_t_first_confirm_s": null,
+  "crash_t_hold_rows": 0,
+  "crash_t_relay_to_c2_delivered_s": 100.220625,
+  "crash_t_report_rows": 0,
+  "crash_t_saw_t": [
+   1.0
+  ],
+  "crash_t_task": "task:rover_a:crash_t:stale",
+  "crash_t_task_chosen": "task:rover_a:crash_t:stale",
+  "digest": "4f8bfae4fe746545a08471c317e0dc14d5b3ce2e66a02a2c2c92c510240c8170",
+  "digests": [
+   "4f8bfae4fe746545a08471c317e0dc14d5b3ce2e66a02a2c2c92c510240c8170",
+   "4f8bfae4fe746545a08471c317e0dc14d5b3ce2e66a02a2c2c92c510240c8170"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "drive": 6.576666034999754,
+     "idle": 1.0570840349999902
+    },
+    "wh_left": 142.36625,
+    "wh_move": 7.193750069999343,
+    "wh_tx": 0.44
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 4.556666332999987,
+     "idle": 4.262917533000109,
+     "push_debris": 80.48000000000059
+    },
+    "wh_left": 60.700416667,
+    "wh_move": 84.4195838659946,
+    "wh_tx": 4.879999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 5.44444454999998,
+     "idle": 6.544445800000202
+    },
+    "wh_left": 488.011111111,
+    "wh_move": 5.388890349999956,
+    "wh_tx": 6.600000000000003
+   }
+  },
+  "goal_t": 290.0,
+  "hold_rows_n": 0,
+  "map": "x47_f",
+  "msgs_attempted": 399,
+  "msgs_delivered": 368,
+  "msgs_dropped": 26,
+  "near": false,
+  "report_rows_n": 0,
+  "reporting": true,
+  "solo": false
+ },
+ "x47_f_B130": {
+  "arm": "B130",
+  "bytes_all": 25656,
+  "bytes_non_hello": 1587,
+  "cell": "x47_f_B130",
+  "comms_bytes": 25656,
+  "comms_bytes_non_hello": 1587,
+  "comms_delivered": 362,
+  "comms_dropped": 25,
+  "comms_sends": 393,
+  "crash_s_first_confirm_s": 235.0,
+  "crash_s_task": "task:rover_a:crash_s:stale",
+  "crash_s_task_rows": [
+   "task:rover_a:crash_s:stale"
+  ],
+  "crash_t_comms_rows": 0,
+  "crash_t_confirmed_t": [],
+  "crash_t_first_confirm_s": null,
+  "crash_t_hold_rows": 1,
+  "crash_t_relay_to_c2_delivered_s": null,
+  "crash_t_report_rows": 0,
+  "crash_t_saw_t": [
+   1.0
+  ],
+  "crash_t_task": null,
+  "crash_t_task_chosen": null,
+  "digest": "aa617890cd52488e0808de0eb57203a4fa6c2156023268e6217c15144f0a4653",
+  "digests": [
+   "aa617890cd52488e0808de0eb57203a4fa6c2156023268e6217c15144f0a4653",
+   "aa617890cd52488e0808de0eb57203a4fa6c2156023268e6217c15144f0a4653"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "drive": 5.543332794999875,
+     "idle": 1.233750795000016
+    },
+    "wh_left": 143.222916667,
+    "wh_move": 6.377083589999406,
+    "wh_tx": 0.39999999999999997
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 4.556666332999987,
+     "idle": 4.2429175330001065,
+     "push_debris": 80.48000000000059
+    },
+    "wh_left": 60.720416667,
+    "wh_move": 84.4195838659946,
+    "wh_tx": 4.859999999999998
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 2.7622222740000124,
+     "idle": 7.463334904000259
+    },
+    "wh_left": 489.774444445,
+    "wh_move": 3.775557178000076,
+    "wh_tx": 6.450000000000003
+   }
+  },
+  "goal_t": 290.0,
+  "hold_rows_n": 2,
+  "map": "x47_f",
+  "msgs_attempted": 393,
+  "msgs_delivered": 362,
+  "msgs_dropped": 25,
+  "near": false,
+  "report_rows_n": 1,
+  "reporting": false,
+  "solo": false
+ },
+ "x47_f_auto": {
+  "arm": "auto",
+  "bytes_all": 26363,
+  "bytes_non_hello": 2240,
+  "cell": "x47_f_auto",
+  "comms_bytes": 26363,
+  "comms_bytes_non_hello": 2240,
+  "comms_delivered": 368,
+  "comms_dropped": 26,
+  "comms_sends": 399,
+  "crash_s_first_confirm_s": 245.0,
+  "crash_s_task": "task:rover_a:crash_s:stale",
+  "crash_s_task_rows": [
+   "task:rover_a:crash_s:stale"
+  ],
+  "crash_t_comms_rows": 6,
+  "crash_t_confirmed_t": [],
+  "crash_t_first_confirm_s": null,
+  "crash_t_hold_rows": 0,
+  "crash_t_relay_to_c2_delivered_s": 100.220625,
+  "crash_t_report_rows": 1,
+  "crash_t_saw_t": [
+   1.0
+  ],
+  "crash_t_task": "task:rover_a:crash_t:stale",
+  "crash_t_task_chosen": "task:rover_a:crash_t:stale",
+  "digest": "33b349f22e6935a148ed24109466b55d2a583d800206375ec89f3d9b3f14ad3f",
+  "digests": [
+   "33b349f22e6935a148ed24109466b55d2a583d800206375ec89f3d9b3f14ad3f",
+   "33b349f22e6935a148ed24109466b55d2a583d800206375ec89f3d9b3f14ad3f"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "drive": 6.576666034999754,
+     "idle": 1.0570840349999902
+    },
+    "wh_left": 142.36625,
+    "wh_move": 7.193750069999343,
+    "wh_tx": 0.44
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 4.556666332999987,
+     "idle": 4.262917533000109,
+     "push_debris": 80.48000000000059
+    },
+    "wh_left": 60.700416667,
+    "wh_move": 84.4195838659946,
+    "wh_tx": 4.879999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 5.44444454999998,
+     "idle": 6.544445800000202
+    },
+    "wh_left": 488.011111111,
+    "wh_move": 5.388890349999956,
+    "wh_tx": 6.600000000000003
+   }
+  },
+  "goal_t": 290.0,
+  "hold_rows_n": 0,
+  "map": "x47_f",
+  "msgs_attempted": 399,
+  "msgs_delivered": 368,
+  "msgs_dropped": 26,
+  "near": false,
+  "report_rows_n": 3,
+  "reporting": true,
+  "solo": false
+ },
+ "x47_f_silent": {
+  "arm": "silent",
+  "bytes_all": 25444,
+  "bytes_non_hello": 1375,
+  "cell": "x47_f_silent",
+  "comms_bytes": 25444,
+  "comms_bytes_non_hello": 1375,
+  "comms_delivered": 360,
+  "comms_dropped": 25,
+  "comms_sends": 391,
+  "crash_s_first_confirm_s": 235.0,
+  "crash_s_task": "task:rover_a:crash_s:stale",
+  "crash_s_task_rows": [
+   "task:rover_a:crash_s:stale"
+  ],
+  "crash_t_comms_rows": 0,
+  "crash_t_confirmed_t": [],
+  "crash_t_first_confirm_s": null,
+  "crash_t_hold_rows": 1,
+  "crash_t_relay_to_c2_delivered_s": null,
+  "crash_t_report_rows": 0,
+  "crash_t_saw_t": [
+   1.0
+  ],
+  "crash_t_task": null,
+  "crash_t_task_chosen": null,
+  "digest": "3095f5a33d35706bf1e31cb04d52db021cdf7fc47901a6b89279cd54652f9e67",
+  "digests": [
+   "3095f5a33d35706bf1e31cb04d52db021cdf7fc47901a6b89279cd54652f9e67",
+   "3095f5a33d35706bf1e31cb04d52db021cdf7fc47901a6b89279cd54652f9e67"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "drive": 5.543332794999875,
+     "idle": 1.233750795000016
+    },
+    "wh_left": 143.222916667,
+    "wh_move": 6.377083589999406,
+    "wh_tx": 0.39999999999999997
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 4.556666332999987,
+     "idle": 4.222917533000127,
+     "push_debris": 80.48000000000059
+    },
+    "wh_left": 60.740416667,
+    "wh_move": 84.4195838659946,
+    "wh_tx": 4.839999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 2.7622222740000124,
+     "idle": 7.413334904000259
+    },
+    "wh_left": 489.824444445,
+    "wh_move": 3.775557178000076,
+    "wh_tx": 6.400000000000003
+   }
+  },
+  "goal_t": 290.0,
+  "hold_rows_n": 3,
+  "map": "x47_f",
+  "msgs_attempted": 391,
+  "msgs_delivered": 360,
+  "msgs_dropped": 25,
+  "near": false,
+  "report_rows_n": 0,
+  "reporting": false,
+  "solo": false
+ },
+ "x47_sf": {
+  "arm": "A",
+  "bytes_all": 25965,
+  "bytes_non_hello": 1839,
+  "cell": "x47_sf",
+  "comms_bytes": 25965,
+  "comms_bytes_non_hello": 1839,
+  "comms_delivered": 334,
+  "comms_dropped": 57,
+  "comms_sends": 395,
+  "crash_s_first_confirm_s": null,
+  "crash_s_task": null,
+  "crash_s_task_rows": [],
+  "crash_t_comms_rows": 14,
+  "crash_t_confirmed_t": [
+   227.0
+  ],
+  "crash_t_first_confirm_s": 227.0,
+  "crash_t_hold_rows": 0,
+  "crash_t_relay_to_c2_delivered_s": 100.220625,
+  "crash_t_report_rows": 0,
+  "crash_t_saw_t": [
+   1.0,
+   187.0
+  ],
+  "crash_t_task": "task:rover_a:crash_t:stale",
+  "crash_t_task_chosen": "task:rover_a:crash_t:stale",
+  "digest": "f2aa9cd7a30e847d09cdf0df785434487caf1e27282fcd86a6d1b128d666514b",
+  "digests": [
+   "f2aa9cd7a30e847d09cdf0df785434487caf1e27282fcd86a6d1b128d666514b",
+   "f2aa9cd7a30e847d09cdf0df785434487caf1e27282fcd86a6d1b128d666514b"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "drive": 5.956666094999828,
+     "idle": 1.1320840950000068
+    },
+    "wh_left": 142.91125,
+    "wh_move": 6.668750189999351,
+    "wh_tx": 0.42
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 4.556666332999987,
+     "idle": 4.262917533000109,
+     "push_debris": 80.48000000000059
+    },
+    "wh_left": 60.700416667,
+    "wh_move": 84.4195838659946,
+    "wh_tx": 4.879999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 2.6888889400000116,
+     "idle": 7.51666824000026
+    },
+    "wh_left": 489.794444445,
+    "wh_move": 3.7555571800000758,
+    "wh_tx": 6.450000000000003
+   }
+  },
+  "goal_t": 290.0,
+  "hold_rows_n": 0,
+  "map": "x47_sf",
+  "msgs_attempted": 395,
+  "msgs_delivered": 334,
+  "msgs_dropped": 57,
+  "near": false,
+  "report_rows_n": 0,
+  "reporting": true,
+  "solo": true
+ },
+ "x47_sf_B130": {
+  "arm": "B130",
+  "bytes_all": 24957,
+  "bytes_non_hello": 1134,
+  "cell": "x47_sf_B130",
+  "comms_bytes": 24957,
+  "comms_bytes_non_hello": 1134,
+  "comms_delivered": 374,
+  "comms_dropped": 9,
+  "comms_sends": 389,
+  "crash_s_first_confirm_s": null,
+  "crash_s_task": null,
+  "crash_s_task_rows": [],
+  "crash_t_comms_rows": 0,
+  "crash_t_confirmed_t": [],
+  "crash_t_first_confirm_s": null,
+  "crash_t_hold_rows": 1,
+  "crash_t_relay_to_c2_delivered_s": null,
+  "crash_t_report_rows": 0,
+  "crash_t_saw_t": [
+   1.0
+  ],
+  "crash_t_task": null,
+  "crash_t_task_chosen": null,
+  "digest": "b2db9dee3870db4cb752677646112249788bf44bf5d20bc2d4fb61c37f4c00ff",
+  "digests": [
+   "b2db9dee3870db4cb752677646112249788bf44bf5d20bc2d4fb61c37f4c00ff",
+   "b2db9dee3870db4cb752677646112249788bf44bf5d20bc2d4fb61c37f4c00ff"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "idle": 2.046668000000165
+    },
+    "wh_left": 147.953333333,
+    "wh_move": 1.6666680000001177,
+    "wh_tx": 0.38
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 4.556666332999987,
+     "idle": 4.2429175330001065,
+     "push_debris": 80.48000000000059
+    },
+    "wh_left": 60.720416667,
+    "wh_move": 84.4195838659946,
+    "wh_tx": 4.859999999999998
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 1.0733333539999954,
+     "idle": 8.068890584000293
+    },
+    "wh_left": 490.857777778,
+    "wh_move": 2.8422239380000622,
+    "wh_tx": 6.300000000000003
+   }
+  },
+  "goal_t": 290.0,
+  "hold_rows_n": 1,
+  "map": "x47_sf",
+  "msgs_attempted": 389,
+  "msgs_delivered": 374,
+  "msgs_dropped": 9,
+  "near": false,
+  "report_rows_n": 2,
+  "reporting": false,
+  "solo": true
+ },
+ "x47_sf_auto": {
+  "arm": "auto",
+  "bytes_all": 25965,
+  "bytes_non_hello": 1839,
+  "cell": "x47_sf_auto",
+  "comms_bytes": 25965,
+  "comms_bytes_non_hello": 1839,
+  "comms_delivered": 334,
+  "comms_dropped": 57,
+  "comms_sends": 395,
+  "crash_s_first_confirm_s": null,
+  "crash_s_task": null,
+  "crash_s_task_rows": [],
+  "crash_t_comms_rows": 14,
+  "crash_t_confirmed_t": [
+   227.0
+  ],
+  "crash_t_first_confirm_s": 227.0,
+  "crash_t_hold_rows": 0,
+  "crash_t_relay_to_c2_delivered_s": 100.220625,
+  "crash_t_report_rows": 2,
+  "crash_t_saw_t": [
+   1.0,
+   187.0
+  ],
+  "crash_t_task": "task:rover_a:crash_t:stale",
+  "crash_t_task_chosen": "task:rover_a:crash_t:stale",
+  "digest": "70f224f6c84e24a4c52d45d65826be828769a9b325552c1350480e3ce7bf97ef",
+  "digests": [
+   "70f224f6c84e24a4c52d45d65826be828769a9b325552c1350480e3ce7bf97ef",
+   "70f224f6c84e24a4c52d45d65826be828769a9b325552c1350480e3ce7bf97ef"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "drive": 5.956666094999828,
+     "idle": 1.1320840950000068
+    },
+    "wh_left": 142.91125,
+    "wh_move": 6.668750189999351,
+    "wh_tx": 0.42
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 4.556666332999987,
+     "idle": 4.262917533000109,
+     "push_debris": 80.48000000000059
+    },
+    "wh_left": 60.700416667,
+    "wh_move": 84.4195838659946,
+    "wh_tx": 4.879999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 2.6888889400000116,
+     "idle": 7.51666824000026
+    },
+    "wh_left": 489.794444445,
+    "wh_move": 3.7555571800000758,
+    "wh_tx": 6.450000000000003
+   }
+  },
+  "goal_t": 290.0,
+  "hold_rows_n": 0,
+  "map": "x47_sf",
+  "msgs_attempted": 395,
+  "msgs_delivered": 334,
+  "msgs_dropped": 57,
+  "near": false,
+  "report_rows_n": 3,
+  "reporting": true,
+  "solo": true
+ },
+ "x47_sf_silent": {
+  "arm": "silent",
+  "bytes_all": 24531,
+  "bytes_non_hello": 708,
+  "cell": "x47_sf_silent",
+  "comms_bytes": 24531,
+  "comms_bytes_non_hello": 708,
+  "comms_delivered": 370,
+  "comms_dropped": 9,
+  "comms_sends": 385,
+  "crash_s_first_confirm_s": null,
+  "crash_s_task": null,
+  "crash_s_task_rows": [],
+  "crash_t_comms_rows": 0,
+  "crash_t_confirmed_t": [],
+  "crash_t_first_confirm_s": null,
+  "crash_t_hold_rows": 1,
+  "crash_t_relay_to_c2_delivered_s": null,
+  "crash_t_report_rows": 0,
+  "crash_t_saw_t": [
+   1.0
+  ],
+  "crash_t_task": null,
+  "crash_t_task_chosen": null,
+  "digest": "c1733cac2ad334d1d0edbda389b923362dbba47ef9e83054817b15043121abc8",
+  "digests": [
+   "c1733cac2ad334d1d0edbda389b923362dbba47ef9e83054817b15043121abc8",
+   "c1733cac2ad334d1d0edbda389b923362dbba47ef9e83054817b15043121abc8"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "idle": 2.026668000000165
+    },
+    "wh_left": 147.973333333,
+    "wh_move": 1.6666680000001177,
+    "wh_tx": 0.36
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 4.556666332999987,
+     "idle": 4.222917533000127,
+     "push_debris": 80.48000000000059
+    },
+    "wh_left": 60.740416667,
+    "wh_move": 84.4195838659946,
+    "wh_tx": 4.839999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 1.0733333539999954,
+     "idle": 7.968890584000293
+    },
+    "wh_left": 490.957777778,
+    "wh_move": 2.8422239380000622,
+    "wh_tx": 6.200000000000003
+   }
+  },
+  "goal_t": 290.0,
+  "hold_rows_n": 3,
+  "map": "x47_sf",
+  "msgs_attempted": 385,
+  "msgs_delivered": 370,
+  "msgs_dropped": 9,
+  "near": false,
+  "report_rows_n": 0,
+  "reporting": false,
+  "solo": true
+ },
+ "x47_sn": {
+  "arm": "A",
+  "bytes_all": 25924,
+  "bytes_non_hello": 1840,
+  "cell": "x47_sn",
+  "comms_bytes": 25924,
+  "comms_bytes_non_hello": 1840,
+  "comms_delivered": 322,
+  "comms_dropped": 69,
+  "comms_sends": 395,
+  "crash_s_first_confirm_s": null,
+  "crash_s_task": null,
+  "crash_s_task_rows": [],
+  "crash_t_comms_rows": 14,
+  "crash_t_confirmed_t": [
+   198.0
+  ],
+  "crash_t_first_confirm_s": 198.0,
+  "crash_t_hold_rows": 0,
+  "crash_t_relay_to_c2_delivered_s": 100.220625,
+  "crash_t_report_rows": 0,
+  "crash_t_saw_t": [
+   1.0,
+   158.0
+  ],
+  "crash_t_task": "task:rover_a:crash_t:stale",
+  "crash_t_task_chosen": "task:rover_a:crash_t:stale",
+  "digest": "c90f668c8955f6d7aac43102dfec6e7690f9b4a98aabe2bb271f8bcfa68ca84c",
+  "digests": [
+   "c90f668c8955f6d7aac43102dfec6e7690f9b4a98aabe2bb271f8bcfa68ca84c",
+   "c90f668c8955f6d7aac43102dfec6e7690f9b4a98aabe2bb271f8bcfa68ca84c"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "drive": 4.976666192999941,
+     "idle": 1.2545841930000179
+    },
+    "wh_left": 143.76875,
+    "wh_move": 5.811250385999363,
+    "wh_tx": 0.42
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 4.556666332999987,
+     "idle": 4.262917533000109,
+     "push_debris": 80.48000000000059
+    },
+    "wh_left": 60.700416667,
+    "wh_move": 84.4195838659946,
+    "wh_tx": 4.879999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 2.344444490000003,
+     "idle": 7.694446040000265
+    },
+    "wh_left": 489.961111111,
+    "wh_move": 3.5888905300000733,
+    "wh_tx": 6.450000000000004
+   }
+  },
+  "goal_t": 290.0,
+  "hold_rows_n": 0,
+  "map": "x47_sn",
+  "msgs_attempted": 395,
+  "msgs_delivered": 322,
+  "msgs_dropped": 69,
+  "near": true,
+  "report_rows_n": 0,
+  "reporting": true,
+  "solo": true
+ },
+ "x47_sn_B130": {
+  "arm": "B130",
+  "bytes_all": 25698,
+  "bytes_non_hello": 1614,
+  "cell": "x47_sn_B130",
+  "comms_bytes": 25698,
+  "comms_bytes_non_hello": 1614,
+  "comms_delivered": 320,
+  "comms_dropped": 69,
+  "comms_sends": 393,
+  "crash_s_first_confirm_s": null,
+  "crash_s_task": null,
+  "crash_s_task_rows": [],
+  "crash_t_comms_rows": 10,
+  "crash_t_confirmed_t": [
+   198.0
+  ],
+  "crash_t_first_confirm_s": 198.0,
+  "crash_t_hold_rows": 1,
+  "crash_t_relay_to_c2_delivered_s": 100.220625,
+  "crash_t_report_rows": 1,
+  "crash_t_saw_t": [
+   1.0,
+   158.0
+  ],
+  "crash_t_task": "task:rover_a:crash_t:stale",
+  "crash_t_task_chosen": "task:rover_a:crash_t:stale",
+  "digest": "fe55c5ac61f9838b011bf48626f544d07ba1d987ce7c6f1ce1412ff2841f8f41",
+  "digests": [
+   "fe55c5ac61f9838b011bf48626f544d07ba1d987ce7c6f1ce1412ff2841f8f41",
+   "fe55c5ac61f9838b011bf48626f544d07ba1d987ce7c6f1ce1412ff2841f8f41"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "drive": 4.956666192999943,
+     "idle": 1.2545841930000179
+    },
+    "wh_left": 143.78875,
+    "wh_move": 5.811250385999363,
+    "wh_tx": 0.4
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 4.556666332999987,
+     "idle": 4.262917533000109,
+     "push_debris": 80.48000000000059
+    },
+    "wh_left": 60.700416667,
+    "wh_move": 84.4195838659946,
+    "wh_tx": 4.879999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 2.344444490000003,
+     "idle": 7.644446040000266
+    },
+    "wh_left": 490.011111111,
+    "wh_move": 3.5888905300000733,
+    "wh_tx": 6.400000000000004
+   }
+  },
+  "goal_t": 290.0,
+  "hold_rows_n": 1,
+  "map": "x47_sn",
+  "msgs_attempted": 393,
+  "msgs_delivered": 320,
+  "msgs_dropped": 69,
+  "near": true,
+  "report_rows_n": 2,
+  "reporting": true,
+  "solo": true
+ },
+ "x47_sn_auto": {
+  "arm": "auto",
+  "bytes_all": 25924,
+  "bytes_non_hello": 1840,
+  "cell": "x47_sn_auto",
+  "comms_bytes": 25924,
+  "comms_bytes_non_hello": 1840,
+  "comms_delivered": 322,
+  "comms_dropped": 69,
+  "comms_sends": 395,
+  "crash_s_first_confirm_s": null,
+  "crash_s_task": null,
+  "crash_s_task_rows": [],
+  "crash_t_comms_rows": 14,
+  "crash_t_confirmed_t": [
+   198.0
+  ],
+  "crash_t_first_confirm_s": 198.0,
+  "crash_t_hold_rows": 0,
+  "crash_t_relay_to_c2_delivered_s": 100.220625,
+  "crash_t_report_rows": 2,
+  "crash_t_saw_t": [
+   1.0,
+   158.0
+  ],
+  "crash_t_task": "task:rover_a:crash_t:stale",
+  "crash_t_task_chosen": "task:rover_a:crash_t:stale",
+  "digest": "512195b84a0327df8393d23c6aa27218281c445c234f2e0bb2eb1e9a49cda8bf",
+  "digests": [
+   "512195b84a0327df8393d23c6aa27218281c445c234f2e0bb2eb1e9a49cda8bf",
+   "512195b84a0327df8393d23c6aa27218281c445c234f2e0bb2eb1e9a49cda8bf"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "drive": 4.976666192999941,
+     "idle": 1.2545841930000179
+    },
+    "wh_left": 143.76875,
+    "wh_move": 5.811250385999363,
+    "wh_tx": 0.42
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 4.556666332999987,
+     "idle": 4.262917533000109,
+     "push_debris": 80.48000000000059
+    },
+    "wh_left": 60.700416667,
+    "wh_move": 84.4195838659946,
+    "wh_tx": 4.879999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 2.344444490000003,
+     "idle": 7.694446040000265
+    },
+    "wh_left": 489.961111111,
+    "wh_move": 3.5888905300000733,
+    "wh_tx": 6.450000000000004
+   }
+  },
+  "goal_t": 290.0,
+  "hold_rows_n": 0,
+  "map": "x47_sn",
+  "msgs_attempted": 395,
+  "msgs_delivered": 322,
+  "msgs_dropped": 69,
+  "near": true,
+  "report_rows_n": 3,
+  "reporting": true,
+  "solo": true
+ },
+ "x47_sn_silent": {
+  "arm": "silent",
+  "bytes_all": 24531,
+  "bytes_non_hello": 708,
+  "cell": "x47_sn_silent",
+  "comms_bytes": 24531,
+  "comms_bytes_non_hello": 708,
+  "comms_delivered": 370,
+  "comms_dropped": 9,
+  "comms_sends": 385,
+  "crash_s_first_confirm_s": null,
+  "crash_s_task": null,
+  "crash_s_task_rows": [],
+  "crash_t_comms_rows": 0,
+  "crash_t_confirmed_t": [],
+  "crash_t_first_confirm_s": null,
+  "crash_t_hold_rows": 1,
+  "crash_t_relay_to_c2_delivered_s": null,
+  "crash_t_report_rows": 0,
+  "crash_t_saw_t": [
+   1.0
+  ],
+  "crash_t_task": null,
+  "crash_t_task_chosen": null,
+  "digest": "c1733cac2ad334d1d0edbda389b923362dbba47ef9e83054817b15043121abc8",
+  "digests": [
+   "c1733cac2ad334d1d0edbda389b923362dbba47ef9e83054817b15043121abc8",
+   "c1733cac2ad334d1d0edbda389b923362dbba47ef9e83054817b15043121abc8"
+  ],
+  "energy": {
+   "rover_a": {
+    "by_mode": {
+     "idle": 2.026668000000165
+    },
+    "wh_left": 147.973333333,
+    "wh_move": 1.6666680000001177,
+    "wh_tx": 0.36
+   },
+   "rover_b": {
+    "by_mode": {
+     "drive": 4.556666332999987,
+     "idle": 4.222917533000127,
+     "push_debris": 80.48000000000059
+    },
+    "wh_left": 60.740416667,
+    "wh_move": 84.4195838659946,
+    "wh_tx": 4.839999999999997
+   },
+   "uav": {
+    "by_mode": {
+     "hover": 1.0733333539999954,
+     "idle": 7.968890584000293
+    },
+    "wh_left": 490.957777778,
+    "wh_move": 2.8422239380000622,
+    "wh_tx": 6.200000000000003
+   }
+  },
+  "goal_t": 290.0,
+  "hold_rows_n": 3,
+  "map": "x47_sn",
+  "msgs_attempted": 385,
+  "msgs_delivered": 370,
+  "msgs_dropped": 9,
+  "near": true,
+  "report_rows_n": 0,
+  "reporting": false,
+  "solo": true
+ }
+}

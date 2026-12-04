@@ -1,0 +1,6 @@
+PROMPTS_OK x47_sn_llmC calls=3 digest=512195b84a03 == live-dump
+PROMPTS_OK x47_sf_llmC calls=3 digest=70f224f6c84e == live-dump
+PROMPTS_OK x47_c_llmC calls=3 digest=66a6bee341ae == live-dump
+PROMPTS_OK x47_f_llmC calls=3 digest=33b349f22e69 == live-dump
+E47B_PROMPTS_OK — 12 prompts preserved verbatim across 4 live runs; per-call ledger identity + digest identity proven; no network, src/ untouched
+RC=0

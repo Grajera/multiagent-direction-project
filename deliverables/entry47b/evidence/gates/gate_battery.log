@@ -1,0 +1,29 @@
+=== src/policy.py
+  ok load_answer_policy(feas_answer) / load_report_policy(llm) BUILD
+  ok uav obs grows 'rejected_whys' (radio-delivered facts, entry 46): the PPO vector is BIT-IDENTICAL with the key present — the net stays blind to what it never trained on, the llm tasker can read it
+=== src/agent.py
+  ok  feas_answer at the target/CHASE seam dies at load — the seam loaders own which arms may hold which voices (policy.py gated the answer/report refusals; this is the chase-side mirror)
+AGENT_CHECK_OK
+=== src/uav.py
+  ok  feas_answer wired to the TASKER seam dies at construction: an arm at a seam it cannot operate looks like a decision while re-enacting a baseline — refused loudly; the hidden-pack law has a LOAD-TIME half (entry 46): the coordinator learns a level only if a rover PUT it on the air, and no arm choice smuggles the gauge the scenario did not
+UAV_CHECK_OK
+=== src/c2.py
+  ok  confirm_required=0 refused at construction (ValueError)
+C2_CHECK_OK
+=== src/comms.py
+  ok  double run is byte-identical
+COMMS_CHECK_OK
+=== src/rollout.py
+  ok  positions stay inside the grid bounds
+ROLLOUT_CHECK_OK
+=== src/run_mission.py
+  ok unknown top-level key (instrumentt: true) -> NotImplementedError (TOP level is validated the way site level always was)
+  ok instrument: true on the REAL s1 yaml loads (coerced to bool), reaches Rollout, and the DIGEST DOES NOT MOVE: instrumented s1 == plain s1 digest exactly, audit clean — and the notes ledger is NON-EMPTY on the real mission (the rule evaluations were really recorded, not a stub knob). Instrumentation observes, it never acts.
+=== src/check.py
+CHECK_CHECK_OK (26 checks: clean s1 + clean s2 + planted-world replay + 23 tamper catches)
+=== src/authority.py
+  ok duplicate grant id -> ValueError (rows CITE ids; two records sharing an id is a citation that means nothing)
+  ok reversed agent-grant window -> ValueError (same boundary law as every window in this file)
+=== src/capability.py
+  ok capability NEVER answers authority or comms: no signature in this module even names policy/authority/comms/link/holds — being capable does not make anyone authorized (the seam authority.py named is preserved by CONSTRUCTION, gate-proven the same way as the comms law)
+  ok malformed work block at the fact site -> ValueError (the same refusal the loader makes, restated where the registry is built)

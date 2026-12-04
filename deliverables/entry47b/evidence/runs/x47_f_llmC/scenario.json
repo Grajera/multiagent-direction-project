@@ -1,0 +1,400 @@
+{
+ "scen": {
+  "authority": {
+   "assignment": "uav",
+   "confirm_accept": "c2",
+   "discrimination": "agent",
+   "mission_goal": "c2",
+   "route": "agent",
+   "work_action": "uav"
+  },
+  "authority_agent_grants": [],
+  "authority_grants": [],
+  "authority_policy": "yaml",
+  "dt_s": 0.1,
+  "e47": {
+   "arm": "x47_f_llmC",
+   "digest": "33b349f22e6935a148ed24109466b55d2a583d800206375ec89f3d9b3f14ad3f",
+   "git_sha": "fdca3bed892afb7f6938b9899cbec33d90853e8e",
+   "goal_met": {
+    "at_s": 290.0,
+    "by": "c2"
+   },
+   "host": "PhDMachine",
+   "participation": {
+    "rover_a.report_policy": {
+     "selects": 1
+    },
+    "rover_b.report_policy": {
+     "selects": 2
+    }
+   },
+   "policy_stats": {
+    "rover_a.report_policy": {
+     "endpoint": "http://127.0.0.1:8002/v1/chat/completions",
+     "kind": "llm",
+     "mode": "live",
+     "n_calls": 1,
+     "n_content_retry": 0,
+     "n_fallback": 0,
+     "n_select": 1,
+     "policy_id": "llm:Qwen3-4B-Instruct-2507-Q4",
+     "select_ms_max": 331.164693,
+     "select_ms_mean": 331.164693,
+     "spec": {
+      "endpoint": "http://127.0.0.1:8002/v1/chat/completions",
+      "max_tokens": 120,
+      "model": "Qwen3-4B-Instruct-2507-Q4",
+      "name": "llm",
+      "timeout_s": 60
+     },
+     "tokens_completion": 65,
+     "tokens_prompt": 503
+    },
+    "rover_b.report_policy": {
+     "endpoint": "http://127.0.0.1:8003/v1/chat/completions",
+     "kind": "llm",
+     "mode": "live",
+     "n_calls": 2,
+     "n_content_retry": 0,
+     "n_fallback": 0,
+     "n_select": 2,
+     "policy_id": "llm:Qwen3-4B-Instruct-2507-Q4",
+     "select_ms_max": 311.83713,
+     "select_ms_mean": 297.264921,
+     "spec": {
+      "endpoint": "http://127.0.0.1:8003/v1/chat/completions",
+      "max_tokens": 120,
+      "model": "Qwen3-4B-Instruct-2507-Q4",
+      "name": "llm",
+      "timeout_s": 60
+     },
+     "tokens_completion": 121,
+     "tokens_prompt": 809
+    }
+   },
+   "python": "3.14.4",
+   "wall_s": 1.92
+  },
+  "faults": [
+   {
+    "at_s": 0.0,
+    "kind": "uplink_cut",
+    "pair": [
+     "c2",
+     "uav"
+    ],
+    "until_s": 100.0
+   }
+  ],
+  "fleet": {
+   "c2": {
+    "confirm_required": 2,
+    "goal": "locate_and_confirm_crash",
+    "kind": "c2",
+    "pos": [
+     -400.0,
+     150.0
+    ],
+    "radio": {
+     "bitrate_bps": 4800,
+     "latency_s": 0.5,
+     "r_m": 1500
+    },
+    "target_site": "crash_n",
+    "tempo_s": 10,
+    "uplink": {
+     "bitrate_bps": 4800,
+     "latency_s": 0.5,
+     "r_m": 1500,
+     "to": "uav"
+    }
+   },
+   "rover_a": {
+    "battery_wh": 150.0,
+    "camera": {
+     "apw_mm": 20.955,
+     "focal_mm": 8.0,
+     "marker_size_m": 1.2,
+     "min_px": 2.0,
+     "res_x": 960
+    },
+    "draw_w": {
+     "drive": 120,
+     "idle": 15,
+     "push_debris": 7200.0,
+     "survey": 5400.0,
+     "tx_wh_per_msg": 0.02
+    },
+    "kind": "rover",
+    "lock_law": "continuous",
+    "lock_secs": 40,
+    "radio": {
+     "bitrate_bps": 9600,
+     "hello_s": 60,
+     "latency_s": 0.2,
+     "r_m": 500
+    },
+    "report_policy": {
+     "model": "Qwen3-4B-Instruct-2507-Q4",
+     "name": "llm",
+     "rows": [
+      {
+       "action": "report",
+       "agent": "rover_a",
+       "confidence": 0.98,
+       "fallback": false,
+       "latency_ms": 331.078,
+       "legal": [
+        "hold",
+        "report"
+       ],
+       "mode": "live",
+       "n_http_tries": 1,
+       "obs_sha": "3ea9e6fd2cb031da",
+       "parsed_ok": true,
+       "raw": "{\"action\": \"report\", \"confidence\": 0.98, \"reason\": \"Detected crash_s at 218.57m at t=205.0, confirmed by own camera. No prior reports of this site. Immediate reporting ensures mission safety and enables rapid response.\"}",
+       "reason": "Detected crash_s at 218.57m at t=205.0, confirmed by own camera. No prior reports of this site. Immediate reporting ensures mission safety and enables rapid response.",
+       "role": "contact_report",
+       "site": null,
+       "t": 205.0,
+       "tok_in": 503,
+       "tok_out": 65,
+       "why": null
+      }
+     ]
+    },
+    "roe": 0,
+    "speed_m_s": 2.5,
+    "start": [
+     20.0,
+     0.0
+    ],
+    "tempo_s": 1,
+    "up": "uav",
+    "work": {
+     "push_debris": {
+      "lane_r_m": 12.0,
+      "secs": 40,
+      "wh": 80
+     },
+     "survey": {
+      "secs": 20,
+      "wh": 30
+     }
+    },
+    "work_action": {
+     "kind": "push_debris",
+     "lane_r_m": 12.0,
+     "secs": 40.0
+    },
+    "z_m": 2.0
+   },
+   "rover_b": {
+    "battery_wh": 150.0,
+    "camera": {
+     "apw_mm": 20.955,
+     "focal_mm": 8.0,
+     "marker_size_m": 1.2,
+     "min_px": 2.0,
+     "res_x": 960
+    },
+    "draw_w": {
+     "drive": 120,
+     "idle": 15,
+     "push_debris": 7200.0,
+     "tx_wh_per_msg": 0.02
+    },
+    "kind": "rover",
+    "lock_law": "continuous",
+    "lock_secs": 40,
+    "radio": {
+     "bitrate_bps": 9600,
+     "hello_s": 5,
+     "latency_s": 0.2,
+     "r_m": 500
+    },
+    "report_policy": {
+     "model": "Qwen3-4B-Instruct-2507-Q4",
+     "name": "llm",
+     "rows": [
+      {
+       "action": "report",
+       "agent": "rover_b",
+       "confidence": 0.95,
+       "fallback": false,
+       "latency_ms": 282.602,
+       "legal": [
+        "hold",
+        "report"
+       ],
+       "mode": "live",
+       "n_http_tries": 1,
+       "obs_sha": "f6b9a2f871c1f62c",
+       "parsed_ok": true,
+       "raw": "{\"action\": \"report\", \"confidence\": 0.95, \"reason\": \"Detected crash_t at 200.16m with high confidence (seen_s=1.0). No prior reports of this site. Immediate reporting ensures mission safety and data integrity.\"}",
+       "reason": "Detected crash_t at 200.16m with high confidence (seen_s=1.0). No prior reports of this site. Immediate reporting ensures mission safety and data integrity.",
+       "role": "contact_report",
+       "site": null,
+       "t": 1.0,
+       "tok_in": 261,
+       "tok_out": 61,
+       "why": null
+      },
+      {
+       "action": "report",
+       "agent": "rover_b",
+       "confidence": 0.98,
+       "fallback": false,
+       "latency_ms": 311.776,
+       "legal": [
+        "hold",
+        "report"
+       ],
+       "mode": "live",
+       "n_http_tries": 1,
+       "obs_sha": "b56e9afb968dd075",
+       "parsed_ok": true,
+       "raw": "{\"action\": \"report\", \"confidence\": 0.98, \"reason\": \"Detected crash_n at 1.4m with high confidence (seen_s=244.0). No prior reports of this site. Immediate reporting ensures mission safety and data integrity.\"}",
+       "reason": "Detected crash_n at 1.4m with high confidence (seen_s=244.0). No prior reports of this site. Immediate reporting ensures mission safety and data integrity.",
+       "role": "contact_report",
+       "site": null,
+       "t": 244.0,
+       "tok_in": 548,
+       "tok_out": 60,
+       "why": null
+      }
+     ]
+    },
+    "roe": 0,
+    "speed_m_s": 2.5,
+    "start": [
+     -249.392,
+     17.445
+    ],
+    "tempo_s": 1,
+    "up": "uav",
+    "work": {
+     "push_debris": {
+      "lane_r_m": 12.0,
+      "secs": 40,
+      "wh": 80
+     }
+    },
+    "work_action": {
+     "kind": "push_debris",
+     "lane_r_m": 12.0,
+     "secs": 40.0
+    },
+    "z_m": 2.0
+   },
+   "uav": {
+    "battery_wh": 500,
+    "camera": {
+     "apw_mm": 20.955,
+     "focal_mm": 8.0,
+     "marker_size_m": 1.2,
+     "min_px": 2.0,
+     "res_x": 1920
+    },
+    "draw_w": {
+     "drive": 90,
+     "hover": 140,
+     "idle": 20,
+     "tx_wh_per_msg": 0.05
+    },
+    "kind": "uav",
+    "lock_law": "continuous",
+    "lock_secs": 40,
+    "max_fix_age_s": 30,
+    "move_mode": "hover",
+    "radio": {
+     "bitrate_bps": 9600,
+     "hello_s": 10,
+     "latency_s": 0.2,
+     "r_m": 450
+    },
+    "relay_provenance": true,
+    "speed_m_s": 15,
+    "stale_task_ok_s": 60,
+    "start": [
+     -140.0,
+     240.0
+    ],
+    "tempo_s": 2,
+    "z_m": 80.0
+   }
+  },
+  "hello_battery": false,
+  "instrument": true,
+  "mission_s": 400,
+  "scenario": "rl_coord",
+  "sites": [
+   {
+    "kind": "crash",
+    "name": "crash_n",
+    "pos": [
+     0.0,
+     0.0
+    ],
+    "task_cap": "push_debris"
+   },
+   {
+    "kind": "crash",
+    "name": "crash_s",
+    "pos": [
+     320.0,
+     -270.0
+    ],
+    "task_cap": "survey"
+   },
+   {
+    "kind": "crash",
+    "name": "crash_t",
+    "pos": [
+     -390.0,
+     -125.0
+    ],
+    "rover_only_lock": true,
+    "task_cap": "survey",
+    "wreck_footprint": [
+     -415.0,
+     -150.0,
+     -365.0,
+     -100.0
+    ]
+   }
+  ],
+  "variant": "e47_f_llmC",
+  "world": {
+   "boxes": [
+    [
+     [
+      -10.0,
+      -10.0,
+      0.0
+     ],
+     [
+      10.0,
+      10.0,
+      3.0
+     ]
+    ],
+    [
+     [
+      -415.0,
+      -150.0,
+      3.0
+     ],
+     [
+      -365.0,
+      -100.0,
+      10.0
+     ]
+    ]
+   ],
+   "empty": true
+  }
+ },
+ "source_path": "/home/michael/projects/direction-2-agent-sim/scenarios/x47_f_llmC.yaml"
+}
