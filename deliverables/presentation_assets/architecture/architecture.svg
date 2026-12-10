@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-labelledby="atitle adesc">
+  <title id="atitle">Hierarchical Multi-Agent SAR System Architecture</title>
+  <desc id="adesc">C2 mission command on top, UAV tactical coordinator in the middle, camera rover and work rover specialists below. Authority flows down (solid), communications are bidirectional and may be delayed, lost or cut (gray). Bounded delegation grants from C2 to specialists are used only where configured. Policies (rules, PPO, LLM) propose actions; the simulator independently enforces authority, capability, communications and energy. Isaac Sim only renders recorded missions.</desc>
+  <style>
+    text { font-family: "DejaVu Sans", Arial, sans-serif; }
+    .title    { font-size: 44px; font-weight: bold; fill: #0F2439; }
+    .subtitle { font-size: 24px; fill: #5A6572; }
+    .tag      { font-size: 22px; fill: #5A6572; }
+    .framelab { font-size: 27px; font-weight: bold; fill: #0F2439; letter-spacing: 0.5px; }
+    .boxtitle { font-size: 28px; font-weight: bold; fill: #0F2439; }
+    .desc     { font-size: 22px; fill: #2E3944; }
+    .pilltext { font-size: 19px; font-weight: bold; fill: #FFFFFF; }
+    .chiptext { font-size: 24px; font-weight: bold; fill: #0F2439; }
+    .legend   { font-size: 19px; fill: #2E3944; }
+    .arrowlab { font-size: 18px; fill: #5A6572; }
+    .notetext { font-size: 20px; font-style: italic; fill: #5A6572; }
+    .isaa     { font-size: 13px; fill: #6E7885; }
+    .glabel   { font-size: 17px; font-weight: bold; fill: #0F2439; }
+    .gsub     { font-size: 14px; fill: #5A6572; }
+    .auth  { stroke: #0F2439; stroke-width: 5; fill: none; }
+    .comms { stroke: #6E7885; stroke-width: 3.5; fill: none; }
+    .grant { stroke: #0F2439; stroke-width: 3; fill: none; stroke-dasharray: 10 8; opacity: 0.9; }
+    .triA  { fill: #0F2439; }
+    .triC  { fill: #6E7885; }
+  </style>
+
+  <rect width="1920" height="1080" fill="#FFFFFF"/>
+
+  <!-- ============ header ============ -->
+  <text x="70" y="105" class="title">Hierarchical Multi-Agent SAR — System Architecture</text>
+  <text x="70" y="150" class="subtitle">Authority flows down · reports flow up · the simulator enforces every action independently</text>
+  <text x="1850" y="105" class="tag" text-anchor="end">ECE 5510 · Utah State University</text>
+
+  <!-- ============ simulator boundary ============ -->
+  <rect x="70" y="195" width="1780" height="770" rx="14" fill="none" stroke="#0F2439" stroke-width="2" stroke-dasharray="14 9"/>
+  <text x="95" y="240" class="framelab">SIMULATOR — INDEPENDENT ENFORCEMENT</text>
+
+  <!-- ============ authority arrows (solid, down) ============ -->
+  <line x1="880" y1="395" x2="880" y2="457" class="auth"/>
+  <polygon points="871,457 889,457 880,470" class="triA"/>
+  <text x="862" y="438" class="arrowlab" text-anchor="end">goal · tasking</text>
+
+  <line x1="790" y1="600" x2="790" y2="657" class="auth"/>
+  <polygon points="781,657 799,657 790,670" class="triA"/>
+  <text x="776" y="642" class="arrowlab" text-anchor="end">order</text>
+
+  <line x1="1130" y1="600" x2="1130" y2="657" class="auth"/>
+  <polygon points="1121,657 1139,657 1130,670" class="triA"/>
+  <text x="1116" y="642" class="arrowlab" text-anchor="end">order</text>
+
+  <!-- ============ communications (gray, bidirectional) ============ -->
+  <line x1="1040" y1="407" x2="1040" y2="457" class="comms"/>
+  <polygon points="1031,407 1049,407 1040,395" class="triC"/>
+  <polygon points="1031,457 1049,457 1040,470" class="triC"/>
+  <text x="1056" y="436" class="arrowlab">uplink — may be cut, delayed or dropped</text>
+
+  <line x1="640" y1="613" x2="640" y2="657" class="comms"/>
+  <polygon points="631,613 649,613 640,600" class="triC"/>
+  <polygon points="631,657 649,657 640,670" class="triC"/>
+  <text x="626" y="642" class="arrowlab" text-anchor="end">report · acks</text>
+
+  <line x1="1290" y1="613" x2="1290" y2="657" class="comms"/>
+  <polygon points="1281,613 1299,613 1290,600" class="triC"/>
+  <polygon points="1281,657 1299,657 1290,670" class="triC"/>
+  <text x="1304" y="642" class="arrowlab">report · acks</text>
+
+  <!-- ============ bounded-delegation annotation (small, conditional) ============ -->
+  <rect x="120" y="468" width="380" height="104" rx="10" fill="#F4F6F8" stroke="#0F2439" stroke-width="2" stroke-dasharray="8 6"/>
+  <text x="310" y="496" class="glabel" text-anchor="middle">BOUNDED DELEGATION GRANTS</text>
+  <text x="310" y="522" class="gsub" text-anchor="middle">C2 → specialist, named &amp; time-bounded —</text>
+  <text x="310" y="542" class="gsub" text-anchor="middle">only where configured; tasking normally</text>
+  <text x="310" y="562" class="gsub" text-anchor="middle">routes through the UAV</text>
+
+  <!-- ============ C2 ============ -->
+  <rect x="740" y="265" width="440" height="130" rx="12" fill="#FFFFFF" stroke="#0F2439" stroke-width="3"/>
+  <text x="960" y="303" class="boxtitle" text-anchor="middle">C2 — MISSION COMMAND</text>
+  <text x="960" y="336" class="desc" text-anchor="middle">objectives · confirms &amp; closes</text>
+  <rect x="780" y="346" width="360" height="36" rx="10" fill="#0F2439"/>
+  <text x="960" y="371" class="pilltext" text-anchor="middle">POLICY: RULE-BASED COMMAND</text>
+
+  <!-- ============ UAV ============ -->
+  <rect x="740" y="470" width="440" height="130" rx="12" fill="#FFFFFF" stroke="#0F2439" stroke-width="3"/>
+  <text x="960" y="508" class="boxtitle" text-anchor="middle">UAV — COORDINATOR</text>
+  <text x="960" y="541" class="desc" text-anchor="middle">holds knowledge · assigns tasks</text>
+  <rect x="790" y="551" width="340" height="36" rx="10" fill="#0F2439"/>
+  <text x="960" y="576" class="pilltext" text-anchor="middle">POLICY: RULES · PPO · LLM</text>
+
+  <!-- ============ camera rover ============ -->
+  <rect x="490" y="670" width="440" height="130" rx="12" fill="#FFFFFF" stroke="#0F2439" stroke-width="3"/>
+  <text x="710" y="708" class="boxtitle" text-anchor="middle">CAMERA ROVER</text>
+  <text x="710" y="741" class="desc" text-anchor="middle">observes · investigates locally</text>
+  <rect x="505" y="751" width="410" height="36" rx="10" fill="#0F2439"/>
+  <text x="710" y="776" class="pilltext" text-anchor="middle">POLICY: RULES · SPECIALIST LLM</text>
+
+  <!-- ============ work rover ============ -->
+  <rect x="990" y="670" width="440" height="130" rx="12" fill="#FFFFFF" stroke="#0F2439" stroke-width="3"/>
+  <text x="1210" y="708" class="boxtitle" text-anchor="middle">WORK ROVER</text>
+  <text x="1210" y="741" class="desc" text-anchor="middle">authorized debris clearing</text>
+  <rect x="1005" y="751" width="410" height="36" rx="10" fill="#0F2439"/>
+  <text x="1210" y="776" class="pilltext" text-anchor="middle">POLICY: RULES · SPECIALIST LLM</text>
+
+  <!-- ============ enforcement chips ============ -->
+  <rect x="431" y="862" width="188" height="56" rx="28" fill="#FFFFFF" stroke="#0F2439" stroke-width="2.5"/>
+  <text x="525" y="900" class="chiptext" text-anchor="middle">AUTHORITY</text>
+  <rect x="653" y="862" width="188" height="56" rx="28" fill="#FFFFFF" stroke="#0F2439" stroke-width="2.5"/>
+  <text x="747" y="900" class="chiptext" text-anchor="middle">CAPABILITY</text>
+  <rect x="875" y="862" width="251" height="56" rx="28" fill="#FFFFFF" stroke="#0F2439" stroke-width="2.5"/>
+  <text x="1000" y="900" class="chiptext" text-anchor="middle">COMMUNICATION</text>
+  <rect x="1160" y="862" width="329" height="56" rx="28" fill="#FFFFFF" stroke="#0F2439" stroke-width="2.5"/>
+  <text x="1324" y="900" class="chiptext" text-anchor="middle">ENERGY &amp; RESOURCES</text>
+
+  <!-- ============ arm-variation note + small Isaac disclaimer ============ -->
+  <text x="960" y="948" class="notetext" text-anchor="middle">Policy choices vary by experimental arm.</text>
+  <text x="1826" y="948" class="isaa" text-anchor="end">Isaac Sim: renders recorded missions — not a decision engine</text>
+
+  <!-- ============ legend ============ -->
+  <line x1="90" y1="1015" x2="138" y2="1015" class="auth"/>
+  <polygon points="138,1006 138,1024 152,1015" class="triA"/>
+  <text x="166" y="1021" class="legend">Authority — flows downward</text>
+
+  <line x1="500" y1="1015" x2="554" y2="1015" class="comms"/>
+  <polygon points="500,1006 500,1024 486,1015" class="triC"/>
+  <polygon points="554,1006 554,1024 568,1015" class="triC"/>
+  <text x="582" y="1021" class="legend">Communications — bidirectional; may be delayed, lost or unavailable</text>
+
+  <line x1="1340" y1="1015" x2="1388" y2="1015" class="grant"/>
+  <polygon points="1388,1006 1388,1024 1402,1015" class="triA"/>
+  <text x="1416" y="1021" class="legend">Delegation grants — where configured</text>
+</svg>

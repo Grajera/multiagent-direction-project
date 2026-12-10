@@ -1,0 +1,14 @@
+# architecture_sources.md — diagram claims mapped to the shipped code
+- Hierarchy and authority owners (mission_goal/confirm_accept = c2; assignment/work_action = c2|uav): src/authority.py (ALLOWED_OWNERS, holds()); scenarios/x46.yaml:248-254 (authority block).
+- C2 sets the objectives and closes the mission on independent confirms: src/rollout.py (mission_goal decision rows); src/c2.py (confirm law, confirm_required).
+- UAV is relay + dispatcher + fleet eye, holding beliefs: src/uav.py (module law, relay_provenance).
+- Bounded named delegation grants {id,agent,issuer,klass,sites,window_s}; only assignment/work_action delegable (never goal/confirm): src/authority.py (agent_grants, DELEGABLE); scenarios/x49_e_C.yaml:214 (agent_grants rows).
+- Rover capabilities/limits — cameras; survey declared (rover_a) vs push_debris-only (rover_b); battery packs; Wh work bills: scenarios/x46.yaml:105-206 (fleet block); src/capability.py (registry/pick/judge).
+- Debris clearing is an AUTHORIZED, energy-priced act (work_action klass; Wh bills and battery packs); runtime refusals are ledger rows: src/authority.py; scenarios/x46.yaml:105-206; src/agent.py (refused_delegated / refused_grant_expired).
+- Policy placement per agent; arms vary by scenario: src/policy.py (RuleBasedPolicy, PPOPolicy, LLMPolicy, HybridPolicy); C2 itself is rule-based law (src/c2.py), no LLM arm.
+- UAV tasking arms rules/PPO/LLM: scenarios/x42_ppo.yaml:153 (task_policy ppo + checkpoint tools/checkpoints/), scenarios/x42_llm.yaml:156; inline rule tasker = default (src/uav.py _pick_rover).
+- Rover LLM at permitted seams only — report seam (camera rover) and task-answer seam (work rover): src/policy.py (report_policy, task_answer_policy arms); scenarios/x46_llmC.yaml:171,206 (own llm endpoint per rover); src/llm_client.py.
+- Communications bidirectional, may queue/delay/drop; c2 uplink can be cut: src/comms.py (t_queued/t_delivered/why_dropped); scenarios/x46.yaml:232 (uplink_cut fault).
+- Simulator enforces independently, runtime refusal + offline re-score: src/agent.py (runtime refusals); src/check.py (check_authority, check_comms_audit, check_energy).
+- Isaac Sim renders recorded missions, decides nothing: isaac/replay_law.py, isaac/render_playback.py.
+- PPO checkpoints behind the PPO arm: tools/checkpoints/ (pinned copies in deliverables/final_20261207/checkpoints/).

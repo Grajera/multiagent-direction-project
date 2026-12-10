@@ -153,7 +153,10 @@ def test_minimum_subject_law_is_arithmetic_not_taste():
     import cine_law
     plan = cine_law.segment_plan(m.key_events(), m.cam_agents(),
                                  m.t0, m.t_end)
+    import cine_law as _cl
     for s in diag_law.shot_plan(plan, kinds, m.t0):
+        if s["mode"] not in ("follow", "site"):
+            continue
         p = m.pose_at(s["subject"], s["t"]) if s["mode"] == "follow" \
             else None
         if p is None:
@@ -161,21 +164,33 @@ def test_minimum_subject_law_is_arithmetic_not_taste():
         cam = diag_law.camera_for_shot(s, m, kinds, (1280, 720),
                                        roles=tools, ground=ground,
                                        blockers=[])
+        # ENTRY 8N: no fallback on THIS set (blockers=[] is the
+        # CPU set; the teeth below prove the close-up law ANSWERS,
+        # so the returned optics must be the mode's own, not the
+        # wide fallback's):
+        _foc = (_cl.FOLLOW_FOCAL if s["mode"] == "follow"
+                else _cl.SITE_FOCAL)
+        assert abs(cam[2] - _foc) < 1e-9, (
+            f"{s['shot_id']}: camera_for_shot returned WIDE optics on "
+            "a clean-blocker CPU set — the close-up ladder failed "
+            "where it must place, or the fallback fired unbidden")
         bx = diag_law.nominal_box(
             p, diag_law.body_kind(kinds, tools, s["subject"]))
         px = diag_law.project_bbox_px(diag_law.aabb_corners(*bx),
                                       cam[0], cam[1],
                                       (cam[2], cam[3], cam[4]),
                                       (1280, 720))
-        assert diag_law.framing_ok(px, (1280, 720),
-                                   max_dim_frac=diag_law.CLOSE_FRAC_HI), (
+        _lo, _hi, _tgt = diag_law.band_for(s["mode"])
+        assert diag_law.framing_ok(px, (1280, 720), _lo,
+                                   max_dim_frac=_hi), (
             f"{s['shot_id']}: subject spans "
             f"{100 * px['maxdim_frac']:.1f}% across its fullest axis "
-            "(per-axis) — OUTSIDE the [30%, 62%] band; the floor "
-            "convicts the tiny-dot the author rejected, the ceiling "
-            "convicts the too-close pile, and BOTH were rejected in "
-            "one review — the verdict is arithmetic at plan time, "
-            "not after a GPU minute")
+            f"(per-axis) — OUTSIDE the {s['mode']} band "
+            f"[{100 * _lo:g}%, {100 * _hi:g}%] (ENTRY 8N: follow "
+            "places MEDIUM with terrain around it; site keeps the "
+            "close-up band; BOTH edges were author-rejected in some "
+            "review — the verdict is arithmetic at plan time, "
+            "not after a GPU minute)")
         assert diag_law.centered_ok(px, (1280, 720)), (
             f"{s['shot_id']}: the framed subject parks off-center "
             "under the placement law — the band law alone is not "

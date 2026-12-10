@@ -287,6 +287,74 @@ def segment_at(plan, t: float):
     return plan[-1] if plan else None
 
 
+# ------------------------------------------------- record cadence (8T)
+# ENTRY 8T (author-approved 8S diagnosis): --cine-dt as a MINIMUM
+# spacing lost the density argument to the renderer. The 2026-12-06
+# 105950 recording asked for 0.5 sim s over [39,219] and got 45
+# frames: each loop iteration advances t by speed x REAL dt (clamped
+# at MAX_FRAME_DT), so spacing = 10 x (0.2..1.7 s wall) = 2.0..5.0 s
+# — the floor NEVER binds at any real render cost. Unattended
+# --offscreen --record --cine has NO viewer, and LEVEL-2 playback is
+# scripted pose rows (pose_at nearest-row, NO interpolation), so the
+# RECORDER may drive the clock: t rides an exact SIM grid anchored on
+# the interval start, one frame per step, the interval endpoint
+# always captured (a non-divisible interval caps its LAST step at the
+# endpoint — included, never overshot, never invented). The
+# wall-clock advance stays EXACTLY as-is wherever a human watches.
+# The grid is anchored (t_lo + n x dt), never accumulated (t += dt),
+# so no FP drift can ever walk the spacing. CPU arithmetic, pinned
+# EXECUTED here, in visual_playback --self-check, and in
+# tests/test_e8t_cine_grid.py.
+def cine_grid_times(t_lo, t_hi, dt):
+    """The EXACT sim-time sequence one unattended --cine record pass
+    must film: [t_lo, t_lo+dt, ... , t_hi] (endpoint included; the
+    final step caps at t_hi when dt does not divide the interval).
+    REFUSES loudly on a non-positive/non-finite step or a reversed
+    window — a silent zero-step would hang the loop, and the brief's
+    frame count is the law, so the inputs get checked HERE."""
+    if dt is None or not float(dt) == float(dt) or not float(dt) > 0.0:
+        raise ValueError(f"--cine-dt wants a finite POSITIVE sim step, "
+                         f"got {dt!r}")
+    dt = float(dt)
+    t_lo, t_hi = float(t_lo), float(t_hi)
+    if not (t_hi >= t_lo):
+        raise ValueError(f"cine grid window needs t_hi >= t_lo, got "
+                         f"{t_lo!r}..{t_hi!r}")
+    ts, n = [], 0
+    while True:
+        t = min(t_hi, t_lo + n * dt)
+        ts.append(t)
+        if t >= t_hi:
+            return ts
+        n += 1
+
+
+def cine_grid_next(t_lo, dt, n, t_hi):
+    """One grid point (the loop drives this per CAPTURED frame — the
+    sequence is IDENTICAL to cine_grid_times by construction: both
+    compute t_lo + n x dt capped at t_hi; the self-check EXECUTES
+    that equality, it is never assumed)."""
+    return min(float(t_hi), float(t_lo) + int(n) * float(dt))
+
+
+def cine_first_event_i(key_ev, t_lo):
+    """ENTRY 8T requirement 7: with an interval, the event INDEX must
+    start INSIDE the window. The 8S recording started t at 39.0 with
+    ev_i=0, so its first crossing batch replayed the 26 pre-interval
+    key events (t=0.1..37.x) as one shared still "at" 39.0 — rows
+    naming moments that did not happen at the capture time. This
+    returns the first index with t >= t_lo (an event exactly AT the
+    interval start is IN: it rides the first frame, honestly). The
+    FULL key-event index still rides events.jsonl (law unchanged) —
+    only this playback's narration/shots start where the window
+    starts."""
+    i = 0
+    lo = float(t_lo)
+    while i < len(key_ev) and float(key_ev[i]["t"]) < lo:
+        i += 1
+    return i
+
+
 # ---------------------------------------------------------------- cameras
 # (entry 41c round three DELETED HERE, whole: fit_wide / wide_cam /
 # follow_cam / site_cam. their job — WHERE the camera stands — moved to
@@ -529,6 +597,26 @@ def hud_texts(t, t_end, run_label, engine_note, objective, status,
     return {"top": top[:HUD_TOP_ROWS], "band": band[:HUD_BAND_MAX]}
 
 
+def hover_hud(t, t_end, agent, engine_note):
+    """ASSET 8W minimal HUD (author: "Use minimal on-screen text:
+    controller, robot name, and simulated time"). Row 1 is the
+    PLAYBACK honesty line — the SAME engine_short + PLAYBACK wording
+    as hud_texts row 1, because the honesty line may never be absent
+    from pixels (entry 24 law, honored here, not excepted). Rows 2-3
+    are the mode's ENTIRE text budget: the followed robot's name and
+    the sim time. NO task/net rows, NO event band — those facts ride
+    events.jsonl (the auditor's target), not the frame. returns the
+    same {"top": [...], "band": [...]} shape burn_hud consumes."""
+    top = [
+        _fit(f"PLAYBACK — isaac-rendered replay of RECORDED decisions "
+             f"(NOT live control) | engine: {engine_short(engine_note)}",
+             HUD_HONESTY_COLS),
+        _fit(f"HOVER-FOLLOW — {agent}", HUD_MAX_COLS),
+        _fit(f"t = {t:.1f} / {t_end:g} s (sim)", HUD_MAX_COLS),
+    ]
+    return {"top": top, "band": []}
+
+
 # ------------------------------------------------------------------ burn
 _FONTS = ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
           "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf")
@@ -657,6 +745,48 @@ def _self_check() -> int:
 
     def say(c, m):
         ok.append((bool(c), m))
+
+    # ---- ENTRY 8T: the RECORD CADENCE GRID, EXECUTED (the 8S brief's
+    # own numbers — a law that was promised in a banner and never run
+    # is exactly what produced 45 frames instead of 361).
+    _g = cine_grid_times(39.0, 219.0, 0.5)
+    say(len(_g) == 361 and _g[0] == 39.0 and _g[-1] == 219.0
+        and all(round(_g[i + 1] - _g[i], 9) == 0.5
+                for i in range(len(_g) - 1)),
+        "the brief's interval 39:219 at dt 0.5 films EXACTLY 361 "
+        "frames, spacing exact, BOTH endpoints — count and spacing "
+        "are computed, not hoped")
+    say(_g == [cine_grid_next(39.0, 0.5, n, 219.0)
+               for n in range(len(_g))],
+        "the loop's one-step form cine_grid_next and the whole-grid "
+        "form agree point for point (the session drives ONE law; the "
+        "self-check compares the spellings, never assumes them)")
+    _nd = cine_grid_times(39.0, 219.2, 0.5)
+    say(len(_nd) == 362 and _nd[-1] == 219.2
+        and round(_nd[-1] - _nd[-2], 9) == 0.2,
+        "a NON-DIVISIBLE interval caps its last step at the endpoint: "
+        "the endpoint is filmed, never overshot, never invented")
+    say(cine_grid_times(40.0, 41.0, 5.0) == [40.0, 41.0]
+        and cine_grid_times(50.0, 50.0, 0.5) == [50.0],
+        "dt WIDER than the window still films start + endpoint; a "
+        "zero-width window films its one frame — no empty recordings")
+    _bad = 0
+    for _dt in (0.0, -0.5, float("nan")):
+        try:
+            cine_grid_times(0.0, 10.0, _dt)
+        except ValueError:
+            _bad += 1
+    say(_bad == 3,
+        "dt <= 0 / NaN REFUSE loudly (a silent zero step would hang "
+        "the record loop — the inputs are checked, not trusted)")
+    _kev = [{"t": 0.1}, {"t": 20.0}, {"t": 38.9}, {"t": 39.0},
+            {"t": 44.0}]
+    say(cine_first_event_i(_kev, 39.0) == 3
+        and cine_first_event_i(_kev, 0.0) == 0
+        and cine_first_event_i([], 39.0) == 0,
+        "the event index starts INSIDE the interval (the 8S phantom "
+        "batch of 26 pre-window shots dies HERE); an event exactly AT "
+        "the interval start is IN (t >= t_lo)")
 
     # ---- the segment plan against a SYNTHETIC index that mirrors the
     # real v2_cut beats (authored by hand from the run's key_events —
@@ -1024,6 +1154,19 @@ def _self_check() -> int:
     say(below > 300 and above_clean == 0,
         "top-edge tag: ink BELOW the dot (guard engaged), NOTHING "
         "painted above — a label clipped off-frame never existed")
+
+    # ---- ASSET 8W: the hover-follow minimal HUD (the author named
+    # the text budget: controller, robot name, simulated time).
+    h = hover_hud(43.2, 300.0, "rover_a", "rule_based (python rules)")
+    say(len(h["top"]) == 3 and not h["band"]
+        and h["top"][0].startswith("PLAYBACK") and "rover_a" in h["top"][1]
+        and "43.2" in h["top"][2],
+        "hover_hud: EXACTLY controller + robot + sim time (+ the "
+        "never-absent PLAYBACK honesty row), empty band — minimal "
+        "text is a LAW, not a font-size opinion")
+    say(all(len(r) <= HUD_HONESTY_COLS for r in h["top"]),
+        "hover_hud rows fit the no-clip width ladder like hud_texts "
+        "(a clipped row is text the viewer never sees)")
 
     bad = [m for c, m in ok if not c]
     print(("CINE_LAW_SELFCHECK_OK (%d)" % len(ok)) if not bad

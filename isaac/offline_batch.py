@@ -76,7 +76,10 @@ def preflight(root: Path, entry: dict, venv_python: str) -> list[str]:
         reasons.append(f"capture count {len(man.get('captures', []))} != "
                        f"pinned {entry['captures']}")
     usd = man.get("world", {}).get("usd", "")
-    if not Path(usd).exists():
+    if not usd:                       # empty-ground worlds (stage-b
+        if not man.get("world", {}).get("empty"):   # law) pin usd=None +
+            reasons.append("world declares neither stage USD nor empty")
+    elif not Path(usd).exists():
         reasons.append(f"stage USD missing: {usd}")
     if not Path(venv_python).exists():
         reasons.append(f"venv python missing: {venv_python}")

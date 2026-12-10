@@ -1,0 +1,345 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="1080" viewBox="0 0 1382.4 777.6" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-04T19:26:56.195501</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 777.6 
+L 1382.4 777.6 
+L 1382.4 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 939.6 110.88 
+L 954 110.88 
+L 954 96.48 
+L 939.6 96.48 
+z
+" clip-path="url(#p023add431b)" style="fill: #4a5561"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 1119.6 110.88 
+L 1134 110.88 
+L 1134 96.48 
+L 1119.6 96.48 
+z
+" clip-path="url(#p023add431b)" style="fill: #002f6c"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 216 564.48 
+L 561.6 564.48 
+L 561.6 139.68 
+L 216 139.68 
+L 216 564.48 
+z
+" clip-path="url(#p023add431b)" style="fill: none; stroke: #c9d2da; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 604.8 564.48 
+L 950.4 564.48 
+L 950.4 139.68 
+L 604.8 139.68 
+L 604.8 564.48 
+z
+" clip-path="url(#p023add431b)" style="fill: none; stroke: #c9d2da; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 993.6 564.48 
+L 1339.2 564.48 
+L 1339.2 139.68 
+L 993.6 139.68 
+L 993.6 564.48 
+z
+" clip-path="url(#p023add431b)" style="fill: none; stroke: #c9d2da; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 238.32 216 
+L 379.44 216 
+Q 384.48 216 384.48 210.96 
+L 384.48 196.56 
+Q 384.48 191.52 379.44 191.52 
+L 238.32 191.52 
+Q 233.28 191.52 233.28 196.56 
+L 233.28 210.96 
+Q 233.28 216 238.32 216 
+z
+" clip-path="url(#p023add431b)" style="fill: #ffffff; stroke: #c9d2da; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 398.16 216 
+L 539.28 216 
+Q 544.32 216 544.32 210.96 
+L 544.32 196.56 
+Q 544.32 191.52 539.28 191.52 
+L 398.16 191.52 
+Q 393.12 191.52 393.12 196.56 
+L 393.12 210.96 
+Q 393.12 216 398.16 216 
+z
+" clip-path="url(#p023add431b)" style="fill: #ffffff; stroke: #c9d2da; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_9">
+    <path d="M 627.12 216 
+L 768.24 216 
+Q 773.28 216 773.28 210.96 
+L 773.28 196.56 
+Q 773.28 191.52 768.24 191.52 
+L 627.12 191.52 
+Q 622.08 191.52 622.08 196.56 
+L 622.08 210.96 
+Q 622.08 216 627.12 216 
+z
+" clip-path="url(#p023add431b)" style="fill: #ffffff; stroke: #bc4a33; stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_10">
+    <path d="M 786.96 216 
+L 928.08 216 
+Q 933.12 216 933.12 210.96 
+L 933.12 196.56 
+Q 933.12 191.52 928.08 191.52 
+L 786.96 191.52 
+Q 781.92 191.52 781.92 196.56 
+L 781.92 210.96 
+Q 781.92 216 786.96 216 
+z
+" clip-path="url(#p023add431b)" style="fill: #ffffff; stroke: #c9d2da; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_11">
+    <path d="M 1015.92 216 
+L 1157.04 216 
+Q 1162.08 216 1162.08 210.96 
+L 1162.08 196.56 
+Q 1162.08 191.52 1157.04 191.52 
+L 1015.92 191.52 
+Q 1010.88 191.52 1010.88 196.56 
+L 1010.88 210.96 
+Q 1010.88 216 1015.92 216 
+z
+" clip-path="url(#p023add431b)" style="fill: #ffffff; stroke: #c9d2da; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_12">
+    <path d="M 1175.76 216 
+L 1316.88 216 
+Q 1321.92 216 1321.92 210.96 
+L 1321.92 196.56 
+Q 1321.92 191.52 1316.88 191.52 
+L 1175.76 191.52 
+Q 1170.72 191.52 1170.72 196.56 
+L 1170.72 210.96 
+Q 1170.72 216 1175.76 216 
+z
+" clip-path="url(#p023add431b)" style="fill: #ffffff; stroke: #bc4a33; stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="line2d_1">
+    <path d="M 226.08 426.24 
+L 551.52 426.24 
+" clip-path="url(#p023add431b)" style="fill: none; stroke: #c9d2da; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_2">
+    <path d="M 614.88 426.24 
+L 940.32 426.24 
+" clip-path="url(#p023add431b)" style="fill: none; stroke: #c9d2da; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_3">
+    <path d="M 1003.68 426.24 
+L 1329.12 426.24 
+" clip-path="url(#p023add431b)" style="fill: none; stroke: #c9d2da; stroke-linecap: square"/>
+   </g>
+   <g id="patch_13">
+    <path d="M 280.8 345.6 
+L 496.8 345.6 
+L 496.8 324 
+L 280.8 324 
+z
+" clip-path="url(#p023add431b)" style="fill: #4a5561"/>
+   </g>
+   <g id="patch_14">
+    <path d="M 280.8 506.16 
+L 365.76 506.16 
+L 365.76 484.56 
+L 280.8 484.56 
+z
+" clip-path="url(#p023add431b)" style="fill: #4a5561"/>
+   </g>
+   <g id="patch_15">
+    <path d="M 368.64 506.16 
+L 498.24 506.16 
+L 498.24 484.56 
+L 368.64 484.56 
+z
+" clip-path="url(#p023add431b)" style="fill: #002f6c"/>
+   </g>
+   <g id="patch_16">
+    <path d="M 669.6 345.6 
+L 885.6 345.6 
+L 885.6 324 
+L 669.6 324 
+z
+" clip-path="url(#p023add431b)" style="fill: #4a5561"/>
+   </g>
+   <g id="patch_17">
+    <path d="M 669.6 506.16 
+L 885.6 506.16 
+L 885.6 484.56 
+L 669.6 484.56 
+z
+" clip-path="url(#p023add431b)" style="fill: #002f6c"/>
+   </g>
+   <g id="patch_18">
+    <path d="M 1058.4 345.6 
+L 1274.4 345.6 
+L 1274.4 324 
+L 1058.4 324 
+z
+" clip-path="url(#p023add431b)" style="fill: #4a5561"/>
+   </g>
+   <g id="patch_19">
+    <path d="M 1058.4 506.16 
+L 1274.4 506.16 
+L 1274.4 484.56 
+L 1058.4 484.56 
+z
+" clip-path="url(#p023add431b)" style="fill: #4a5561"/>
+   </g>
+   <g id="patch_20">
+    <path d="M 666 349.2 
+L 889.2 349.2 
+L 889.2 320.4 
+L 666 320.4 
+L 666 349.2 
+z
+" clip-path="url(#p023add431b)" style="fill: none; stroke: #bc4a33; stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+  </g>
+  <g id="text_1">
+   <text style="font-weight: 700; font-size: 30px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #232a31" x="45.36" y="58.075312" transform="rotate(-0 45.36 58.075312)">When the battery changes, the decision should change</text>
+  </g>
+  <g id="text_2">
+   <text style="font-size: 16.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #46525e" x="46.08" y="91.737422" transform="rotate(-0 46.08 91.737422)">Same mission and trained policies. Only the starting battery changes.</text>
+  </g>
+  <g id="text_3">
+   <text style="font-size: 14.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #232a31" x="959.76" y="107.447168" transform="rotate(-0 959.76 107.447168)">tasks Rover A</text>
+  </g>
+  <g id="text_4">
+   <text style="font-size: 14.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #232a31" x="1139.76" y="107.447168" transform="rotate(-0 1139.76 107.447168)">tasks Rover B</text>
+  </g>
+  <g id="text_5">
+   <text style="font-size: 13px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #5a6570" x="1337.04" y="132.977461" transform="rotate(-0 1337.04 132.977461)">each bar = all 10 trained policy seeds for that condition</text>
+  </g>
+  <g id="text_6">
+   <text style="font-weight: 700; font-size: 19.5px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #232a31" x="388.8" y="169.226191" transform="rotate(-0 388.8 169.226191)">Original mission</text>
+  </g>
+  <g id="text_7">
+   <text style="font-size: 13.5px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #232a31" x="308.88" y="207.267363" transform="rotate(-0 308.88 207.267363)">Rover A · 150 Wh</text>
+  </g>
+  <g id="text_8">
+   <text style="font-size: 13.5px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #232a31" x="468.72" y="207.267363" transform="rotate(-0 468.72 207.267363)">Rover B · 150 Wh</text>
+  </g>
+  <g id="text_9">
+   <text style="font-weight: 700; font-size: 19.5px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #232a31" x="777.6" y="169.226191" transform="rotate(-0 777.6 169.226191)">Rover A has low battery</text>
+  </g>
+  <g id="text_10">
+   <text style="font-weight: 700; font-size: 13.5px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #bc4a33" x="697.68" y="207.267363" transform="rotate(-0 697.68 207.267363)">Rover A · 65 Wh   LOW</text>
+  </g>
+  <g id="text_11">
+   <text style="font-size: 13.5px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #232a31" x="857.52" y="207.267363" transform="rotate(-0 857.52 207.267363)">Rover B · 150 Wh</text>
+  </g>
+  <g id="text_12">
+   <text style="font-weight: 700; font-size: 19.5px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #232a31" x="1166.4" y="169.226191" transform="rotate(-0 1166.4 169.226191)">Rover B has low battery</text>
+  </g>
+  <g id="text_13">
+   <text style="font-size: 13.5px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #232a31" x="1086.48" y="207.267363" transform="rotate(-0 1086.48 207.267363)">Rover A · 150 Wh</text>
+  </g>
+  <g id="text_14">
+   <text style="font-weight: 700; font-size: 13.5px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #bc4a33" x="1246.32" y="207.267363" transform="rotate(-0 1246.32 207.267363)">Rover B · 65 Wh   LOW</text>
+  </g>
+  <g id="text_15">
+   <text style="font-weight: 700; font-size: 16px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #232a31" x="200.16" y="331.036875" transform="rotate(-0 200.16 331.036875)">Blind PPO</text>
+  </g>
+  <g id="text_16">
+   <text style="font-size: 12px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #5a6570" x="200.16" y="348.717656" transform="rotate(-0 200.16 348.717656)">never sees battery</text>
+  </g>
+  <g id="text_17">
+   <text style="font-weight: 700; font-size: 16px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #232a31" x="200.16" y="485.116875" transform="rotate(-0 200.16 485.116875)">Battery-conditioned</text>
+  </g>
+  <g id="text_18">
+   <text style="font-weight: 700; font-size: 16px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #232a31" x="200.16" y="502.39625" transform="rotate(-0 200.16 502.39625)">PPO</text>
+  </g>
+  <g id="text_19">
+   <text style="font-size: 12px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #5a6570" x="200.16" y="520.077656" transform="rotate(-0 200.16 520.077656)">battery level in its view</text>
+  </g>
+  <g id="text_20">
+   <text style="font-weight: 700; font-size: 14px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #ffffff" x="388.08" y="338.436719" transform="rotate(-0 388.08 338.436719)">10</text>
+  </g>
+  <g id="text_21">
+   <text style="font-size: 15.5px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #232a31" x="388.8" y="384.186973" transform="rotate(-0 388.8 384.186973)">10 of 10 missions completed</text>
+  </g>
+  <g id="text_22">
+   <text style="font-weight: 700; font-size: 14px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #ffffff" x="323.28" y="498.996719" transform="rotate(-0 323.28 498.996719)">4</text>
+  </g>
+  <g id="text_23">
+   <text style="font-weight: 700; font-size: 14px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #ffffff" x="432.72" y="498.996719" transform="rotate(-0 432.72 498.996719)">6</text>
+  </g>
+  <g id="text_24">
+   <text style="font-size: 15.5px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #232a31" x="388.8" y="544.026973" transform="rotate(-0 388.8 544.026973)">10 of 10 completed  (4 quick, 6 slower)</text>
+  </g>
+  <g id="text_25">
+   <text style="font-weight: 700; font-size: 14px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #ffffff" x="776.88" y="338.436719" transform="rotate(-0 776.88 338.436719)">10</text>
+  </g>
+  <g id="text_26">
+   <text style="font-weight: 700; font-size: 15.5px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #bc4a33" x="777.6" y="384.186973" transform="rotate(-0 777.6 384.186973)">0 of 10 completed</text>
+  </g>
+  <g id="text_27">
+   <text style="font-size: 14.5px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #bc4a33" x="777.6" y="402.647168" transform="rotate(-0 777.6 402.647168)">Rover A battery dead — all 10 seeds</text>
+  </g>
+  <g id="text_28">
+   <text style="font-weight: 700; font-size: 14px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #ffffff" x="778.32" y="498.996719" transform="rotate(-0 778.32 498.996719)">10</text>
+  </g>
+  <g id="text_29">
+   <text style="font-size: 15.5px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #232a31" x="777.6" y="544.026973" transform="rotate(-0 777.6 544.026973)">10 of 10 missions completed</text>
+  </g>
+  <g id="text_30">
+   <text style="font-weight: 700; font-size: 14px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #ffffff" x="1165.68" y="338.436719" transform="rotate(-0 1165.68 338.436719)">10</text>
+  </g>
+  <g id="text_31">
+   <text style="font-size: 15.5px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #232a31" x="1166.4" y="384.186973" transform="rotate(-0 1166.4 384.186973)">10 of 10 missions completed</text>
+  </g>
+  <g id="text_32">
+   <text style="font-weight: 700; font-size: 14px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #ffffff" x="1165.68" y="498.996719" transform="rotate(-0 1165.68 498.996719)">10</text>
+  </g>
+  <g id="text_33">
+   <text style="font-size: 15.5px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #232a31" x="1166.4" y="544.026973" transform="rotate(-0 1166.4 544.026973)">10 of 10 missions completed</text>
+  </g>
+  <g id="text_34">
+   <text style="font-weight: 700; font-size: 19px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #002f6c" x="45.36" y="625.576289" transform="rotate(-0 45.36 625.576289)">A policy cannot adapt to what it does not observe.</text>
+  </g>
+  <g id="text_35">
+   <text style="font-size: 15.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #46525e" x="45.36" y="654.906973" transform="rotate(-0 45.36 654.906973)">Blind PPO picked Rover A in all 30 cells; the battery-conditioned policy moved the work to the hand that could pay.</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p023add431b">
+   <rect x="0" y="0" width="1382.4" height="777.6"/>
+  </clipPath>
+ </defs>
+</svg>

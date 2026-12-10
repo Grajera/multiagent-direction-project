@@ -141,6 +141,44 @@ CLOSE_TARGET_FRAC = 0.35          # what the placement law SOLVES for
                                   # moves back to 0.35; the band
                                   # [30,62] is UNCHANGED (it convicted
                                   # both rejected edges and stays)
+# ENTRY 8N (author's 2026-12-06 pixel review of the world_v1 8L
+# pair): "PPO UAV close-ups fill nearly the entire frame… change
+# follow-camera framing to show agents at MEDIUM distance with
+# terrain around them." The [30,62] band above is the SITE close-up
+# law — a follow cam tracking a moving hand lives further out: the
+# uav's 6.4 m body at the 62% ceiling was exactly the "fills the
+# frame" complaint. ONE band law, looked up by mode, so the ladder,
+# the in-window verdict, the --diag recheck, the report and the CPU
+# tests all read the SAME edges (the one-function law this entry
+# keeps repeating):
+FOLLOW_MIN_FRAC = 0.26            # follow subject: >= 26% of its axis
+                                  # (26-30% reads MEDIUM at 720p — a
+                                  # moving hand with ground context,
+                                  # not the 13-15% dot round three
+                                  # convicted: the floor moved DOWN
+                                  # for context, never to dot-land)
+FOLLOW_FRAC_HI = 0.42             # and <= 42% — the 8N defect: uav
+                                  # close-ups at the old 62% ceiling
+                                  # FILLED the frame; 42% is the
+                                  # author's "medium distance, terrain
+                                  # around it" edge
+FOLLOW_TARGET_FRAC = 0.32         # what a FOLLOW solves for (the
+                                  # pinhole law inverted, as above)
+FRAC_BANDS = {"follow": (FOLLOW_MIN_FRAC, FOLLOW_FRAC_HI),
+              "site": (MIN_SUBJECT_MAXDIM_FRAC, CLOSE_FRAC_HI)}
+FRAC_TARGETS = {"follow": FOLLOW_TARGET_FRAC, "site": CLOSE_TARGET_FRAC}
+
+
+def band_for(mode):
+    """ONE lookup for the (floor, ceiling, target) a mode places and
+    scores with — wide has no close-up band (place_wide's fit law is
+    its own gate); a mode outside follow/site raises, never defaults."""
+    if mode not in FRAC_BANDS:
+        raise ValueError(f"no close-up band for mode {mode!r}")
+    lo, hi = FRAC_BANDS[mode]
+    return lo, hi, FRAC_TARGETS[mode]
+
+
 WIDE_FIT_FRAC = 0.92              # the WIDE shot's fit law: the whole
                                   # cluster's projected bbox spans AT
                                   # MOST this of the long side. The
@@ -176,6 +214,66 @@ CAM_ABOVE_GROUND_M = 6.0          # the lens sits at least this far
                                   # local relief with margin; the
                                   # stricken canopy story is NOT the
                                   # reason — lift_m rides the report)
+# ENTRY 8N (author's world_v1 review): "Some cameras intersect robot
+# or environmental geometry." The 9-ray rayset can miss exactly this:
+# rays START at the lens, and a lens INSIDE a trunk/canopy box is
+# only accidentally convicted (the subject box is exempt from its own
+# rayset, the robot bodies are skipped from the scan set — they are
+# bodies, not scenery — so a lens buried in the SUBJECT's own shape
+# had NO arithmetic saying so). So the lens position gets its OWN
+# explicit check — cam_clear — inside place_closeup: the position
+# must sit outside every blocker box inflated by CAM_CLEAR_M AND
+# outside the subject's nominal box inflated by ROBOT_CLEAR_M. A
+# lens that fails cam_clear is not patched — it fails the candidate
+# like any other check, and the wide fallback below catches the
+# segment (requirement: a safe wider camera when no clear angle
+# exists).
+CAM_CLEAR_M = 2.0                 # the lens stays this far OUTSIDE
+                                  # every scanned blocker box (tree
+                                  # canopies, roofs, pads, law cubes)
+ROBOT_CLEAR_M = 1.5               # and this far outside the SUBJECT's
+                                  # nominal body box (never inside the
+                                  # robot it is filming)
+
+
+def cam_clear_ok(pos, subj_box, boxes):
+    """True iff pos lies outside the subject box inflated by
+    ROBOT_CLEAR_M and outside every blocker row (boxes = scan rows
+    {path, lo, hi}; None/[] -> only the subject-box half runs, and
+    the caller's visibility_skipped stamp already states the
+    no-stage-set case honestly).
+    Subject-interior rows are SKIPPED — box_interior's law, mirrored
+    exactly: subject content (the debris pile inside its own marker
+    box, a body shape riding inside its own nominal box) is never a
+    blocker of its own shot, at the lens or on the ray."""
+    slo, shi = subj_box
+    if (slo[0] - ROBOT_CLEAR_M <= pos[0] <= shi[0] + ROBOT_CLEAR_M
+            and slo[1] - ROBOT_CLEAR_M <= pos[1] <= shi[1] + ROBOT_CLEAR_M
+            and slo[2] - ROBOT_CLEAR_M <= pos[2] <= shi[2] + ROBOT_CLEAR_M):
+        return False
+    for bx in boxes or []:
+        lo, hi = bx["lo"], bx["hi"]
+        if box_interior((lo[0], hi[0], lo[1], hi[1], lo[2], hi[2]),
+                        slo, shi):
+            continue
+        if (lo[0] - CAM_CLEAR_M <= pos[0] <= hi[0] + CAM_CLEAR_M
+                and lo[1] - CAM_CLEAR_M <= pos[1] <= hi[1] + CAM_CLEAR_M
+                and lo[2] - CAM_CLEAR_M <= pos[2] <= hi[2] + CAM_CLEAR_M):
+            return False
+    return True
+
+
+def wide_fallback_needed(cand, mode):
+    """THE fallback law, pure: a follow/site candidate whose check set
+    is NOT empty (no clear angle in the ladder — the author's
+    branch-blocked rover) must not film through the failure; the
+    segment falls back to the WIDE pose (the safe fit every run
+    carries). wide shots themselves never fall back (their gate is
+    the fit; place_wide always answers). Returns the reason (failed
+    check names) or None."""
+    if mode == "wide" or cand is None or not cand["failed"]:
+        return None
+    return list(cand["failed"])
 CLOSE_ELEV_DEG = {"follow": 30.0,  # ROUND FOUR (author, camera-rover
                   "site": 28.0}    # still: "improve visibility by
                                    # ADJUSTING THE CAMERA ANGLE"): the
@@ -207,7 +305,19 @@ SUN_ELEV_DEG = 35.0
 # (round-three laws) against round-four laws would convict EVIDENCE
 # for a LAW change (the HUD auditor's era rhyme, honored by name this
 # time, not by key-presence inference):
-LAWS_ERA = "2026-12-02 ROUND FOUR"
+LAWS_ERA = "2026-12-06 ROUND FIVE (8N)"   # 8N: mode-aware follow
+                                          # band (medium distance +
+                                          # terrain context), the
+                                          # cam_clear lens-position
+                                          # check, and the wide
+                                          # fallback on a failed
+                                          # close-up ladder. Old
+                                          # batches refuse under the
+                                          # new era BY NAME — auditing
+                                          # round-four pixels against
+                                          # round-five law would
+                                          # convict evidence for a
+                                          # law change.
 
 # the deterministic candidate ladder (placement law below): a SEARCH,
 # not a guess — the order is fixed so the window and the CPU recheck
@@ -1166,6 +1276,37 @@ def _candidate_pos(cx, cy, cz, az_deg, dh, elev_deg, ground):
     return tuple(pos), lift
 
 
+def solve_d0(center, box, base_az_deg, optics, res, mode):
+    """the aperture-solved stand-off distance for a mode's target fill
+    frac (ENTRY 8W factor-out: the pinhole law place_closeup solved
+    inline — d0 = focal*span/(aperture*target), then the BOTH-AXES
+    one-step refinement frac~1/d measured at the base bearing — now
+    ONE function feeding place_closeup AND the hover-follow track
+    (isaac/follow_law). The 8N both-axes correction (the horizontal-
+    only solve under-solved the 30 deg look-down and landed the
+    subject over the ceiling — measured 48.0% with every other check
+    green) rides here unchanged; a second copy elsewhere is the
+    drift this repo keeps being bitten by."""
+    lo, hi = box
+    corners = aabb_corners(lo, hi)
+    span = max(hi[k] - lo[k] for k in range(3))
+    cx, cy = center[0], center[1]
+    cz = (lo[2] + hi[2]) / 2.0
+    look = (cx, cy, cz)
+    focal, apw_h, _apw_v = optics
+    elev = CLOSE_ELEV_DEG.get(mode, CLOSE_ELEV_DEG["follow"])
+    _f_lo, _f_hi, f_target = band_for(mode)
+    d0 = focal * span / (apw_h * f_target)
+    if d0 > 0.0:
+        _dh0 = d0 * math.cos(math.radians(elev))
+        _pos0, _ = _candidate_pos(cx, cy, cz, base_az_deg, _dh0, elev,
+                                  None)
+        _px0 = project_bbox_px(corners, _pos0, look, optics, res)
+        if _px0["frustum_ok"] and _px0["maxdim_frac"] > 0.0:
+            d0 *= _px0["maxdim_frac"] / f_target
+    return d0
+
+
 def place_closeup(center, box, base_az_deg, optics, res, mode="follow",
                   ground=None, blockers=None, near=0.5, far=2.0e4,
                   sun_az_deg=None):
@@ -1194,7 +1335,6 @@ def place_closeup(center, box, base_az_deg, optics, res, mode="follow",
     among the walk. Deterministic by construction."""
     lo, hi = box
     corners = aabb_corners(lo, hi)
-    span = max(hi[k] - lo[k] for k in range(3))
     cx, cy = center[0], center[1]
     cz = (lo[2] + hi[2]) / 2.0          # aim at the BOX center, not
     focal, apw_h, apw_v = optics        # a hand-picked eye height —
@@ -1202,7 +1342,16 @@ def place_closeup(center, box, base_az_deg, optics, res, mode="follow",
     optics3 = (focal, apw_h, apw_v)    # the brief's law
     elev = CLOSE_ELEV_DEG.get(mode, CLOSE_ELEV_DEG["follow"])
     pts = [center] + corners
-    d0 = focal * span / (apw_h * CLOSE_TARGET_FRAC)
+    # ENTRY 8N: the band is MODE-LOOKED-UP (band_for), never one
+    # global edge — follow places at its medium-distance target,
+    # site at the close-up target, and every scorer (window, --diag
+    # recheck, report, CPU tests) reads the SAME edges.
+    f_lo, f_hi, f_target = band_for(mode)
+    # ENTRY 8W: the d0 solve (pinhole + 8N both-axes refinement, the
+    # full history in its docstring) moved WHOLE into solve_d0 so the
+    # hover-follow track (isaac/follow_law) and this ladder share ONE
+    # standoff law; the DIST_CANDS ladder still fine-tunes around it.
+    d0 = solve_d0(center, box, base_az_deg, optics3, res, mode)
     # the deterministic walk order (see docstring): a total order,
     # independent of dict/set iteration anywhere:
     az_walk = list(range(len(AZ_CANDS)))
@@ -1225,10 +1374,12 @@ def place_closeup(center, box, base_az_deg, optics, res, mode="follow",
             checks = {
                 "frustum": bool(px["frustum_ok"]),
                 "clip": bool(clip_ok(px, near, far)),
-                "framing": bool(framing_ok(px, res,
-                                           MIN_SUBJECT_MAXDIM_FRAC,
-                                           CLOSE_FRAC_HI)),
+                "framing": bool(framing_ok(px, res, f_lo, f_hi)),
                 "centered": bool(centered_ok(px, res)),
+                # 8N: the lens POSITION is checked, not just the rays
+                # from it (a lens inside a canopy/trunk/robot shape is
+                # the author's "camera intersects geometry" class).
+                "cam_clear": bool(cam_clear_ok(pos, box, blockers)),
             }
             vis = (rayset_clear(pos, pts, blockers, lo, hi, ground)
                    if blockers is not None else None)
@@ -1236,7 +1387,7 @@ def place_closeup(center, box, base_az_deg, optics, res, mode="follow",
                                     if vis is not None else True)
             failed = sorted(k for k, v in checks.items() if not v)
             key = (len(failed),
-                   abs(px["maxdim_frac"] - CLOSE_TARGET_FRAC), di, ai)
+                   abs(px["maxdim_frac"] - f_target), di, ai)
             cand = {"pos": pos, "look": look, "az_deg": az,
                     "dh_m": dh, "cand": (di, ai), "px": px, "lift_m":
                     lift, "checks": checks, "failed": failed,
@@ -1312,8 +1463,35 @@ def place_wide(box, optics, res, az_deg=180.0, elev_deg=25.0,
             <= WIDE_FIT_FRAC + 1e-9}
 
 
+def wide_fallback_cand(t, mission, kinds, cine_res, roles, ground):
+    """ENTRY 8N, requirement 5: when NO angle in a follow/site ladder
+    is clear (a rover parked in its own tree), the segment films the
+    SAFE WIDER camera instead of shooting through the failure — the
+    SAME place_wide fit an overview segment gets, RE-FIT at this
+    instant (the cluster moved since the cut). ONE function so the
+    window's _cine_place and camera_for_shot (the recheck replay)
+    compute the IDENTICAL fallback pose from the SAME inputs; the
+    failed close-up cand rides in the returned cand's "fallback_of"
+    field so the WHY survives into report.json."""
+    import cine_law
+    bx = wide_box(mission, kinds, roles, t)
+    cand = place_wide(bx, (cine_law.WIDE_FOCAL, cine_law.WIDE_APW_H,
+                           cine_law.apw_v(cine_law.WIDE_APW_H,
+                                          cine_res)),
+                      cine_res, az_deg=SUN_AZ_DEG, ground=ground)
+    cand["inputs"] = {"mode": "wide_fallback",
+                      "base_az_deg": SUN_AZ_DEG,
+                      "box": [list(bx[0]), list(bx[1])],
+                      "optics": [cine_law.WIDE_FOCAL,
+                                 cine_law.WIDE_APW_H,
+                                 cine_law.apw_v(cine_law.WIDE_APW_H,
+                                                cine_res)]}
+    return cand
+
+
 def camera_for_shot(shot, mission, kinds, cine_res, box=None,
-                    ground=None, blockers=None, roles=None):
+                    ground=None, blockers=None, roles=None,
+                    return_placement=False):
     """thin wrapper over the placement laws returning the
     (pos, look, focal, apw_h, apw_v) TUPLE the tuple-comparators
     (window law-check, recheck camera law) consume; the placement
@@ -1321,7 +1499,11 @@ def camera_for_shot(shot, mission, kinds, cine_res, box=None,
     place_closeup/place_wide return it. Same inputs -> same output at
     BOTH call sites — that is the whole drift-proof design: pass the
     SAME box/ground/blockers in and the recheck replays the window's
-    choice exactly."""
+    choice exactly. ENTRY 8N: close-ups honor the WIDE FALLBACK law —
+    a candidate with failed checks films the safe wider camera, so
+    the replayed pose equals what the pixels obeyed. return_placement
+    additionally yields (tuple, closeup_cand, failed_names_or_None)
+    for --diag scoring; default stays the bare tuple."""
     import cine_law
     if "refused" in shot:
         return None
@@ -1339,16 +1521,14 @@ def camera_for_shot(shot, mission, kinds, cine_res, box=None,
         center = ((bx[0][0] + bx[1][0]) / 2.0,
                   (bx[0][1] + bx[1][1]) / 2.0,
                   (bx[0][2] + bx[1][2]) / 2.0)
-        cand = place_closeup(center, bx, p[3] + 180.0,
-                             (cine_law.FOLLOW_FOCAL,
-                              cine_law.FOLLOW_APW_H,
-                              cine_law.apw_v(cine_law.FOLLOW_APW_H,
-                                             cine_res)),
+        _fopt = (cine_law.FOLLOW_FOCAL, cine_law.FOLLOW_APW_H,
+                 cine_law.apw_v(cine_law.FOLLOW_APW_H, cine_res))
+        cand = place_closeup(center, bx, p[3] + 180.0, _fopt,
                              cine_res, mode="follow", ground=ground,
                              blockers=blockers, sun_az_deg=SUN_AZ_DEG)
-        return (cand["pos"], cand["look"], cine_law.FOLLOW_FOCAL,
-                cine_law.FOLLOW_APW_H,
-                cine_law.apw_v(cine_law.FOLLOW_APW_H, cine_res))
+        return _finish_shot(cand, "follow", t, mission, kinds,
+                            cine_res, roles, ground,
+                            return_placement, _fopt)
     if shot["mode"] == "site":
         bx = box if box is not None else site_nominal_box(
             mission, shot["subject"], t)
@@ -1362,14 +1542,15 @@ def camera_for_shot(shot, mission, kinds, cine_res, box=None,
         # side the segment opened on) — but the fixed bearing is now
         # candidate ZERO, not the answer: the rejected batch showed
         # that exact bearing staring into House_6's glowing flank.
+        _sopt = (cine_law.SITE_FOCAL, cine_law.SITE_APW_H,
+                 cine_law.apw_v(cine_law.SITE_APW_H, cine_res))
         cand = place_closeup(center, bx, cine_law.SITE_AZ_DEG,
-            (cine_law.SITE_FOCAL, cine_law.SITE_APW_H,
-             cine_law.apw_v(cine_law.SITE_APW_H, cine_res)),
+            _sopt,
             cine_res, mode="site", ground=ground, blockers=blockers,
             sun_az_deg=SUN_AZ_DEG)
-        return (cand["pos"], cand["look"], cine_law.SITE_FOCAL,
-                cine_law.SITE_APW_H,
-                cine_law.apw_v(cine_law.SITE_APW_H, cine_res))
+        return _finish_shot(cand, "site", t, mission, kinds,
+                            cine_res, roles, ground,
+                            return_placement, _sopt)
     # wide (round four: the MISSION-AREA box — mobile hands' nominal
     # boxes at the shot instant + marker cubes, NOT the union of every
     # recorded row ever; that old box put the 300 m-away c2 in the
@@ -1380,9 +1561,32 @@ def camera_for_shot(shot, mission, kinds, cine_res, box=None,
                            cine_law.apw_v(cine_law.WIDE_APW_H,
                                           cine_res)),
                       cine_res, az_deg=SUN_AZ_DEG, ground=ground)
-    return (cand["pos"], cand["look"], cine_law.WIDE_FOCAL,
-            cine_law.WIDE_APW_H,
-            cine_law.apw_v(cine_law.WIDE_APW_H, cine_res))
+    tup = (cand["pos"], cand["look"], cine_law.WIDE_FOCAL,
+           cine_law.WIDE_APW_H,
+           cine_law.apw_v(cine_law.WIDE_APW_H, cine_res))
+    return tup if not return_placement else (tup, cand, None)
+
+
+def _finish_shot(cand, mode, t, mission, kinds, cine_res, roles,
+                 ground, return_placement, opt3):
+    """the ONE close-up exit of camera_for_shot: a clean candidate
+    returns its own pose; a candidate with ANY failed check applies
+    the ENTRY 8N WIDE FALLBACK (wide_fallback_needed) and returns the
+    SAFE wider pose — the same function the window calls, so replay
+    and pixels cannot drift."""
+    import cine_law
+    fb = wide_fallback_needed(cand, mode)
+    if fb is None:
+        tup = (cand["pos"], cand["look"], opt3[0], opt3[1], opt3[2])
+        return tup if not return_placement else (tup, cand, None)
+    wc = wide_fallback_cand(t, mission, kinds, cine_res, roles,
+                            ground)
+    wc["fallback_of"] = {"mode": mode, "failed": list(fb),
+                         "closeup_pos": list(cand["pos"])}
+    tup = (wc["pos"], wc["look"], cine_law.WIDE_FOCAL,
+           cine_law.WIDE_APW_H,
+           cine_law.apw_v(cine_law.WIDE_APW_H, cine_res))
+    return tup if not return_placement else (tup, cand, fb)
 
 
 def write_report(diag_dir, meta, shots):
@@ -1743,15 +1947,18 @@ def _self_check() -> int:
             # matched, and silently scored the wide shot against the
             # CLOSE-UP ceiling (0.92 > 0.62 = the XX). Rode the mode
             # set, not one literal.
-            hi_frac = (CLOSE_FRAC_HI if s["mode"] in ("follow", "site")
-                       else WIDE_FIT_FRAC)
-            say(framing_ok(px, res, max_dim_frac=hi_frac)
+            if s["mode"] in ("follow", "site"):
+                f_lo_r, hi_frac, _t_r = band_for(s["mode"])
+            else:
+                f_lo_r, hi_frac = MIN_SUBJECT_MAXDIM_FRAC, WIDE_FIT_FRAC
+            say(framing_ok(px, res, f_lo_r, hi_frac)
                 and clip_ok(px, 0.5, 2.0e4),
                 f"{s['shot_id']}: subject spans "
                 f"{100 * px['maxdim_frac']:.1f}% of the frame "
                 f"(LONGER axis: max(w/width, h/height)) — inside the "
-                f"[{100 * MIN_SUBJECT_MAXDIM_FRAC:g}%, "
-                f"{100 * hi_frac:g}%] round-four law. ROUND FOUR "
+                f"[{100 * f_lo_r:g}%, {100 * hi_frac:g}%] band "
+                f"for mode {s['mode']!r} (8N: mode-looked-up; "
+                "follow = medium distance + terrain). ROUND FOUR "
                 "moved the fraction PER-AXIS: the 15:51 crash_site "
                 "row printed 71.8% (maxdim/max-long-side) while a "
                 "894 px tall box ran through a 720 px frame — the "
@@ -1762,6 +1969,57 @@ def _self_check() -> int:
                 say(centered_ok(px, res),
                     f"{s['shot_id']}: subject bbox center inside the "
                     "middle band (edge-parked framing would FAIL here)")
+        # ENTRY 8N PURE TEETH for the two helpers the author's pixel
+        # review made law: cam_clear_ok (the lens itself must be clear
+        # — the intersecting-camera defect) and wide_fallback_needed
+        # (a failed close-up films the SAFE WIDE camera, never the
+        # best partial through a branch). Arithmetic only — no stage,
+        # no pxr. pytest tests/test_e8n_cine.py mirrors these; the LAW
+        # HOME pins its own arithmetic first.
+        _sb = ((0.0, 0.0, 0.0), (2.0, 2.0, 2.0))
+        _wl = [{"path": "/Wall", "lo": (4.0, -5.0, -1.0),
+                "hi": (6.0, 5.0, 5.0)}]
+        say(not cam_clear_ok((5.0, 0.0, 2.0), _sb, _wl),
+            "cam_clear_ok: a lens INSIDE a blocker box inflated by "
+            f"CAM_CLEAR_M={CAM_CLEAR_M:g} m FAILS — the author's "
+            "camera-intersecting-geometry class, refused at the "
+            "candidate stage")
+        say(cam_clear_ok((12.0, 0.0, 2.0), _sb, _wl),
+            "cam_clear_ok: the SAME lens 5 m clear PASSES — the check "
+            "bites at the wall, not everywhere (a law every candidate "
+            "fails is a wrong law)")
+        say(not cam_clear_ok((1.0, 1.0, 1.0), _sb, []),
+            "cam_clear_ok: a lens inside the SUBJECT box inflated by "
+            f"ROBOT_CLEAR_M={ROBOT_CLEAR_M:g} m FAILS even with zero "
+            "blockers — a camera inside the robot films the inside of "
+            "the robot")
+        _pile = [{"path": "/Occluders/pile", "lo": (1.6, 0.9, 0.9),
+                  "hi": (2.4, 1.1, 1.1)}]  # row CENTER inside _sb
+        say(cam_clear_ok((2.0, 1.0, 5.0), _sb, _pile),
+            "cam_clear_ok: a scan row whose CENTER is inside the "
+            "subject is SUBJECT content, never a blocker — the "
+            "box_interior skip mirrored here too (the debris pile in "
+            "its own shot's box)")
+        _tree = [{"path": "/Tree", "lo": (1.6, 0.9, 2.4),
+                  "hi": (2.4, 1.1, 3.6)}]  # CENTER outside _sb
+        say(not cam_clear_ok((2.0, 1.0, 5.0), _sb, _tree),
+            "cam_clear_ok: a NON-interior row at the same spot is NOT "
+            "skipped — the skip is per-row GEOMETRY, not a category "
+            "exemption (a real tree never gets excused)")
+        say(wide_fallback_needed({"failed": []}, "follow") is None
+            and wide_fallback_needed(None, "follow") is None,
+            "wide_fallback_needed: a CLEAN close-up (or no candidate "
+            "at all) keeps its close-up — the fallback never fires "
+            "unbidden and never steals a good shot")
+        _badf = ["cam_clear", "visibility"]
+        say(wide_fallback_needed({"failed": _badf}, "follow") == _badf
+            and wide_fallback_needed({"failed": _badf}, "site") == _badf,
+            "wide_fallback_needed: a close-up candidate with ANY "
+            "failed check returns its failures — the WHY rides the "
+            "record into placement[\"fallback_of\"] for the auditor")
+        say(wide_fallback_needed({"failed": _badf}, "wide") is None,
+            "wide_fallback_needed: the WIDE camera is the SAFE END of "
+            "the ladder, never its own fallback (no infinite widen)")
         # the ONE box both ends aim at (site_nominal_box, above): the
         # pile is subject content ONLY while it is PRESENT — the
         # v2_cut manifest carries exactly ONE edit (the t=245 clear
@@ -2032,8 +2290,11 @@ def _self_check() -> int:
     # FRAMING reasons" — the tree stopped being the discriminator
     # and the teeth stopped proving what they claim. Probed first
     # (dbg1.py, out/e41c4_probes), then fixed: a flat 2.4 m box puts
-    # the base candidate honestly inside the band (vertical ~0.5,
-    # ceiling 0.62, d0 lands the horizontal at the 35% target), so
+    # the base candidate honestly inside the band (ROUND FIVE 8N:
+    # d0 solves BOTH axes toward the 32% follow target via the
+    # correction above — horizontal-only would solve 14.06 m and
+    # measure 51.1%, the exact over-ceiling defect this round
+    # convicted; corrected, (0,0) lands 31.7%), so
     # the tree's rayset is again what moves the answer. This is the
     # fixture-not-production rhyme paid in the OPPOSITE direction:
     # the teeth must stay able to say what they say UNDER the law.
@@ -2046,9 +2307,12 @@ def _self_check() -> int:
         "open ground, no blockers/ground: candidate (0,0) — base "
         "bearing, base distance — wins, and the ladder's arithmetic "
         f"lands the subject at {100 * p0['px']['maxdim_frac']:.1f}% "
-        "PER-AXIS inside the band: d0 solves the horizontal toward "
-        "the 35% target and the 30 deg tilt-projected vertical rides "
-        "under the 62% ceiling (the d0 SOLVE + per-axis law working, "
+        "PER-AXIS inside the band: d0 solves BOTH axes toward the "
+        "32% FOLLOW target (the 8N correction — horizontal-only "
+        "solves 14.06 m and measures 51.1%, the over-ceiling defect "
+        "this round named) and the 30 deg tilt-projected vertical "
+        "rides under the 42% ceiling (the d0 SOLVE + per-axis law "
+        "working, "
         "not luck — and NOT a hair's width either: the fixture moved "
         "to keep this tooth honest after the axis change, see the "
         "box_p comment above)")
@@ -2253,8 +2517,8 @@ def _self_check() -> int:
         "OUTSIDE the z-slab never enters. The clip's arithmetic is "
         "pinned, not implied by the fixture above")
     pg = place_closeup(cen_p, box_p, 0.0, opt_p, res_p,
-                       ground=lambda x, y: 45.0)
-    say(pg["lift_m"] > 0.0 and abs(pg["pos"][2] - (45.0
+                       ground=lambda x, y: 50.0)
+    say(pg["lift_m"] > 0.0 and abs(pg["pos"][2] - (50.0
         + CAM_ABOVE_GROUND_M)) < 1e-9,
         "a lens computed UNDER (terrain + CAM_ABOVE_GROUND_M) is "
         "RAISED to exactly that floor and the lift rides the report "
@@ -2271,12 +2535,23 @@ def _self_check() -> int:
     # fixture THROUGH ROUND THREE — and the rhyme fired AGAIN in
     # round four: with the per-axis ratio (h/720 not h/1280) and the
     # re-squared box, 60 m passed at frac 0.31 (dbg2.py — the break
-    # I asserted had stopped happening). 68 m (lens to 74, the box
-    # a full 34 m below) is the re-measured "hill the camera cannot
-    # shoot across". Every time a law moves, EVERY fixture that
-    # depends on its numbers moves, or the tooth goes quietly vacuous.)
+    # I asserted had stopped happening). The rhyme fired a THIRD time
+    # in ROUND FIVE (8N): the mode band moved the follow floor to
+    # 0.26 AND the both-axes correction moved the solve (horizontal-
+    # only d0 = 14.06 measured frac 51.1% — the exact "fills the
+    # frame" defect — corrected to 22.5 m, frac 31.7%), so 45 m no
+    # LONGER lifts anything (the corrected natural lens sits at
+    # z 51.23, floor 51.0) and 68 m now FITS: the best partial
+    # candidate (1,1) rides the 0.82 rung to frac 0.2611, 0.0011
+    # above the floor (margin LOUD — an edge this thin is a fixture
+    # fact, not a law fact). The re-measured "hill the camera cannot
+    # shoot across" is 75 m: the lens rides to 81, EVERY candidate
+    # lands under the 26% floor (winner 22.9%), failed == ['framing']
+    # across the whole ladder. Every time a law moves, EVERY fixture
+    # that depends on its numbers moves, or the tooth goes quietly
+    # vacuous.)
     say(place_closeup(cen_p, box_p, 0.0, opt_p, res_p,
-                      ground=lambda x, y: 68.0)["failed"]
+                      ground=lambda x, y: 75.0)["failed"]
         == ["framing"],
         "when the terrain lift BREAKS the framing band the best "
         "partial comes back with the check NAMED ('framing', every "
@@ -2487,7 +2762,7 @@ def _self_check() -> int:
     # halves or the drift half-wins; the forbidden spelling is
     # ASSEMBLED APART so this very line cannot self-satisfy).
     _src = Path(__file__).resolve().read_text()
-    say(isinstance(LAWS_ERA, str) and "ROUND FOUR" in LAWS_ERA
+    say(isinstance(LAWS_ERA, str) and "ROUND FIVE" in LAWS_ERA
         and "cluster_lists" + "(" not in _src,
         f"LAWS_ERA = {LAWS_ERA!r} is the stamp meta carries and the "
         "recheck demands; the convicted cluster_lists CALL is absent "

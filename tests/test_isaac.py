@@ -154,6 +154,95 @@ def test_marker_law_and_digest(tmp_path):
     assert Path(m1["world"]["usd"]).exists()
 
 
+def test_empty_ground_world_stage_b(tmp_path):
+    """stage-b-style world: {empty: true, boxes: [one slab]} — the
+    loader's law (World.empty + planted boxes) mirrored by the manifest.
+    Truth demanded: NO map stage, the ONE slab is the ONLY occluder,
+    marker z = flat-ground 0.6, edits score against the planted count,
+    and the EVIDENCE law (capture plan) is untouched by the stage."""
+    od = _mini_out(tmp_path)                      # same agents/sites/
+    yc = tmp_path / "empty.yaml"                  # ledgers, EMPTY world
+    yc.write_text("""
+world:
+  empty: true
+  boxes:
+    - [[-10.0, -10.0, 0.0], [10.0, 10.0, 3.0]]
+fleet:
+  c2: {pos: [0, 0], tempo_s: 10}
+  rover_b:
+    start: [130.0, 105.0]
+    camera: {focal_mm: 8.0, res_x: 960, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+  uav:
+    start: [75.0, 250.0]
+    camera: {focal_mm: 8.0, res_x: 960, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+sites:
+  - name: crash_w
+    kind: crash
+    pos: [75.0, 275.0]
+""")
+    legacy = imod.build(od)                       # terrain-shape build
+    od2 = tmp_path / "out_empty"
+    od2.mkdir()
+    (od2 / "scenario.json").write_text(
+        json.dumps({"scen": "mini", "source_path": str(yc)}))
+    for f in ("positions.jsonl", "decisions.jsonl"):
+        (od2 / f).write_text((tmp_path / "out" / f).read_text())
+    m = imod.build(od2)
+    assert m["digest"] == imod.build(od2)["digest"]
+    assert m["world"]["usd"] is None and m["world"]["empty"] is True
+    assert m["world"]["bounds_m"] == [-500.0, -500.0, 500.0, 500.0]
+    assert len(m["occluders"]) == 1
+    oc = m["occluders"][0]
+    assert (oc["name"], oc["planted"], oc["lo"], oc["hi"]) == (
+        "planted_0", True, [-10.0, -10.0, 0.0], [10.0, 10.0, 3.0])
+    assert abs(m["markers"][0]["pos"][2] - 0.6) < 1e-9
+    assert [(c["t"], c["expect"]) for c in m["captures"]] == \
+           [(c["t"], c["expect"]) for c in legacy["captures"]]
+    (od2 / "world_edits.jsonl").write_text(json.dumps(
+        {"agent": "rover_b", "boxes": [0], "kind": "push_debris",
+         "site": "crash_w", "t": 125.0}) + "\n")
+    assert imod.build(od2)["edits"] == [{"t": 125.0, "boxes": [0]}]
+    (od2 / "world_edits.jsonl").write_text(json.dumps(
+        {"agent": "rover_b", "boxes": [1], "kind": "push_debris",
+         "site": "crash_w", "t": 125.0}) + "\n")
+    try:
+        imod.build(od2)
+        raise AssertionError("edit citing a second box must REFUSE")
+    except ValueError:
+        pass
+
+
+def test_cine_world_loader_mirror_empty_and_map():
+    """ENTRY 8G: the --cine ground/world must be the LOADER's world
+    through ONE function (visual_playback.cine_world -> manifest.
+    _world_and_stage) for BOTH stage shapes: the empty stage-b
+    scenario gets the sim's OWN World.empty() + the planted slab (flat
+    z=0 ground, 1e9 off-grid); a map scenario gets the unchanged 41b
+    World(terrain, geom); a scenario declaring NEITHER REFUSES — the
+    --cine refuse law, moved to the loader call, never removed."""
+    w = vpmod.cine_world({"world": {"empty": True, "boxes": [
+        [[-10.0, -10.0, 0.0], [10.0, 10.0, 3.0]]]}})
+    assert list(w.name) == ["planted_0"]
+    assert [float(v) for v in w.lo[0]] == [-10.0, -10.0, 0.0]
+    assert [float(v) for v in w.hi[0]] == [10.0, 10.0, 3.0]
+    assert w.ground_at(0.0, 0.0) == 0.0
+    assert w.ground_at(-500.0, 500.0) == 0.0        # grid corners ride it
+    assert w.ground_at(1.0e6, 0.0) >= 1e8           # 1e9 outside: sim law
+    # the map path stays BIT-IDENTICAL: the pinned x1 scenario world
+    import yaml
+    cfg = yaml.safe_load(
+        (ROOT / "scenarios" / "x1_centralized.yaml").read_text())
+    wm = vpmod.cine_world(cfg)
+    g = wm.ground_at(90.0, 235.0)                   # a recorded x1 park
+    assert abs(g) < 100.0 and len(wm.lo) >= 700     # real terrain + props
+    try:
+        vpmod.cine_world({"world": {}})
+        raise AssertionError("a world declaring NEITHER terrain nor "
+                             "empty must REFUSE at startup")
+    except KeyError:
+        pass
+
+
 def test_yaw_is_motion_not_myth(tmp_path):
     m = imod.build(_mini_out(tmp_path))
     import math
@@ -828,8 +917,12 @@ def test_render_law_check_builds_the_law_world_with_installed_pxr():
     r = subprocess.run([str(vp), "isaac/render_playback.py", "--law-check"],
                        cwd=str(ROOT), capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert "LAW_CHECK" + "_OK 16" in r.stdout   # entry 29: 13 -> 16,
-    # the PARTS spelling kept (lesson 20 the LABEL): the dead-feed
+    assert "LAW_CHECK" + "_OK 22" in r.stdout   # entry 29: 13 -> 16;
+    # entry 8C: 16 -> 22 (six EMPTY-GROUND/planted probes: flat /Ground
+    # defined for world.empty, NO plane on the usd path, planted slab
+    # cube on its exact AABB, planted rides oc_prims + edit law,
+    # stand-before/clear-at own t). the PARTS spelling kept (lesson 20
+    # the LABEL): the dead-feed
     # wake law is GUARDED under the batch's own venv python too
     # and the ORDER pin, always-on even without the venv: in the
     # occluder block, translate must be LISTED before scale

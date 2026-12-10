@@ -251,6 +251,34 @@ sun+dome — measured: even the pinned evidence blind controls are luma
 A frame is only saved after rep.orchestrator.step() filled its rgb
 annotator (Replicator 1.13 law, inherited: app.update() never fills
 get_data).
+
+ASSET 8W (author brief 2026-12-06, the verdict on the 8V video:
+"jittery, confusing cuts, robots too small") — --follow-agent AGENT
+--follow-interval T0:T1 [--follow-dt 0.25] is an OPT-IN CONTINUOUS
+HOVER-FOLLOW camera, and it is the ONLY recorded view in that mode:
+the event-cut plan (segment_plan, wide/site/follow CUTS, the wide
+fallback) is NOT built there. ONE camera (/PlaybackCams/follow, the
+8N MEDIUM-distance follow optics), ONE subject, ONE path over the
+interval at a fixed sim grid (the 8T grid law — count known before
+the loop). The whole track is computed BEFORE the first render by
+isaac/follow_law.hover_track: the lens hovers above-and-behind the
+EMA of the RECORDED motion bearing at an aperture-solved standoff
+(diag_law.solve_d0, shared with the event-cut law), and EVERY
+candidate passes the SAME six shipped 8N checks (frustum / clip /
+follow band 26-42% — "too small" cannot return / centered /
+cam_clear / 9-ray rayset over the stage scan + 2 m terrain).
+Smoothing moves the CAMERA only; the robot rides pose_at rows at
+exactly the grid times (nearest row, never interpolated, never a
+sample between them), and every check runs against the REAL box.
+If ANY tick has no full-pass candidate the session prints FOLLOW
+PATH REFUSED with the failed check names + actual blocker paths and
+exits 1 BEFORE rendering — NO silent wide overview (the brief's
+explicit-report law; a distant fallback simply does not exist in
+this mode). Burned text is minimal (cine_law.hover_hud: honesty
+line + controller note, agent, sim t — nothing else); follow_track.
+.jsonl rides the recording with every placement row, and meta.json
+names the mode + its laws. The interval must touch the mission span
+and the agent must be in the manifest — refused before the GPU.
 """
 from __future__ import annotations
 
@@ -278,11 +306,23 @@ import diag_law                        # noqa: E402  entry 41c CPU law:
                                         # the SAME event plan, framing
                                         # / clip / occlusion / report
                                         # laws (stdlib only)
+import follow_law                      # noqa: E402  ASSET 8W CPU law:
+                                        # the hover-follow CONTINUOUS
+                                        # camera — one subject, one
+                                        # path, no event cuts; the
+                                        # shipped 8N checks decide every
+                                        # tick; no usable path = a
+                                        # LOUD refusal, never a
+                                        # distant fallback (stdlib only)
 import presentation                    # noqa: E402  entry 24 text laws:
                                         # event_callout only for the shot
                                         # band (PIL+stdlib, venv-safe)
 import replay_law                      # noqa: E402  CPU law — no pxr, safe anywhere
 import render_playback as rpmod        # noqa: E402  THE stage law, reused whole
+import manifest as manmod              # noqa: E402  the loader mirror
+                                       # (_world_and_stage) reused whole:
+                                       # the --cine world law is the ONE
+                                       # function that built the manifest
 # (render_playback's module level is stdlib+numpy+PIL only — its pxr/omni/
 # isaacsim imports live inside ITS main(), so importing it here keeps this
 # file importable by system python3 too; the reuse is therefore pinned, not
@@ -1040,7 +1080,28 @@ def scan_visible_blockers(stage, Usd, UsdGeom, Gf):
                                UsdGeom.Tokens.render],
                               useExtentsHint=True)
     rows, hidden, skipped = [], 0, 0
-    for prim in stage.Traverse():
+    # ENTRY 8N: INSTANCE PROXIES. The author's world_v1 review named
+    # tree BRANCHES blocking follow shots, and the scan had NO
+    # ARITHMETIC about them: vegetation in the composed USD rides
+    # USD instance proxies, and a bare stage.Traverse() never
+    # descends into a proxy — the branch geometry was simply not in
+    # the set the rays tested ("an HONEST test against the WRONG
+    # SET", the same failure mode this function was built to end,
+    # one level deeper). Usd.TraverseInstanceProxies() visits the
+    # proxies' LEAF geometry under each instance path (per-instance
+    # boxes, exactly what a ray hits); a build without the symbol
+    # falls back to the bare walk and SAYS SO in the scan line — a
+    # silently-degraded visibility set is the fiction this whole
+    # function exists to prevent.
+    _prox = getattr(Usd, "TraverseInstanceProxies", None)
+    _walk = (stage.Traverse(_prox()) if _prox is not None
+             else stage.Traverse())
+    if _prox is None:
+        print("visibility scan: WARNING — this build has no "
+              "Usd.TraverseInstanceProxies; instanced vegetation is "
+              "NOT in the tested set (stated, never silent)",
+              flush=True)
+    for prim in _walk:
         # ONLY leaf geometry types get a row: the measured_world_aabb
         # trap is live HERE too — ComputeWorldBound on a geometry prim
         # with its own xformOps returns the LOCAL range (ancestor
@@ -1091,10 +1152,31 @@ def scan_visible_blockers(stage, Usd, UsdGeom, Gf):
             continue
         rows.append({"path": pth, "lo": lo, "hi": hi})
     print(f"visibility scan: {len(rows)} VISIBLE prims (skipped "
-          f"{skipped} machinery-prefixed, {hidden} hidden-by-law) — "
+          f"{skipped} machinery-prefixed, {hidden} hidden-by-law; "
+          f"traversal {'WITH' if _prox is not None else 'WITHOUT'} "
+          "instance proxies) — "
           "the set the rayset tests, stored in report.json",
           flush=True)
     return rows
+
+
+def cine_world(scen):
+    """THE --cine ground/world source for BOTH ends (the window's
+    _session and --gfx-check item 15): ONE call to isaac/manifest.py's
+    own loader mirror _world_and_stage — the SAME function that BUILT
+    the manifest's world/occluder blocks from the same resolved
+    scenario — so the camera ground laws stand on exactly the world the
+    ledgers were scored on. Map scenarios (x1/s1/s2): the UNCHANGED 41b
+    World(terrain_heights_npy, geom_npz). Empty scenarios (stage-b,
+    entry 8G): World.empty() + the scenario's PLANTED boxes — rollout's
+    planting law, mirrored by the manifest and reused here, never
+    re-typed: the flat test grid the rl_coord runs actually ran on,
+    slab included. A scenario declaring NEITHER terrain NOR empty
+    raises HERE: the --cine session REFUSES to start rather than place
+    cameras with a silently-skipped terrain check (the round-three law
+    UNCHANGED — only its point moved to this one loader call)."""
+    w, _usd = manmod._world_and_stage(scen)
+    return w
 
 
 def _session(app, mission, args) -> int:
@@ -1111,11 +1193,27 @@ def _session(app, mission, args) -> int:
     state = None                                     #   these exist no
     input_if = keyboard = kb_sub = any_sub = None    #   matter where we died
     ev_subs, stream_ok = [], False
+    # ASSET 8W: the hover-follow mode's state (computed after the
+    # stage scan, BEFORE the loop — a refusal must not burn a single
+    # render cycle, and an accepted track is LOOKED UP per frame, so
+    # the pixels obey exactly the plan the CPU cert replays).
+    follow = getattr(args, "follow_agent", None)
+    follow_rows, follow_grid, follow_by_t = [], [], {}
+    follow_ops = None
 
     ctx = omni.usd.get_context()                  # NOT Usd.Stage.Open —
-    if not ctx.open_stage(mission.man["world"]["usd"]):   # a disconnected
-        print("open_stage failed; nothing rendered")     # stage is invisible
-        return 1                                        # to RTX/Replicator
+    if mission.man["world"].get("usd"):           # a disconnected
+        if not ctx.open_stage(mission.man["world"]["usd"]):  # stage is
+            print("open_stage failed; nothing rendered")     # invisible to
+            return 1                                       # RTX/Replicator
+    elif mission.man["world"].get("empty"):
+        ctx.new_stage()      # EMPTY-GROUND world (stage-b law): ground
+        print("stage: empty session stage — ground plane rides "  # plane rides
+              "law_world")                                       # law_world
+    else:
+        print("manifest world declares neither usd nor empty; "
+              "nothing rendered")
+        return 1
     stage = ctx.get_stage()
     oc_prims, removed_at = rpmod.law_world(stage, mission.man, UsdGeom,
                                            UsdLux, UsdShade, Sdf, Gf)
@@ -1183,7 +1281,7 @@ def _session(app, mission, args) -> int:
               f"{'+' + '+'.join(CINE_GROUND_TOOLS[tg]) if tg in CINE_GROUND_TOOLS else 'NO TOOL'}",
               flush=True)
 
-    if args.cine:
+    if args.cine or follow:
         # ---- entry 41b RECOGNIZABLE BODIES (--cine), NOW BUILT BY
         # build_cine_bodies ABOVE (module level). WHY the extraction is
         # not cosmetics: the author's 2026-12-01 GPU window died INSIDE
@@ -1303,81 +1401,139 @@ def _session(app, mission, args) -> int:
     cine_plan, cine_ops, cine_prim = [], None, None
     WIDE = None
     # round three: the placement law's two verification sets, filled
-    # only for --cine (terrain imported once; stage scanned once,
-    # AFTER every window prim exists)
+    # for --cine OR --follow (8W: the hover-follow track certifies
+    # against the SAME terrain + the SAME stage scan the --cine ladder
+    # reads — one world under both camera laws; terrain imported once,
+    # stage scanned once, AFTER every window prim exists)
     ground_fn, scan_rows, wreckage = None, [], {}
     wreck_imgs = []          # round four: (Imageable beam prim,
                              # clear_t) handles driving the beams'
                              # clear-at-t law in apply()
-    if args.cine:
-        cam = UsdGeom.Camera.Define(stage, "/PlaybackCams/cine")
-        cam.GetFocalLengthAttr().Set(cine_law.WIDE_FOCAL)
-        cam.GetHorizontalApertureAttr().Set(cine_law.WIDE_APW_H)
-        cam.GetVerticalApertureAttr().Set(
-            cine_law.apw_v(cine_law.WIDE_APW_H, cine_res))
-        cam.GetClippingRangeAttr().Set(Gf.Vec2f(0.5, 2.0e4))
-        xf = UsdGeom.Xformable(cam)
-        cine_ops = (xf.AddTranslateOp(), xf.AddOrientOp())
-        cams["cine"] = "/PlaybackCams/cine"
-        cine_prim = cam
-        # ROUND THREE terrain set for the placement laws: src/world.py
-        # World, IMPORTED (not reimplemented — its bilinear
-        # ground_at, 1e9-outside law and LOS sampling are the sim's
-        # own; a re-implementation here would be a second law to
-        # drift). If the manifest's terrain cannot load, this session
+    if args.cine or follow:
+        if args.cine:
+            cam = UsdGeom.Camera.Define(stage, "/PlaybackCams/cine")
+            cam.GetFocalLengthAttr().Set(cine_law.WIDE_FOCAL)
+            cam.GetHorizontalApertureAttr().Set(cine_law.WIDE_APW_H)
+            cam.GetVerticalApertureAttr().Set(
+                cine_law.apw_v(cine_law.WIDE_APW_H, cine_res))
+            cam.GetClippingRangeAttr().Set(Gf.Vec2f(0.5, 2.0e4))
+            xf = UsdGeom.Xformable(cam)
+            cine_ops = (xf.AddTranslateOp(), xf.AddOrientOp())
+            cams["cine"] = "/PlaybackCams/cine"
+            cine_prim = cam
+        # ROUND THREE terrain set for the placement laws: the WORLD
+        # arrives through cine_world() — the manifest's OWN loader
+        # mirror, which IMPORTS (never reimplements) src/world.py's
+        # World: its bilinear ground_at, 1e9-outside law and LOS
+        # sampling are the sim's own; a re-implementation here would
+        # be a second law to drift. If the scenario's world cannot
+        # load — it declares NEITHER terrain NOR empty — this session
         # REFUSES to start a --cine run: placement claims a terrain
         # clearance check, and a silently-skipped check is the
         # phantom-claim class — the ONLY honest skip is the loud
         # one place_closeup stamps (terrain_skipped), which here
         # would misreport the whole batch, so we die at startup
-        # instead.
-        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-        from src.world import World as _World
-        _wld = _World(mission.man["world"]["terrain_npy"],
-                      mission.man["world"]["geom_npz"])
-        ground_fn = _wld.ground_at
-        print(f"TERRAIN: src/world.py World over "
-              f"{mission.man['world']['terrain_npy']} — bilinear "
-              "ground_at, 1e9 off-grid (the sim's own LOS law)",
-              flush=True)
-        # the WIDE start pose, BISECTED (place_wide): the 41b
-        # fit_wide/wide_cam pair fit a 2-D radius then multiplied
-        # coverage by cos(elev) — the rejected batch overflowed
-        # (onframe_frac 0.65, framing_ok TRUE — the union-AABB
-        # lesson again). The bisect lands at the CLOSEST pose whose
-        # projected cluster fits WIDE_FIT_FRAC. ROUND FOUR (author's
-        # item 2, "the robots are too small, and too much of the
-        # frame is empty"): the box is diag_law.wide_box — the MOBILE
-        # hands' nominal boxes + marker cubes, NOT cluster_lists'
-        # union over every recorded row (the c2 node sits 300 m from
-        # the hands, so the fit backed off to ~450 m and every rover
-        # became a smudge); the bearing starts sun-side (SUN_AZ_DEG).
-        # Same law the _diag row and the CPU recheck read.
-        wbox = diag_law.wide_box(mission, kinds, tools, mission.t0)
-        wcand = diag_law.place_wide(wbox, (
-            cine_law.WIDE_FOCAL, cine_law.WIDE_APW_H,
-            cine_law.apw_v(cine_law.WIDE_APW_H, cine_res)),
-            cine_res, az_deg=diag_law.SUN_AZ_DEG, ground=ground_fn)
-        WIDE = (wcand["pos"], wcand["look"],
-                (cine_law.WIDE_FOCAL, cine_law.WIDE_APW_H))
-        print(f"WIDE start: hands+markers box at t0 "
-              f"{[round(v, 1) for v in wbox[0]]} .. "
-              f"{[round(v, 1) for v in wbox[1]]} lands at "
-              f"{100 * wcand['px']['maxdim_frac']:.1f}% of the frame "
-              f"(fit law <= {100 * diag_law.WIDE_FIT_FRAC:g}%); the "
-              "41b formula overflowed — replaced whole", flush=True)
-        cine_plan = cine_law.segment_plan(mission.key_events(),
-                                          mission.cam_agents(),
-                                          mission.t0, mission.t_end)
-        print(f"CINE: {len(cine_plan)} event-derived shots over "
-              f"{mission.t_end - mission.t0:.0f} sim s "
-              f"(cadence {args.cine_dt:g} SIM s/frame — uniform by "
-              "construction; the honest WALL capture times still ride "
-              "events.jsonl):", flush=True)
-        for s2 in cine_plan:
-            print(f"  [{s2['t0']:6.1f} .. {s2['t1']:6.1f}] "
-                  f"{s2['mode']:<6} {str(s2['subject'] or ''):<8} "
-                  f"because: {s2['why']}", flush=True)
+        # instead. ENTRY 8G: the stage-b EMPTY grid is now a legal
+        # --cine world — World.empty() + the scenario's planted slab
+        # (the loader's planting law, mirrored from the pinned
+        # manifest and re-checked below), the SAME flat test world the
+        # stage-b ledgers ran on — NEVER world_v1 painted under a
+        # flat-grid mission.
+        _cine_wld = cine_world(mission.scen)
+        ground_fn = _cine_wld.ground_at
+        if mission.man["world"].get("empty"):
+            _mir15 = {n: ([float(v) for v in lo], [float(v) for v in hi])
+                      for n, lo, hi in zip(_cine_wld.name, _cine_wld.lo,
+                                           _cine_wld.hi)}
+            if (len(_mir15) != sum(1 for o in mission.man["occluders"]
+                                   if o.get("planted"))
+                    or any(_mir15.get(o["name"]) != (o["lo"], o["hi"])
+                           for o in mission.man["occluders"]
+                           if o.get("planted"))):
+                raise ValueError(
+                    "cine world mirror != the manifest's planted "
+                    "geometry — the --cine camera would ground on a "
+                    "world the ledgers never ran on")
+            print(f"TERRAIN: EMPTY FLAT TEST GRID (stage-b law) — "
+                  f"World.empty() over bounds "
+                  f"{mission.man['world']['bounds_m']}, "
+                  f"{len(_mir15)} planted obstacle(s) {sorted(_mir15)} "
+                  "— mirror re-checked against the pinned manifest; "
+                  "this footage depicts the stage-b TEST GRID, NOT "
+                  "world_v1 terrain", flush=True)
+        else:
+            print(f"TERRAIN: src/world.py World over "
+                  f"{mission.man['world']['terrain_npy']} — bilinear "
+                  "ground_at, 1e9 off-grid (the sim's own LOS law)",
+                  flush=True)
+        if args.cine:
+            # the WIDE start pose, BISECTED (place_wide): the 41b
+            # fit_wide/wide_cam pair fit a 2-D radius then multiplied
+            # coverage by cos(elev) — the rejected batch overflowed
+            # (onframe_frac 0.65, framing_ok TRUE — the union-AABB
+            # lesson again). The bisect lands at the CLOSEST pose whose
+            # projected cluster fits WIDE_FIT_FRAC. ROUND FOUR (author's
+            # item 2, "the robots are too small, and too much of the
+            # frame is empty"): the box is diag_law.wide_box — the MOBILE
+            # hands' nominal boxes + marker cubes, NOT cluster_lists'
+            # union over every recorded row (the c2 node sits 300 m from
+            # the hands, so the fit backed off to ~450 m and every rover
+            # became a smudge); the bearing starts sun-side (SUN_AZ_DEG).
+            # Same law the _diag row and the CPU recheck read.
+            wbox = diag_law.wide_box(mission, kinds, tools, mission.t0)
+            wcand = diag_law.place_wide(wbox, (
+                cine_law.WIDE_FOCAL, cine_law.WIDE_APW_H,
+                cine_law.apw_v(cine_law.WIDE_APW_H, cine_res)),
+                cine_res, az_deg=diag_law.SUN_AZ_DEG, ground=ground_fn)
+            WIDE = (wcand["pos"], wcand["look"],
+                    (cine_law.WIDE_FOCAL, cine_law.WIDE_APW_H))
+            print(f"WIDE start: hands+markers box at t0 "
+                  f"{[round(v, 1) for v in wbox[0]]} .. "
+                  f"{[round(v, 1) for v in wbox[1]]} lands at "
+                  f"{100 * wcand['px']['maxdim_frac']:.1f}% of the "
+                  "frame "
+                  f"(fit law <= {100 * diag_law.WIDE_FIT_FRAC:g}%); the "
+                  "41b formula overflowed — replaced whole", flush=True)
+            cine_plan = cine_law.segment_plan(mission.key_events(),
+                                              mission.cam_agents(),
+                                              mission.t0, mission.t_end)
+            print(f"CINE: {len(cine_plan)} event-derived shots over "
+                  f"{mission.t_end - mission.t0:.0f} sim s "
+                  f"(cadence {args.cine_dt:g} SIM s/frame — an EXACT "
+                  "GRID "
+                  "step in the unattended --offscreen --record pass "
+                  "(entry 8T: spacing and count are law); a MINIMUM "
+                  "spacing under a human window (wall-clock honesty "
+                  "law); "
+                  "the honest WALL capture times still ride "
+                  "events.jsonl):", flush=True)
+            for s2 in cine_plan:
+                print(f"  [{s2['t0']:6.1f} .. {s2['t1']:6.1f}] "
+                      f"{s2['mode']:<6} {str(s2['subject'] or ''):<8} "
+                      f"because: {s2['why']}", flush=True)
+        else:
+            # ASSET 8W follow camera prim. ONE extra camera, and it is
+            # the ONLY moving cam this mode records: no segment plan,
+            # no site shot, no wide fit — the event-cut apparatus
+            # above is simply not built for --follow.
+            fcam = UsdGeom.Camera.Define(stage, "/PlaybackCams/follow")
+            fcam.GetFocalLengthAttr().Set(cine_law.FOLLOW_FOCAL)
+            fcam.GetHorizontalApertureAttr().Set(cine_law.FOLLOW_APW_H)
+            fcam.GetVerticalApertureAttr().Set(
+                cine_law.apw_v(cine_law.FOLLOW_APW_H, cine_res))
+            fcam.GetClippingRangeAttr().Set(
+                Gf.Vec2f(follow_law.CLIP_NEAR, follow_law.CLIP_FAR))
+            fxf = UsdGeom.Xformable(fcam)
+            follow_ops = (fxf.AddTranslateOp(), fxf.AddOrientOp())
+            cams["follow"] = "/PlaybackCams/follow"
+            print(f"FOLLOW CAM: /PlaybackCams/follow — focal "
+                  f"{cine_law.FOLLOW_FOCAL:g} mm / aperture "
+                  f"{cine_law.FOLLOW_APW_H:g} mm (the 8N MEDIUM-"
+                  f"distance follow optics), res {cine_res}, clip "
+                  f"[{follow_law.CLIP_NEAR:g},{follow_law.CLIP_FAR:g}] "
+                  "— placements computed by isaac/follow_law below "
+                  "BEFORE the loop (refusal cannot burn a frame)",
+                  flush=True)
 
     # ---- task-site BEACONS: 60 m translucent green columns at the
     # sites
@@ -1449,11 +1605,12 @@ def _session(app, mission, args) -> int:
           "no emissive at all); they clear at t="
           + ", ".join(str(e["t"]) for e in mission.edits), flush=True)
 
-    if args.cine:
+    if args.cine or follow:
         # crash-site WRECKAGE paint (ledger pile footprints, muted
         # rust/steel beams) — see build_wreckage's docstring for the
         # brief limit it honors (paint only; no invented action or
-        # observation; pile edit semantics UNMOVED).
+        # observation; pile edit semantics UNMOVED). 8W: built for
+        # --follow too — same stage, same paints, same clear-at-t law.
         wreckage = build_wreckage(stage, mission.man, rpmod,
                                   UsdGeom, UsdShade, Sdf, Gf)
         # round four: the beams belong to a pile that CLEARS at its
@@ -1485,6 +1642,11 @@ def _session(app, mission, args) -> int:
     if "cine" in cams:                             # --cine: the
         views = ["cine"] + [v for v in views       # recording rides
                             if v != "cine"]        # views[v_i] → cine
+    if "follow" in cams:                           # ASSET 8W: same
+        views = ["follow"] + [v for v in views     # law, one camera
+                              if v != "follow"]    # earlier (the two
+                                                   # modes are mutually
+                                                   # exclusive in main)
     if args.view:
         key = f"eye:{args.view}"
         if key not in cams:
@@ -1572,7 +1734,136 @@ def _session(app, mission, args) -> int:
                   "keys still ride the device-agnostic subscription")
 
     wait_first = args.stream and stream_ok and not args.stream_nowait
-    state = {"t": mission.t0, "playing": not wait_first,
+    # ENTRY 8N, requirement 7+8: the OPTIONAL PRESENTATION PLAYBACK
+    # INTERVAL (--cine-interval T0:T1, validated/parsed once in main).
+    # It moves ONLY where this window STARTS and where it STOPS.
+    # Every ledger, the 300 s position rows, the frame->sim-t sidecar
+    # law and the HUD's "t=…/{mission.t_end:g} s" denominator are
+    # UNCHANGED — the interval is a window ON the mission, never a
+    # cut of it. With NO interval the FULL mission plays: nothing
+    # auto-cuts at t=60, so the rule arm's POST-GOAL rover work (the
+    # 8L pair: comms restore at 62.6/128.4 s, the slab shove at
+    # 219 s) stays showable — the author's requirement 8 in code.
+    cine_iv = getattr(args, "cine_interval_pair", None)
+    follow_iv = getattr(args, "follow_interval_pair", None)
+    _iv = follow_iv if follow else cine_iv
+    play_lo = (max(mission.t0, _iv[0]) if _iv else mission.t0)
+    horizon = (min(mission.t_end, _iv[1]) if _iv else mission.t_end)
+    if cine_iv is not None:
+        print(f"CINE INTERVAL: this window plays t in "
+              f"[{play_lo:g}, {horizon:g}] of the mission's "
+              f"[{mission.t0:g}, {mission.t_end:g}] s — NOTHING is "
+              "cut: every ledger, the sidecar and the HUD "
+              "denominator keep the FULL span; only this playback's "
+              "start/stop moves (seek [, ] and SPACE stay inside "
+              "the interval).", flush=True)
+    if follow:
+        # ASSET 8W: the track is computed HERE — after the stage scan
+        # (the blocker set trees are IN), before the loop, before a
+        # single render cycle. Either the whole interval has a full-
+        # pass candidate at EVERY grid tick (accepted: per-frame
+        # placement is a LOOKUP of this plan, so what the pixels obey
+        # is exactly what tools/e8w_certify.py and the sidecar replay),
+        # or the recording is REFUSED with a named table. There is no
+        # third branch: no wide fallback, no distant overview — the
+        # brief's explicit-report law, in code.
+        if not scan_rows:
+            print("FOLLOW PATH REFUSED: the stage visibility scan "
+                  "found ZERO blocker rows — certifying a continuous "
+                  "path against an empty set would be a claim about a "
+                  "world the rays never saw. Nothing was rendered.")
+            return 1
+        _fkind = diag_law.body_kind(kinds, tools, follow)
+        _fo3 = (cine_law.FOLLOW_FOCAL, cine_law.FOLLOW_APW_H,
+                cine_law.apw_v(cine_law.FOLLOW_APW_H, cine_res))
+        follow_grid = cine_law.cine_grid_times(play_lo, horizon,
+                                               args.follow_dt)
+        _frows, _ffails = follow_law.hover_track(
+            follow, mission.pose_at, _fkind, follow_grid, _fo3,
+            cine_res, ground=ground_fn, blockers=scan_rows,
+            near=follow_law.CLIP_NEAR, far=follow_law.CLIP_FAR)
+        if _ffails:
+            print(f"FOLLOW PATH REFUSED — no usable CONTINUOUS hover-"
+                  f"follow path for {follow} over "
+                  f"[{play_lo:g},{horizon:g}] at {args.follow_dt:g} s: "
+                  f"{len(_ffails)} of {len(follow_grid)} grid ticks "
+                  "have NO full-pass candidate (a continuous path "
+                  "with jumps is not this mode — and it will NOT "
+                  "quietly retreat to a distant overview):")
+            for x in _ffails[:40]:
+                _bl = ((x.get("visibility") or {}).get("hits")
+                       or [])
+                print(f"  t={x['t']:7.2f}  failed: "
+                      f"{'+'.join(x['failed']):32} "
+                      f"blockers: {', '.join(_bl[:3]) or '-'}",
+                      flush=True)
+            print("  The track and the blockers are REPORTED, per the "
+                  "brief; adjust the interval (or accept that the "
+                  "trees own it). Nothing was recorded; no GPU frame "
+                  "was spent beyond the stage setup.", flush=True)
+            return 1
+        follow_rows = _frows
+        follow_by_t = {round(r["t"], 9): r for r in follow_rows}
+        _fs = follow_law.track_stats(follow_rows)
+        print(f"FOLLOW TRACK: {follow} over "
+              f"[{play_lo:g},{horizon:g}] — {_fs['n']} ticks ALL full-"
+              f"pass (frustum/clip/follow-band/centered/cam_clear/"
+              f"visibility): subject fill {_fs['frac_min']:.1%}.. "
+              f"{_fs['frac_max']:.1%} of frame (8N band 26-42%), "
+              f"standoff {_fs['dh_min']:.1f}..{_fs['dh_max']:.1f} m, "
+              f"max per-step camera displacement "
+              f"{_fs['cam_step_max']:.2f} m, max bearing step "
+              f"{_fs['az_step_max']:.1f} deg "
+              f"(continuity-first ladder — the 'jittery/cuts' the "
+              "author named cannot return). Track sidecar "
+              "follow_track.jsonl rides the recording.", flush=True)
+    # ENTRY 8T (author-approved 8S diagnosis): in UNATTENDED
+    # --offscreen --record --cine the RECORDER drives the clock on an
+    # EXACT SIM grid (t = play_lo + n x --cine-dt, endpoint capped
+    # IN). WHY this is honest, not a teleport: the wall-clock advance
+    # (speed x dt, MAX_FRAME_DT clamp) is the VIEWER honesty law —
+    # unrendered wall time must never buy playback time for a human
+    # who never saw those frames. Offscreen with the recorder ON has
+    # no viewer, and LEVEL-2 playback is scripted pose rows (pose_at
+    # nearest-row, NO interpolation): nothing in the world depends on
+    # wall time, so EVERY grid point is a frame the run really
+    # renders. Interactive playback (any window, record OFF, or no
+    # --cine) keeps the wall-clock law UNTOUCHED. The 8S recording
+    # (45 frames instead of 361) is what the floor-gate + wall-driven
+    # clock produced; density is now LAW, and the pass COUNTS its
+    # own frames against the expected grid.
+    grid_dt = args.follow_dt if follow else args.cine_dt
+    cine_grid = bool((args.cine or follow) and args.offscreen
+                     and args.record)
+    _grid_exp = (len(cine_law.cine_grid_times(play_lo, horizon,
+                                              grid_dt))
+                 if cine_grid else None)
+    if cine_grid:
+        print(f"{'FOLLOW' if follow else 'CINE'} GRID: this UNATTENDED "
+              f"record pass drives the "
+              f"clock: t = {play_lo:g} + n x {grid_dt:g} sim s, "
+              f"one frame per step, endpoint {horizon:g} included — "
+              f"exactly {_grid_exp} cadence frames expected. The "
+              "wall-clock tempo (speed / MAX_FRAME_DT) is the viewer "
+              "honesty law and no longer moves the frame count here; "
+              "real capture times still ride every row.", flush=True)
+    _kev = mission.key_events()
+    # ENTRY 8T, requirement 7: with an interval the event INDEX
+    # starts INSIDE the window. The 8S pass started t at 39.0 with
+    # ev_i=0, so its first crossing batch replayed 26 pre-interval
+    # key events (t=0.1..37.x) as one shared still "at" 39.0 — rows
+    # naming moments that did NOT happen at the capture time. They
+    # stay in the FULL key-event index events.jsonl writes (law
+    # unchanged); only this PLAYBACK's narration/shots start where
+    # the window starts. An event exactly AT the interval start is IN.
+    _evi0 = (cine_law.cine_first_event_i(_kev, play_lo)
+             if cine_iv is not None else 0)
+    if _evi0:
+        print(f"CINE INTERVAL: {_evi0} key event(s) before t="
+              f"{play_lo:g} sit OUTSIDE this window — not narrated, "
+              "not shot; the FULL key-event index still rides "
+              "events.jsonl unchanged.", flush=True)
+    state = {"t": play_lo, "playing": not wait_first,
              "speed": args.speed,
              "rec": args.record, "ended_printed": False, "rec_n": 0,
              "last_rec": 0.0, "last_overlay": 0.0, "hud_sig": None,
@@ -1588,11 +1879,15 @@ def _session(app, mission, args) -> int:
              # reached through replay_law — the window never invents a
              # moment). The index is monotonic per session: scrubbing
              # back does NOT re-narrate or re-shoot a crossed moment.
-             "research": False, "key_ev": mission.key_events(),
-             "ev_i": 0, "ev_shots": 0,
+             "research": False, "key_ev": _kev,
+             "ev_i": _evi0, "ev_shots": 0,
              # entry 41b --cine: the SIM-cadence recorder and the live
              # cine-camera state (name-tag projection reads it).
-             "last_rec_t": -1e9, "cine_state": None, "cine_seg_id": None,
+             # entry 8T: grid_n counts CAPTURED grid steps in the
+             # unattended record pass (the clock anchor is play_lo —
+             # the grid is ANCHORED t_lo + n x dt, never accumulated).
+             "last_rec_t": -1e9, "grid_n": 0, "cine_state": None,
+             "cine_seg_id": None,
              "rec_caps": []}          # per-frame caption rows for the
                                       # recording events sidecar
     if state["stream_wait"]:
@@ -1658,11 +1953,26 @@ def _session(app, mission, args) -> int:
             return                          # releases/CHAR never act
         K = carb.input.KeyboardInput
         if e.input == K.SPACE:
-            state["playing"] = not state["playing"]
             state["stream_wait"] = False   # a HUMAN pressed SPACE: the
                                            # connect-wait is moot either way
-            print(f"[pause] t={state['t']:.1f}" if not state["playing"]
-                  else "[resume]")
+            if not state["playing"] and state["t"] >= horizon:
+                # ENTRY 8N: AT the interval end (or the mission's own
+                # final row, where horizon == t_end under no knob)
+                # there is NO row after this to play. The advance
+                # loop can never move t past horizon, and the stream
+                # path already refuses exactly this resume
+                # (on_client_connected) — a key that prints "[resume]"
+                # and then plays NOTHING is a lie to the viewer, so
+                # the key reports the edge instead. The session's own
+                # completion block still owns the ending line.
+                _lbl = "interval" if horizon < mission.t_end else "mission"
+                print(f"[{_lbl} END] t={state['t']:.1f} — SPACE has "
+                      "nothing to resume; [ or ] to seek back inside, "
+                      "R to record")
+            else:
+                state["playing"] = not state["playing"]
+                print(f"[pause] t={state['t']:.1f}"
+                      if not state["playing"] else "[resume]")
         elif e.input == K.C:
             v_i = (v_i + 1) % len(views)
             set_view()
@@ -1729,13 +2039,21 @@ def _session(app, mission, args) -> int:
             else:
                 print("[research card] OFF — mission HUD back")
         elif e.input == K.COMMA:
-            state["t"] = next_row(state["t"], fwd=False)
+            # ENTRY 8N: manual seek stays INSIDE the presentation
+            # interval when one is set (the interval is the window's
+            # promise to the viewer); with no interval play_lo/
+            # horizon are the mission's own edges — unchanged law.
+            state["t"] = max(play_lo, min(horizon,
+                                          next_row(state["t"],
+                                                   fwd=False)))
         elif e.input == K.PERIOD:
-            state["t"] = next_row(state["t"], fwd=True)
+            state["t"] = max(play_lo, min(horizon,
+                                          next_row(state["t"],
+                                                   fwd=True)))
         elif e.input == K.LEFT_BRACKET:
-            state["t"] = max(mission.t0, state["t"] - 10.0)
+            state["t"] = max(play_lo, state["t"] - 10.0)
         elif e.input == K.RIGHT_BRACKET:
-            state["t"] = min(mission.t_end, state["t"] + 10.0)
+            state["t"] = min(horizon, state["t"] + 10.0)
         elif e.input == K.MINUS:
             state["speed"] = max(1.0, state["speed"] / 2)
             print(f"[speed] {state['speed']:.1f} sim s per real s")
@@ -1831,7 +2149,7 @@ def _session(app, mission, args) -> int:
                       "the controls printed above", flush=True)
                 if state["stream_wait"]:
                     state["stream_wait"] = False
-                    state["playing"] = state["t"] < mission.t_end
+                    state["playing"] = state["t"] < horizon
                     print(f"[stream] playing from t={state['t']:.1f}",
                           flush=True)
 
@@ -1888,11 +2206,17 @@ def _session(app, mission, args) -> int:
     def ensure_rp(view_key):
         if view_key in rps:
             return
-        res = (cine_res if view_key == "cine" else
+        res = (cine_res if view_key in ("cine", "follow") else
                (1280, 720) if view_key == "overhead" else
                (min(int(mission.man["agents"][
                         view_key.split(":")[1]]
                         ["rig"]["res_x"]), args.rec_res),) * 2)
+        # ASSET 8W: the follow cam renders at cine_res — the EXACT
+        # res the follow_law placements were checked at (the session
+        # computed optics + bands + projections against cine_res at
+        # setup; a render product at a different res keeps the 16:9
+        # aspect but the pixels must match the checked geometry
+        # exactly, so the SAME tuple rides both sides of the law).
         rps[view_key] = rep.create.render_product(cams[view_key], res)
         ann = rep.AnnotatorRegistry.get_annotator("rgb")
         ann.attach([rps[view_key]])
@@ -1912,7 +2236,17 @@ def _session(app, mission, args) -> int:
             arr = np.clip(arr, 0, 255).astype(np.uint8)
         im = Image.fromarray(np.ascontiguousarray(arr[..., :3]))
         cap = _caption(mission.hud_lines(state["t"]))
-        hud = _cine_hud(state["t"]) if args.cine else None
+        # ASSET 8W: the follow mode burns the MINIMAL hover HUD
+        # (honesty line + controller + robot + sim time — the author's
+        # exact text budget) and NO name tags (the followed robot is
+        # named in the HUD row; painting every agent's label is the
+        # event-cut mode's "which robot is which" apparatus, and 8W
+        # asked for minimal text). The full technical caption still
+        # rides the sidecar row below (auditor's byte target UNMOVED).
+        hud = (cine_law.hover_hud(state["t"], mission.t_end, follow,
+                                  mission.engine_note())
+               if follow else
+               (_cine_hud(state["t"]) if args.cine else None))
         if hud is not None:
             # --cine burns the MINIMAL mission HUD (edges only, slim
             # translucent strips) instead of the 4-line technical
@@ -1922,7 +2256,8 @@ def _session(app, mission, args) -> int:
             # stays in the LOGS, exactly as the author's brief demands;
             # the honesty line stays IN the pixels, in row 1).
             cine_law.burn_hud(im, hud)
-            cine_law.draw_tags(im, _cine_tags(state["t"]))
+            if args.cine:
+                cine_law.draw_tags(im, _cine_tags(state["t"]))
         else:
             _burn_caption(im, cap)  # ONE readable rendering law, BOTH
                                     # capture paths (self-check counts 2)
@@ -1949,6 +2284,20 @@ def _session(app, mission, args) -> int:
                 row["seg"] = {"mode": _cs[3]["mode"],
                               "subject": _cs[3]["subject"],
                               "why": _cs[3]["why"]}
+            _fr = state.get("follow_row")
+            if follow and _fr is not None:
+                # the track row this frame OBEYED rides the sidecar
+                # (camera pos, standoff, bearing, the six shipped
+                # check names) — an auditor reads the pixels AND the
+                # arithmetic they came from, per frame.
+                row["follow"] = {
+                    "mode": "hover-follow", "subject": follow,
+                    "cam": [round(v, 3) for v in _fr["pos"]],
+                    "dh_m": round(_fr["dh_m"], 3),
+                    "az_deg": round(_fr["az_deg"], 2),
+                    "elev_deg": _fr["elev_deg"],
+                    "maxdim_frac": _fr["px"]["maxdim_frac"],
+                    "checks": _fr["checks"]}
         state["rec_caps"].append(row)
         state["rec_n"] += 1
 
@@ -2079,7 +2428,7 @@ def _session(app, mission, args) -> int:
         for a in mission.agents():
             p = mission.pose_at(a, t)
             if p:
-                if args.cine:
+                if args.cine or follow:
                     # compound body: ONE heading Xform carries every
                     # part (the blade/arms/nose turn with the derived
                     # yaw — visible heading is part of the brief).
@@ -2122,12 +2471,45 @@ def _session(app, mission, args) -> int:
             # session's own scan+terrain — the 41b reading (behind
             # the agent on its derived heading; the named site
             # bearing) survives as candidate ZERO of a search whose
-            # every step is checked (frustum, clip, 30-62% band,
-            # center, 9-ray visibility vs the STAGE scan + 2 m
+            # every step is checked (frustum, clip, the mode's
+            # framing band, center, cam_clear lens-vs-geometry,
+            # 9-ray visibility vs the STAGE scan + 2 m
             # terrain samples). A missing pose/site still falls back
             # to WIDE honestly (the shot degrades, it never lies).
             seg = cine_law.segment_at(cine_plan, t)
             cand, opt = _cine_place(seg, t)
+            # ENTRY 8N, requirement 5 (author: rover follow shots
+            # "completely blocked", "cameras intersect geometry"):
+            # a close-up candidate whose check set is NOT empty used
+            # to be FILMED AS-IS — the partial "best" shot straight
+            # through the branch. Now the segment falls back to the
+            # SAFE WIDER camera (diag_law.wide_fallback_cand, the
+            # same fit an overview gets, re-fit at this instant),
+            # and the WHY (the failed check names + the close-up
+            # inputs that failed) rides the record: the fallback is
+            # a LAWFUL choice the recheck replays, not a hide. The
+            # console speaks ONCE per segment, not per frame.
+            fb = diag_law.wide_fallback_needed(cand, seg["mode"])
+            if fb is not None:
+                wc = diag_law.wide_fallback_cand(t, mission, kinds,
+                                                 cine_res, tools,
+                                                 ground_fn)
+                wc["fallback_of"] = {"mode": seg["mode"],
+                                     "failed": fb,
+                                     "closeup_pos":
+                                         list(cand["pos"])}
+                if cand.get("inputs") is not None:
+                    wc["inputs"]["fallback_of"] = cand["inputs"]
+                if state.get("cine_fb_shown") != (id(seg),
+                                                  tuple(fb)):
+                    state["cine_fb_shown"] = (id(seg), tuple(fb))
+                    print(f"CINE FALLBACK t={t:6.1f} "
+                          f"{seg['mode']} seg: NO clear close-up "
+                          f"angle ({'+'.join(fb)}) -> SAFE WIDER "
+                          "camera (the close-up candidate is "
+                          "recorded, never filmed through)",
+                          flush=True)
+                cand, opt = wc, tuple(wc["inputs"]["optics"])
             if cand is None:
                 pos, look = WIDE[0], WIDE[1]
                 foc, aph = WIDE[2][0], WIDE[2][1]
@@ -2150,6 +2532,32 @@ def _session(app, mission, args) -> int:
             # search the pixels obeyed — the recheck replays THAT,
             # one law, N measurements, no drift.
             state["cine_cand"] = cand
+        if follow and follow_by_t:
+            # ASSET 8W LOOKUP law: in the grid pass t IS a grid point
+            # (both sides compute min(hi, lo + n x dt) with identical
+            # float arithmetic), so every frame obeys the PRE-
+            # COMPUTED track row — the same rows follow_track.jsonl
+            # carries and tools/e8w_certify.py re-derives. A human
+            # window may hold t off-grid; then the nearest row is
+            # ridden, LOUD once. No per-frame placement happens here:
+            # the placement pass already RAN and passed at setup.
+            r = follow_by_t.get(round(t, 9))
+            if r is None and follow_rows:
+                r = min(follow_rows, key=lambda q: abs(q["t"] - t))
+                if not state.get("follow_nearest_said"):
+                    state["follow_nearest_said"] = True
+                    print("NOTE: t off the follow grid (interactive "
+                          "window) — riding the nearest track row; "
+                          "the unattended grid pass hits rows exactly",
+                          flush=True)
+            if r is not None:
+                follow_ops[0].Set(Gf.Vec3f(r["pos"][0], r["pos"][1],
+                                           r["pos"][2]))
+                follow_ops[1].Set(rpmod.look_at_orient(
+                    r["look"][0] - r["pos"][0],
+                    r["look"][1] - r["pos"][1],
+                    r["look"][2] - r["pos"][2], Gf))
+                state["follow_row"] = r
 
     def _cine_place(seg, t):
         """ONE placement seam for the cine cam (see apply()). The
@@ -2485,10 +2893,37 @@ def _session(app, mission, args) -> int:
             # CHOSEN candidate + its inputs ride the report so the
             # CPU recheck replays the identical ladder on the stored
             # scan set without touching a stage.
-            law = diag_law.camera_for_shot(s, mission, kinds, res,
-                                           roles=tools,
-                                           ground=ground_fn,
-                                           blockers=scan_rows)
+            _lawret = diag_law.camera_for_shot(s, mission, kinds, res,
+                                               roles=tools,
+                                               ground=ground_fn,
+                                               blockers=scan_rows,
+                                               return_placement=True)
+            if _lawret is None:
+                # no pose row / no site box at the shot's t: the law
+                # cannot place a camera AT ALL — name it, score
+                # nothing (an absent placement is never defaulted
+                # to an OK verdict).
+                entry["verdict"] = ("NO CAMERA THE LAW CAN PLACE — "
+                                    "the subject's pose/site box "
+                                    "exists at no row of the shot's "
+                                    "t")
+                shots_out.append(entry)
+                print(f"DIAG shot {s['shot_id']}: NO LAW CAMERA",
+                      flush=True)
+                continue
+            law, _cand_law, fb = _lawret
+            # ENTRY 8N: an INDEPENDENT re-derivation of the fallback
+            # decision (camera_for_shot applies the same
+            # wide_fallback_needed law the window did). fb != None
+            # means this close-up look films the SAFE WIDER camera —
+            # and then the shot is SCORED AS A WIDE SHOT (its subject
+            # is the cluster the wide was fit to, its framing edge
+            # is the fit law, centered is not applicable). A still
+            # that quietly kept the close-up band while filming wide
+            # would convict its own correct fallback.
+            entry["wide_fallback"] = list(fb) if fb is not None \
+                else None
+            _fscore = "wide" if fb is not None else s["mode"]
             pl = state.get("cine_cand")
             if pl is not None:
                 entry["placement"] = {
@@ -2498,6 +2933,7 @@ def _session(app, mission, args) -> int:
                         "visibility_skipped", "terrain_skipped")},
                     "visibility": pl.get("visibility"),
                     "inputs": pl.get("inputs"),
+                    "fallback_of": pl.get("fallback_of"),
                     "px": {"maxdim_frac": pl["px"]["maxdim_frac"]},
                 }
             cpos = tuple(float(v) for v in cine_ops[0].Get())
@@ -2559,7 +2995,16 @@ def _session(app, mission, args) -> int:
                        for bi in e["boxes"]]
             pile_paths = [str(oc_prims[bi].GetPath())
                           for bi in present if bi in oc_prims]
-            if s["mode"] == "follow":
+            if fb is not None:
+                pass            # the WIDE set below: a fallback
+                                # still frames the cluster the wide
+                                # fit was solved for — scoring the
+                                # lone agent box against the wide
+                                # pose would convict the law's own
+                                # correct fallback (the same mode-
+                                # string slip the stale 'overview'
+                                # literal once committed)
+            elif s["mode"] == "follow":
                 spaths = [f"/PlaybackAgents/{s['subject']}"]
             elif s["mode"] == "site":
                 # wreckage included: the beams are crash-site
@@ -2609,8 +3054,12 @@ def _session(app, mission, args) -> int:
                                           res)
             entry["subject_px"] = px
             # ROUND THREE framing = the BAND, mode-aware through the
-            # ONE function: close-ups must land >=30% and <=62% of
-            # the long side (both edges were rejected in the
+            # ONE function (ROUND FIVE 8N: band_for(mode) — follow
+            # [26,42]% MEDIUM-distance, site [30,62]%; a WIDE-
+            # FALLBACK still scores at the wide edge, _fscore):
+            # close-ups must land inside their mode's band
+            # (per-axis of the matched frame edge; both edges were
+            # rejected in the
             # author's review — 13-15% dots AND the 63.5% too-close
             # pile); the overview must FIT <= WIDE_FIT_FRAC (the 41b
             # overflow at 135%/0.65-onframe is what convicts). The
@@ -2620,10 +3069,10 @@ def _session(app, mission, args) -> int:
             # mode-string slip the law's own self-check pins).
             entry["framing_ok"] = diag_law.framing_ok(
                 px, res,
-                max_dim_frac=(diag_law.CLOSE_FRAC_HI
-                              if s["mode"] in ("follow", "site")
+                max_dim_frac=(diag_law.band_for(_fscore)[1]
+                              if _fscore in ("follow", "site")
                               else diag_law.WIDE_FIT_FRAC))
-            entry["centered_ok"] = (None if s["mode"] == "wide"
+            entry["centered_ok"] = (None if _fscore == "wide"
                                     else diag_law.centered_ok(px, res))
             entry["clip_ok"] = diag_law.clip_ok(px, near, far)
             entry["frustum_ok"] = px["frustum_ok"]
@@ -2875,7 +3324,14 @@ def _session(app, mission, args) -> int:
             "stills_planned": n_planned, "stills_rendered": n_rendered,
             "stills_mechanically_ok": n_checked, "all_mech_ok": all_ok,
             "cine_res": list(res), "clip_range": [near, far],
-            "decision_engine": presentation.ENGINE_LABEL,
+            # ENTRY 8N: the banner bug the author caught in the 8L
+            # pair — BOTH runs' meta said "Rule-Based Baseline"
+            # because this line hardcoded presentation.ENGINE_LABEL,
+            # the module DEFAULT, instead of reading the replay_law
+            # provenance tiers the HUD already reads. One source:
+            # mission.engine_note() (scenario block -> grid row ->
+            # run-dir name -> default), stamped in meta AND pixels.
+            "decision_engine": mission.engine_note(),
             "engines": presentation.engine_fields(mission.scen),
             "lighting": light_note,
             "law_files": ["isaac/diag_law.py", "isaac/cine_law.py",
@@ -2893,6 +3349,17 @@ def _session(app, mission, args) -> int:
             # once already).
             "close_frac_hi": diag_law.CLOSE_FRAC_HI,
             "close_target_frac": diag_law.CLOSE_TARGET_FRAC,
+            # ENTRY 8N: the FOLLOW band is its own edges (MEDIUM
+            # distance, terrain around the hand) and the lens gets
+            # its own clearance law — both ride meta so the CPU
+            # recheck re-scores with the SAME numbers the window
+            # used (one law, both ends, as every other constant
+            # here already does).
+            "follow_min_frac": diag_law.FOLLOW_MIN_FRAC,
+            "follow_frac_hi": diag_law.FOLLOW_FRAC_HI,
+            "follow_target_frac": diag_law.FOLLOW_TARGET_FRAC,
+            "cam_clear_m": diag_law.CAM_CLEAR_M,
+            "robot_clear_m": diag_law.ROBOT_CLEAR_M,
             "wide_fit_frac": diag_law.WIDE_FIT_FRAC,
             "cam_above_ground_m": diag_law.CAM_ABOVE_GROUND_M,
             "center_band_frac": diag_law.CENTER_BAND_FRAC,
@@ -2902,13 +3369,40 @@ def _session(app, mission, args) -> int:
             # elevations + sun bearing ride the report so the
             # recheck replays the sun-ordered walk bit-exact.
             "laws_era": diag_law.LAWS_ERA,
+            # ENTRY 8N: the two new placement laws, STATED so the
+            # recheck (and a human) know what the numbers MEAN:
+            # every close-up row that fell back carries
+            # placement.wide_fallback + placement.fallback_of; the
+            # scan set descends instance proxies when the build
+            # offers the symbol (the print line says which walk
+            # ran).
+            "wide_fallback_law": "a follow/site candidate with any "
+                                 "failed check films the safe "
+                                 "WIDER camera (place_wide at that "
+                                 "instant); the failed close-up and "
+                                 "its check names ride the row — "
+                                 "never filmed through, never "
+                                 "silently replaced",
+            "scan_law": "stage imageables, LEAF geometry only, "
+                        "descended THROUGH instance proxies when "
+                        "Usd.TraverseInstanceProxies exists (8N: "
+                        "instanced vegetation was invisible to a "
+                        "bare Traverse), skips hidden + machinery "
+                        "prefixes, clipped to +-600 m",
             "close_elev_deg": dict(diag_law.CLOSE_ELEV_DEG),
             "sun_az_deg": diag_law.SUN_AZ_DEG,
             "sun_elev_deg": diag_law.SUN_ELEV_DEG,
             "az_cands": list(diag_law.AZ_CANDS),
             "dist_cands": list(diag_law.DIST_CANDS),
-            "terrain_npy": mission.man["world"]["terrain_npy"],
-            "terrain_geom_npz": mission.man["world"]["geom_npz"],
+            "terrain_npy": mission.man["world"].get("terrain_npy"),
+            "terrain_geom_npz": mission.man["world"].get("geom_npz"),
+            # entry 8G: the world the STILL was placed on, named (an
+            # empty-grid report carries null terrain — never a
+            # phantom path), so the recheck can replay the same
+            # ground law without guessing the scenario.
+            "world_mode": ("EMPTY flat test grid (stage-b law)"
+                           if mission.man["world"].get("empty")
+                           else "map stage"),
             "visibility_scan": scan_rows,
             "wreckage_prims": wreckage,
             "max_projection_matrix_disagree_px": worst_matrix_px,
@@ -2961,8 +3455,23 @@ def _session(app, mission, args) -> int:
                           "the timeline never teleports past unrendered "
                           "frames", flush=True)
                 dt = MAX_FRAME_DT
-            if state["playing"] and state["t"] < mission.t_end:
-                state["t"] = min(mission.t_end, state["t"] + state["speed"] * dt)
+            if cine_grid:
+                # ENTRY 8T: the recorder drives the clock (banner +
+                # law at setup). The advance fires ONLY once the
+                # CURRENT grid point is filmed (last_rec_t >= t), so
+                # one grid step == one captured frame; a capture the
+                # annotator skipped still consumes its point exactly
+                # once (the gate below always sets last_rec_t), so
+                # the pass can never wedge on a bad frame and can
+                # never double-shoot a good one.
+                if (state["playing"] and state["t"] < horizon
+                        and state["last_rec_t"] >= state["t"]):
+                    state["grid_n"] += 1
+                    state["t"] = cine_law.cine_grid_next(
+                        play_lo, grid_dt, state["grid_n"], horizon)
+            elif state["playing"] and state["t"] < horizon:
+                state["t"] = min(horizon,
+                                 state["t"] + state["speed"] * dt)
             apply()
             # console ticker: print the HUD when something the ledgers say
             # actually CHANGED (goal, task states, clears, agent modes).
@@ -3003,7 +3512,14 @@ def _session(app, mission, args) -> int:
                       f" {str(evd['agent']):<14} {evd['text']}",
                       flush=True)
                 batch.append(evd)      # EVERY crossed event narrates;
-            if batch and state["rec"] and rec_dir is not None:
+            if (batch and state["rec"] and rec_dir is not None
+                    and not follow):
+                # ASSET 8W: no automatic event STILLS in hover-follow
+                # mode — they switch cameras, which is precisely the
+                # event-cut apparatus this mode exists to avoid. The
+                # crossings still NARRATE and every row still rides
+                # events.jsonl (the index law is untouched); only the
+                # camera-throwing stills are off.
                 capture_event(batch)   # ONE shot per crossing batch —
                                        # twins at one instant share the
                                        # picture, each keeps its row
@@ -3021,15 +3537,22 @@ def _session(app, mission, args) -> int:
                          else mission.hud_lines(state["t"]))
                 for i, lab in enumerate(labels):
                     lab.text = lines[i] if i < len(lines) else ""
-            # entry 41b --cine: the recorder advances on a UNIFORM SIM
-            # cadence (--cine-dt), not on a wall clock — a review video
-            # needs predictable frame spacing (the encoder's honest
-            # law: sidecar frame->sim-t is the map; --fps picks the
-            # watch speed), while WALL capture times still ride every
-            # row exactly as before (the frames ride the RENDERER's
-            # tempo, and that stays measurable).
-            due = (state["t"] - state["last_rec_t"] >= args.cine_dt
-                   if args.cine else now - state["last_rec"] > 0.2)
+            # entry 41b --cine: a review video needs predictable
+            # frame spacing (the encoder's honest law: sidecar
+            # frame->sim-t is the map; --fps picks the watch speed),
+            # while WALL capture times still ride every row exactly
+            # as before. ENTRY 8T names what the floor-gate below
+            # ACTUALLY is: for a HUMAN window --cine-dt is a MINIMUM
+            # spacing and the frames ride the viewer's render tempo
+            # (the 8S recording proved spacing = speed x wall-iter,
+            # 2.0..5.0 s — the 0.5 floor never bound). In the
+            # unattended GRID pass the clock itself steps --cine-dt,
+            # so "a new grid point exists" IS the cadence: spacing
+            # exact, endpoint included, count = law.
+            due = (state["last_rec_t"] < state["t"] if cine_grid
+                   else state["t"] - state["last_rec_t"] >= grid_dt
+                   if (args.cine or follow)
+                   else now - state["last_rec"] > 0.2)
             if (state["rec"] and rec_dir is not None and state["playing"]
                     and due):
                 state["last_rec"] = now
@@ -3039,16 +3562,24 @@ def _session(app, mission, args) -> int:
             # line every 10 SIM s while playing — the viewer can see the
             # clock advancing even when NO ledger row has changed.
             h = int(state["t"] // 10)
-            if (state["playing"] and state["t"] < mission.t_end
+            if (state["playing"] and state["t"] < horizon
                     and h != hb_10s):
                 hb_10s = h
                 print(f"  t={state['t']:7.1f}/{mission.t_end:.1f}  "
                       f"{100.0 * state['t'] / mission.t_end:5.1f}%  wall "
                       f"{now - t_start:6.1f} s  at {state['speed']:.0f}x",
                       flush=True)
-            if (state["t"] >= mission.t_end and not state["ended_printed"]):
+            if (state["t"] >= horizon and not state["ended_printed"]):
                 state["ended_printed"] = True
                 state["playing"] = False
+                _iv_cut = horizon < mission.t_end
+                _at = (f"t={horizon:.1f} (INTERVAL end — the "
+                       f"mission's last row stays at "
+                       f"t={mission.t_end:.1f}, RECORDED and "
+                       "untouched: the interval stopped this "
+                       "PLAYBACK, it cut NOTHING)"
+                       if _iv_cut else
+                       f"t={mission.t_end:.1f}, the last row")
                 if args.offscreen:
                     # unattended law (entry 41): with no human at a
                     # keyboard, the loop ENDS at the final rendered
@@ -3056,15 +3587,17 @@ def _session(app, mission, args) -> int:
                     # finally writes the recording meta (clean_exit),
                     # and a Strata stop-window never idles on a live
                     # loop that can never be Q'd.
-                    print(f"PLAYBACK_ENDED — mission complete at the "
-                          f"last row (t={mission.t_end:.1f}, wall "
-                          f"{now - t_start:.1f} s); OFFSCREEN session "
+                    print(f"PLAYBACK_ENDED — "
+                          f"{'INTERVAL COMPLETE' if _iv_cut else 'mission complete'} "
+                          f"at {_at}, wall {now - t_start:.1f} s); "
+                          "OFFSCREEN session "
                           "ends now (frames recorded, meta clean_exit "
                           "true, frames counted truthfully).", flush=True)
                     break
-                print(f"PLAYBACK_ENDED — mission complete at the last row "
-                      f"(t={mission.t_end:.1f}, wall {now - t_start:.1f} s). "
-                      "The window STAYS OPEN at the final frame: orbit "
+                print(f"PLAYBACK_ENDED — "
+                      f"{'INTERVAL COMPLETE' if _iv_cut else 'mission complete'} "
+                      f"at {_at}, wall {now - t_start:.1f} s). The "
+                      "window STAYS OPEN at the final frame: orbit "
                       "freely, C cams, , . [ ] scrub back into the story, "
                       "SPACE replays from there, TAB focus, M research "
                       "card, I panel, L feed, V clean view — Q quits "
@@ -3097,6 +3630,19 @@ def _session(app, mission, args) -> int:
             except Exception:
                 pass                        # the ONE close call owns teardown
         if rec_dir is not None and state is not None and state["rec_n"]:
+            # ENTRY 8T: a density law gets CHECKED, not promised —
+            # the 8S pass ended green and silent with 45 of the 361
+            # frames its own banner announced. The grid pass counts
+            # its cadence frames against the computed expectation;
+            # any gap SHOUTS (and the frame rows name every t that
+            # was produced, so the gap is locatable from the sidecar
+            # alone).
+            if (cine_grid and _grid_exp is not None
+                    and state["rec_n"] != _grid_exp):
+                print(f"WARNING: CINE GRID filmed {state['rec_n']} "
+                      f"cadence frames, expected {_grid_exp} — the "
+                      "events.jsonl frame rows name every sim t the "
+                      "pass produced", flush=True)
             # events sidecar (requirement 6): per-frame caption rows +
             # the mission's own merged feed — the video's record, in
             # the same ledgers' words (replay_law/observe, never a
@@ -3141,6 +3687,26 @@ def _session(app, mission, args) -> int:
                                "Bold sized to the frame and WRAPPED so "
                                "no honesty line can run off-edge",
                 "stage_lighting": light_note,
+                # ENTRY 8G: the environment the footage DEPICTS, named
+                # in the meta like the lighting mode — an empty-grid
+                # recording can never pretend to be world_v1 terrain,
+                # and the mirror the --cine ground laws used (checked
+                # at session start) is stated, not implied.
+                "world": ({
+                    "mode": "EMPTY flat test grid (stage-b law) — "
+                            "World.empty() + planted occluders; this "
+                            "footage depicts the stage-b TEST GRID "
+                            "the ledgers ran on, NOT world_v1 terrain",
+                    "empty": True,
+                    "bounds_m": mission.man["world"]["bounds_m"],
+                    "planted": [o["name"] for o
+                                in mission.man["occluders"]
+                                if o.get("planted")]
+                } if mission.man["world"].get("empty") else {
+                    "mode": "map stage",
+                    "usd": mission.man["world"]["usd"],
+                    "bounds_m": mission.man["world"]["bounds_m"],
+                }),
                 # entry 41b: the cinematic law rides the recording, in
                 # full — every cut, its window, and the LEDGER ROW that
                 # started it. the edit itself must be auditable.
@@ -3153,6 +3719,54 @@ def _session(app, mission, args) -> int:
                            "manifest's own marker positions; every cut "
                            "starts at a key_event time named in `plan`",
                     "cadence_s_sim_nominal": args.cine_dt,
+                    # ENTRY 8T: the cadence law, STATED per mode (the
+                    # 8S recording showed "nominal" was doing the
+                    # work of a promise; now the mode and the exact
+                    # expected frame COUNT ride the meta next to the
+                    # interval they were computed from).
+                    "cadence_law": (
+                        "GRID (entry 8T): the unattended --offscreen "
+                        "--record --cine pass drives t = interval "
+                        "start + n x cadence, one frame per step, "
+                        "endpoint capped IN — the cadence frame "
+                        f"count is law (expected {_grid_exp}), not "
+                        "render throughput; poses stay sampled "
+                        "nearest-row, never interpolated"
+                        if cine_grid else
+                        "interactive FLOOR: --cine-dt is a MINIMUM "
+                        "spacing — a human viewer's render tempo "
+                        "moves the frame times (the wall-clock "
+                        "honesty law), and every row keeps its real "
+                        "capture time"),
+                    # ENTRY 8N, requirement 7: an OPTIONAL playback
+                    # interval, STATED. null = the full mission was
+                    # played (nothing auto-cuts at 60 s); a pair =
+                    # this window started/stopped there while every
+                    # ledger and the sidecar kept the full span.
+                    "interval": list(cine_iv) if cine_iv else None,
+                    "interval_law": "a window ON the mission, never a "
+                                    "cut of it: frames carry their "
+                                    "TRUE sim t in the sidecar and "
+                                    "the HUD denominator is the full "
+                                    "mission; only playback start/stop "
+                                    "moves",
+                    "framing_bands": {
+                        "follow": [diag_law.FOLLOW_MIN_FRAC,
+                                   diag_law.FOLLOW_FRAC_HI],
+                        "site": [diag_law.MIN_SUBJECT_MAXDIM_FRAC,
+                                 diag_law.CLOSE_FRAC_HI]},
+                    "fallback_law": "a follow/site candidate with ANY "
+                                    "failed check (frustum/clip/"
+                                    "framing/centered/cam_clear/"
+                                    "visibility) does NOT film "
+                                    "through the failure — the "
+                                    "segment takes the SAFE WIDER "
+                                    "camera (place_wide fit at that "
+                                    "instant), the failed close-up "
+                                    "and its check names recorded "
+                                    "alongside",
+                    "laws_era": diag_law.LAWS_ERA,
+                    "visibility_scan_rows": len(scan_rows),
                     "res": list(cine_res),
                     "plan": [{k: s[k] for k in
                               ("t0", "t1", "mode", "subject", "why")}
@@ -3179,6 +3793,62 @@ def _session(app, mission, args) -> int:
                 } if args.cine else {"mode": "OFF — fixed overhead fit "
                                   "+ 4-line technical caption "
                                   "(entry-41 law, unchanged)"}),
+                # ASSET 8W: the hover-follow mode rides its own meta
+                # block. The track was computed ONCE at session setup
+                # (before any render), every frame is a lookup of it,
+                # and follow_track.jsonl holds every row the pixels
+                # obeyed — an auditor re-places the camera from the
+                # recording alone, same law, same numbers.
+                "follow": ({
+                    "law": "ONE camera, ONE subject, ONE continuous "
+                           "path — isaac/follow_law.hover_track: the "
+                           "lens hovers above-and-behind the EMA of "
+                           "the RECORDED motion bearing at an "
+                           "aperture-solved standoff (diag_law."
+                           "solve_d0, shared with the 8N event-cut "
+                           "law); subject centers and bearings are "
+                           "smoothed CAMERA-side only — every check "
+                           "runs against the REAL pose_at box at t "
+                           "(pose_at = nearest recorded row, NO "
+                           "interpolation, queried at exactly the "
+                           "grid times)",
+                    "agent": follow,
+                    "interval": [play_lo, horizon],
+                    "cadence_s_sim": args.follow_dt,
+                    "cadence_law": "GRID (entry 8T law, reused): t = "
+                                   "interval start + n x cadence, "
+                                   "endpoint capped IN — the tick "
+                                   "count is law, and follow_track."
+                                   "jsonl counts the SAME ticks the "
+                                   "frames filmed",
+                    "ticks": len(follow_grid),
+                    "optics": {"focal_mm": cine_law.FOLLOW_FOCAL,
+                               "apw_h_mm": cine_law.FOLLOW_APW_H,
+                               "apw_v_mm": cine_law.apw_v(
+                                   cine_law.FOLLOW_APW_H, cine_res)},
+                    "framing_band": [diag_law.FOLLOW_MIN_FRAC,
+                                     diag_law.FOLLOW_FRAC_HI],
+                    "smoothing": {"pos_gain": follow_law.SMOOTH_POS_GAIN,
+                                  "head_gain": follow_law.SMOOTH_HEAD_GAIN,
+                                  "stationary_m": follow_law.STATIONARY_M},
+                    "fallback_law": "NO fallback exists in this mode: "
+                                    "every grid tick passed ALL SIX "
+                                    "shipped checks (frustum/clip/"
+                                    "follow-band/centered/cam_clear/"
+                                    "visibility) BEFORE the loop ran; "
+                                    "any failing tick had REFUSED the "
+                                    "whole recording with a named "
+                                    "table — a silent distant "
+                                    "overview is not possible here",
+                    "visibility_scan_rows": len(scan_rows),
+                    "track": "follow_track.jsonl: one row per filmed "
+                             "tick (pose row, subject box, smoothed "
+                             "center, cam pos/look/az/elev/dh, px "
+                             "projection, check results, rayset "
+                             "receipt) + a stats row",
+                } if follow else {
+                    "mode": "OFF — no --follow-agent (event-cut or "
+                            "fixed cameras; unchanged)"}),
                 "encode": "python3 -I isaac/encode_video.py "
                           f"{rec_dir}   # CPU-side H.264 mp4 + frame->"
                           "sim-time sidecar (no GPU session needed)",
@@ -3201,7 +3871,15 @@ def _session(app, mission, args) -> int:
                 # decides, the engine fields say HOW; isaac eyes,
                 # when this scenario ran with them, are recorded
                 # pixel evidence feeding the rules, not models.
-                "decision_engine": presentation.ENGINE_LABEL,
+                # ENTRY 8N: mission.engine_note() — the SAME
+                # provenance tiers the burned HUD reads (scenario
+                # block -> grid results.json row -> run-dir name ->
+                # module default). The hardcoded ENGINE_LABEL here
+                # is what stamped "Rule-Based Baseline" onto the
+                # 8L PPO recording's meta: the pixels said one
+                # thing, the meta another, and the meta is what
+                # auditors grep.
+                "decision_engine": mission.engine_note(),
                 "engines": presentation.engine_fields(tr.scen),
                 "ledgers_at_record": {
                     "decisions": len(tr.decisions),
@@ -3209,6 +3887,18 @@ def _session(app, mission, args) -> int:
                     "world_edits": len(tr.edits),
                     "feed_events": len(feed)},
             }, indent=1))
+            # ASSET 8W: the track the pixels obeyed, row for row (the
+            # SAME rows tools/e8w_certify.py re-derives from the
+            # ledgers + scan cache — window, cert and pytest replay
+            # one law, so a disagreement would name itself).
+            if follow and follow_rows:
+                with open(rec_dir / "follow_track.jsonl", "w") as f:
+                    for r in follow_rows:
+                        f.write(json.dumps(r, sort_keys=True) + "\n")
+                    f.write(json.dumps(
+                        {"kind": "stats",
+                         **follow_law.track_stats(follow_rows)},
+                        sort_keys=True) + "\n")
             print(f"RECORDING: {state['rec_n']} frames + "
                   f"{state.get('ev_shots', 0)} event shots -> {rec_dir} "
                   f"(meta.json rides it, clean_exit={clean}). MAKE THE "
@@ -3220,13 +3910,40 @@ def _session(app, mission, args) -> int:
         wall = time.monotonic() - t_start
         why = ("quit by Q/Esc key" if state["quit_by_key"]
                else "window closed / kit quit was requested (window X or kit)")
+        _lbl = ("INTERVAL COMPLETE" if (cine_iv is not None
+                                        and state["ended_printed"])
+                else "COMPLETE" if state["ended_printed"]
+                else "NOT COMPLETE")
         print(f"SESSION_ENDED — t={state['t']:.1f}/{mission.t_end:.1f}  "
-              f"playback "
-              f"{'COMPLETE' if state['ended_printed'] else 'NOT COMPLETE'}  "
-              f"exit reason: {why}  wall {wall:.1f} s", flush=True)
+              f"playback {_lbl}  exit reason: {why}  wall {wall:.1f} s",
+              flush=True)
     if clean and not (state["ended_printed"] or state["quit_by_key"]):
         return 1        # the loop ended early and NOBODY asked — that is
     return 0            # a failure, and the exit code says so
+
+
+def parse_cine_interval(spec):
+    """'T0:T1' -> (lo, hi) floats (ENTRY 8N, requirement 7: the
+    OPTIONAL presentation playback interval). REFUSES loudly — a
+    silently-mis-parsed interval would cut the author's footage
+    without saying so, the exact class this file's meta apparatus
+    exists to prevent. The bounds against the mission span are
+    checked in main() once the ledgers are open; this function is
+    pure and CPU-testable."""
+    if spec is None:
+        return None
+    parts = str(spec).split(":")
+    if len(parts) != 2:
+        raise ValueError(f"--cine-interval wants T0:T1, got {spec!r}")
+    try:
+        lo, hi = float(parts[0]), float(parts[1])
+    except ValueError:
+        raise ValueError(f"--cine-interval wants numbers at the "
+                         f"colon: {spec!r}") from None
+    if not (lo >= 0.0) or not (hi > lo):
+        raise ValueError(f"--cine-interval {spec!r}: need 0 <= T0 "
+                         "< T1")
+    return (lo, hi)
 
 
 def main() -> int:
@@ -3294,16 +4011,66 @@ def main() -> int:
                     "--record; pairs with --offscreen for the GPU "
                     "window.")
     ap.add_argument("--cine-dt", type=float, default=0.5,
-                    help="nominal SIM seconds between recorded frames "
-                    "in --cine mode (uniform by design, not by the wall "
-                    "clock: a 400 s mission at 0.5 s = ~800 frames; "
-                    "encode --fps then sets the watch speed — 800 "
-                    "frames at 12.5 fps = 64 s of video showing the "
-                    "400 s mission at ~6.2x, a STATED presentation "
-                    "acceleration; every frame's real sim t rides the "
-                    "sidecar either way)")
+                    help="SIM seconds between recorded frames in "
+                    "--cine mode. ENTRY 8T: in the unattended "
+                    "--offscreen --record pass this is an EXACT GRID "
+                    "STEP — t = interval start + n x dt, endpoint "
+                    "capped IN (the 39:219 @ 0.5 brief = 361 frames; "
+                    "the count is computed at start and CHECKED at "
+                    "session end). Under a human window it stays a "
+                    "MINIMUM spacing on the wall clock. encode --fps "
+                    "then sets the watch speed — 800 frames at 12.5 "
+                    "fps = 64 s of video showing the 400 s mission "
+                    "at ~6.2x, a STATED presentation acceleration; "
+                    "every frame's real sim t rides the sidecar "
+                    "either way)")
     ap.add_argument("--cine-res", type=int, default=1280,
                     help="--cine render width (16:9)")
+    ap.add_argument("--cine-interval", type=str, default=None,
+                    metavar="T0:T1",
+                    help="ENTRY 8N (requirement 7): OPTIONAL "
+                    "presentation interval T0:T1 (SIM seconds) for "
+                    "the --cine window — it STARTS at T0 and STOPS at "
+                    "T1. This is a window ON the mission, NOT a cut "
+                    "of it: positions.jsonl, the frame->sim-t sidecar "
+                    "and the HUD's t=.../<full span> denominator all "
+                    "keep the FULL 300 s span; only this playback's "
+                    "start/stop moves, and meta.json records the "
+                    "interval honestly. NOTHING auto-cuts at t=60: "
+                    "with no interval the FULL mission plays, so "
+                    "post-goal rover work stays showable "
+                    "(requirement 8). Example: --cine-interval 0:150")
+    ap.add_argument("--follow-agent", default=None, metavar="AGENT",
+                    help="ASSET 8W HOVER-FOLLOW mode (the author's "
+                    "verdict on the 8V side-by-side: 'jittery, "
+                    "confusing cuts, robots too small'): ONE camera "
+                    "hovering above-and-behind ONE subject, tracking "
+                    "it CONTINUOUSLY over --follow-interval. NO "
+                    "event-cut plan in this mode (no segment_plan, "
+                    "no cuts, and deliberately NO wide fallback: if "
+                    "the trees leave no clear path the recording is "
+                    "REFUSED with a named table, never replaced by a "
+                    "distant overview). Every placement passes the "
+                    "shipped 8N checks (isaac/follow_law). Implies "
+                    "--record; pairs with --offscreen for the GPU "
+                    "window; cannot combine with --cine/--diag.")
+    ap.add_argument("--follow-interval", default=None, metavar="T0:T1",
+                    help="REQUIRED with --follow-agent: the bounded "
+                    "SIM-seconds window this hover-follow recording "
+                    "covers (a window ON the mission, same 8N law as "
+                    "--cine-interval: ledgers/sidecar/HUD denominator "
+                    "keep the full span).")
+    ap.add_argument("--follow-dt", type=float, default=0.25,
+                    help="FIXED sim-time grid step for --follow-agent "
+                    "(cine_law.cine_grid_times: t = T0 + n x dt, "
+                    "endpoint capped IN — requirement 7: recorded "
+                    "poses sampled on a fixed grid, never invented). "
+                    "39.3:45.3 at 0.25 = 25 frames — MEASURED clean "
+                    "(tools/e8w_certify.py, out/e8w/); the brief's "
+                    "nominal 45.8 tail REFUSES at 45.55/45.80 — "
+                    "rover_a drives INTO the transition-tree stand "
+                    "there (follow_cert_..._39.3_45.8_dt0.25.json "
+                    "keeps that refusal on record).")
     ap.add_argument("--diag", action="store_true",
                     help="entry 41c DIAGNOSTIC STILL mode (the author's "
                     "visual-workflow correction BEFORE any final "
@@ -3346,6 +4113,81 @@ def main() -> int:
         # session code never guesses (the try/except around the overlay
         # stays as the belt; this is the suspenders).
         args.no_hud_window = True
+    # ASSET 8W: the hover-follow mode is its OWN camera law — decided
+    # BEFORE any mission/GPU work, and decided SHUT against the other
+    # camera laws (two camera laws in one window = two truths about
+    # the same pixels; the window refuses to pick one silently).
+    args.follow_interval_pair = None
+    if args.follow_agent:
+        args.record = True          # like --cine: it exists to RECORD
+        if args.cine or args.diag:
+            print("REFUSED: --follow-agent cannot combine with --cine "
+                  "or --diag — the hover-follow mode exists precisely "
+                  "to NOT ride the event-cut plan. One camera law per "
+                  "run; remove the other flag.")
+            return 2
+    elif args.follow_interval is not None or args.follow_dt != 0.25:
+        print("REFUSED: --follow-interval/--follow-dt require "
+              "--follow-agent (a knob that does nothing on the mode "
+              "you chose is never silently accepted — same law as "
+              "--cine-interval).")
+        return 2
+    # ENTRY 8N: the interval parses ONCE, refuses LOUDLY, and rides
+    # the session as a parsed pair (the session never re-guesses a
+    # string). --diag verifies the WHOLE event plan — an interval
+    # that hid half of it would un-verify the verification.
+    try:
+        args.cine_interval_pair = parse_cine_interval(
+            args.cine_interval)
+    except ValueError as e:
+        print(f"REFUSED: {e}")
+        return 2
+    if args.cine_interval_pair is not None:
+        if args.diag:
+            print("REFUSED: --cine-interval is a PLAYBACK knob; "
+                  "--diag verifies the WHOLE event plan (five stills "
+                  "drawn from the full mission) — an interval would "
+                  "hide half of what the verification claims to "
+                  "cover. Remove one of the two flags.")
+            return 2
+        if not args.cine:
+            print("REFUSED: --cine-interval requires --cine (it "
+                  "windows the review-cam PLAYBACK; the fixed "
+                  "overhead law ignores it — a knob that does "
+                  "nothing on the mode you chose is never silently "
+                  "accepted).")
+            return 2
+    if args.follow_agent:
+        # the interval is REQUIRED (8W scope law: one bounded
+        # continuous path; an open-ended follow has no honest frame
+        # count) and parses through the SAME pure law as
+        # --cine-interval.
+        try:
+            args.follow_interval_pair = parse_cine_interval(
+                args.follow_interval)
+        except ValueError as e:
+            print(f"REFUSED: {e}")
+            return 2
+        if args.follow_interval_pair is None:
+            print("REFUSED: --follow-agent requires --follow-interval "
+                  "T0:T1 — the hover-follow mode records ONE bounded "
+                  "continuous path (the 8W scope); an open-ended "
+                  "follow would promise a frame count it cannot "
+                  "state.")
+            return 2
+    # ENTRY 8T: the cadence is a GRID STEP in the unattended record
+    # pass — its frame COUNT is a computed promise — so a
+    # non-positive/non-finite step has no honest answer and REFUSES
+    # before any GPU cycle (cine_law.cine_grid_times refuses the same
+    # inputs; this is the CPU-side gate BEFORE the mission opens).
+    if args.cine or args.follow_agent:
+        try:
+            cine_law.cine_grid_times(
+                0.0, 1.0, args.follow_dt if args.follow_agent
+                else args.cine_dt)
+        except ValueError as e:
+            print(f"REFUSED: {e}")
+            return 2
 
     # ---- CPU preflight BEFORE any GPU cycle: no manifest, no window.
     try:
@@ -3353,6 +4195,23 @@ def main() -> int:
     except Exception as e:
         print(f"REFUSED, nothing opened: {e}")
         return 1
+    if args.follow_agent:
+        # the subject must be a LEDGER agent and the interval must
+        # touch recorded rows — the hover-follow cam films a RECORDED
+        # robot on recorded poses, never an invented one (refusal
+        # BEFORE the GPU: no SimulationApp exists yet at this line).
+        if args.follow_agent not in mission.agents():
+            print(f"REFUSED, nothing opened: --follow-agent "
+                  f"{args.follow_agent!r} is not in the ledger fleet "
+                  f"{', '.join(mission.agents())}")
+            return 1
+        _flo, _fhi = args.follow_interval_pair
+        if not (_fhi > mission.t0 and _flo < mission.t_end):
+            print(f"REFUSED, nothing opened: --follow-interval "
+                  f"[{_flo:g},{_fhi:g}] lies outside the mission span "
+                  f"[{mission.t0:g},{mission.t_end:g}] — no recorded "
+                  "rows to follow there")
+            return 1
     print("=" * 78)
     print(f"ISAAC VISUAL MODE — level-2 PLAYBACK of {Path(args.out_dir).name}")
     print(HONEST)
@@ -3405,7 +4264,50 @@ def main() -> int:
               "mission HUD (the full technical caption still rides "
               "events.jsonl — the auditor's byte target does not "
               "move). Frames record on a SIM cadence "
-              f"(--cine-dt {args.cine_dt:g} s), not the wall clock.")
+              f"(--cine-dt {args.cine_dt:g} s)"
+              + (" — GRID (entry 8T): the unattended recorder drives "
+                 "the clock; spacing exact, endpoint included, frame "
+                 "count computed here, not at the renderer."
+                 if (args.cine and args.offscreen and args.record)
+                 else " — a MINIMUM spacing on the interactive "
+                      "wall clock: a viewer's render tempo moves the "
+                      "frame times, and every row says so."))
+        print("CINE 8N laws: follow shots place at MEDIUM distance "
+              "(26-42% of the frame edge, terrain around the hand — "
+              "site close-ups keep 30-62%); the LENS position is "
+              "checked against tree/roof/robot boxes (cam_clear) and "
+              "rays test the stage scan THROUGH instance proxies; a "
+              "close-up with NO clear angle falls back to the SAFE "
+              "WIDER camera instead of filming through the branch; "
+              "the burned engine line AND meta read the same "
+              "engine_note() provenance tiers.")
+    if args.follow_agent:
+        _flo, _fhi = args.follow_interval_pair
+        print("HOVER-FOLLOW mode (ASSET 8W — the author's verdict on "
+              "the 8V video: 'jittery, confusing cuts, robots too "
+              f"small'): ONE camera, ONE subject ({args.follow_agent}), "
+              "ONE continuous path over "
+              f"t=[{max(mission.t0, _flo):g},{min(mission.t_end, _fhi):g}] "
+              f"at {args.follow_dt:g} SIM s per frame "
+              f"({len(cine_law.cine_grid_times(max(mission.t0, _flo), min(mission.t_end, _fhi), args.follow_dt))} "
+              "frames expected, endpoint included — the SAME 8T grid "
+              "law). The event-cut plan is NOT used in this mode: no "
+              "segment_plan, no cuts, and deliberately NO wide "
+              "fallback — if ANY grid tick has no clear candidate the "
+              "whole recording is REFUSED with a named table, never "
+              "silently replaced by a distant overview (the brief's "
+              "explicit-report law). The lens hovers above-and-behind "
+              "the EMA motion bearing at an aperture-solved standoff "
+              "(diag_law.solve_d0 — one law with the event-cut "
+              "ladder), and every shipped placement passes the "
+              "shipped 8N checks: frustum/clip/FOLLOW band "
+              "(26-42%, 'too small' cannot return)/centered/"
+              "cam_clear + 9-ray rayset over the stage scan "
+              "(instance-proxy trees) + 2 m terrain sampling. "
+              "Smoothing (EMA center + EMA bearing) moves the CAMERA "
+              "only; the robot rides pose_at rows at exactly the "
+              "grid times. Burned text: honesty line + controller + "
+              "robot + sim time — nothing else.", flush=True)
     span = mission.t_end - mission.t0
     print(f"at {args.speed:g}x the {span:.0f} sim s of mission finish in "
           f"~{span / args.speed:.1f} REAL s — and at the end "
@@ -3413,6 +4315,26 @@ def main() -> int:
              if args.offscreen else
              "the window STAYS OPEN at the final frame until Q "
              "(or Esc, or window X)."))
+    if (args.cine or args.follow_agent) and args.offscreen and args.record:
+        if args.follow_agent:
+            _glo = max(mission.t0, args.follow_interval_pair[0])
+            _ghi = min(mission.t_end, args.follow_interval_pair[1])
+            _gdt = args.follow_dt
+            _tag = "FOLLOW GRID ETA (ASSET 8W — the frame count is " \
+                   "law; follow_track.jsonl counts the SAME ticks)"
+        else:
+            _glo = (max(mission.t0, args.cine_interval_pair[0])
+                    if args.cine_interval_pair else mission.t0)
+            _ghi = (min(mission.t_end, args.cine_interval_pair[1])
+                    if args.cine_interval_pair else mission.t_end)
+            _gdt = args.cine_dt
+            _tag = "CINE GRID ETA (entry 8T)"
+        print(f"{_tag}: "
+              f"{len(cine_law.cine_grid_times(_glo, _ghi, _gdt))}"
+              f" cadence frames film t [{_glo:g}, {_ghi:g}] at "
+              f"{_gdt:g} sim s per step — REAL time = frames "
+              "x render cost; the speed line above describes "
+              "interactive playback only.", flush=True)
     if args.stream:
         import socket
         ip = "?"
@@ -3857,15 +4779,24 @@ def _self_check() -> int:
         "where the marker projects, where a discovery IS — stays "
         "uncovered by text (the author's short-title/compact-overlay/"
         "center-clear readability law)")
-    say(lit('"decision_eng', 'ine": presentation.ENGINE_LABEL') in src
+    say(src.count(lit('"decision_eng',
+                       'ine": mission.engine_note()')) == 2
         and lit('"engines": presentation.engine_',
                 "fields(tr.scen)") in src,
         "every recording's meta.json names the DECISION ENGINE "
-        "(entry 26): the Rule-Based Baseline label + per-agent "
-        "engine_fields from the SAME presentation module the cards "
-        "read — no screenshot dir can be presented without its engine "
-        "provenance (deterministic python, NOT LLM/RL; isaac eyes "
-        "labeled evidence, not models)")
+        "(entry 26): the label + per-agent engine_fields — no "
+        "screenshot dir can be presented without its engine "
+        "provenance (deterministic python, NOT LLM/RL; isaac eye "
+        "pixels are evidence feeding the rules). ENTRY 8N: BOTH "
+        "meta writers "
+        "(recording + --diag) call mission.engine_note() — the SAME "
+        "provenance tiers the burned HUD reads (scenario block -> "
+        "grid results.json row -> run-dir name -> module default). "
+        "The hardcoded module DEFAULT that used to live here stamped "
+        "'Rule-Based Baseline' onto the 8L PPO recording: pixels and "
+        "meta disagreed, and the meta is what auditors grep. TWO "
+        "call sites, count-pinned — a third writer that hardcodes a "
+        "label is this tooth's failure shape)")
     # ---- entry 41 (DESIGN 12.9.19): the OFFSCREEN mode.
     say(lit('"--offsc', 'reen"') in src
         and src.count(lit("SimulationAp", "p({")) == 1
@@ -3928,11 +4859,47 @@ def _self_check() -> int:
     say(lit("row[\"hud_burned\"] = hud") in src,
         "event stills in --cine carry the burned HUD rows too (a shot "
         "whose text no row records is an unanchored claim)")
-    say(lit("state[\"t\"] - state[\"last_rec_t\"] >= args.cine_dt") in src
+    say(lit("cine_grid = bool((args.cine or follow)",
+             " and args.offscreen") in src
+        and lit("state[\"last_rec_t\"] < state[\"t\"] if cine_grid") in src
+        and lit("= cine_law.cine_grid_next(", "\n") in src
+        and lit("grid_dt = args.follow_dt if follow else args.cine_dt") in src
+        and lit("state[\"t\"] - state[\"last_rec_t\"] >= grid_dt") in src
         and lit('"cadence_s_sim_nominal"') in src,
-        "--cine records on a stated SIM cadence (presentation-regular) "
-        "while every row keeps its REAL wall capture time — the "
-        "acceleration is named, never smuggled")
+        "ENTRY 8T CADENCE LAW, BOTH MODES PINNED: the unattended "
+        "--offscreen --record --cine pass films on the EXACT SIM grid "
+        "(recorder-driven clock, one captured frame per grid step, "
+        "cine_law.cine_grid_next drives the advance) while a human "
+        "window keeps the wall-clock FLOOR law untouched — every row "
+        "still carries its REAL wall capture time; the acceleration "
+        "is named, never smuggled. (the old single pin certified only "
+        "the floor — exactly the gap that filmed 45 of 361 frames "
+        "green; the 8S diagnosis named the pin as part of the bug) "
+        "ASSET 8W: --follow-agent REUSES this one grid law — the "
+        "cadence var is grid_dt (follow_dt for the follow mode, "
+        "cine_dt otherwise); a second cadence law for the follow "
+        "mode is what this pin's grid_dt spellings refuse")
+    _gx = cine_law.cine_grid_times(39.0, 219.0, 0.5)
+    say(len(_gx) == 361 and _gx[0] == 39.0 and _gx[-1] == 219.0
+        and all(round(_gx[i + 1] - _gx[i], 9) == 0.5
+                for i in range(len(_gx) - 1))
+        and _gx == [cine_law.cine_grid_next(39.0, 0.5, n, 219.0)
+                    for n in range(361)],
+        "EXECUTED (13: EXECUTE our calls): the 8S brief's numbers — "
+        "39:219 @ 0.5 = 361 frames from 39.0 through 219.0, spacing "
+        "exact, endpoint included — and the session's one-step form "
+        "agrees with the whole-grid form point for point")
+    say(lit("cine_law.cine_first_event_i(", "_kev") in src
+        and lit("\"ev_i\": _evi0", ",") in src,
+        "with an interval the event index starts INSIDE the window "
+        "(the 8S phantom batch — 26 pre-interval rows and one shared "
+        "still 'at' t=39.0 — cannot return; an event exactly AT the "
+        "interval start still rides the first frame)")
+    say(lit("if (cine_grid and _grid_exp is not None", "\n") in src
+        and lit("cadence frames, expected {", "_grid_exp}") in src,
+        "the density law is CHECKED at session end: a grid pass whose "
+        "frame count misses its own computed expectation SHOUTS (the "
+        "8S pass ended green and silent — that ends here)")
     _breg41 = src[src.find(lit("def build_cine", "_bodies")):
                   src.find("\ndef _session",
                            src.find(lit("def build_cine", "_bodies")))]
@@ -4257,13 +5224,20 @@ def _self_check() -> int:
         "_session, and the SAME dict is passed to build_cine_bodies "
         "(tools=) — one source for paint, association, nominal box "
         "and tags; no shot-label guesswork anywhere in the chain")
-    say(lit("from src.world import", " World") in _sreg
-        and lit("ground_fn = _wld.", "ground_at") in _sreg,
+    say(lit("_cine_wld = cine_world(", "mission.scen)") in _sreg
+        and lit("ground_fn = _cine_wld.", "ground_at") in _sreg
+        and lit("w, _usd = manmod.", "_world_and_stage(scen)") in src,
         "the terrain sampler is src/world.py's OWN World.ground_at, "
-        "imported (not reimplemented — a second bilinear here would "
-        "be a second law to drift; the sim's LOS/pixels laws ride "
-        "the same function) — and a --cine session with unloadable "
-        "terrain REFUSES to start rather than place cameras with a "
+        "reached through the manifest's loader mirror — cine_world -> "
+        "_world_and_stage, the SAME function that built the "
+        "manifest's world/occluder blocks (imported, not "
+        "reimplemented — a second bilinear here would be a second "
+        "law to drift; the sim's LOS/pixels laws ride the same "
+        "function): map scenarios keep the unchanged 41b "
+        "World(terrain, geom), stage-b scenarios ground the camera on "
+        "World.empty() + the scenario's planted boxes (entry 8G) — "
+        "and a --cine session whose scenario declares NEITHER terrain "
+        "NOR empty REFUSES to start rather than place cameras with a "
         "silently-skipped terrain check")
     say(lit("scan_rows = scan_visible_blockers(", "stage") in _sreg
         and 0 < _sreg.find(lit("wreckage = build_", "wreckage("))
@@ -4326,14 +5300,19 @@ def _self_check() -> int:
         "window path (a center ray that sails between two branch "
         "boxes while the corners sit behind them is exactly what "
         "printed hits: [] last round)")
-    say(lit("max_dim_frac=(diag_law.", "CLOSE_FRAC_HI") in _dreg
-        and lit('entry["centered_ok"] = (None if s["mode"] == "',
+    say(lit("max_dim_frac=(diag_law.", "band_for(_fscore)") in _dreg
+        and lit('entry["centered_ok"] = (None if _fscore == "',
                 'wide"') in _dreg
         and lit('s["mode"] == "ove', 'rview') not in _dreg,
         "framing is scored as the BAND per mode through the ONE "
-        "framing_ok (close-ups <= CLOSE_FRAC_HI, overview <= "
+        "framing_ok + the ONE band lookup (diag_law.band_for: "
+        "follow [26,42]%, site [30,62]%, overview <= "
         "WIDE_FIT_FRAC), and centered stays tri-state with the "
-        "PLAN's mode string ('wide') — the stale 'overview' literal "
+        "EFFECTIVE scoring mode _fscore — ENTRY 8N: a "
+        "wide-FALLBACK close-up scores AT THE WIDE EDGE "
+        "(_fscore='wide'), because scoring the law's own correct "
+        "fallback against the close-up band would convict the safe "
+        "answer; the stale 'overview' literal "
         "that would have scored the wide shot against the close-up "
         "ceiling is named absent (diag_law's self-check caught that "
         "slip CPU-side before this pin had to)")
@@ -4361,6 +5340,40 @@ def _self_check() -> int:
         "association set are different claims, and the exact dead "
         "shape is named, not a substring the live association "
         "shares")
+    # ---- ENTRY 8N laws pinned as WRITTEN shapes, both ends:
+    say(lit("fb = diag_law.wide_fallback_needed(", "cand, seg")
+        in src
+        and lit("wide_fallback_cand(", "t, mission") in src
+        and lit('entry["wide_fallback"] = ', "list(fb)") in _dreg,
+        "the WIDE FALLBACK law is WIRED, not just defined: apply() "
+        "refuses to film a failed close-up candidate (a branch-"
+        "blocked rover used to be shot THROUGH the branch), takes "
+        "the safe wider camera the recheck can replay, and _diag "
+        "RECORDS the decision (failed names + fallback_of) so an "
+        "auditor sees a law's choice, never an unexplained cut")
+    say(lit('"TraverseInstancePro', 'xies"') in src
+        and lit("_prox = getattr(Usd,", " ") in src,
+        "the visibility scan descends USD INSTANCE PROXIES (8N: "
+        "the author's tree branches ride proxies a bare "
+        "stage.Traverse() never enters — the rays were testing a "
+        "set that could not contain them); a build without the "
+        "symbol prints that warning INSTEAD of silently scanning "
+        "the wrong world")
+    say(lit('cine_iv = getattr(args, "cine_interval', '_pair')
+        in src
+        and lit("_iv = follow_iv if follow else ", "cine_iv") in src
+        and lit("horizon = (min(mission.t_end,", " _iv[1])") in src
+        and lit('state = {"t": play_', 'lo') in src
+        and lit("parse_cine_", "interval(") in src,
+        "the PLAYBACK INTERVAL law: parsed ONCE in main() (refuses "
+        "loudly, refuses with --diag, refuses without --cine), ONE "
+        "horizon + play_lo computed in the session, and start/"
+        "advance/seek/resume/end all read them — while meta, the "
+        "sidecar and the HUD denominator keep the FULL mission "
+        "span. A window ON the mission, never a cut of it "
+        "(requirements 7+8: nothing auto-cuts at 60 s). ASSET 8W: "
+        "--follow-interval selects the SAME one horizon law (_iv) — "
+        "no second interval arithmetic for the follow mode")
     say(lit("(0.30, 0.24, 0.", "20))") in src
         and lit("(0.10, 0.85, 0.30), 2.", "5") in src
         and lit("(0.95, 0.60, ", "0.10)") not in src
@@ -4373,6 +5386,82 @@ def _self_check() -> int:
         "opacity 0.40 (the old 6.0/0.55 pair named absent too) — "
         "locatability rides the ledger semantics + wreckage shapes + "
         "association arithmetic, not emission")
+    # ---- ASSET 8W: the hover-follow mode — pinned AND executed.
+    say(lit("import follow_", "law") in src
+        and lit("follow_law.hover_", "track(") in src
+        and lit('"--follow-a', 'gent"') in src
+        and lit('"--follow-i', 'nterval"') in src
+        and lit('"--follow-', 'dt"') in src
+        and lit('view_key in ("cine", "follow")') in src,
+        "the hover-follow mode is a named opt-in (--follow-agent/"
+        "--follow-interval/--follow-dt) whose PLACEMENT law lives in "
+        "isaac/follow_law.py — a pure-CPU module with its own "
+        "--self-check, called by the session, never inlined where "
+        "only a GPU run could read it. The follow view's render "
+        "product RENDERS at the SAME cine_res the placements were "
+        "checked at (the eye-rig branch would have crashed on a "
+        "colon-less view name — caught CPU-side, self-caught at "
+        "wiring review)")
+    say(src.count(lit("FOLLOW PATH REFU", "SED")) == 2
+        and lit('open(rec_dir / "follow_track.jsonl", ', '"w")') in src
+        and lit("follow_by_t.get(round(t, ", "9)") in src
+        and lit("grid_dt = args.follow_dt if follow else args.cine_",
+                "dt") in src,
+        "the NO-FALLBACK law is WIRED, not described: TWO refusal "
+        "prints (empty stage scan; a grid tick with no full-pass "
+        "candidate) return 1 BEFORE the loop renders anything, and "
+        "there is no third branch — per-frame placement is a LOOKUP "
+        "of the precomputed track (the same rows follow_track.jsonl "
+        "commits and tools/e8w_certify.py re-derives), and the grid "
+        "advance/cadence read follow_dt, not a cine default")
+    _w_res = (1280, 720)
+    _w_opt = (cine_law.FOLLOW_FOCAL, cine_law.FOLLOW_APW_H,
+              cine_law.apw_v(cine_law.FOLLOW_APW_H, _w_res))
+    _w_grid = [39.3 + 0.25 * i for i in range(5)]
+    _w_walk = lambda ag, tt: (0.6 * tt, 0.0, 0.0, 0.0, "drive", None)
+    _w_rows, _w_fails = follow_law.hover_track(
+        "rover_a", _w_walk, "ground_push", _w_grid, _w_opt, _w_res,
+        ground=lambda x, y: 0.0, blockers=[])
+    say(not _w_fails and len(_w_rows) == len(_w_grid)
+        and all(r["failed"] == [] for r in _w_rows),
+        "EXECUTED here (stdlib only, no pxr, no GPU): the EXACT call "
+        "the session makes finds a full-pass hover candidate at "
+        "EVERY tick on clear ground — a refusal in a real run names "
+        "real evidence, not a broken law")
+    _w_rows2, _w_fails2 = follow_law.hover_track(
+        "rover_a", _w_walk, "ground_push", _w_grid, _w_opt, _w_res,
+        ground=lambda x, y: 0.0,
+        blockers=[{"path": "/Tree/enclosure", "lo": [-40.0, -40.0, 1.0],
+                   "hi": [60.0, 40.0, 60.0]}])
+    say(not _w_rows2 and len(_w_fails2) == len(_w_grid)
+        and all(x["failed"] for x in _w_fails2),
+        "the refusal branch has a live shape: SAME law under a full "
+        "canopy returns ZERO rows and a NAMED failure at every tick "
+        "(cam_clear/visibility) — the distant-overview the author "
+        "forbids is not hiding in a code path")
+    _w_hud = cine_law.hover_hud(41.0, 300.0, "rover_a",
+                                "rule-based baseline (python rules)")
+    say(len(_w_hud["top"]) == 3 and _w_hud["band"] == []
+        and "PLAYBACK" in _w_hud["top"][0]
+        and "rover_a" in _w_hud["top"][1]
+        and "t = 41.0" in _w_hud["top"][2]
+        and all(len(x) <= cine_law.HUD_MAX_COLS
+                for x in _w_hud["top"][1:]),
+        "the burned text IS the brief's minimum: honesty row (never "
+        "absent) + 'HOVER-FOLLOW — rover_a' + 't = 41.0 / 300 s "
+        "(sim)' — controller, robot, simulated time; an empty band, "
+        "no objective/status/objective rows the --cine HUD carries")
+    _here = Path(__file__).resolve().parent
+    _flsrc = (_here / "follow_law.py").read_text()
+    _dgsrc = (_here / "diag_law.py").read_text()
+    say(callable(getattr(diag_law, "solve_d0", None))
+        and lit("diag_law.solve_d0(", "center") in _flsrc
+        and lit("= solve_d0(", "center, box, base_az_deg") in _dgsrc,
+        "the standoff solver is ONE function (diag_law.solve_d0, "
+        "factored out of place_closeup — the one-law-N-measurements "
+        "law): the event-cut ladder and the hover track solve the "
+        "same pinhole standoff, and follow_law calls it through "
+        "diag_law, never a second copy")
     print(f"VISUAL_PLAYBACK_CHECK_OK ({len(ok)} items)")
     return 0
 
@@ -5270,8 +6359,12 @@ def _gfx_check() -> int:
             diag_law.VIS_SKIP_PATH_PREFIXES) for r in _rows13),
         f"the stage scan EXECUTED on the REAL composed USD: "
         f"{len(_rows13)} visible prims composed honestly (own ops + "
-        "ancestors, the item-8 path), zero skip-prefix rows — the "
-        "set the rayset tests, the SAME rows the window commits "
+        "ancestors, the item-8 path), zero skip-prefix rows — "
+        "ENTRY 8N: descended THROUGH instance proxies, so the "
+        "instanced TransitionTrees the old bare Traverse() could "
+        "not see are NOW in the set the rays test (the author's "
+        "blocked-camera defect class was invisible here, not "
+        "mis-decided), and the SAME rows the window commits "
         "into report meta for the CPU recheck to replay")
     sys.path.insert(0, str(_root3))
     from src.world import World as _World13   # the sim's OWN LOS/
@@ -5334,17 +6427,49 @@ def _gfx_check() -> int:
                         if s13["mode"] != "wide" else
                         ([] if cd13["fit_ok"] else ["fit"])),
                        round(100 * cd13["px"]["maxdim_frac"], 1)))
-    _tup13 = [(v[0], v[1], v[3]) for v in _ver13]
-    say(len(_ver13) == 5 and all(not v[2] for v in _ver13),
-        "ALL FIVE production placements fully pass on the real "
-        f"stage with the real scan set and the sim's own height "
-        f"field (shot/mode/fill%: {_tup13}): the exact ladder "
-        "--diag will run, run CPU-side "
-        "against the USD the window will OPEN. The rejected batch "
-        "was green against the WRONG input set (the 778-box "
-        "manifest set); this gate checks on the PRODUCTION set "
-        "before the GPU minute is bought — the 41d lesson, finally "
-        "executed whole")
+    _tup13 = [(v[0], v[1], v[3], v[2]) for v in _ver13]
+    # ENTRY 8N: "all five fully pass" was the RIGHT law against the
+    # WRONG scan set. With instance proxies scanned, the REAL
+    # TransitionTrees finally enter the rayset — and the v2_cut
+    # camera_rover cut is convicted by pine/fir proxies (the exact
+    # author defect class: "completely blocked … cameras intersect
+    # geometry" — invisible to the old bare Traverse, green only
+    # because the rays could not see the branches). The production
+    # answer is no longer "shot through anyway": the segment falls
+    # back to the SAFE WIDER camera, so THIS gate now requires, per
+    # row: fully pass, OR the failed row's wide fallback FITS
+    # (place_wide at that instant) — the fallback is a law with a
+    # verdict, never an escape hatch, and the convicted rows are
+    # NAMED in this line.
+    _bad13 = [v for v in _tup13 if v[3]]
+    _fb13 = []
+    for _b13 in _bad13:
+        _s13 = next(x for x in _plan13 if x["shot_id"] == _b13[0])
+        _wc13 = diag_law.wide_fallback_cand(_s13["t"], _mis3,
+                                            _kinds13, _res13,
+                                            _tools13, _w13.ground_at)
+        _fb13.append((_b13[0], tuple(_b13[3]),
+                      _wc13["fit_ok"],
+                      round(100 * _wc13["px"]["maxdim_frac"], 1)))
+    say(len(_ver13) == 5
+        and all(fit for (_s, _f, fit, _p) in _fb13),
+        "FIVE production placements, audited against the REAL "
+        "stage scan INCLUDING instance-proxy trees + the sim's own "
+        "height field: every row either fully passes or its WIDE "
+        "FALLBACK fits and is NAMED (fully-pass rows: "
+        f"{[v[0] for v in _tup13 if not v[3]]}; fallback rows "
+        f"(shot, failed checks, fit, fit%): {_fb13}). The rejected "
+        "batch was green against the WRONG input set (the 778-box "
+        "manifest set AND a scan blind to instanced vegetation); "
+        "this gate runs the PRODUCTION set before any GPU minute — "
+        "the 41d lesson, and the author's blocked-camera defect, "
+        "finally executed whole")
+    if _fb13:
+        print(f"NOTE: {len(_fb13)} of five v2_cut close-ups have NO "
+              "clear angle once instanced trees are scanned — the "
+              "window will film the SAFE WIDER camera there (the "
+              "preview author sees this as the fix, not a defect)",
+              flush=True)
     _again13 = diag_law.place_closeup(
         tuple((bx13[0][k] + bx13[1][k]) / 2.0 for k in range(3)),
         bx13, cine_law.SITE_AZ_DEG, opt13, _res13, mode="site",
@@ -5483,6 +6608,138 @@ def _gfx_check() -> int:
         "'Scope is NOT imageable' comment was a myth, corrected in "
         "place), so the child-riding wiring can never be justified "
         "by a phantom type claim again")
+
+    # 15. THE --cine WORLD LAW ON THE EMPTY (STAGE-B) GRID, EXECUTED
+    #     (entry 8G). Item 13 executes the production placements on
+    #     the REAL world_v1 stage; this executes the SAME production
+    #     functions on the stage-b EMPTY grid the author's spectator
+    #     window opens: the SAME loader mirror the window calls
+    #     (cine_world -> manifest._world_and_stage), the SAME
+    #     law_world/build_wreckage/scan_visible_blockers that build
+    #     the session stage, the SAME placement ladders — the ONLY
+    #     difference is the world under ground_fn. The planted slab
+    #     rides the loader's planting law (the scenario's obstacle),
+    #     never a hand-copied box; the map path's behavior is pinned
+    #     bit-exact on the same call so 41b's stage-A --cine cannot
+    #     have moved. venv pxr, in-memory stage, READ-only, no GPU.
+    _mis15 = replay_law.Mission(
+        _root3 / "out" / "rl_experiment_20261127_ppo_eval1"
+        / "runs" / "rl_coord_b" / "rule_based")
+    _w15 = cine_world(_mis15.scen)
+    say(len(_w15.lo) == 1
+        and _w15.name[0] == "planted_0"
+        and [float(v) for v in _w15.lo[0]] == [-10.0, -10.0, 0.0]
+        and [float(v) for v in _w15.hi[0]] == [10.0, 10.0, 3.0]
+        and _w15.ground_at(0.0, 0.0) == 0.0
+        and _w15.ground_at(490.0, -490.0) == 0.0
+        and _w15.ground_at(600.0, 0.0) >= 1e8
+        and [o["name"] for o in _mis15.man["occluders"]
+             if o.get("planted")] == list(_w15.name),
+        "cine_world on the stage-b scenario mirrors the loader law "
+        "exactly: flat z=0 ground over the sim grid, 1e9 OUTSIDE it "
+        "(the sim's own law, the placement ladder already honors), "
+        "and the scenario's ONE planted slab is the only obstacle — "
+        "identical to the manifest's planted occluder the renderers "
+        "build")
+    _wm15 = cine_world(_mis3.scen)
+    say(_wm15.ground_at(90.0, 235.0) == _w13.ground_at(90.0, 235.0),
+        "the UNCHANGED map path: on the x1 scenario cine_world "
+        "returns the SAME World the 41b terrain load returned "
+        "(bit-exact ground_at at a recorded rover pose) — world_v1 "
+        "--cine behavior did not move an atom")
+    from pxr import UsdLux
+    _st15 = Usd.Stage.CreateInMemory()
+    rpmod.law_world(_st15, _mis15.man, UsdGeom, UsdLux, UsdShade,
+                    Sdf, Gf)
+    _wrk15 = build_wreckage(_st15, _mis15.man, rpmod, UsdGeom,
+                            UsdShade, Sdf, Gf)
+    _rows15 = scan_visible_blockers(_st15, Usd, UsdGeom, Gf)
+    say(len(_wrk15) == 1
+        and any(r["path"].startswith("/Occluders/") for r in _rows15)
+        and not any(r["path"] == "/Ground" for r in _rows15),
+        "the session stage for an EMPTY-grid run BUILDS on the "
+        "production law path: the planted slab is a real blocker row "
+        "the rayset tests, the z=0 ground PLANE never enters the box "
+        "set (terrain stays in its own 2 m height-field arithmetic — "
+        "the same skip law the map scan runs), and the wreckage "
+        "beams build ON the planted pile")
+    _kinds15 = {a15: _mis15.scen["fleet"][a15].get(
+        "kind", "scripted") for a15 in _mis15.scen["fleet"]}
+    _tools15 = {a15: diag_law.ground_tag(f15)
+                for a15, f15 in _mis15.scen["fleet"].items()}
+    _cp15 = cine_law.segment_plan(_mis15.key_events(),
+                                  _mis15.cam_agents(), _mis15.t0,
+                                  _mis15.t_end)
+    _plan15 = diag_law.shot_plan(_cp15, _kinds15, _mis15.t0)
+    _res15 = (1280, 720)
+    _ver15, _site15 = [], None
+    _sitecd15 = None
+    for s15 in _plan15:
+        if "refused" in s15:
+            _ver15.append((s15.get("shot_id"), "refused",
+                           ["refused"], 0.0))
+            continue
+        if s15["mode"] == "follow":
+            p15 = _mis15.pose_at(s15["subject"], s15["t"])
+            bx15 = diag_law.nominal_box(
+                p15, diag_law.body_kind(_kinds15, _tools15,
+                                        s15["subject"]))
+            opt15 = (cine_law.FOLLOW_FOCAL, cine_law.FOLLOW_APW_H,
+                     cine_law.apw_v(cine_law.FOLLOW_APW_H, _res15))
+            cd15 = diag_law.place_closeup(
+                tuple((bx15[0][k] + bx15[1][k]) / 2.0
+                      for k in range(3)), bx15, p15[3] + 180.0,
+                opt15, _res15, mode="follow", ground=_w15.ground_at,
+                blockers=_rows15, sun_az_deg=diag_law.SUN_AZ_DEG)
+        elif s15["mode"] == "site":
+            bx15 = diag_law.site_nominal_box(_mis15, s15["subject"],
+                                             s15["t"])
+            opt15 = (cine_law.SITE_FOCAL, cine_law.SITE_APW_H,
+                     cine_law.apw_v(cine_law.SITE_APW_H, _res15))
+            cd15 = diag_law.place_closeup(
+                tuple((bx15[0][k] + bx15[1][k]) / 2.0
+                      for k in range(3)), bx15,
+                cine_law.SITE_AZ_DEG, opt15, _res15, mode="site",
+                ground=_w15.ground_at, blockers=_rows15,
+                sun_az_deg=diag_law.SUN_AZ_DEG)
+            _site15 = (tuple((bx15[0][k] + bx15[1][k]) / 2.0
+                             for k in range(3)), bx15, opt15)
+            _sitecd15 = cd15
+        else:
+            bx15 = diag_law.wide_box(_mis15, _kinds15, _tools15,
+                                     s15["t"])
+            opt15 = (cine_law.WIDE_FOCAL, cine_law.WIDE_APW_H,
+                     cine_law.apw_v(cine_law.WIDE_APW_H, _res15))
+            cd15 = diag_law.place_wide(bx15, opt15, _res15,
+                                       az_deg=diag_law.SUN_AZ_DEG,
+                                       ground=_w15.ground_at)
+        _ver15.append((s15["shot_id"], s15["mode"],
+                       (cd15.get("failed", [])
+                        if s15["mode"] != "wide" else
+                        ([] if cd15["fit_ok"] else ["fit"])),
+                       round(100 * cd15["px"]["maxdim_frac"], 1)))
+    _tup15 = [(v[0], v[1], v[3]) for v in _ver15]
+    say(len(_ver15) >= 3 and all(not v[2] for v in _ver15),
+        "ALL production --cine placements fully pass on the stage-b "
+        f"EMPTY grid with the stage the window will build (shot/"
+        f"mode/fill%: {_tup15}): the same ladders item 13 runs on "
+        "world_v1, now executed CPU-side against the flat test grid "
+        "the rl_coord ledgers ran on — the GPU window is not the "
+        "first place this path ever runs")
+    if _site15 is None:
+        say(False, "the stage-b plan produced NO site shot — the "
+            "site determinism pin has nothing to replay; that is a "
+            "real gap in this fixture, never a silent skip")
+    else:
+        _again15 = diag_law.place_closeup(
+            _site15[0], _site15[1], cine_law.SITE_AZ_DEG, _site15[2],
+            _res15, mode="site", ground=_w15.ground_at,
+            blockers=_rows15, sun_az_deg=diag_law.SUN_AZ_DEG)
+        say(_again15["pos"] == _sitecd15["pos"]
+            and _again15["cand"] == _sitecd15["cand"],
+            "determinism on the EMPTY stage: the same inputs replay "
+            "the same pose and the same ladder index — window and "
+            "CPU recheck agree by construction, not by luck")
 
     print(f"VIEW_GFX_CHECK_OK ({len(ok)} items)")
     return 0

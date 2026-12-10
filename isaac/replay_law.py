@@ -323,7 +323,23 @@ class Mission:
                                          or e.get("engine_type") or "?"))
             return self._engine_note_c
         d = self.dir
-        grid = d.parent.parent if d.parent.name == "runs" else d.parent
+        # TWO grid layouts, both cited as grid records, never as ledger
+        # law: (a) <grid>/runs/<scenario__arm> (the 20261127 form, arm
+        # stamp inside the dir NAME); (b) <grid>/runs/<scenario>/<arm>
+        # (the RL-experiment form, entry 8L — scenario is a DIRECTORY,
+        # arm is the leaf name). ENTRY 8N: the 8L preview frames
+        # burned "engine: Rule-Based Baseline" over the PPO arm
+        # because this walk only knew layout (a): d.parent was the
+        # scenario dir (no results.json), and the run fell to the
+        # presentation default. The default label is now the LAST
+        # resort, and both walks cite the grid's results.json row
+        # VERBATIM with the same "grid row" provenance wording.
+        if d.parent.name == "runs":
+            grid = d.parent.parent
+        elif d.parent.parent.name == "runs":
+            grid = d.parent.parent.parent
+        else:
+            grid = d.parent
         rp = grid / "results.json"
         if rp.exists():
             try:

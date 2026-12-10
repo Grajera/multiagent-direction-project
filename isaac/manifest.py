@@ -49,11 +49,56 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 from world import World  # noqa: E402  (the loader's terrain + marker law)
+import world as wmod     # noqa: E402  (flat-grid constants for empty worlds)
 
 CLAIM_STEP_S = 10.0      # evidence samples across a credited window
 CONTROL_MAX = 6          # pre-saw blindness frames per agent+site
 MARKER_COLOR01 = [0.85, 0.12, 0.10]   # the material LAW: renderer uses it,
 MARKER_EMISSIVE = 6.0    # pixel_audit thresholds chroma against it
+
+
+def _world_and_stage(cfg):
+    """MIRROR of the loader's own law (rollout.Rollout.__init__:
+    world.empty -> World.empty(); else World(terrain, geom); then
+    scenario-declared boxes are PLANTED with names planted_i and the
+    3-D-thickness assert). Stage-b-style worlds (world: {empty: true,
+    boxes: [...]}) declare NO terrain assets: the truth is flat ground
+    plus the planted slab — so the stage choice is declared here too:
+    usd = None, and the renderers build a bare ground plane, NEVER the
+    class map (which would depict a different environment).
+    Worlds that DO declare terrain take the unchanged legacy path."""
+    wcfg = cfg.get("world", {})
+    if wcfg.get("empty"):
+        w, usd = World.empty(), None
+    else:
+        w = World(wcfg["terrain_heights_npy"], wcfg["geom_npz"])
+        usd = usd_for(wcfg["terrain_heights_npy"])
+    if wcfg.get("boxes"):
+        lo = [b[0] for b in wcfg["boxes"]]
+        hi = [b[1] for b in wcfg["boxes"]]
+        for i in range(len(lo)):
+            if not all(hi[i][a] > lo[i][a] for a in range(3)):
+                raise ValueError(f"planted box {i} needs 3-D thickness")
+        w.lo = np.concatenate([w.lo, np.asarray(lo, float)])
+        w.hi = np.concatenate([w.hi, np.asarray(hi, float)])
+        w.name += [f"planted_{i}" for i in range(len(wcfg["boxes"]))]
+    return w, usd
+
+
+def _world_dict(cfg, usd):
+    """the manifest's world block. LEGACY shape stays byte-identical
+    (pinned x1 digests prove it); an EMPTY world pins usd=None plus the
+    flat-grid extent of World.empty's own heightfield (CELL/X0/YMAX/N,
+    the same constants the sim samples) — no map path, no fake assets."""
+    wcfg = cfg.get("world", {})
+    if usd is None:
+        return {"usd": None, "empty": True,
+                "bounds_m": [wmod.X0, wmod.YMAX - (wmod.N - 1) * wmod.CELL,
+                             wmod.X0 + (wmod.N - 1) * wmod.CELL, wmod.YMAX]}
+    return {"usd": usd,
+            "terrain_npy": wcfg["terrain_heights_npy"],
+            "geom_npz": wcfg["geom_npz"],
+            "bounds_m": wcfg["bounds_m"]}
 
 
 def usd_for(terrain_npy: str) -> str:
@@ -105,11 +150,18 @@ def _occluders(w: World):
     measured from (the cache was built by traversing the map) — the
     renderer hides that mesh and lets the law's cube play its role, so
     stage and ledger hold ONE world, not two pretending to match."""
-    return [{"i": i,
-             "name": w.name[i],
-             "lo": [round(float(v), 3) for v in w.lo[i]],
-             "hi": [round(float(v), 3) for v in w.hi[i]]}
-            for i in range(len(w.lo))]
+    # planted_i names come from _world_and_stage (scenario-declared
+    # AABBs, rollout's own names): the law's cube IS the prop there —
+    # no map mesh exists to hide behind.
+    out = []
+    for i in range(len(w.lo)):
+        oc = {"i": i, "name": w.name[i],
+              "lo": [round(float(v), 3) for v in w.lo[i]],
+              "hi": [round(float(v), 3) for v in w.hi[i]]}
+        if w.name[i].startswith("planted_"):
+            oc["planted"] = True   # key present ONLY for planted boxes:
+        out.append(oc)             # x1 occluder dicts stay byte-identical
+    return out                     # (pinned digests unchanged)
 
 
 def _edits(out_dir: Path, n_boxes: int):
@@ -159,7 +211,7 @@ def build(out_dir: str | Path, live_eye_t: dict | None = None) -> dict:
     for line in (out_dir / "decisions.jsonl").read_text().splitlines():
         dec_rows.append(json.loads(line))
 
-    w = World(cfg["world"]["terrain_heights_npy"], cfg["world"]["geom_npz"])
+    w, stage_usd = _world_and_stage(cfg)
     markers = []
     for s in cfg["sites"]:
         x, y = float(s["pos"][0]), float(s["pos"][1])
@@ -258,10 +310,7 @@ def build(out_dir: str | Path, live_eye_t: dict | None = None) -> dict:
             add(a, t, s, "not_resolvable", why)
 
     man = {"out_dir": str(out_dir),
-           "world": {"usd": usd_for(cfg["world"]["terrain_heights_npy"]),
-                     "terrain_npy": cfg["world"]["terrain_heights_npy"],
-                     "geom_npz": cfg["world"]["geom_npz"],
-                     "bounds_m": cfg["world"]["bounds_m"]},
+           "world": _world_dict(cfg, stage_usd),
            "marker_material": {"color01": MARKER_COLOR01,
                                "emissive": MARKER_EMISSIVE},
            "markers": markers,
@@ -389,6 +438,66 @@ sites:
                 for o in m1["occluders"])
             and m1["occluders"][569]["name"].endswith("/Pads/Pad_H6"),
             "every AABB cites the prim path of the map prop it replaces")
+
+        # ---- EMPTY GROUND (stage-b family): the loader's law mirrored
+        # (rollout: World.empty() + planted boxes named planted_i);
+        # the ONE scenario slab is the ONLY occluder; NO map stage.
+        yc2 = td / "mini_empty.yaml"
+        yc2.write_text("""
+world:
+  empty: true
+  boxes:
+    - [[-10.0, -10.0, 0.0], [10.0, 10.0, 3.0]]
+fleet:
+  c2: {pos: [0, 0], tempo_s: 10}
+  rover_b:
+    start: [130.0, 105.0]
+    camera: {focal_mm: 8.0, res_x: 960, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+sites:
+  - name: crash_w
+    kind: crash
+    pos: [75.0, 275.0]
+""")
+        od2 = td / "out2"
+        od2.mkdir()
+        (od2 / "scenario.json").write_text(
+            json.dumps({"scen": "mini", "source_path": str(yc2)}))
+        for f in ("positions.jsonl", "decisions.jsonl"):
+            (od2 / f).write_text((od / f).read_text())
+        (od2 / "world_edits.jsonl").write_text(json.dumps(
+            {"agent": "rover_b", "boxes": [0], "kind": "push_debris",
+             "site": "crash_w", "t": 125.0}) + "\n")
+        m3, m3b = build(od2), build(od2)
+        say(m3["digest"] == m3b["digest"],
+            "empty-world manifest digest stable x2")
+        say(m3["world"]["usd"] is None and m3["world"].get("empty") is True,
+            "empty world: NO map stage pinned; truth = bare ground plane")
+        say(m3["world"]["bounds_m"] == [-500.0, -500.0, 500.0, 500.0],
+            "empty-world bounds ARE World.empty's own flat-grid extent")
+        say(len(m3["occluders"]) == 1
+            and m3["occluders"][0]["name"] == "planted_0"
+            and m3["occluders"][0]["planted"] is True
+            and m3["occluders"][0]["lo"] == [-10.0, -10.0, 0.0]
+            and m3["occluders"][0]["hi"] == [10.0, 10.0, 3.0],
+            "the scenario's ONE slab is the ONLY occluder — nothing else")
+        say(abs(m3["markers"][0]["pos"][2] - 0.6) < 1e-9,
+            "empty ground: marker z IS World.empty ground(0) + 0.6")
+        say(m3["edits"] == [{"t": 125.0, "boxes": [0]}],
+            "world_edits scores against the PLANTED count (box 0 exists)")
+        (od2 / "world_edits.jsonl").write_text(json.dumps(
+            {"agent": "rover_b", "boxes": [1], "kind": "push_debris",
+             "site": "crash_w", "t": 125.0}) + "\n")
+        refused = False
+        try:
+            build(od2)
+        except ValueError:
+            refused = True
+        say(refused, "an edit citing box 1 when only ONE box is planted "
+                     "REFUSES — the bridge never renders a fiction")
+        say([(c["t"], c["expect"]) for c in m3["captures"]]
+            == [(c["t"], c["expect"]) for c in m1["captures"]],
+            "capture PLAN identical on the empty world: the stage changed, "
+            "the evidence law did not")
     print(f"ISAAC_MANIFEST_CHECK_OK ({len(ok)} items)")
     return 0
 

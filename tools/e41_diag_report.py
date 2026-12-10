@@ -231,8 +231,16 @@ def _terrain_sampler(mission, meta):
     """the sim's OWN ground_at — src/world.py over the terrain paths
     the report NAMES in meta (which the manifest digest binds). The
     recheck does not re-implement bilinear sampling any more than it
-    re-implements the camera: one law, N measurements."""
+    re-implements the camera: one law, N measurements. ENTRY 8G: an
+    EMPTY-grid run (world_mode says so, and the manifest's own world
+    block is checked, not trusted) replays through the window's OWN
+    cine_world loader mirror — World.empty() + the scenario's planted
+    boxes — the same ground the --cine placement used there; the
+    recheck still refuses to invent a flat ground for a MAP run."""
     from src.world import World
+    if (mission.man["world"].get("empty")
+            and str(meta.get("world_mode", "")).startswith("EMPTY")):
+        return vpmod.cine_world(mission.scen).ground_at
     tn = str(meta.get("terrain_npy")
              or mission.man["world"]["terrain_npy"])
     gn = str(meta.get("terrain_geom_npz")
@@ -290,11 +298,15 @@ def recheck_diag_dir(diag_dir: Path) -> int | None:
     _chk(_era == diag_law.LAWS_ERA,
          f"{diag_dir}: meta.laws_era {_era!r} != "
          f"diag_law.LAWS_ERA {diag_law.LAWS_ERA!r} — this dir "
-         "predates ROUND FOUR (or its era stamp was edited). ERA LAW "
+         "predates the CURRENT law era (or its era stamp was "
+         "edited). ERA LAW "
          "(learned auditing 2026-11-23 HUD captions against an "
          "evolved layout, executed for round three and re-earned as "
-         "a printed stamp this round): this auditor audits ROUND-FOUR "
-         "evidence; an older batch was audited by the auditor OF ITS "
+         "a printed stamp since): this auditor audits "
+         f"{diag_law.LAWS_ERA} evidence (ROUND FIVE 8N: the "
+         "mode-aware follow band, the lens-clearance check and the "
+         "WIDE-fallback law are NEW laws an older batch never saw); "
+         "an older batch was audited by the auditor OF ITS "
          "ERA inside its own window, and stays as evidence of what "
          "was REJECTED — never re-judged by laws it never saw")
     _chk("visibility_scan" in meta,
@@ -323,6 +335,15 @@ def recheck_diag_dir(diag_dir: Path) -> int | None:
         and diag_law.WIDE_FIT_FRAC == meta.get("wide_fit_frac")
         and diag_law.CLOSE_TARGET_FRAC == meta.get(
             "close_target_frac")
+        # ENTRY 8N: the FOLLOW band and the lens-clearance law are
+        # constants the window scored with — the recheck re-scores
+        # under the SAME numbers or it audits a different law.
+        and diag_law.FOLLOW_MIN_FRAC == meta.get("follow_min_frac")
+        and diag_law.FOLLOW_FRAC_HI == meta.get("follow_frac_hi")
+        and diag_law.FOLLOW_TARGET_FRAC == meta.get(
+            "follow_target_frac")
+        and diag_law.CAM_CLEAR_M == meta.get("cam_clear_m")
+        and diag_law.ROBOT_CLEAR_M == meta.get("robot_clear_m")
         and diag_law.CAM_ABOVE_GROUND_M == meta.get(
             "cam_above_ground_m")
         and list(diag_law.AZ_CANDS) == meta.get("az_cands")
@@ -481,10 +502,24 @@ def recheck_diag_dir(diag_dir: Path) -> int | None:
              "report must carry it; a rendered shot without one is "
              "round-two-era evidence in a round-three audit")
         mode = pl["inputs"]["mode"]
-        chk(mode == p5["mode"],
+        _fbrow = mode == "wide_fallback"      # ENTRY 8N, req 5
+        chk(mode == p5["mode"] or (_fbrow
+                                   and p5["mode"] in ("follow",
+                                                      "site")),
             f"{sid}: placement input mode {mode!r} != the shot's "
             f"mode {p5['mode']!r} — the search that ran is not the "
-            "search this row claims")
+            "search this row claims (the ONE admitted exception: a "
+            "follow/site row whose close-up ladder FAILED every "
+            "candidate films the wide_fallback — the segment's safe "
+            "answer, stamped as such and replayed below)")
+        if _fbrow:
+            _chk(pl.get("fallback_of")
+                 and pl["inputs"].get("fallback_of"),
+                 f"{sid}: mode wide_fallback WITHOUT the "
+                 "fallback_of stamps (failed check names + the "
+                 "close-up inputs that produced them) — an "
+                 "unlabelled wide pose on a close-up row is a "
+                 "hand-cut, not a law's fallback")
         ib = pl["inputs"]["box"]
         want_box = _law_inputs_box(mode, mission, kinds, tools, p5)
         _chk(want_box is not None,
@@ -530,6 +565,40 @@ def recheck_diag_dir(diag_dir: Path) -> int | None:
         # different kwarg set and you replay a different search):
         ibox = (tuple(ib[0]), tuple(ib[1]))
         if mode == "wide":
+            cand2 = diag_law.place_wide(ibox, tuple(opt_law), res,
+                                        az_deg=diag_law.SUN_AZ_DEG,
+                                        ground=ground_at)
+        elif mode == "wide_fallback":
+            # ENTRY 8N: replay BOTH halves of the fallback decision.
+            # (a) the close-up the segment WANTED must genuinely
+            # fail on the stored scan+terrain — a fallback the ladder
+            # would not have chosen is a hand-cut wide in disguise;
+            # (b) the wide pose must be exactly place_wide on the
+            # stored box at the shot instant.
+            _fo = pl["inputs"]["fallback_of"]
+            _fbox = (tuple(_fo["box"][0]), tuple(_fo["box"][1]))
+            _fcen = tuple((_fbox[0][k] + _fbox[1][k]) / 2.0
+                          for k in range(3))
+            _candc = diag_law.place_closeup(
+                _fcen, _fbox, _fo["base_az_deg"],
+                tuple(_fo["optics"]), res, mode=_fo["mode"],
+                ground=ground_at, blockers=scan,
+                sun_az_deg=diag_law.SUN_AZ_DEG)
+            _chk(_candc["failed"],
+                 f"{sid}: fallback REJECTED — the close-up ladder "
+                 "FULLY PASSES on the stored scan+terrain, so the "
+                 "wide pose was NOT the law's answer")
+            chk(sorted(pl["fallback_of"].get("failed") or [])
+                == sorted(_candc["failed"]),
+                f"{sid}: fallback_of.failed "
+                f"{pl['fallback_of'].get('failed')} != the check "
+                f"names the replayed ladder fails "
+                f"{sorted(_candc['failed'])} — the WHY must replay")
+            chk(_close(_fo.get("sun_az_deg", -1e18),
+                       diag_law.SUN_AZ_DEG, T_EXACT),
+                f"{sid}: fallback close-up inputs carry no "
+                "sun_az_deg == the law's — the walk's ORDER is a "
+                "law input the replay must re-apply")
             cand2 = diag_law.place_wide(ibox, tuple(opt_law), res,
                                         az_deg=diag_law.SUN_AZ_DEG,
                                         ground=ground_at)
@@ -642,20 +711,30 @@ def recheck_diag_dir(diag_dir: Path) -> int | None:
         # framing as the MODE-AWARE band through the ONE function
         # (the stale "overview" literal is dead HERE too — a compare
         # that never matches silently scores the wide shot against
-        # the close-up ceiling):
+        # the close-up ceiling). ENTRY 8N: the edges follow the
+        # SEARCH THAT RAN — a wide_fallback row is scored at the WIDE
+        # edge (its subject is the cluster the safe pose was fit to;
+        # scoring it at the close-up band would convict the law's own
+        # correct answer), and follow/site use the FOLLOW band vs the
+        # SITE band respectively.
+        _fr_mode = mode
         chk(st["framing_ok"] is diag_law.framing_ok(
                 sp, res, meta["min_subject_maxdim_frac"],
-                max_dim_frac=(meta["close_frac_hi"]
-                              if p5["mode"] in ("follow", "site")
+                max_dim_frac=(meta["follow_frac_hi"]
+                              if _fr_mode == "follow"
+                              else meta["close_frac_hi"]
+                              if _fr_mode == "site"
                               else meta["wide_fit_frac"])),
             f"{sid}: framing_ok != the threshold law applied to the "
-            f"stored px (band per mode {p5['mode']!r}; a flipped "
-            "verdict FAILS)")
-        chk(st["centered_ok"] is (None if p5["mode"] == "wide"
+            f"stored px (band per placement mode {_fr_mode!r}; a "
+            "flipped verdict FAILS)")
+        chk(st["centered_ok"] is (None if _fr_mode not in ("follow",
+                                                           "site")
                                   else diag_law.centered_ok(
                                       sp, res, meta["center_band_frac"])),
-            f"{sid}: centered_ok != band law on stored px (wide is "
-            "tri-state None — the whole cluster is never 'off center')")
+            f"{sid}: centered_ok != band law on stored px (wide AND "
+            "wide_fallback are tri-state None — the whole cluster is "
+            "never 'off center')")
         chk(st["clip_ok"] is diag_law.clip_ok(
                 sp, cam["clip_near"], cam["clip_far"]),
             f"{sid}: clip_ok != clip law on stored depths")
@@ -1100,6 +1179,11 @@ def _fixture_diag(td: Path):
             "center_band_frac": diag_law.CENTER_BAND_FRAC,
             "close_frac_hi": diag_law.CLOSE_FRAC_HI,
             "close_target_frac": diag_law.CLOSE_TARGET_FRAC,
+            "follow_min_frac": diag_law.FOLLOW_MIN_FRAC,
+            "follow_frac_hi": diag_law.FOLLOW_FRAC_HI,
+            "follow_target_frac": diag_law.FOLLOW_TARGET_FRAC,
+            "cam_clear_m": diag_law.CAM_CLEAR_M,
+            "robot_clear_m": diag_law.ROBOT_CLEAR_M,
             "wide_fit_frac": diag_law.WIDE_FIT_FRAC,
             "cam_above_ground_m": diag_law.CAM_ABOVE_GROUND_M,
             "az_cands": list(diag_law.AZ_CANDS),
@@ -1480,7 +1564,7 @@ def _self_check() -> int:
             ("laws_era hand-edited to an older stamp",
              lambda rep: rep["meta"].__setitem__(
                  "laws_era", "2026-12-02 ROUND THREE"),
-             "predates ROUND FOUR"),
+             "predates the CURRENT law era"),
             # a key_event row written in the OLD stamping (kind eaten)
             # is not reconstructable to an observe row -> the index is
             # broken (kept below, it edits events.jsonl not report):
@@ -1495,6 +1579,69 @@ def _self_check() -> int:
             shutil.copytree(d, dd)
             say(_reperturb(dd, fn, expect),
                 f"perturbation caught+named: {label}")
+
+        # ENTRY 8N: the WIDE FALLBACK is a law, not an escape hatch.
+        # Both teeth re-derive the forgery THROUGH the ledger laws
+        # (the mission is loaded here — same ledgers the fixture
+        # used), because a box no law produces would die at the
+        # INPUTS-box gate and never reach the fallback gate:
+        # (a) a close-up row whose placement claims wide_fallback
+        # WITHOUT the fallback_of WHY stamps -> refused;
+        # (b) a row dressed as a fallback whose own close-up ladder
+        # FULLY PASSES on the stored scan -> "fallback REJECTED".
+        _res = (1280, 720)     # the fixture's res (same numbers)
+        for _tag, _claim_only in (("perturb_fb_nostamp", True),
+                                  ("perturb_fb_clean", False)):
+            dd = td / _tag
+            shutil.copytree(d, dd)
+            rep = json.loads((dd / "report.json").read_text())
+            _m = replay_law.Mission(ROOT / "out"
+                                    / "x1_adaptive_live_v2_cut")
+            _k = {n: _m.scen["fleet"][n].get("kind", "scripted")
+                  for n in _m.scen["fleet"]}
+            _t = {a: diag_law.ground_tag(f)
+                  for a, f in _m.scen["fleet"].items()}
+            from src.world import World as _W
+            _g = _W(_m.man["world"]["terrain_npy"],
+                    _m.man["world"]["geom_npz"]).ground_at
+            st = _first_ok_closeup(rep)
+            _fo = dict(st["placement"]["inputs"])   # clean close-up
+            _wx = diag_law.wide_box(_m, _k, _t, st["t"])
+            _wo = _law_optics("wide", _res)
+            _wc = diag_law.place_wide(_wx, _wo, _res,
+                                      az_deg=diag_law.SUN_AZ_DEG,
+                                      ground=_g)
+            st["placement"]["chosen"]["pos"] = list(_wc["pos"])
+            st["placement"]["chosen"]["look"] = list(_wc["look"])
+            st["placement"]["px"] = {
+                "maxdim_frac": _wc["px"]["maxdim_frac"]}
+            st["placement"]["inputs"] = {
+                "mode": "wide_fallback",
+                "base_az_deg": diag_law.SUN_AZ_DEG,
+                "box": [list(_wx[0]), list(_wx[1])],
+                "optics": list(_wo),
+                "fallback_of": _fo}
+            if not _claim_only:
+                st["placement"]["fallback_of"] = {
+                    "mode": _fo["mode"], "failed": ["visibility"],
+                    "closeup_pos": list(_wc["pos"])}
+            st["camera"]["pos"] = list(_wc["pos"])
+            st["target"] = list(_wc["look"])
+            st["framing_ok"] = diag_law.framing_ok(
+                st["subject_px"], _res, 0.30,
+                max_dim_frac=diag_law.WIDE_FIT_FRAC)
+            st["centered_ok"] = None
+            with open(dd / "report.json", "w") as f:
+                json.dump(rep, f)
+            r = subprocess.run([sys.executable, "-I",
+                                str(Path(__file__)), str(dd)],
+                               capture_output=True, text=True)
+            _exp = "WITHOUT the" if _claim_only else "fallback REJECTED"
+            say(r.returncode == 1 and _exp in r.stdout + r.stderr,
+                f"perturbation caught+named: wide-fallback abuse "
+                f"({'no WHY stamp' if _claim_only
+                   else 'claimed on a clean ladder'}) refused with "
+                   f"{_exp!r} in the output")
 
         # a key_event row written in the OLD spelling (kind eaten) is
         # not reconstructable to an observe row -> the index is broken:
@@ -1554,7 +1701,7 @@ def _self_check() -> int:
         (dd / "meta.json").write_text(json.dumps(rep["meta"], indent=2))
         r = subprocess.run([sys.executable, "-I", str(Path(__file__)),
                             str(dd)], capture_output=True, text=True)
-        say(r.returncode == 1 and "predates ROUND FOUR"
+        say(r.returncode == 1 and "predates the CURRENT law era"
             in r.stdout + r.stderr,
             "a pre-round-four diag dir (no printed stamp, no stored "
             "scan) gets the ERA REFUSAL naming the stored stamp — "

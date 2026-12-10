@@ -297,6 +297,14 @@ def law_world(stage, man, UsdGeom, UsdLux, UsdShade, Sdf, Gf):
     UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
     UsdGeom.SetStageMetersPerUnit(stage, 1.0)
 
+    if man["world"].get("empty"):   # EMPTY-GROUND world: the ledger's
+        plane = UsdGeom.Plane.Define(stage, "/Ground")   # ground IS a flat
+        gmat = preview_material(UsdShade, Sdf, Gf, stage,   # z=0 plane —
+                                "/Ground/GroundMat",        # World.empty's
+                                [0.55, 0.55, 0.55], 0.0)    # heightfield is
+        UsdShade.MaterialBindingAPI.Apply(                  # zeros everywhere
+            plane.GetPrim()).Bind(gmat)                     # over bounds_m
+
     lights = [p for p in stage.Traverse()
               if p.GetTypeName().endswith("Light")]
     if not lights:                                # bare stage = pitch black
@@ -313,8 +321,8 @@ def law_world(stage, man, UsdGeom, UsdLux, UsdShade, Sdf, Gf):
         mat_api = UsdShade.MaterialBindingAPI.Apply(cube.GetPrim())
         mat_api.Bind(mat)
 
-    oc_prims, hidden, missing = {}, 0, []         # the LAW's world is a
-    if man["occluders"]:                          # SWAP, not an addition:
+    oc_prims, hidden, missing, planted = {}, 0, [], 0   # the LAW's world
+    if man["occluders"]:                          # is a SWAP, not an addition:
         oc_mat = preview_material(UsdShade, Sdf, Gf, stage,      # every
                                   "/Occluders/OccluderMat",      # geom_npz
                                   [0.30, 0.28, 0.26], 0.0)       # AABB gets
@@ -333,6 +341,9 @@ def law_world(stage, man, UsdGeom, UsdLux, UsdShade, Sdf, Gf):
             # --law-check now EXECUTES this composition.
             UsdShade.MaterialBindingAPI.Apply(cube.GetPrim()).Bind(oc_mat)
             oc_prims[oc["i"]] = cube.GetPrim()
+            if oc.get("planted"):     # planted_i (scenario-declared):
+                planted += 1          # the cube IS the prop — there is
+                continue              # no map mesh to hide behind it
             mp = stage.GetPrimAtPath(oc["name"])  # obs_name IS the prim
             if mp.IsValid():                      # path of the mesh this
                 UsdGeom.Imageable(mp).MakeInvisible()   # AABB was measured
@@ -340,7 +351,8 @@ def law_world(stage, man, UsdGeom, UsdLux, UsdShade, Sdf, Gf):
             else:                                 # keep only the law
                 missing.append(oc["name"])
         print(f"law swap: {hidden} map prims hidden behind "
-              f"{len(oc_prims)} cubes; {len(missing)} names unresolvable")
+              f"{len(oc_prims)} cubes; {planted} planted cubes (no mesh "
+              f"to hide); {len(missing)} names unresolvable")
         for nm in missing[:5]:                    # silent scenery = lying
             print(f"  unresolved: {nm}")          # stage; make it shout
     removed_at = {}
@@ -562,11 +574,23 @@ def _law_check() -> int:
     identical manifest digests rendered different pixels) on
     SYNTHETIC frame sequences: warm_to_convergence is pure python, so
     the CPU guard runs the SHIPPED function, no Kit needed.
-    the expected "0 map prims hidden … 2 names unresolvable"
-    print IS the honest in-memory stage: no map here, cubes only."""
+    the expected "law swap: 0 map prims hidden behind 2 cubes; 0
+    planted cubes (no mesh to hide); 2 names unresolvable" print IS the
+    honest in-memory stage: no map here, cubes only.
+    A SECOND fixture (stage-b law, entry 8C) EXECUTES the empty-ground
+    branch: world {usd: None, empty: True} + one planted_i occluder —
+    the flat /Ground plane is defined, the planted slab gets its law
+    cube and NO mesh-hide, and the edit law clears it at its own t."""
     from pxr import Usd, UsdGeom, UsdLux, UsdShade, Sdf, Gf
     stage = Usd.Stage.CreateInMemory()
     man = {
+        "world": {"usd": "out/fixture/stage.usd",      # the shipped
+                  "bounds_m": [-500.0, -500.0,         # manifest shape
+                               500.0, 500.0]},          # always carries
+                                                       # world; the
+                                                       # fixture mirrors
+                                                       # it (no empty ->
+                                                       # NO ground plane)
         "marker_material": {"color01": [0.85, 0.12, 0.10], "emissive": 6.0},
         "markers": [{"name": "crash_w", "size_m": 1.2,
                      "pos": (75.0, 275.0, 32.36388931274414)}],
@@ -635,6 +659,65 @@ def _law_check() -> int:
     say(vis("/Occluders/Box0537") == "invisible"
         and vis("/Markers/crash_w") != "invisible",
         "clear persists past the shove; law_visible never touches markers")
+
+    # ---- the EMPTY-GROUND fixture (stage-b law, entry 8C) -------------
+    # a world with NO terrain assets declared must still build a TRUTHFUL
+    # stage: a flat z=0 plane (World.empty IS a zero heightfield), the
+    # scenario-declared planted slab as its law cube, and NOTHING else —
+    # never the composed terrain USD the ledger never ran on. this is
+    # pxr-only (no Kit, no GPU), so the stage SELECTION law is CPU-
+    # verified here; what stays GPU-deferred is the camera actually
+    # PAINTING this stage (render_product / warm law).
+    stage2 = Usd.Stage.CreateInMemory()
+    man2 = {
+        "world": {"usd": None, "empty": True,
+                  "bounds_m": [-500.0, -500.0, 500.0, 500.0]},
+        "marker_material": {"color01": [0.85, 0.12, 0.10], "emissive": 6.0},
+        "markers": [{"name": "crash_w", "size_m": 1.2,
+                     "pos": (0.0, 0.0, 0.6)}],
+        "occluders": [{"i": 0, "name": "planted_0", "planted": True,
+                       "lo": (-10.0, -10.0, 0.0), "hi": (10.0, 10.0, 3.0)}],
+        "edits": [{"t": 125.0, "boxes": [0]}],
+    }
+    oc2, rem2 = law_world(stage2, man2, UsdGeom, UsdLux,
+                          UsdShade, Sdf, Gf)
+
+    def fits2(path, lo, hi, eps=1e-6):         # corners measured on
+        M = UsdGeom.Xformable(                 # the SECOND stage
+            stage2.GetPrimAtPath(path)).GetLocalTransformation()
+        p = [M.Transform(Gf.Vec3d(x, y, z))
+             for x in (-0.5, 0.5) for y in (-0.5, 0.5)
+             for z in (-0.5, 0.5)]
+        mn = Gf.Vec3d(*[min(q[i] for q in p) for i in range(3)])
+        mx = Gf.Vec3d(*[max(q[i] for q in p) for i in range(3)])
+        return all(abs(mn[i] - lo[i]) <= eps and abs(mx[i] - hi[i]) <= eps
+                   for i in range(3))
+
+    def vis2(path):
+        return str(UsdGeom.Imageable(stage2.GetPrimAtPath(path))
+                   .GetVisibilityAttr().Get())
+
+    gp = stage2.GetPrimAtPath("/Ground")
+    say(gp.IsValid() and gp.GetTypeName() == "Plane",
+        "empty-ground world: law_world DEFINES a flat /Ground Plane — "
+        "no terrain USD is opened for a world that declared none")
+    say(not stage.GetPrimAtPath("/Ground").IsValid(),
+        "the usd-stage fixture gets NO ground plane — the plane is for "
+        "empty worlds ONLY, the x1 stage path never grows a second ground")
+    say(fits2("/Occluders/Box0000", (-10.0, -10.0, 0.0),
+              (10.0, 10.0, 3.0)),
+        "the PLANTED slab gets its law cube on its exact AABB — the "
+        "one scenario-declared obstacle survives the empty-world path")
+    say(0 in oc2 and rem2.get(0) == 125.0,
+        "planted box rides oc_prims AND the edit law (removed_at from "
+        "world_edits) — same currency as geom AABBs, no special case")
+    law_visible(124.999, oc2, rem2, UsdGeom)
+    say(vis2("/Occluders/Box0000") != "invisible",
+        "planted slab STANDS before the shove")
+    law_visible(125.0, oc2, rem2, UsdGeom)
+    say(vis2("/Occluders/Box0000") == "invisible",
+        "planted slab clears at the edit's OWN t — the clear law is "
+        "one law for planted and geom boxes alike")
 
     # the capture warm law EXECUTED (CPU-side). ENTRY 28's probes are
     # the REAL 175638 failure modes, not the old raw-pixel story: the
@@ -751,9 +834,9 @@ def _law_check() -> int:
         "AGAIN ends in the named refusal, never an infinite wake loop, "
         "never the silent cap")
     if fails:
-        print(f"LAW_CHECK FAILED ({len(fails)}/16)")
+        print(f"LAW_CHECK FAILED ({len(fails)}/22)")
         return 1
-    print("LAW_CHECK_OK 16")
+    print("LAW_CHECK_OK 22")
     return 0
 
 
@@ -806,8 +889,17 @@ def main() -> int:
     import omni.replicator.core as rep
 
     ctx = omni.usd.get_context()                  # NOT Usd.Stage.Open —
-    if not ctx.open_stage(man["world"]["usd"]):   # a disconnected stage
-        print(f"open_stage failed: {man['world']['usd']}")
+    if man["world"].get("usd"):                   # a disconnected stage
+        if not ctx.open_stage(man["world"]["usd"]):
+            print(f"open_stage failed: {man['world']['usd']}")
+            app.close()
+            return 1
+    elif man["world"].get("empty"):
+        ctx.new_stage()      # EMPTY-GROUND world (stage-b law: flat
+        print("stage: empty session stage — ground plane rides "   # ground +
+              "law_world (no map is depicted for a world that has none)")
+    else:
+        print("manifest world declares neither usd nor empty — refuse")
         app.close()
         return 1
     stage = ctx.get_stage()

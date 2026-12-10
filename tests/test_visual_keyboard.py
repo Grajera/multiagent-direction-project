@@ -80,6 +80,14 @@ def _fake_carb():
 
 NAMES = ("carb", "Gf", "mission", "state", "views", "set_view",
          "follows", "ooh", "cx", "cy", "fit_z", "colors", "next_row",
+         # ENTRY 8N: the optional interval --cine-interval lives in the
+         # SESSION closure as ONE [play_lo, horizon] pair; on_key now
+         # reads BOTH (COMMA/PERIOD/[/] clamp to them; SPACE-resume
+         # checks the horizon). The harness law is "owns the free vars
+         # exactly like the shipping code", so a NEW free var in
+         # on_key must join this list or THIS test fails LOUD — which
+         # is precisely how the 8N edit surfaced: it did.
+         "play_lo", "horizon",
          "focus_agent", "inspect", "dump_log", "overlay", "args",
          "Path", "time")
 
@@ -117,6 +125,9 @@ def _harness(tmp_path, carb, **over):
         cx=0.0, cy=0.0, fit_z=100.0,
         colors={"rover_a": ((0.0, 0.0, 0.0), "green")},
         next_row=lambda t, fwd=True: t + (1.0 if fwd else -1.0),
+        # 8N default: NO interval — the mission's own edges, the
+        # unchanged law (the knob being absent must change NOTHING):
+        play_lo=0.0, horizon=400.0,
         focus_agent=lambda: "rover_b",
         inspect=lambda: print("[inspect stub]"),
         dump_log=lambda: print("[dump_log stub]"),
@@ -189,6 +200,44 @@ def test_on_key_invoked_every_bound_key_no_exception(tmp_path):
     v_i, rec_dir = getter()
     assert v_i == 0 and rec_dir is not None     # nonlocals mutated live
     assert pathlib.Path(rec_dir).exists()       # R really made the dir
+
+
+def test_the_interval_horizon_clamps_every_seek_key(tmp_path):
+    """ENTRY 8N requirement 7: --cine-interval T0:T1 windows
+    PLAYBACK, never the data, and the window's keys must respect it —
+    every seek clamps into [play_lo, horizon] and SPACE does NOT
+    resume a session sitting AT the horizon (no walking into dead
+    footage). The harness supplies the two free vars exactly like
+    _session does; requirement 8's other half — NOTHING auto-cuts at
+    60 — is the default just above (play_lo/horizon = the mission's
+    own edges when the knob is absent)."""
+    carb, inp, app, _q = _fake_carb()
+    on_key, _g, st, _c = _harness(tmp_path, carb,
+                                  play_lo=50.0, horizon=200.0)
+    KI, KET = inp.KeyboardInput, inp.KeyboardEventType
+    S = st["state"]
+    assert S["t"] == 100.0                      # inside the window
+    with mock.patch.dict(sys.modules, {"carb": carb, "carb.input": inp,
+                                       "carb.app": app}):
+        for _ in range(30):                     # seek back HARD
+            on_key(_ev(KET.KEY_PRESS, KI.LEFT_BRACKET))
+        assert S["t"] == 50.0, S["t"]           # clamped at play_lo
+        for _ in range(300):                    # seek forward HARD
+            on_key(_ev(KET.KEY_PRESS, KI.RIGHT_BRACKET))
+        assert S["t"] == 200.0, S["t"]          # clamped at horizon
+        on_key(_ev(KET.KEY_PRESS, KI.COMMA))    # step-back ROW seek
+        assert S["t"] == 199.0                  # next_row respected,
+                                                # never past the edge
+        on_key(_ev(KET.KEY_PRESS, KI.SPACE))    # pause INSIDE:
+        assert S["playing"] is False
+        on_key(_ev(KET.KEY_PRESS, KI.SPACE))    # resume at 199 < 200:
+        assert S["playing"] is True             # the normal law KEPT
+        on_key(_ev(KET.KEY_PRESS, KI.RIGHT_BRACKET))   # back to the edge
+        assert S["t"] == 200.0
+        on_key(_ev(KET.KEY_PRESS, KI.SPACE))    # pause AT the edge:
+        assert S["playing"] is False
+        on_key(_ev(KET.KEY_PRESS, KI.SPACE))    # resume AT the edge:
+        assert S["playing"] is False            # NOTHING to resume
 
 
 def test_on_key_q_prefers_post_quit_and_never_throws(tmp_path):
