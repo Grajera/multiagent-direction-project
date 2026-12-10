@@ -20,7 +20,8 @@ the other).
   found at the file tail (entry-37 write residue) were REMOVED and
   an ERRATUM (§12.5) records the fix WITH the measurement; §9 now
   states the trained-model LOAD instruction explicitly.
-* `submission_audit.md` — ENTRY 38's item-by-item audit of the
+* `docs/history/submission_audit.md` (moved there 2026-12-10) —
+  ENTRY 38's item-by-item audit of the
   eight brief requirements (all 8 met on committed evidence;
   mechanical checks only), the MEASURED page-count bracket, the
   EXACT external-inspection list (24 figures + the mp4 + the
@@ -48,7 +49,7 @@ the other).
   rl_e37_figcheck.py` E37_FIGCHECK_OK 47 over the e37 set); the
   eyeball pass remains owed (entry 38's Read had NO image encoder
   either — stated, never glossed) and now has a PROCEDURE: the
-  file list + checklist in `submission_audit.md`.
+  file list + checklist in `docs/history/submission_audit.md`.
 * `ppo_b_hold_divert.mp4` — the side-by-side replay video
   (`tools/ppo_demo.py`) from the two run dirs' ledgers.
 * Trained checkpoints: `tools/checkpoints/ppo_v1_s{0,1,2}.zip` +
@@ -96,7 +97,8 @@ the other).
   conditions, seeds, size-limited conclusion). Numbers only from
   committed evidence; claims carry their size (n=3 everywhere is
   stated, not smoothed).
-* `next_phase_proposal.md` — ENTRY 38: the PROPOSAL for the
+* `docs/history/next_phase_proposal.md` (moved there 2026-12-10) —
+  ENTRY 38: the PROPOSAL for the
   cooperative-discovery-under-authority experiment (NOTHING
   built): research question + hypotheses, minimal roles,
   authority/comm model with the ALREADY-vs-OWED boundary executed

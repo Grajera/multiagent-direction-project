@@ -37,7 +37,7 @@ to every step below exactly as they apply to what is committed.
   flips 6/6) while a one-line rule that READS the same number
   TIES it (37). The consolidated read, sorted by evidence
   strength, is deliverables/research_results.md; the class
-  submission's final audit is deliverables/submission_audit.md.
+  submission's final audit is docs/history/submission_audit.md.
 * **The findings that shape what comes next:** the off-policy max
   at gamma=1 was the divergence amplifier (32); a stalling policy
   manufactures its own training data (31); stability does not buy
@@ -57,7 +57,7 @@ LADDER itself is the treatment (same fleet, same faults, grant
 structure varied), scored by the same five gates. The RL arm never
 moves the engine label; an authority-treatment arm must name its
 ladder in every row the way the policy arms name their checkpoint.
-NOW WITH A NAMED PROPOSAL (entry 38, deliverables/
+NOW WITH A NAMED PROPOSAL (entry 38, docs/history/
 next_phase_proposal.md): the cooperative-VERIFICATION matrix reuses
 the x1 authority block VERBATIM (zero new laws for MVA-1); fault-
 reactive delegation stays an author-law decision — the AUTHORITY
@@ -160,7 +160,7 @@ lines inside the submitted report; the gate battery invoking
 rl_energy_audit with a flag it never had, the usage error riding
 TWO committed logs unnoticed); the CONSOLIDATED results + the
 experiment TABLE (deliverables/research_results.md); the NEXT-PHASE
-PROPOSAL (deliverables/next_phase_proposal.md). A proposal is a
+PROPOSAL (docs/history/next_phase_proposal.md). A proposal is a
 PROPOSAL: nothing in it is built until a future entry commits its
 DESIGN section FIRST (entry-32 law) and the author rules on its
 named law decisions.
