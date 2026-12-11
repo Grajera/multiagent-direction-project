@@ -30,8 +30,9 @@ CPU only, read-only: loads ONLY the shipped caches.
 Prints E8L_SCAN_OK + the chosen offset (the one with the largest
 box-clearance margin among passers, ties -> closest to origin).
 """
-import sys, math
-sys.path.insert(0, "/home/michael/projects/direction-2-agent-sim/src")
+import sys, math, os
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                os.pardir, "src"))
 from world import World
 
 # the flat stage footprint (scenarios/rl_coord_b.yaml, verbatim)

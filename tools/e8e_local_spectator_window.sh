@@ -65,7 +65,7 @@
 # the session's next call simply succeeds again):
 #   from the AUTHOR's own terminal (ANY terminal, SSH fine):
 #     tmux new-session -d -s e8e_render \
-#       'cd /home/michael/projects/direction-2-agent-sim && \
+#       'cd /home/michael/projects/multiagent-direction-project && \
 #        E8E_AUTHOR_WINDOW=yes E8E_DIRS=<space-separated run dirs> \
 #        E8E_PRESENT_LIGHT=800 bash tools/e8e_local_spectator_window.sh'
 #   then watch:  tmux attach -t e8e_render   (detach: C-b d)

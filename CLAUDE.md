@@ -1,6 +1,6 @@
 # CLAUDE.md — working rules for this repository
 
-Multiagent Direction Project (repo name `direction-2-agent-sim`):
+Multiagent Direction Project (repo/dir name `multiagent-direction-project`, renamed from `direction-2-agent-sim` on 2026-12-10; historical evidence JSONs still record the old directory name — that is provenance, do not "fix" it):
 a deterministic, CPU-only multi-agent mission simulator (`src/`)
 plus the experiment record built on it (`deliverables/`, `out/`
 dumps, `tools/checkpoints/`). Every mission writes six ledgers +
