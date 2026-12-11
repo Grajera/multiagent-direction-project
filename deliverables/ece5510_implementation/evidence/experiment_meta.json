@@ -1,0 +1,223 @@
+{
+ "checkpoint": {
+  "origin": "hand_set(entry 30, 2026-11-27) \u2014 NOT reinforcement learning. No learning process has run to produce this file; the weights were set by hand from the shipped laws' own omissions (do not double-task a hand; prefer the hand nearer the SITE; mild fix-age preference; never wait when a hand is lawful). It is the pre-training sanity arm that proves the comparison can MEASURE a choice-driven difference. A learned checkpoint replaces this file only when DESIGN \u00a712.9.8's training gate has passed.",
+  "path": "/home/michael/projects/direction-2-agent-sim/deliverables/ece5510_implementation/code/tools/rl_weights_parallel_v0.json",
+  "policy_id": "rlcoord.parallel-heuristic.v0",
+  "sha256": "c5a732c05b3c66dd0e67515e363d1589d5e1986d2ac8ae87e5ab3d3bd4059cac"
+ },
+ "decision_surface_audit": {
+  "rl_coord_a": {
+   "decisions": 2,
+   "decisions_with_2plus_hands": 2,
+   "decisions_with_2plus_hands_mixed_grades": 0,
+   "hand_count_histogram": {
+    "2": 2
+   },
+   "sites": [
+    "crash_w",
+    "crash_y"
+   ]
+  },
+  "rl_coord_b": {
+   "decisions": 3,
+   "decisions_with_2plus_hands": 2,
+   "decisions_with_2plus_hands_mixed_grades": 0,
+   "hand_count_histogram": {
+    "1": 1,
+    "2": 2
+   },
+   "sites": [
+    "crash_w",
+    "crash_y"
+   ]
+  },
+  "rl_coord_c": {
+   "decisions": 2,
+   "decisions_with_2plus_hands": 2,
+   "decisions_with_2plus_hands_mixed_grades": 2,
+   "hand_count_histogram": {
+    "2": 2
+   },
+   "sites": [
+    "crash_w",
+    "crash_y"
+   ]
+  },
+  "rl_coord_h1": {
+   "decisions": 2,
+   "decisions_with_2plus_hands": 1,
+   "decisions_with_2plus_hands_mixed_grades": 0,
+   "hand_count_histogram": {
+    "1": 1,
+    "2": 1
+   },
+   "sites": [
+    "crash_w",
+    "crash_y"
+   ]
+  },
+  "rl_coord_h2": {
+   "decisions": 2,
+   "decisions_with_2plus_hands": 2,
+   "decisions_with_2plus_hands_mixed_grades": 0,
+   "hand_count_histogram": {
+    "2": 2
+   },
+   "sites": [
+    "crash_w",
+    "crash_y"
+   ]
+  }
+ },
+ "engine_labels": {
+  "inline": "Rule-Based Baseline (shipped inline law)",
+  "ppo:0": "Trained RL \u2014 PPO (clipped on-policy policy gradient via SB3 MaskablePPO; MLP[64,64] over the SHIPPED observation fields (lawful channels only \u2014 the MLP adds capacity, never information), masked sampling + the shipped choose() mask law; STATED: this arm changes LEARNER AND REPRESENTATION together (the linear-class entries 31/32 isolated learning alone); reward/mask/observation/stages/budget scale identical; train stages a/b/c ONLY; training seed 0; checkpoint origin VERBATIM in the row)",
+  "ppo:1": "Trained RL \u2014 PPO (clipped on-policy policy gradient via SB3 MaskablePPO; MLP[64,64] over the SHIPPED observation fields (lawful channels only \u2014 the MLP adds capacity, never information), masked sampling + the shipped choose() mask law; STATED: this arm changes LEARNER AND REPRESENTATION together (the linear-class entries 31/32 isolated learning alone); reward/mask/observation/stages/budget scale identical; train stages a/b/c ONLY; training seed 1; checkpoint origin VERBATIM in the row)",
+  "ppo:2": "Trained RL \u2014 PPO (clipped on-policy policy gradient via SB3 MaskablePPO; MLP[64,64] over the SHIPPED observation fields (lawful channels only \u2014 the MLP adds capacity, never information), masked sampling + the shipped choose() mask law; STATED: this arm changes LEARNER AND REPRESENTATION together (the linear-class entries 31/32 isolated learning alone); reward/mask/observation/stages/budget scale identical; train stages a/b/c ONLY; training seed 2; checkpoint origin VERBATIM in the row)",
+  "ppo_g99:0": "DELAYED-CREDIT ABLATION \u2014 identical PPO pipeline, the ONLY change gamma 1.0 -> 0.99 (does discounting per-decision hide the fork's late consequence?); train stages a/b/c ONLY; training seed 0",
+  "ppo_g99:1": "DELAYED-CREDIT ABLATION \u2014 identical PPO pipeline, the ONLY change gamma 1.0 -> 0.99 (does discounting per-decision hide the fork's late consequence?); train stages a/b/c ONLY; training seed 1",
+  "ppo_init:0": "NO-LEARNING CONTROL \u2014 untrained random-init MLP checkpoint of the PPO class (ZERO episodes collected; normalization sidecar IDENTITY \u2014 no statistics exist because nothing was seen); the class's behavioral null; seed 0",
+  "ppo_l100:0": "DELAYED-CREDIT ABLATION \u2014 identical PPO pipeline, the ONLY change gae_lambda 0.95 -> 1.00 (full MC mixing for credit); train stages a/b/c ONLY; training seed 0",
+  "ppo_l100:1": "DELAYED-CREDIT ABLATION \u2014 identical PPO pipeline, the ONLY change gae_lambda 0.95 -> 1.00 (full MC mixing for credit); train stages a/b/c ONLY; training seed 1",
+  "random:0": "Random legal-action arm (null hypothesis, seed 0)",
+  "random:1": "Random legal-action arm (null hypothesis, seed 1)",
+  "random:2": "Random legal-action arm (null hypothesis, seed 2)",
+  "rl:0": "Trained RL \u2014 masked Q-learning over the shipped linear candidate-Q class (train stages a/b/c ONLY; training seed 0; checkpoint origin VERBATIM in the row)",
+  "rl:1": "Trained RL \u2014 masked Q-learning over the shipped linear candidate-Q class (train stages a/b/c ONLY; training seed 1; checkpoint origin VERBATIM in the row)",
+  "rl:2": "Trained RL \u2014 masked Q-learning over the shipped linear candidate-Q class (train stages a/b/c ONLY; training seed 2; checkpoint origin VERBATIM in the row)",
+  "rl_sarsa:0": "Trained RL \u2014 masked SARSA over the SAME shipped linear candidate-Q class (ON-POLICY TD target: it bootstraps Q(s', the action ACTUALLY EXECUTED \u2014 it STILL bootstraps; only the off-policy max was dropped; train stages a/b/c ONLY; training seed 0; checkpoint origin VERBATIM in the row)",
+  "rl_sarsa:1": "Trained RL \u2014 masked SARSA over the SAME shipped linear candidate-Q class (ON-POLICY TD target: it bootstraps Q(s', the action ACTUALLY EXECUTED \u2014 it STILL bootstraps; only the off-policy max was dropped; train stages a/b/c ONLY; training seed 1; checkpoint origin VERBATIM in the row)",
+  "rl_sarsa:2": "Trained RL \u2014 masked SARSA over the SAME shipped linear candidate-Q class (ON-POLICY TD target: it bootstraps Q(s', the action ACTUALLY EXECUTED \u2014 it STILL bootstraps; only the off-policy max was dropped; train stages a/b/c ONLY; training seed 2; checkpoint origin VERBATIM in the row)",
+  "rule_based": "Rule-Based Baseline (rule_based arm of the policy seam)",
+  "weights": "Hand-Set Weighted Heuristic \u2014 NOT RL (checkpoint origin recorded VERBATIM; no learning produced THIS weight vector \u2014 entry-34 WORDING fix: learning HAS since run in this repo, so the old unscoped parenthetical would read false next to the trained arms)"
+ },
+ "heldout_scenarios": [
+  "rl_coord_h1",
+  "rl_coord_h2"
+ ],
+ "isaac": "NONE \u2014 CPU-side deterministic sim only; no isaac frames, no GPU, no renderer touched; pinned scenarios/digests untouched",
+ "kind": "first RL coordination experiment (DESIGN \u00a712.9)",
+ "policy_code_sha256": "ebcac6750965e4586905a1e36828af69b5fa7c68d25642cc7be858ac46c67bdc",
+ "research_question": "Can an RL-based UAV coordination policy outperform the rule-based UAV task-delegation policy under communication failures, varying agent availability, and limited resources?",
+ "rl_arm": {
+  "arms": [
+   "rl:0",
+   "rl:1",
+   "rl:2",
+   "rl_sarsa:0",
+   "rl_sarsa:1",
+   "rl_sarsa:2",
+   "ppo_init:0",
+   "ppo:0",
+   "ppo:1",
+   "ppo:2",
+   "ppo_g99:0",
+   "ppo_g99:1",
+   "ppo_l100:0",
+   "ppo_l100:1"
+  ],
+  "checkpoints": {
+   "ppo:0": {
+    "origin": "RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 0; train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out rl_coord_h1/h2 NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/deliverables/ece5510_implementation/code/tools/checkpoints/ppo_v1_s0.zip",
+    "policy_id": "rlcoord.ppo_v1_s0",
+    "sha256": "5a902c8d040ecaeea89ba5ccb4244125848b21cd7316e552396303e792deaf22"
+   },
+   "ppo:1": {
+    "origin": "RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 1; train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out rl_coord_h1/h2 NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/deliverables/ece5510_implementation/code/tools/checkpoints/ppo_v1_s1.zip",
+    "policy_id": "rlcoord.ppo_v1_s1",
+    "sha256": "508b2ffe4ce8e1011d71c98667dac3d68a08b27f2d7f2246fd4d77e417ac5eed"
+   },
+   "ppo:2": {
+    "origin": "RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 2; train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out rl_coord_h1/h2 NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/deliverables/ece5510_implementation/code/tools/checkpoints/ppo_v1_s2.zip",
+    "policy_id": "rlcoord.ppo_v1_s2",
+    "sha256": "51ca448dee57271925c14dd1265fc29418012f5f0af75c3db7c56dd0edc96176"
+   },
+   "ppo_g99:0": {
+    "origin": "ABLATION (ppo_g99): IDENTICAL to the ppo_v1 family in EVERYTHING except the named delayed-credit knob {\"gae_lambda\": 0.95, \"gamma\": 0.99}; RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 0.99, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 0; train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out rl_coord_h1/h2 NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/deliverables/ece5510_implementation/code/tools/checkpoints/ppo_g99_v1_s0.zip",
+    "policy_id": "rlcoord.ppo_g99_v1_s0",
+    "sha256": "efb71ea0e849010244d129c523bf4d5c0ddfabe4f4c1d1dcd3c80783205ce636"
+   },
+   "ppo_g99:1": {
+    "origin": "ABLATION (ppo_g99): IDENTICAL to the ppo_v1 family in EVERYTHING except the named delayed-credit knob {\"gae_lambda\": 0.95, \"gamma\": 0.99}; RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 0.99, gae_lambda 0.95) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 1; train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out rl_coord_h1/h2 NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/deliverables/ece5510_implementation/code/tools/checkpoints/ppo_g99_v1_s1.zip",
+    "policy_id": "rlcoord.ppo_g99_v1_s1",
+    "sha256": "245770579d0791855222049b4c811a5321d9b544e97ac1ef123ab6c96e932633"
+   },
+   "ppo_init:0": {
+    "origin": "NO-LEARNING CONTROL \u2014 untrained random-init MLP checkpoint of the PPO class: tools/rl_ppo.py seed 0, learn() NEVER CALLED, zero episodes collected; the normalization sidecar is IDENTITY (mean 0, var 1 \u2014 no observation was ever seen, so no statistics CAN exist). It is the no-learning baseline of the SAME MLP class the PPO arm trains in (entry 31/32's init-control law, carried to the net). NOT hand-set behavior \u2014 an initializer, and it says so.",
+    "path": "/home/michael/projects/direction-2-agent-sim/deliverables/ece5510_implementation/code/tools/checkpoints/ppo_init_v1_s0.zip",
+    "policy_id": "rlcoord.ppo_init_v1_s0",
+    "sha256": "e438d117ead43536435ed9d462600b61e1cc5d3966914741c1faa1a8c9b79d97"
+   },
+   "ppo_l100:0": {
+    "origin": "ABLATION (ppo_l100): IDENTICAL to the ppo_v1 family in EVERYTHING except the named delayed-credit knob {\"gae_lambda\": 1.0, \"gamma\": 1.0}; RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 1.0) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 0; train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out rl_coord_h1/h2 NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/deliverables/ece5510_implementation/code/tools/checkpoints/ppo_l100_v1_s0.zip",
+    "policy_id": "rlcoord.ppo_l100_v1_s0",
+    "sha256": "52ed60b6fbaa4103c2e9ba1a673088372965c544563833ad0ccd14d7c0e58236"
+   },
+   "ppo_l100:1": {
+    "origin": "ABLATION (ppo_l100): IDENTICAL to the ppo_v1 family in EVERYTHING except the named delayed-credit knob {\"gae_lambda\": 1.0, \"gamma\": 1.0}; RL_TRAIN: PPO (SB3 MaskablePPO, clipped on-policy PG, gamma 1.0, gae_lambda 1.0) MLP[64,64] over the shipped observation fields (policy_mod.ppo_obs_vector \u2014 lawful channels only), masked sampling + the shipped choose() mask law; tools/rl_ppo.py seed 1; train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 6144 decisions; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05} \u2014 the SAME constants qlearn/sarsa trained on; held-out rl_coord_h1/h2 NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/deliverables/ece5510_implementation/code/tools/checkpoints/ppo_l100_v1_s1.zip",
+    "policy_id": "rlcoord.ppo_l100_v1_s1",
+    "sha256": "af89198ea5ba6928f2b00545d20137f5b985ad88d76fc686902b35f6e56a9be0"
+   },
+   "rl:0": {
+    "origin": "RL_TRAIN: masked Q-learning (off-policy TD, gamma 1) over the shipped linear candidate-Q class (tools/rl_train.py, seed 0); train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 250 episodes/stage; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05}; held-out rl_coord_h1/h2 NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/deliverables/ece5510_implementation/code/tools/checkpoints/qlearn_v1_s0.json",
+    "policy_id": "rlcoord.qlearn_v1_s0",
+    "sha256": "b15a368902dbf0f9ad1cdd8b294b30a1a0bf59b077f94fd98e7c6d40698ca359"
+   },
+   "rl:1": {
+    "origin": "RL_TRAIN: masked Q-learning (off-policy TD, gamma 1) over the shipped linear candidate-Q class (tools/rl_train.py, seed 1); train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 250 episodes/stage; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05}; held-out rl_coord_h1/h2 NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/deliverables/ece5510_implementation/code/tools/checkpoints/qlearn_v1_s1.json",
+    "policy_id": "rlcoord.qlearn_v1_s1",
+    "sha256": "b9ab0ef5447f587b425a0d662d8cbac7766eb5369bea49a86ef014e5f1a31f9b"
+   },
+   "rl:2": {
+    "origin": "RL_TRAIN: masked Q-learning (off-policy TD, gamma 1) over the shipped linear candidate-Q class (tools/rl_train.py, seed 2); train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 250 episodes/stage; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05}; held-out rl_coord_h1/h2 NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/deliverables/ece5510_implementation/code/tools/checkpoints/qlearn_v1_s2.json",
+    "policy_id": "rlcoord.qlearn_v1_s2",
+    "sha256": "ffe820bfe269aff418209a80c49cc96c1090926518e324f5a6d2e13f237746e9"
+   },
+   "rl_sarsa:0": {
+    "origin": "RL_TRAIN: masked SARSA (ON-POLICY TD target: r + gamma*Q(s', action ACTUALLY EXECUTED at s' \u2014 never max_a Q; SARSA STILL BOOTSTRAPS \u2014 this checkpoint tests removing the off-policy MAX, not bootstrapping; gamma 1) over the shipped linear candidate-Q class (tools/rl_train.py, seed 0); train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 250 episodes/stage; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05}; held-out rl_coord_h1/h2 NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/deliverables/ece5510_implementation/code/tools/checkpoints/sarsa_v1_s0.json",
+    "policy_id": "rlcoord.sarsa_v1_s0",
+    "sha256": "9adca96a83350eca0b18f6b1c600d7571e9f70369dad3222b6e642235b80e323"
+   },
+   "rl_sarsa:1": {
+    "origin": "RL_TRAIN: masked SARSA (ON-POLICY TD target: r + gamma*Q(s', action ACTUALLY EXECUTED at s' \u2014 never max_a Q; SARSA STILL BOOTSTRAPS \u2014 this checkpoint tests removing the off-policy MAX, not bootstrapping; gamma 1) over the shipped linear candidate-Q class (tools/rl_train.py, seed 1); train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 250 episodes/stage; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05}; held-out rl_coord_h1/h2 NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/deliverables/ece5510_implementation/code/tools/checkpoints/sarsa_v1_s1.json",
+    "policy_id": "rlcoord.sarsa_v1_s1",
+    "sha256": "3fc4ef763211b5e59fe82801ed48e2c6cea9e7fb1c4f181ead7420b6911e8ef6"
+   },
+   "rl_sarsa:2": {
+    "origin": "RL_TRAIN: masked SARSA (ON-POLICY TD target: r + gamma*Q(s', action ACTUALLY EXECUTED at s' \u2014 never max_a Q; SARSA STILL BOOTSTRAPS \u2014 this checkpoint tests removing the off-policy MAX, not bootstrapping; gamma 1) over the shipped linear candidate-Q class (tools/rl_train.py, seed 2); train stages ['rl_coord_a', 'rl_coord_b', 'rl_coord_c'] ONLY, 250 episodes/stage; reward terms {'success': 10.0, 'fail': -10.0, 'time_per_s': -0.02, 'energy_per_wh': -0.02, 'comms_per_send': -0.05}; held-out rl_coord_h1/h2 NEVER trained on. NOT hand-set; a real learning process produced this file.",
+    "path": "/home/michael/projects/direction-2-agent-sim/deliverables/ece5510_implementation/code/tools/checkpoints/sarsa_v1_s2.json",
+    "policy_id": "rlcoord.sarsa_v1_s2",
+    "sha256": "a9f693430445e09d9d3d3c0dfa2af829d034861e2ff7e52e627dafecebbc93ea"
+   }
+  },
+  "note": "k in rl:<k>/ctrl_*:<k> (and the _sarsa and ppo* families) is a TRAINING seed (each a fully independent learning run); the greedy eval trajectory is deterministic, so spread comes across training seeds (uncertainty.json); training stages are per-FAMILY and ride each checkpoint's sidecar VERBATIM: qlearn/sarsa/ppo/ppo_ra/ablations/init trained on rl_coord_a/b/c ONLY; ppo_ev (entry 35) trained on rl_coord_ra_a/b/c ONLY; ppo_bc (entry 37) trained on rl_coord_e2 ONLY with packs drawn per-episode from the declared E2_DRAWS list (battery the ONLY mutated field, cycled by episode index); ppo_bh trained on rl_coord_e2h ONLY under the SAME draw list; EVERY family's held-out stages (h1/h2 or ra_h1/ra_h2) plus the g_* generalization stages, entry 37's held-out battery PAIRS (E37_HELDOUT_PAIRS) and the committed e1 pack grid NEVER saw a training episode; fixed_a/fixed_b/feas are HAND-SET (no training, no checkpoint) (entry 32 wording fix: the old note garbled train vs held-out stage names; meta notes are not digested, NO measured value moved)",
+  "ppo_trainer": {
+   "path": "/home/michael/projects/direction-2-agent-sim/deliverables/ece5510_implementation/code/tools/rl_ppo.py",
+   "sha256": "b98b14725bfb71bf68f8d5f6c6a28a8463a952de0397f7699649a89fccbe46f6"
+  },
+  "status": "RUN",
+  "trainer": {
+   "path": "/home/michael/projects/direction-2-agent-sim/deliverables/ece5510_implementation/code/tools/rl_train.py",
+   "sha256": "aa96944fb3c42987a5305d7e5309b426fd4ae1b5b78b74ebc728d8be50a73cc2"
+  }
+ },
+ "sim_rng": "zero-RNG by law (run_mission refuses a scenario seed); stochastic POLICIES own their seeded streams (fleet spec), and check.py's DETERMINISM gate replays every arm byte-identically from scenario.json",
+ "stamp": "ece5510_eval",
+ "train_scenarios": [
+  "rl_coord_a",
+  "rl_coord_b",
+  "rl_coord_c"
+ ]
+}

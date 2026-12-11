@@ -1,0 +1,11 @@
+  ok   t=12 rule tasks rover_a:crash_y
+  ok   t=12 ppo  tasks rover_b:crash_y
+  ok   t=13 rule rover_a rejects unarmed push_debris:crash_w
+  ok   t=14 rule re-tasks rover_b:crash_w
+  ok   t=31 rule rover_a saw crash_y
+  ok   t=53 ppo rover_b confirmed crash_y
+  ok   t=71 rule rover_a confirmed crash_y
+  ok   rule c2 accept:crash_y @80 + goal_met @80
+  ok   ppo  c2 accept:crash_y @60 + goal_met @60
+  ok   rover_b spawns at crash_y (-150,380) [positions t=0.1]
+VIDEO_EVENTS_OK (10/10 events re-asserted from package evidence ledgers)

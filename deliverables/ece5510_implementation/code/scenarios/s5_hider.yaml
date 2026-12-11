@@ -1,0 +1,42 @@
+# s5 — the interactive one: "something that does not want to be found."
+# a beacon with a dying battery that EVADES camera lock, plus a decoy.
+# PLANNED stub — same contract notes as s1.
+scenario: hider
+variant: base
+mission_s: 1200
+dt_s: 0.1
+seed: null
+
+world:
+  inherit: s1_hier_control.yaml
+
+fleet:
+  inherit: s1_hier_control.yaml
+  overrides: {roe: {uav: 2, rover_a: 2, rover_b: 2}}
+
+authority:
+  inherit: s1_hier_control.yaml
+  overrides:
+    mission_goal: c2          # C2 is up — it re-tasks from reports; watch WHO leads as the hider runs
+
+confirm: {lock_secs: 40, law: continuous, need: one}
+
+sites:
+  - name: runner              # the Hider (src/hider.py state machine)
+    kind: hider
+    hider:
+      start_state: beaconing
+      beacon_wh: 120          # the lure is finite — silence is information after it dies
+      on_lock: evade          # on ANY camera lock: move / power off / re-enter occlusion
+      evade_speed_m_s: 3.0
+      trigger_m: 220          # also re-arms when a robot gets this close
+      prefers_occlusion: true # routes under wreckage AABBs when it can
+  - {name: false_flag, kind: decoy, beacon: false}
+
+faults: []
+
+metrics:                      # the hypotheses, as measurements
+  - beacon_death_at_s         # when the lure died (emergent, from beacon_wh + tx rate)
+  - false_chase_s             # rover time spent pulling on a DEAD beacon's last wedge
+  - time_to_confirm_runner
+  - decided_by_share          # who was making the calls as the hider changed the game

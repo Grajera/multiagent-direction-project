@@ -1,0 +1,44 @@
+scenario       arm          success   done_s  energyWh  sends   bytes  rej  hold  sdn  gates  digest
+rl_coord_a     rule_based   YES         80.0     19.92    462   30599    0     0    0     OK  ea585a213b8c
+rl_coord_a     ppo_init:0   YES        190.0    100.21    465   30335    0     6    0     OK  4ed493f2f8e6
+rl_coord_a     ppo:0        YES         60.0     99.61    467   30527    0     0    0     OK  46f73f83c395
+rl_coord_a     ppo:1        YES         60.0     99.61    467   30527    0     0    0     OK  46f73f83c395
+rl_coord_a     ppo:2        YES         60.0     99.61    467   30527    0     0    0     OK  46f73f83c395
+rl_coord_b     rule_based   YES         80.0    105.74    470   31167    1     0    0     OK  df36a9cedeb5
+rl_coord_b     ppo_init:0   YES         80.0    105.72    469   31068    0     0    0     OK  97c43cebca4c
+rl_coord_b     ppo:0        YES         60.0     16.76    460   30280    0     0    0     OK  fe470b6a1873
+rl_coord_b     ppo:1        YES         60.0     16.76    460   30280    0     0    0     OK  fe470b6a1873
+rl_coord_b     ppo:2        YES         60.0     16.76    460   30280    0     0    0     OK  fe470b6a1873
+rl_coord_c     rule_based   YES        140.0     16.74    303   20101    0     0    0     OK  ec78878a27be
+rl_coord_c     ppo_init:0   YES        140.0     16.74    303   20137    1   112    0     OK  7d605d0833ab
+rl_coord_c     ppo:0        YES        120.0     96.50    310   20371    1     0    0     OK  acf34ca0ba22
+rl_coord_c     ppo:1        YES        120.0     96.50    310   20371    1     0    0     OK  acf34ca0ba22
+rl_coord_c     ppo:2        YES        120.0     96.50    310   20371    1     0    0     OK  acf34ca0ba22
+rl_coord_h1    rule_based   YES         80.0     19.92    462   30599    0     0    0     OK  ea585a213b8c
+rl_coord_h1    ppo_init:0   YES         80.0     19.85    460   30409    0   145    0     OK  b2cea47daf50
+rl_coord_h1    ppo:0        YES         60.0     99.61    467   30527    0     0    0     OK  46f73f83c395
+rl_coord_h1    ppo:1        YES         60.0     99.61    467   30527    0     0    0     OK  46f73f83c395
+rl_coord_h1    ppo:2        YES         60.0     99.61    467   30527    0     0    0     OK  46f73f83c395
+rl_coord_h2    rule_based   YES         80.0     19.92    462   30225    0     0    0     OK  4e7cf1b90bb0
+rl_coord_h2    ppo_init:0   YES        190.0    100.21    465   30051    0     6    0     OK  b5abecb78fd9
+rl_coord_h2    ppo:0        YES         60.0     99.61    467   30244    0     0    0     OK  a797ec383472
+rl_coord_h2    ppo:1        YES         60.0     99.61    467   30244    0     0    0     OK  a797ec383472
+rl_coord_h2    ppo:2        YES         60.0     99.61    467   30244    0     0    0     OK  a797ec383472
+
+surface rl_coord_a     decisions=  2  2+-hand decisions=  2  mixed-grade=  0  hist={2: 2}
+surface rl_coord_b     decisions=  3  2+-hand decisions=  2  mixed-grade=  0  hist={2: 2, 1: 1}
+surface rl_coord_c     decisions=  2  2+-hand decisions=  2  mixed-grade=  2  hist={2: 2}
+surface rl_coord_h1    decisions=  2  2+-hand decisions=  1  mixed-grade=  0  hist={1: 1, 2: 1}
+surface rl_coord_h2    decisions=  2  2+-hand decisions=  2  mixed-grade=  0  hist={2: 2}
+unc ppo        rl_coord_a     seeds=3  succ=3/3  done mean=60.0 std=0.0  min=60.0  max=60.0  energyMean=99.6122  sendsMean=467.0  pairedDeltaVsRule=[-20.0, -20.0, -20.0]
+unc ppo        rl_coord_b     seeds=3  succ=3/3  done mean=60.0 std=0.0  min=60.0  max=60.0  energyMean=16.7566  sendsMean=460.0  pairedDeltaVsRule=[-20.0, -20.0, -20.0]
+unc ppo        rl_coord_c     seeds=3  succ=3/3  done mean=120.0 std=0.0  min=120.0  max=120.0  energyMean=96.5022  sendsMean=310.0  pairedDeltaVsRule=[-20.0, -20.0, -20.0]
+unc ppo        rl_coord_h1    seeds=3  succ=3/3  done mean=60.0 std=0.0  min=60.0  max=60.0  energyMean=99.6122  sendsMean=467.0  pairedDeltaVsRule=[-20.0, -20.0, -20.0]
+unc ppo        rl_coord_h2    seeds=3  succ=3/3  done mean=60.0 std=0.0  min=60.0  max=60.0  energyMean=99.6122  sendsMean=467.0  pairedDeltaVsRule=[-20.0, -20.0, -20.0]
+unc ppo_init   rl_coord_a     seeds=1  succ=1/1  done mean=190.0 std=None  min=190.0  max=190.0  energyMean=100.2071  sendsMean=465.0  pairedDeltaVsRule=[110.0]
+unc ppo_init   rl_coord_b     seeds=1  succ=1/1  done mean=80.0 std=None  min=80.0  max=80.0  energyMean=105.7183  sendsMean=469.0  pairedDeltaVsRule=[0.0]
+unc ppo_init   rl_coord_c     seeds=1  succ=1/1  done mean=140.0 std=None  min=140.0  max=140.0  energyMean=16.7376  sendsMean=303.0  pairedDeltaVsRule=[0.0]
+unc ppo_init   rl_coord_h1    seeds=1  succ=1/1  done mean=80.0 std=None  min=80.0  max=80.0  energyMean=19.8476  sendsMean=460.0  pairedDeltaVsRule=[0.0]
+unc ppo_init   rl_coord_h2    seeds=1  succ=1/1  done mean=190.0 std=None  min=190.0  max=190.0  energyMean=100.2071  sendsMean=465.0  pairedDeltaVsRule=[110.0]
+RL_EXPERIMENT_OK (25 rows -> out/ece5510_fast)
+fast rc=0

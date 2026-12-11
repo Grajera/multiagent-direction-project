@@ -1,0 +1,5 @@
+DETERMINISM_OK  replay == trace (fe470b6a1873), 12000 pos rows
+COMMS_AUDIT_OK  18 decisions, every cite landed first
+AUTHORITY_OK  18 decisions: map owners match, bases legal, every order cites a msg, no blind 'sight', every capped TASK names a declaring hand, every stale flag rides a real fix age inside its tasker's own window, every retry/timeout row sits behind its knob
+CONFIRM_LAW_OK  1 confirm(s) re-detected by geometry at every grid sample of the credited window (0 world edit(s) replayed + paired)
+ENERGY_OK  3 batteries balanced; tx Wh == ledger sends (rover_a 595.15 Wh left, rover_b 595.07 Wh left, uav 493.03 Wh left)

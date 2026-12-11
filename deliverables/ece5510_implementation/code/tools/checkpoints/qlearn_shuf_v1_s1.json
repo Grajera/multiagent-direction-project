@@ -1,0 +1,50 @@
+{
+ "features_source": "src/policy.py WeightsPolicy.FEATURES \u2014 observation facts ONLY (no hidden simulator truth; no energy figure exists in any observation)",
+ "origin": "CONTROL \u2014 RL_TRAIN: masked Q-learning ran, but the TERMINAL success/fail term was PERMUTED across blocks of episodes (learning decoupled from whether the mission actually succeeded; time/energy/comms costs intact). seed 1. NOT hand-set.",
+ "policy_id": "rlcoord.qlearn_shuf_v1_s1",
+ "training": {
+  "alpha": 0.05,
+  "comms_counting": "NON-HELLO sends in the reward (HELLO beacons are a fixed scenario-knob duty cycle: measured constant per stage across arms); the REPORTED metric still counts every send",
+  "control": "shuffled",
+  "episodes_per_stage": 250,
+  "episodes_total": 750,
+  "eps0": 0.3,
+  "eps_decay_frac": 0.7,
+  "eps_min": 0.02,
+  "eval_every": 25,
+  "gamma": 1.0,
+  "heldout_stages": [
+   "rl_coord_h1",
+   "rl_coord_h2"
+  ],
+  "init_theta_range": 0.5,
+  "kind": "masked Q-learning (off-policy TD, gamma=1) over the shipped linear candidate-Q class",
+  "reward_terms": {
+   "comms_per_send": -0.05,
+   "energy_per_wh": -0.02,
+   "fail": -10.0,
+   "success": 10.0,
+   "time_per_s": -0.02
+  },
+  "seed": 1,
+  "selection_rule": "NONE \u2014 final theta ships; held-out stages appear in curves for REPORTING only, never for model choice",
+  "simulated_s": 121010.0,
+  "train_stages": [
+   "rl_coord_a",
+   "rl_coord_b",
+   "rl_coord_c"
+  ],
+  "updates": 47051,
+  "wall_s": 868.604
+ },
+ "weights": {
+  "already_tasked": -1.3314474820558219e+20,
+  "banned": -0.444757,
+  "dist_m": 7.461537165291749e+18,
+  "fix_age_s": 6.660563312780862e+18,
+  "intercept": 5.0043527470447485e+19,
+  "outdated": 1.0917808481791859e+19,
+  "site_dist_m": -4.702889006148212e+19,
+  "wait": 7.577327108609492e+20
+ }
+}

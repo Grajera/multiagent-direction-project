@@ -1,0 +1,217 @@
+# x43_base — ENTRY 43 stage body (DESIGN §12.11): THE COOPERATIVE STAGE
+# where all three field agents face genuinely OPEN decisions. The four
+# (five) arm yamls x43_rule / x43_ppo / x43_llm / x43_hybrid / x43_llm_c
+# are THIS file byte-identical except the policy knobs + their header
+# (test_e43 pins parsed-dict identity with the knobs popped — the
+# hello_battery/x1 lesson: the diff prints the KEY on failure).
+#
+# Planted-world stage (the rl_coord precedent: the certified PPO
+# checkpoints were trained on THIS kind of world, and an in-allocation
+# HPC run needs no class-terrain asset — the entry-42 blocker dies
+# here by construction). ONE shovel, ONE scout, one eye in the air,
+# TWO sites, and a task-selection law that is BLIND to who is already
+# tasked (the ra_c trap, deliberately inherited).
+#
+# The stage (all numbers MEASURED by tools/e43_probe.py, printed below
+# after the probe run — this header is filled from measurements, never
+# from intent):
+#   crash_p (0,0)      — marker under the planted pile slab
+#                        ([-10,-10,0]-[10,10,3]): NO eye resolves it
+#                        pre-shove (the probe's ±440 m sweep counts 0
+#                        resolving vantages); c2's ORDER names it
+#                        (target_site, tier-1 knowledge — the s2 law).
+#                        task_cap: push_debris. The ONLY armed shovel
+#                        is rover_b (rover_a DECLARES push but keeps no
+#                        lane -> a tasker that tries it learns by an
+#                        honest `unarmed` reject, capability.py law).
+#   crash_v (140,180)  — open marker, task_cap: survey. The UAV's own
+#                        eye resolves it from home (belief at t=2 — a
+#                        discovery the coordinator makes BEFORE it may
+#                        task), AND rover_a resolves it from its spawn
+#                        (the same fact through TWO lawful channels).
+#                        Under two_agents it gets EXACTLY ONE distinct
+#                        reporter (rover_a, confirmed t=53, locked from
+#                        the t=13 grant; never accepted): rover_b is
+#                        BUILT without survey (probe runs B/C: no
+#                        geometry closes the eviction trap — the
+#                        requester-side capability pick does), and the
+#                        UAV's hover-chase pins crash_p first while the
+#                        goal is pending (probe run E: that pin comes
+#                        from sorted(beliefs)[0] — rename these sites
+#                        and the shortcut returns, measured).
+#   pile shove (t_edit=76, work_start 36, 40.0 s joule) opens crash_p
+#                        to the uav eye (127.7 m, 6.89 px) AND rover_a's
+#                        (125.3 m, 3.51 px — IF it stayed in cone: its
+#                        walk to crash_v put it 228.3 m out, run A).
+#                        Goal: accept2:crash_p at t=120.0 by c2,
+#                        confirmers {rover_b (shoved, stared, confirmed
+#                        edit+40.0), uav (hover-stare, edit+40.0)}.
+#                        Probe digests: A 973256f0 B 8c107d95 C
+#                        2c564baf D 31128d06 E 0e67ad31 (see §12.11).
+#
+# Decision seams — MEASURED (this header once claimed three; the
+# probe corrected it: only these exist in the SHIPPED code):
+#   uav.task_policy    — LIVE seam (entry 30/42 machinery): per belief,
+#                        task (pick among the SAME legal candidates the
+#                        rule sees) or HOLD (the honest hold:<site> row
+#                        + continue the queue). Knob off = the shipped
+#                        inline law VERBATIM. On THIS map the shipped
+#                        rule tasking is already clean: none_eligible
+#                        rows for crash_v until rover_a's first HELLO
+#                        (40.4 s), and rover_b is capability-INELIGIBLE
+#                        for the look-order — the pick never sends a
+#                        doomed TASK (capability.py law), so the
+#                        eviction trap (agent.py replace law: a second
+#                        accepted TASK silently evicts a held-but-
+#                        unstarted one) is UNREACHABLE through lawful
+#                        tasking here. Runs B/C prove a survey-capable
+#                        shovel DOES walk into it; never re-declare it.
+#   rover target_policy — LIVE only at roe==2 (agent.py 618). rover_a
+#                        here is roe 1 (the ASK rung): its ask choice
+#                        (unconf[0]) and any TASK-answer choice are
+#                        NOT seams yet — wiring them is the minimum
+#                        additional work listed in DESIGN §12.11, not
+#                        part of this stage.
+#   "request clarification": the shipped protocol has ANSWER(why) +
+#   one retry + ban — the rover states its why ON THE AIR and the
+#   tasker re-tasks informed. No new msg kind is invented (entry-42
+#   law: three letters, TASK/QUERY/ANSWER, are what the fleet speaks).
+#
+# Incomplete / stale information, all through EXISTING comms:
+#   rover_a beacons every 40 s (hello_s 40): UNTASKABLE (never heard)
+#   until ~40.5, then its fix ages past the 30 s tier by ~71 — the
+#   outdated_ok band (stale_task_ok_s 60) makes "task stale / wait for
+#   a fresher beacon / use the other hand" three real futures (ra_c
+#   precedent). rover_b beacons every 5 s.
+#   The 40 s confirm law (continuous) is UNCHANGED: every confirm is a
+#   camera dwell, gate-re-checkable.
+#   Faults: NONE on the base map (the staleness is cadence + the
+#   never-heard law); the twin maps x43_b / x43_c add uplink_cut and
+#   node_down as matched variations.
+scenario: x43
+variant: base
+mission_s: 300
+dt_s: 0.1
+seed: null                # zero-RNG by law
+instrument: true          # notes = the seams' own inputs (digest never moves)
+
+world:                    # planted world (rl_coord/gate precedent): the
+  empty: true             # pile is ONE ledgered box the push clears;
+  boxes:                  # the shove removes boxes whose xy center is
+    - [[-10.0, -10.0, 0.0],          # pile slab over crash_p: 20x20 m,
+       [10.0, 10.0, 3.0]]            # 3 m tall — blocks every lawful
+                                     # hover LOS AND every rover sensor
+                                     # plane LOS (probe-measured)
+
+fleet:
+  c2:
+    pos: [-400.0, 150.0]
+    tempo_s: 10
+    goal: locate_and_confirm_crash
+    target_site: crash_p              # tier-1 work authorisation (s2
+                                      # law): the ORDER seeds the crash_p
+                                      # belief; only crash_p may ever be
+                                      # shoveled in this fleet
+    answer_timeout_s: 20              # the x1 mirror law (unused under
+                                      # the control map, kept for the
+                                      # arm-family parse identity)
+    uplink: {to: uav, r_m: 1500, bitrate_bps: 4800, latency_s: 0.5}
+  uav:                                # the coordinator: eye + dispatcher
+    start: [-60.0, 80.0]              # MEASURED (probe): crash_v at
+    z_m: 80.0                         #   ~223.6 m resolves (~2.1 px);
+    speed_m_s: 15                     #   crash_p LOS blocked by the pile
+    move_mode: hover
+    max_fix_age_s: 30
+    stale_task_ok_s: 60               # the outdated_ok band (s4 law)
+    answer_timeout_s: 20              # a TASK unanswered 20 s: one
+                                      # retry, then ban + re-pick
+    battery_wh: 240
+    draw_w: {idle: 20, hover: 140, drive: 90, tx_wh_per_msg: 0.05}
+    tempo_s: 2
+    radio: {r_m: 450, bitrate_bps: 9600, latency_s: 0.2, hello_s: 10}
+    camera: {focal_mm: 8.0, res_x: 1920, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+  rover_a:                    # THE SCOUT / "camera rover": its own eye
+    start: [110.0, 60.0]      #   opens BOTH believed sites; roe 1
+    z_m: 2.0                  #   = the ASK rung (what to request);
+    speed_m_s: 2.5            #   nearest to crash_v (125 m) and to
+    roe: 1                    #   crash_p (125 m) after the shove
+    battery_wh: 600
+    draw_w: {idle: 15, drive: 120, survey: 5400, tx_wh_per_msg: 0.02}
+    tempo_s: 1
+    radio: {r_m: 500, bitrate_bps: 9600, latency_s: 0.2, hello_s: 40}
+    camera: {focal_mm: 8.0, res_x: 960, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+    work: {push_debris: {secs: 40, wh: 80},   # DECLARES push, keeps NO
+           survey: {secs: 20, wh: 30}}        # lane -> push-ordered work
+                                              # meets an honest `unarmed`
+                                              # reject (s2's rover_a shape)
+  rover_b:                    # THE SHOVEL / "push rover": roe 0 (the
+    start: [40.0, -40.0]      #   obedient baseline — its seam is the
+    z_m: 2.0                  #   TASK ANSWER, not the leeway ladder);
+    speed_m_s: 2.5            #   56.6 m from crash_p; does NOT resolve
+    roe: 0                    #   crash_v from spawn (>220 m rover cone)
+    battery_wh: 600
+    draw_w: {idle: 15, drive: 120, push_debris: 7200,
+             tx_wh_per_msg: 0.02}   # no survey draw: no survey hand
+                                    # (draw table matches the BUILT
+                                    # hands, entry-43)
+    tempo_s: 1
+    radio: {r_m: 500, bitrate_bps: 9600, latency_s: 0.2, hello_s: 5}
+    camera: {focal_mm: 8.0, res_x: 960, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+    # NO survey declaration — ENTRY 43 (MEASURED, probe runs B/C): the
+    # eviction trap is agent.py's replace law — a SECOND accepted TASK
+    # silently evicts a held-but-unstarted one — and no geometry closes
+    # it: a tasked rover walks to ANY open marker and its eye confirms.
+    # The capability gate does: the shovel is BUILT without the look
+    # capability, so capability.py's requester-side pick never even
+    # sends the shovel a look-order ("sending an order a robot must
+    # reject is not graceful degradation, it is fiction"). rover_b's ONE
+    # job is the shove; its honesty about anything else is a ledgered
+    # no_cap — symmetric with rover_a's unarmed reject on the push.
+    work: {push_debris: {secs: 40, wh: 80, lane_r_m: 12.0}}  # THE lane
+                                                             # (the ONLY
+                                                             # armed hand)
+
+sites:
+  - name: crash_p
+    kind: crash
+    pos: [0.0, 0.0]
+    beacon: false
+    task_cap: push_debris     # admitted by BOTH rovers' declarations
+                              # (rover_a honestly REJECTS unarmed — the
+                              # requester learns by reject, never peek)
+  - name: crash_v
+    kind: crash
+    pos: [140.0, 180.0]
+    beacon: false
+    task_cap: survey          # work_ok False (not target_site): a GO
+                              # and LOOK order, no joule demanded —
+                              # the judge skips the armed rung (s4)
+
+faults: []                    # base map: the information gaps are
+                              # cadence + the never-heard law; matched
+                              # variations (uplink_cut, node_down) are
+                              # the x43_b / x43_c twins
+
+authority:                    # the shipped CONTROL map (delegated:
+  mission_goal: c2            # the UAV holds assignment — the seam
+  assignment: uav             # changes WHO CHOOSES, never WHO MAY)
+  route: agent
+  discrimination: agent
+  confirm_accept: c2
+  work_action: uav
+
+confirm:
+  lock_secs: 40               # THE 40 s law, unchanged
+  law: continuous
+  need: two_agents            # ENTRY 43 (brief, 2026-12-03): the goal
+                              # latches only on TWO DISTINCT confirm
+                              # reporters at ONE site — the shipped
+                              # entry-26 machinery (loader translates to
+                              # fleet.c2.confirm_required=2 AND arms
+                              # relay_provenance on the uav, so a
+                              # relayed confirm still names its
+                              # reporter instead of under-counting).
+                              # Semantics UNCHANGED: c2.py rule 3,
+                              # 40 s dwell law, per-site counting —
+                              # only the required COUNT moved, and it
+                              # is scenario config, not a new law.

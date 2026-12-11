@@ -1,0 +1,132 @@
+# rl_coord_b_w1 — ENTRY 8L: the world_v1 TRANSFER stage of rl_coord_b.
+#
+# WHAT THIS IS: a NEW experimental condition, NOT the original stage-b
+# experiment. Identical to scenarios/rl_coord_b.yaml in EVERY respect —
+# mission, agents, capabilities, radios/cameras, authority map, confirm
+# law (40 s continuous dwell), faults, instrument flag, the policy seam
+# and the trained PPO checkpoint — EXCEPT:
+#   (1) world: flat empty grid + planted slab  ->  the SHIPPED world_v1
+#       terrain heightfield + 778-box geom cache (the exact caches
+#       src/world.py defaults to and the x1 family already runs on),
+#       with the wreck slab kept as a planted box;
+#   (2) the entire footprint RIGIDLY TRANSLATED by (dx,dy) = (118,-151)
+#       — every fleet start/pos, both site pos, and the slab box move
+#       by the SAME vector, so EVERY planar distance the stage was
+#       designed around (104 m / 235 m fix, 265 m walk, 408 m between
+#       sites, radio ranges) is bit-identical to rl_coord_b. Only
+#       terrain/occlusion changes.
+# The translation was NOT guessed: tools/e8l_scan.py (same World.los
+# ray law the simulator itself uses: terrain heightfield + geom boxes)
+# scanned the offset grid; the chosen point is the CENTER of the
+# feasible region x in [90,140], y in [-200,-145]; at it EVERY leg the
+# mission needs (c2<->uav uplink, uav<->rover reports incl. the 302 m
+# park circle, uav eye -> both site markers, rover camera across the
+# walk-dwell corridor) is provably LOS-clear, and rover spawns/sites +
+# the walk corridors are box-free. Original stage-b coordinates FAIL
+# this scan (c2<->uav radio and rover_a->crash_w camera blocked) —
+# that is exactly why the translation exists.
+#
+# SCIENTIFIC STATUS (stated so no row can be misread): PPO was TRAINED
+# on the flat grid (ppo_v1_s0.zip, entry 34, UNCHANGED — not retrained,
+# not tuned). This stage asks whether that fixed policy still beats /
+# ties / loses the shipped rule when the same mission runs on real
+# world_v1 terrain. Any outcome (win/loss/tie/mission fail) is a valid
+# transfer result; nothing here may be quoted as THE stage-b result.
+scenario: rl_coord
+variant: b
+mission_s: 300
+dt_s: 0.1
+seed: null                                  # zero-RNG law; stochastic
+                                            # POLICIES carry their own
+                                            # seed in the fleet spec
+
+world:
+  terrain_heights_npy: /home/michael/projects/Class/FinalProject/environment_snapshot/world_v1_2026-11-02/assets/world_v1/environment/terrain_heights.npy
+  geom_npz: /home/michael/projects/Class/FinalProject/data/world_v1_geom.npz
+  bounds_m: [-500.0, -500.0, 500.0, 500.0]
+  boxes:                                    # the planted wreck slab:
+    - [[108.0, -161.0, 0.0],                # ONE entry = ONE box =
+       [128.0, -141.0, 3.0]]                # (lo,hi) corners (rollout);
+                                            # TRANSLATED with the stage
+
+fleet:
+  c2:
+    pos: [-282.0, -1.0]
+    tempo_s: 10
+    goal: locate_and_confirm_crash
+    target_site: crash_w                    # ORDER seeds the crash_w
+                                            # belief (tier-1 knowledge)
+    uplink: {to: uav, r_m: 1500, bitrate_bps: 4800, latency_s: 0.5}
+  uav:
+    start: [-82.0, -1.0]
+    z_m: 80.0
+    tempo_s: 2
+    speed_m_s: 15
+    move_mode: hover
+    max_fix_age_s: 30
+    stale_task_ok_s: 60                     # the outdated_ok band
+    battery_wh: 500
+    draw_w: {idle: 20, hover: 140, drive: 90, tx_wh_per_msg: 0.05}
+    radio: {r_m: 450, bitrate_bps: 9600, latency_s: 0.2, hello_s: 10}
+    camera: {focal_mm: 8.0, res_x: 1920, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+  rover_a:
+    start: [18.0, -31.0]                    # NEAR the UAV (104 m fix)
+                                            # the UAV, but 500 m off crash_y
+    z_m: 2.0
+    tempo_s: 1
+    speed_m_s: 2.5
+    roe: 0
+    up: uav                                  # pure extension: responds
+    battery_wh: 600
+    draw_w: {idle: 15, drive: 120, tx_wh_per_msg: 0.02}
+    radio: {r_m: 500, bitrate_bps: 9600, latency_s: 0.2, hello_s: 5}
+   # 500 m (NOT 250): the uav's OWN law parks it at the far
+   # site (measured 302 m); at 250 m the confirm REPORT sits
+   # in the link queue FOREVER — the stage's topology, not
+   # the policy, would strand the mission. comms stress
+   # belongs in stage c's uplink_cut, never here silently.
+    camera: {focal_mm: 8.0, res_x: 960, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+    work: {push_debris: {secs: 40, wh: 80}, # DECLARES push_debris,
+           survey: {secs: 20, wh: 30}}      # NO lane -> unarmed
+  rover_b:
+    start: [-32.0, 229.0]                   # ON crash_y; far from
+                                            # the UAV (235 m fix)
+                                            # nearest to crash_y itself
+    z_m: 2.0
+    tempo_s: 1
+    speed_m_s: 2.5
+    roe: 0
+    up: uav
+    battery_wh: 600
+    draw_w: {idle: 15, drive: 120, tx_wh_per_msg: 0.02}
+    radio: {r_m: 500, bitrate_bps: 9600, latency_s: 0.2, hello_s: 5}
+   # 500 m (NOT 250): the uav's OWN law parks it at the far
+   # site (measured 302 m); at 250 m the confirm REPORT sits
+   # in the link queue FOREVER — the stage's topology, not
+   # the policy, would strand the mission. comms stress
+   # belongs in stage c's uplink_cut, never here silently.
+    camera: {focal_mm: 8.0, res_x: 960, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+    work: {push_debris: {secs: 40, wh: 80, lane_r_m: 12.0},  # ARMED
+           survey: {secs: 20, wh: 30}}
+
+sites:
+  - {name: crash_w, kind: crash, pos: [118.0, -151.0], task_cap: push_debris}
+  - {name: crash_y, kind: crash, pos: [-32.0, 229.0], task_cap: survey}
+
+faults: []
+
+authority:                                  # the shipped control map
+  mission_goal: c2                          # (s1/s2/x1 law; this
+  assignment: uav                           # experiment moves the
+  route: agent                              # CHOICE, never the map)
+  discrimination: agent
+  confirm_accept: c2
+  work_action: uav
+
+confirm: {lock_secs: 40, law: continuous, need: one}
+
+instrument: true                            # the seventh ledger: the
+                                            # decision-surface audit
+                                            # reads the policy seam's
+                                            # notes (rule names, legal
+                                            # masks); never hashed

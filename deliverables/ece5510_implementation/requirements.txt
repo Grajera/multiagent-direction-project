@@ -1,0 +1,15 @@
+# Pinned to the environment the experiments in this package were run and
+# verified on (2026-11/12, Python 3.14, CPU-only; Python >= 3.10 works).
+# Install into a fresh venv:
+#   python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+# On a machine without a CUDA toolkit, prefer the CPU wheels for torch:
+#   .venv/bin/pip install torch==2.14.0 --index-url https://download.pytorch.org/whl/cpu
+#   .venv/bin/pip install -r requirements.txt
+numpy==2.5.3
+gymnasium==1.4.0
+stable-baselines3==2.9.2
+sb3-contrib==2.9.2
+torch==2.14.0
+matplotlib==3.11.2
+PyYAML==6.0.3
+pytest==9.1.1

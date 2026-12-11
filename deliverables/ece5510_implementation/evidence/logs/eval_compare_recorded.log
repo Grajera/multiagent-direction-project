@@ -1,0 +1,8 @@
+compared 100 rows (scenario,arm)
+  field digest           identical in 100/100
+  field completion_s     identical in 100/100
+  field success          identical in 100/100
+  field energy_wh_total  identical in 100/100
+  field comms_sends      identical in 100/100
+  field gates_all_ok     identical in 100/100
+EVAL_COMPARE_OK — every row digest/completion/success/energy/sends/gates flag identical to the recorded 2026-11-27 PPO eval (eval1)

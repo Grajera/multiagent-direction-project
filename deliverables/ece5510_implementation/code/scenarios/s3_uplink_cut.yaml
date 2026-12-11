@@ -1,0 +1,41 @@
+# s3 — Q3: uplink cut, mesh alive, TWO crash-looking sites. four authority
+# variants over the identical world; scoreboard scores all four at one seed.
+# PLANNED stub — same contract notes as s1.
+scenario: uplink_cut
+variant: base                 # --variant all_respond|nearest_n|vote|uav_commands|uav_late_guidance
+mission_s: 1200               # the user: "mission times should be longer and more energy"
+dt_s: 0.1
+seed: null
+
+world:
+  inherit: s1_hier_control.yaml
+
+fleet:
+  inherit: s1_hier_control.yaml
+  overrides:
+    roe: {rover_a: 2, rover_b: 2, uav: 2}   # no C2 to ask; judgment carries the fleet
+
+authority:
+  # the experiment itself: each variant rewrites this map
+  mission_goal: c2            # frozen before the cut
+  assignment: c2              # frozen; after the cut it has no channel — who fills the hole IS the test
+  route: agent
+  discrimination: agent
+  confirm_accept: auto        # no C2 to accept; local confirmation is law by necessity
+  work_action: agent
+
+confirm: {lock_secs: 40, law: continuous, need: one}
+
+sites:
+  - {name: crash_a, kind: crash,   beacon: false, wreck_footprint: true}
+  - {name: crash_b, kind: decoy,   beacon: false}   # aerial appearance identical to crash_a
+
+faults:
+  - {kind: uplink_cut, at_s: 120, until_s: null}    # C2<->UAV severed for the rest of the run
+
+variants:                     # what each variant means, per DESIGN.md §5
+  all_respond:    {assignment: agent_all}    # every agent converges on the first report
+  nearest_n:      {assignment: uav, n: 2}    # nearest two task, rest hold sector
+  vote:           {assignment: vote, tie: nearest}
+  uav_commands:   {assignment: uav}          # UAV decides by fiat
+  uav_late_guidance: {assignment: vote, guidance_at_s: 180}  # the "guide it a bit" delta

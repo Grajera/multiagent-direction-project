@@ -1,0 +1,131 @@
+# s2 — the WRECK: the 40-second confirm law CANNOT be satisfied by any
+# camera until someone MOVES the world. crash_w sits under a real pile in
+# world_v1 (House_6 + roof + chimney + pad); src/run_mission.py REFUSES
+# this file unless world.aerial_blind says the marker is blind from EVERY
+# hover altitude (strict) and from the exact plane this UAV spawns at
+# (rover_only_lock), and that a real box overlaps the marker xy
+# (wreck_footprint). The law that ends the mission:
+#   c2's ORDER names target_site (tier-1 work authorisation — the eyeless
+#   tier decides where shovels touch the world); the UAV relays it as
+#   work_ok on the TASK (it invents neither the site nor the permission);
+#   rover_b drives to a site NO eye resolves while the pile stands, parks
+#   on the marker, and pushes_debris for 40 s — the edit is ledgered
+#   (world_edits.jsonl) BEFORE the world changes. The shove reopens the
+#   sky: the rover (tempo 1 s) resolves AT the edit instant and the
+#   hovering UAV at its very NEXT poll (the edit lands between its 2 s
+#   polls) — each then holds its OWN 40 s lock (measured: edit t125.0,
+#   rover confirms t165.0, uav t166.0), and c2 accepts the FIRST confirm
+#   to land.
+# The site and every spawn below came from tools/find_wreck_site.py
+# (blind + ground + layout + exact-plane laws on the REAL cache — the
+# loader re-asserts them; the tool is the search, the loader is the law).
+# The tool's printed RECOMMEND is its shortest-lawful-drive search pick —
+# min drive is a heuristic, not a law — and its final line re-verifies
+# THIS shipped layout against the same full laws: ALL LAWS PASS.
+# (This file replaces the 2026-11-08 planned stub: its inherit/auto-accept
+# sketches were s3 ideas; the two keys it invented are now real law.)
+scenario: confirm40_wreck
+variant: base
+mission_s: 400            # measured chain: t10 order, 178.7 m ~72 s drive
+                          # (work starts t85.0), 40 s push (edit t125.0),
+                          # confirms t165.0 (rover) / t166.0 (uav)
+dt_s: 0.1
+seed: null                # zero-RNG by law
+
+world:                    # same real map as s1 — we moved the FLEET, never the world
+  terrain_heights_npy: /home/michael/projects/Class/FinalProject/environment_snapshot/world_v1_2026-11-02/assets/world_v1/environment/terrain_heights.npy
+  geom_npz: /home/michael/projects/Class/FinalProject/data/world_v1_geom.npz
+  bounds_m: [-500, -500, 500, 500]
+
+fleet:
+  c2:
+    # MOVED from s1's far corner: every blind pile in the cache sits
+    # ~900 m from s1's c2 spawn — beyond any lawful relay. The comms law
+    # (3-D dist <= MIN of the two radio ranges AND world.los) moved the
+    # SPAWNS, never the radio. -219.45,445: the t=10 ORDER flies to the
+    # uav spawn LOS-clear, and post-push the over-site relay point is
+    # 347 m 3-D from c2 — inside the 450 m UAV cap.
+    pos: [-219.45, 445.0]
+    tempo_s: 10
+    goal: locate_and_confirm_crash
+    target_site: crash_w          # THE s2 KNOB: the ONE site shovels may
+                                  # touch. Delete it (s1 shape) and no
+                                  # work_ok ever rides a TASK, no push
+                                  # happens, and goal_met is NO —
+                                  # run_mission's gate runs exactly that
+                                  # deletion and demands it.
+    uplink: {to: uav, r_m: 1500, bitrate_bps: 4800, latency_s: 0.5}
+  uav:                            # hardware verbatim from s1 — the fleet
+    start: [-46.24, 205.0]        # eye, sent to a site its lens cannot see
+    speed_m_s: 15
+    move_mode: hover              # spawn z = ground+80 = 93.4 m — the EXACT
+                                  # plane the loader's blindness assert uses
+    max_fix_age_s: 30
+    battery_wh: 240
+    draw_w: {idle: 20, hover: 140, drive: 90, tx_wh_per_msg: 0.05}
+    tempo_s: 2
+    radio: {r_m: 450, bitrate_bps: 9600, latency_s: 0.2, hello_s: 10}
+    camera: {focal_mm: 8.0, res_x: 1920, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+  rover_a:                        # deliberate s1 echo: 330 m from the uav
+    start: [120, -80]             # spawn, 3-D beyond the min(450,250) link
+    speed_m_s: 2.5                # cap — NEVER heard, NEVER tasked. It also
+    battery_wh: 600               # carries s1's LANE-LESS work block
+    draw_w: {idle: 15, drive: 120, tx_wh_per_msg: 0.02}
+    tempo_s: 1                    # verbatim: draw derived (7200 W), but no
+    radio: {r_m: 250, bitrate_bps: 9600, latency_s: 0.2, hello_s: 10}   # work_action
+    camera: {focal_mm: 8.0, res_x: 960, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+    work: {push_debris: {secs: 40, wh: 80}, enter_gap: {secs: 15, wh: 25}}
+    roe: 1
+  rover_b:                        # the shovel: 209.6 m 3-D from the uav
+    start: [130.0, 105.0]         # spawn — inside the 250 m HELLO ring
+    speed_m_s: 2.5                # (heard at t~10, fix fresh), 178.7 m
+    battery_wh: 600               # ~72 s of drive to the marker. The
+    draw_w: {idle: 15, drive: 120, tx_wh_per_msg: 0.02}   # spot is NOT
+    tempo_s: 1                    # arbitrary: the loader's SHOVE law re-
+    radio: {r_m: 250, bitrate_bps: 9600, latency_s: 0.2, hello_s: 10}  # refuses
+    camera: {focal_mm: 8.0, res_x: 960, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}  # any spawn whose
+    # SENSOR PLANE (ground+z_m, 39.96 here) sinks below the marker (32.36):
+    # a rover drives ON its sensor plane (agent.py — the mast never sinks
+    # to marker center), so a low spawn buries the camera in the hill and
+    # the shove would reopen NOTHING. s2's first spawn (-76.24,256.96)
+    # sat 12.8 m under the marker: the gate caught the fiction, the test
+    # suite names the law. Path to the marker never rises above the plane
+    # either — no burial en route (tools/find_wreck_site.py searches this).
+    # lane_r_m is what ARMS the work: the loader injects work_action and
+    # derives draw_w.push_debris = 80*3600/40 = 7200 W, so the ledger
+    # bills exactly 400 rows x 7200 W x 0.1 s = 80.0 Wh — no free energy.
+    work: {push_debris: {secs: 40, wh: 80, lane_r_m: 12}}
+    roe: 2                        # the site is BELIEVED FROM THE ORDER, not
+                                  # from its own pixels — rung 2 follows the
+                                  # tasking over its own ladder
+
+authority:                        # the CONTROL map again: s2 does not move
+  mission_goal: c2                # authority (that is s3's question). Here
+  assignment: uav                 # work_action: uav means the WORK
+  route: agent                    # PERMISSION rides the ORDER->TASK chain:
+  discrimination: agent           # decided at tier 1 (target_site) and
+  confirm_accept: c2              # relayed by the middle man — never
+  work_action: uav                # invented below tier 1
+
+confirm:
+  lock_secs: 40
+  law: continuous
+  need: one
+
+sites:
+  - name: crash_w
+    kind: crash
+    pos: [75.0, 275.0]            # marker center = ground(31.76)+0.6, under
+    beacon: false                 # the pile
+    wreck_footprint: [68.0, 269.0, 82.0, 281.0]
+                                  # union of the 4 lane boxes (House_6,
+                                  # House_6_Roof, House_6_Chim, Pad_H6);
+                                  # the loader demands the marker xy INSIDE
+                                  # the rect AND a real box overlapping it
+    rover_only_lock: true         # pre-push ONLY a ground rover can hold
+                                  # the 40 s lock — verified at load time:
+                                  # aerial_blind STRICT (every hover
+                                  # altitude) and on the exact plane z=93.4
+                                  # this UAV hovers at
+
+faults: []

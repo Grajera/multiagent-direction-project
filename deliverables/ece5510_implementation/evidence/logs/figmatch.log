@@ -1,0 +1,7 @@
+PIXEL-IDENTICAL ppo_training_reward.png
+PIXEL-IDENTICAL ppo_training_diagnostics.png
+PIXEL-IDENTICAL ppo_eval_completion.png
+PIXEL-IDENTICAL ppo_hold_divert_b.png
+PIXEL-IDENTICAL ppo_ablation_delayed_credit.png
+PIXEL-IDENTICAL ppo_resources.png
+FIGURES_MATCH_OK (6/6 regenerated from package data vs committed figures)

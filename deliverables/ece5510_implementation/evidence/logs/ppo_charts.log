@@ -1,0 +1,7 @@
+  fig ppo_training_reward.png
+  fig ppo_training_diagnostics.png
+  fig ppo_eval_completion.png
+  fig ppo_hold_divert_b.png
+  fig ppo_ablation_delayed_credit.png
+  fig ppo_resources.png
+PPO_CHARTS_OK (6 figures -> out/ece5510_figs)

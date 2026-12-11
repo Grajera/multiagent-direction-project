@@ -1,0 +1,137 @@
+scenario       arm          success   done_s  energyWh  sends   bytes  rej  hold  sdn  gates  digest
+rl_coord_a     inline       YES         80.0     19.92    462   30599    0     0    0     OK  ea585a213b8c
+rl_coord_a     rule_based   YES         80.0     19.92    462   30599    0     0    0     OK  ea585a213b8c
+rl_coord_a     weights      YES         60.0     99.61    467   30527    0     0    0     OK  46f73f83c395
+rl_coord_a     random:0     YES         80.0     19.92    462   30599    0     0    0     OK  ea585a213b8c
+rl_coord_a     random:1     YES         80.0     19.99    464   30796    1     1    0     OK  c78ad34df0ea
+rl_coord_a     random:2     YES         60.0     99.68    469   30724    1     0    0     OK  76fe2e7b5f92
+rl_coord_a     rl:0         NO         NEVER     16.62    456   29877    1   289    0     OK  b892f4333429
+rl_coord_a     rl:1         NO         NEVER     16.55    454   29668    0   290    0     OK  601efd5b5a01
+rl_coord_a     rl:2         YES         60.0     99.61    467   30527    0     0    0     OK  46f73f83c395
+rl_coord_a     rl_sarsa:0   YES         60.0     99.61    467   30527    0     0    0     OK  46f73f83c395
+rl_coord_a     rl_sarsa:1   YES         60.0     99.61    467   30527    0     0    0     OK  46f73f83c395
+rl_coord_a     rl_sarsa:2   YES         80.0     19.92    462   30599    0     0    0     OK  ea585a213b8c
+rl_coord_a     ppo_init:0   YES        190.0    100.21    465   30335    0     6    0     OK  4ed493f2f8e6
+rl_coord_a     ppo:0        YES         60.0     99.61    467   30527    0     0    0     OK  46f73f83c395
+rl_coord_a     ppo:1        YES         60.0     99.61    467   30527    0     0    0     OK  46f73f83c395
+rl_coord_a     ppo:2        YES         60.0     99.61    467   30527    0     0    0     OK  46f73f83c395
+rl_coord_a     ppo_g99:0    YES         60.0     99.61    467   30527    0     0    0     OK  46f73f83c395
+rl_coord_a     ppo_g99:1    YES         60.0     99.61    467   30527    0     0    0     OK  46f73f83c395
+rl_coord_a     ppo_l100:0   YES         60.0     99.61    467   30527    0     0    0     OK  46f73f83c395
+rl_coord_a     ppo_l100:1   YES         60.0     99.61    467   30527    0     0    0     OK  46f73f83c395
+rl_coord_b     inline       YES         80.0    105.74    470   31167    1     0    0     OK  df36a9cedeb5
+rl_coord_b     rule_based   YES         80.0    105.74    470   31167    1     0    0     OK  df36a9cedeb5
+rl_coord_b     weights      YES        270.0    102.58    468   30812    1     0    0     OK  27d8a296ae32
+rl_coord_b     random:0     YES         60.0     16.76    460   30280    0     0    0     OK  fe470b6a1873
+rl_coord_b     random:1     YES         60.0     16.83    462   30489    1     1    0     OK  a65a9e508a8f
+rl_coord_b     random:2     YES         80.0    105.74    470   31167    1     0    0     OK  df36a9cedeb5
+rl_coord_b     rl:0         YES        260.0    102.49    465   30522    0   145    0     OK  5a1770e98e11
+rl_coord_b     rl:1         NO         NEVER     16.55    454   29668    0   290    0     OK  32558bf3e706
+rl_coord_b     rl:2         YES         60.0     16.76    460   30299    1   144    0     OK  5e9ad0cf4f55
+rl_coord_b     rl_sarsa:0   YES        270.0    102.58    468   30812    1     0    0     OK  27d8a296ae32
+rl_coord_b     rl_sarsa:1   YES        270.0    102.58    468   30812    1     0    0     OK  27d8a296ae32
+rl_coord_b     rl_sarsa:2   YES         80.0    105.74    470   31167    1     0    0     OK  df36a9cedeb5
+rl_coord_b     ppo_init:0   YES         80.0    105.72    469   31068    0     0    0     OK  97c43cebca4c
+rl_coord_b     ppo:0        YES         60.0     16.76    460   30280    0     0    0     OK  fe470b6a1873
+rl_coord_b     ppo:1        YES         60.0     16.76    460   30280    0     0    0     OK  fe470b6a1873
+rl_coord_b     ppo:2        YES         60.0     16.76    460   30280    0     0    0     OK  fe470b6a1873
+rl_coord_b     ppo_g99:0    YES         60.0     16.76    460   30280    0     0    0     OK  fe470b6a1873
+rl_coord_b     ppo_g99:1    YES         60.0     16.76    460   30280    0     0    0     OK  fe470b6a1873
+rl_coord_b     ppo_l100:0   YES         60.0     16.76    460   30280    0     0    0     OK  fe470b6a1873
+rl_coord_b     ppo_l100:1   YES         60.0     16.76    460   30280    0     0    0     OK  fe470b6a1873
+rl_coord_c     inline       YES        140.0     16.74    303   20101    0     0    0     OK  ec78878a27be
+rl_coord_c     rule_based   YES        140.0     16.74    303   20101    0     0    0     OK  ec78878a27be
+rl_coord_c     weights      YES        120.0     96.43    308   20127    0     0    0     OK  150187fe7815
+rl_coord_c     random:0     YES        140.0     16.74    303   20101    0     0    0     OK  ec78878a27be
+rl_coord_c     random:1     YES        140.0     16.81    305   20327    1     1    0     OK  cab568641849
+rl_coord_c     random:2     YES        120.0     96.50    310   20371    1     0    0     OK  acf34ca0ba22
+rl_coord_c     rl:0         NO         NEVER     13.44    297   19397    1   225    0     OK  7421b2e05dc7
+rl_coord_c     rl:1         NO         NEVER     13.37    295   19171    0   226    0     OK  50780e8a5b68
+rl_coord_c     rl:2         YES        120.0     96.43    308   20127    0     0    0     OK  150187fe7815
+rl_coord_c     rl_sarsa:0   YES        120.0     96.43    308   20127    0     0    0     OK  150187fe7815
+rl_coord_c     rl_sarsa:1   YES        120.0     96.43    308   20127    0     0    0     OK  150187fe7815
+rl_coord_c     rl_sarsa:2   YES        230.0     96.54    308   20115    1     0    0     OK  f2f14e106932
+rl_coord_c     ppo_init:0   YES        140.0     16.74    303   20137    1   112    0     OK  7d605d0833ab
+rl_coord_c     ppo:0        YES        120.0     96.50    310   20371    1     0    0     OK  acf34ca0ba22
+rl_coord_c     ppo:1        YES        120.0     96.50    310   20371    1     0    0     OK  acf34ca0ba22
+rl_coord_c     ppo:2        YES        120.0     96.50    310   20371    1     0    0     OK  acf34ca0ba22
+rl_coord_c     ppo_g99:0    YES        120.0     96.50    310   20371    1     0    0     OK  acf34ca0ba22
+rl_coord_c     ppo_g99:1    YES        120.0     96.50    310   20371    1     0    0     OK  acf34ca0ba22
+rl_coord_c     ppo_l100:0   YES        120.0     96.50    310   20371    1     0    0     OK  acf34ca0ba22
+rl_coord_c     ppo_l100:1   YES        120.0     96.50    310   20371    1     0    0     OK  acf34ca0ba22
+rl_coord_h1    inline       YES         80.0     19.92    462   30599    0     0    0     OK  ea585a213b8c
+rl_coord_h1    rule_based   YES         80.0     19.92    462   30599    0     0    0     OK  ea585a213b8c
+rl_coord_h1    weights      YES         60.0     99.61    467   30527    0     0    0     OK  46f73f83c395
+rl_coord_h1    random:0     YES        170.0     99.65    465   30290    0     1    0     OK  1f4dccfdf0a7
+rl_coord_h1    random:1     YES         60.0     99.61    467   30527    0     1    0     OK  bcc9fba32210
+rl_coord_h1    random:2     YES         60.0     99.61    467   30527    0     0    0     OK  46f73f83c395
+rl_coord_h1    rl:0         NO         NEVER     16.55    454   29668    0   290    0     OK  601efd5b5a01
+rl_coord_h1    rl:1         NO         NEVER     16.55    454   29668    0   290    0     OK  601efd5b5a01
+rl_coord_h1    rl:2         YES         60.0     99.61    467   30527    0     0    0     OK  46f73f83c395
+rl_coord_h1    rl_sarsa:0   YES         60.0     99.61    467   30527    0     0    0     OK  46f73f83c395
+rl_coord_h1    rl_sarsa:1   YES         60.0     99.61    467   30527    0     0    0     OK  46f73f83c395
+rl_coord_h1    rl_sarsa:2   YES         80.0     19.92    462   30599    0     0    0     OK  ea585a213b8c
+rl_coord_h1    ppo_init:0   YES         80.0     19.85    460   30409    0   145    0     OK  b2cea47daf50
+rl_coord_h1    ppo:0        YES         60.0     99.61    467   30527    0     0    0     OK  46f73f83c395
+rl_coord_h1    ppo:1        YES         60.0     99.61    467   30527    0     0    0     OK  46f73f83c395
+rl_coord_h1    ppo:2        YES         60.0     99.61    467   30527    0     0    0     OK  46f73f83c395
+rl_coord_h1    ppo_g99:0    YES         60.0     99.61    467   30527    0     0    0     OK  46f73f83c395
+rl_coord_h1    ppo_g99:1    YES         60.0     99.61    467   30527    0     0    0     OK  46f73f83c395
+rl_coord_h1    ppo_l100:0   YES         60.0     99.61    467   30527    0     0    0     OK  46f73f83c395
+rl_coord_h1    ppo_l100:1   YES         60.0     99.61    467   30527    0     0    0     OK  46f73f83c395
+rl_coord_h2    inline       YES         80.0     19.92    462   30225    0     0    0     OK  4e7cf1b90bb0
+rl_coord_h2    rule_based   YES         80.0     19.92    462   30225    0     0    0     OK  4e7cf1b90bb0
+rl_coord_h2    weights      YES         60.0     99.61    467   30244    0     0    0     OK  a797ec383472
+rl_coord_h2    random:0     YES         80.0     19.92    462   30225    0     0    0     OK  4e7cf1b90bb0
+rl_coord_h2    random:1     YES         80.0     19.99    464   30422    1     1    0     OK  1236efbe47e0
+rl_coord_h2    random:2     YES         60.0     99.68    469   30444    1     0    0     OK  4b3d28fdcfa8
+rl_coord_h2    rl:0         NO         NEVER     16.62    456   29508    1   289    0     OK  8594973c19c9
+rl_coord_h2    rl:1         NO         NEVER     16.55    454   29299    0   290    0     OK  f703fdc3b015
+rl_coord_h2    rl:2         YES         60.0     99.61    467   30244    0     0    0     OK  a797ec383472
+rl_coord_h2    rl_sarsa:0   YES         60.0     99.61    467   30244    0     0    0     OK  a797ec383472
+rl_coord_h2    rl_sarsa:1   YES         60.0     99.61    467   30244    0     0    0     OK  a797ec383472
+rl_coord_h2    rl_sarsa:2   YES         80.0     19.92    462   30225    0     0    0     OK  4e7cf1b90bb0
+rl_coord_h2    ppo_init:0   YES        190.0    100.21    465   30051    0     6    0     OK  b5abecb78fd9
+rl_coord_h2    ppo:0        YES         60.0     99.61    467   30244    0     0    0     OK  a797ec383472
+rl_coord_h2    ppo:1        YES         60.0     99.61    467   30244    0     0    0     OK  a797ec383472
+rl_coord_h2    ppo:2        YES         60.0     99.61    467   30244    0     0    0     OK  a797ec383472
+rl_coord_h2    ppo_g99:0    YES         60.0     99.61    467   30244    0     0    0     OK  a797ec383472
+rl_coord_h2    ppo_g99:1    YES         60.0     99.61    467   30244    0     0    0     OK  a797ec383472
+rl_coord_h2    ppo_l100:0   YES         60.0     99.61    467   30244    0     0    0     OK  a797ec383472
+rl_coord_h2    ppo_l100:1   YES         60.0     99.61    467   30244    0     0    0     OK  a797ec383472
+
+surface rl_coord_a     decisions=  2  2+-hand decisions=  2  mixed-grade=  0  hist={2: 2}
+surface rl_coord_b     decisions=  3  2+-hand decisions=  2  mixed-grade=  0  hist={2: 2, 1: 1}
+surface rl_coord_c     decisions=  2  2+-hand decisions=  2  mixed-grade=  2  hist={2: 2}
+surface rl_coord_h1    decisions=  2  2+-hand decisions=  1  mixed-grade=  0  hist={1: 1, 2: 1}
+surface rl_coord_h2    decisions=  2  2+-hand decisions=  2  mixed-grade=  0  hist={2: 2}
+unc rl         rl_coord_a     seeds=3  succ=1/3  done mean=60.0 std=None  min=60.0  max=60.0  energyMean=44.2585  sendsMean=459.0  pairedDeltaVsRule=[None, None, -20.0]
+unc rl         rl_coord_b     seeds=3  succ=2/3  done mean=160.0 std=100.0  min=60.0  max=260.0  energyMean=45.2635  sendsMean=459.6667  pairedDeltaVsRule=[180.0, None, -20.0]
+unc rl         rl_coord_c     seeds=3  succ=1/3  done mean=120.0 std=None  min=120.0  max=120.0  energyMean=41.0785  sendsMean=300.0  pairedDeltaVsRule=[None, None, -20.0]
+unc rl         rl_coord_h1    seeds=3  succ=1/3  done mean=60.0 std=None  min=60.0  max=60.0  energyMean=44.2351  sendsMean=458.3333  pairedDeltaVsRule=[None, None, -20.0]
+unc rl         rl_coord_h2    seeds=3  succ=1/3  done mean=60.0 std=None  min=60.0  max=60.0  energyMean=44.2585  sendsMean=459.0  pairedDeltaVsRule=[None, None, -20.0]
+unc rl_sarsa   rl_coord_a     seeds=3  succ=3/3  done mean=66.6667 std=9.4281  min=60.0  max=80.0  energyMean=73.0473  sendsMean=465.3333  pairedDeltaVsRule=[-20.0, -20.0, 0.0]
+unc rl_sarsa   rl_coord_b     seeds=3  succ=3/3  done mean=206.6667 std=89.5669  min=80.0  max=270.0  energyMean=103.631  sendsMean=468.6667  pairedDeltaVsRule=[190.0, 190.0, 0.0]
+unc rl_sarsa   rl_coord_c     seeds=3  succ=3/3  done mean=156.6667 std=51.8545  min=120.0  max=230.0  energyMean=96.4692  sendsMean=308.0  pairedDeltaVsRule=[-20.0, -20.0, 90.0]
+unc rl_sarsa   rl_coord_h1    seeds=3  succ=3/3  done mean=66.6667 std=9.4281  min=60.0  max=80.0  energyMean=73.0473  sendsMean=465.3333  pairedDeltaVsRule=[-20.0, -20.0, 0.0]
+unc rl_sarsa   rl_coord_h2    seeds=3  succ=3/3  done mean=66.6667 std=9.4281  min=60.0  max=80.0  energyMean=73.0473  sendsMean=465.3333  pairedDeltaVsRule=[-20.0, -20.0, 0.0]
+unc ppo        rl_coord_a     seeds=3  succ=3/3  done mean=60.0 std=0.0  min=60.0  max=60.0  energyMean=99.6122  sendsMean=467.0  pairedDeltaVsRule=[-20.0, -20.0, -20.0]
+unc ppo        rl_coord_b     seeds=3  succ=3/3  done mean=60.0 std=0.0  min=60.0  max=60.0  energyMean=16.7566  sendsMean=460.0  pairedDeltaVsRule=[-20.0, -20.0, -20.0]
+unc ppo        rl_coord_c     seeds=3  succ=3/3  done mean=120.0 std=0.0  min=120.0  max=120.0  energyMean=96.5022  sendsMean=310.0  pairedDeltaVsRule=[-20.0, -20.0, -20.0]
+unc ppo        rl_coord_h1    seeds=3  succ=3/3  done mean=60.0 std=0.0  min=60.0  max=60.0  energyMean=99.6122  sendsMean=467.0  pairedDeltaVsRule=[-20.0, -20.0, -20.0]
+unc ppo        rl_coord_h2    seeds=3  succ=3/3  done mean=60.0 std=0.0  min=60.0  max=60.0  energyMean=99.6122  sendsMean=467.0  pairedDeltaVsRule=[-20.0, -20.0, -20.0]
+unc ppo_g99    rl_coord_a     seeds=2  succ=2/2  done mean=60.0 std=0.0  min=60.0  max=60.0  energyMean=99.6122  sendsMean=467.0  pairedDeltaVsRule=[-20.0, -20.0]
+unc ppo_g99    rl_coord_b     seeds=2  succ=2/2  done mean=60.0 std=0.0  min=60.0  max=60.0  energyMean=16.7566  sendsMean=460.0  pairedDeltaVsRule=[-20.0, -20.0]
+unc ppo_g99    rl_coord_c     seeds=2  succ=2/2  done mean=120.0 std=0.0  min=120.0  max=120.0  energyMean=96.5022  sendsMean=310.0  pairedDeltaVsRule=[-20.0, -20.0]
+unc ppo_g99    rl_coord_h1    seeds=2  succ=2/2  done mean=60.0 std=0.0  min=60.0  max=60.0  energyMean=99.6122  sendsMean=467.0  pairedDeltaVsRule=[-20.0, -20.0]
+unc ppo_g99    rl_coord_h2    seeds=2  succ=2/2  done mean=60.0 std=0.0  min=60.0  max=60.0  energyMean=99.6122  sendsMean=467.0  pairedDeltaVsRule=[-20.0, -20.0]
+unc ppo_l100   rl_coord_a     seeds=2  succ=2/2  done mean=60.0 std=0.0  min=60.0  max=60.0  energyMean=99.6122  sendsMean=467.0  pairedDeltaVsRule=[-20.0, -20.0]
+unc ppo_l100   rl_coord_b     seeds=2  succ=2/2  done mean=60.0 std=0.0  min=60.0  max=60.0  energyMean=16.7566  sendsMean=460.0  pairedDeltaVsRule=[-20.0, -20.0]
+unc ppo_l100   rl_coord_c     seeds=2  succ=2/2  done mean=120.0 std=0.0  min=120.0  max=120.0  energyMean=96.5022  sendsMean=310.0  pairedDeltaVsRule=[-20.0, -20.0]
+unc ppo_l100   rl_coord_h1    seeds=2  succ=2/2  done mean=60.0 std=0.0  min=60.0  max=60.0  energyMean=99.6122  sendsMean=467.0  pairedDeltaVsRule=[-20.0, -20.0]
+unc ppo_l100   rl_coord_h2    seeds=2  succ=2/2  done mean=60.0 std=0.0  min=60.0  max=60.0  energyMean=99.6122  sendsMean=467.0  pairedDeltaVsRule=[-20.0, -20.0]
+unc ppo_init   rl_coord_a     seeds=1  succ=1/1  done mean=190.0 std=None  min=190.0  max=190.0  energyMean=100.2071  sendsMean=465.0  pairedDeltaVsRule=[110.0]
+unc ppo_init   rl_coord_b     seeds=1  succ=1/1  done mean=80.0 std=None  min=80.0  max=80.0  energyMean=105.7183  sendsMean=469.0  pairedDeltaVsRule=[0.0]
+unc ppo_init   rl_coord_c     seeds=1  succ=1/1  done mean=140.0 std=None  min=140.0  max=140.0  energyMean=16.7376  sendsMean=303.0  pairedDeltaVsRule=[0.0]
+unc ppo_init   rl_coord_h1    seeds=1  succ=1/1  done mean=80.0 std=None  min=80.0  max=80.0  energyMean=19.8476  sendsMean=460.0  pairedDeltaVsRule=[0.0]
+unc ppo_init   rl_coord_h2    seeds=1  succ=1/1  done mean=190.0 std=None  min=190.0  max=190.0  energyMean=100.2071  sendsMean=465.0  pairedDeltaVsRule=[110.0]

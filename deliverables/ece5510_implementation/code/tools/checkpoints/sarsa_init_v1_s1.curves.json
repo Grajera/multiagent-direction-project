@@ -1,0 +1,39 @@
+{
+ "curves": {
+  "episodes": [],
+  "evals": [
+   {
+    "ep": 0,
+    "eval": {
+     "rl_coord_a": {
+      "completion_s": 60.0,
+      "return": 8.469533,
+      "success": true
+     },
+     "rl_coord_b": {
+      "completion_s": 280.0,
+      "return": 2.089781,
+      "success": true
+     },
+     "rl_coord_c": {
+      "completion_s": 120.0,
+      "return": 8.663311,
+      "success": true
+     },
+     "rl_coord_h1": {
+      "completion_s": 60.0,
+      "return": 8.570933,
+      "success": true
+     },
+     "rl_coord_h2": {
+      "completion_s": 60.0,
+      "return": 8.469533,
+      "success": true
+     }
+    },
+    "final": true
+   }
+  ]
+ },
+ "policy_id": "rlcoord.sarsa_init_v1_s1"
+}

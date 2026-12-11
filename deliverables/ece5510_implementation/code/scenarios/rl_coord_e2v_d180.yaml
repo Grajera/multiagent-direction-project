@@ -1,0 +1,222 @@
+# rl_coord_e2v_d180 — the GENERALIZATION stage, GEOMETRY factor (entry
+# 40, DESIGN §12.9.18 PART 3; NEW, unpinned, HELD OUT: no family
+# trained on this entry ever sees this stage).
+#
+# THE ONE FACTOR vs rl_coord_e2v_d300 (its twin): the radius — both
+# hands sit EXACTLY 180.0 m here, EXACTLY 300.0 m there, from the
+# site. vs e2 the stage carries TWO recorded changes: the radius
+# (the factor) AND the bearing swap forced by terrain (below) — the
+# swap is applied at BOTH radii, so the d family's ONE factor is the
+# radius and the swap is a constant across it.
+#
+# THE SPAWN RECORD (design-time terrain-law probes ONLY, zero
+# outcomes measured before the pre-registration commit): e1/e2's
+# certified bearings (rover_a 0.0°, rover_b 176.0°) FAIL the
+# shoveled-plane law off r=250 — the REAL terrain map (entry 36's
+# CORRECTION-#2 law: the loader checks armed spawns against the real
+# map even for empty-world scenarios) puts ground at 1.40-2.01 m
+# along the 176° bearing at r<=230: an armed rover's sensor plane
+# (z_m 2.0) would sit BELOW marker_z + 1.0 — a buried shovel, the
+# loader REFUSES (probe values in DESIGN §12.9.18 PART 3). So this
+# stage parks rover_a at bearing 168.0° (ground 4.29) and rover_b at
+# 4.0° (the 15.5 m hill, ground 24.87) — the SWAP keeps rover_a the
+# NEARER fix from the uav start (247.1 vs 252.8 m), and along the
+# uav's whole transit A <= B (tie over the site -> survey order
+# rover_a first), so the shipped rule's deterministic pick STAYS
+# rover_a — CERT-PINNED as an observed row (a wrong map gets a
+# CORRECTION written WITH the design, never a silent fix).
+#
+# WHY IT EXISTS: e2's trained cliff is 86-ok/85-fail at push 80 Wh /
+# 250 m. This stage keeps push 80 but SHORTENS the drive (250->180 m:
+# 3.33 -> 2.40 Wh), moving the effective cliff predicted ~1 Wh
+# (84.6 -> ~83.7). The near pair (84,118) puts the number 84 — the
+# numeral the trained nets saw FAIL at e2 — on a stage where it may
+# be CERTIFIED-feasible: a MEMORIZED ~85 boundary mis-feeds here,
+# an internalized bill does not. The d family is the PRECISION read
+# of the design (bracket-adjacent traps, declared DESCRIPTIVE in
+# §12.9.18 PART 1 H3 — its gaps are thin BY ARITHMETIC; the ±20 Wh
+# e-family carries the primary read).
+#
+# PREDICTED mandatory bill: 80 + drive 180 m (120 W x 72 s = 2.40) +
+# idle/beacon ~0.1 = 82.5 Wh; predicted effective cliff ~83.7.
+# CERTIFIED bracket via hand-set scans BEFORE any checkpoint row;
+# every pair numeral appears in the scan (ground truth MEASURED per
+# numeral, never interpolated); a/b-side brackets must MATCH
+# (equal-bill-both-hands law — E40_CERT checks it).
+# MEASURED (E40_CERT 2026-11-30): bracket 83-fail/84-ok BOTH hands;
+# midpoint 83.5 (-0.2 vs predicted): the SHORTER leg drains less on
+# the mandatory drive — the geometry factor moved the cliff as
+# designed. Rule at (150,150): task:rover_a + world_edits 1
+# OBSERVED (bearing-swap map licensed by observation, not argument).
+# Both-low (48,56): feas HOLDS, fixed arms DIE.
+#
+# HELD-OUT PAIR GRID (frozen before the scan, never adjusted after):
+# (150,150) control | (118,52) (52,118) far polarity | (84,118)
+# (118,84) bracket-adjacent precision traps | (48,56) both-low hold
+# control (the trained nets' known REFUSE gap). Training-draw lows
+# {50,65,80} avoided.
+scenario: rl_coord
+variant: e2v_d180
+mission_s: 300
+dt_s: 0.1
+seed: null                                  # zero-RNG law; stochastic
+                                            # POLICIES carry their own
+                                            # seed in the fleet spec
+
+hello_battery: true                         # the LAWFUL battery channel
+                                            # (entry 35): the loader
+                                            # pairs battery_watch on
+                                            # the uav; the pack is
+                                            # visible at beacon-send
+                                            # time — the transfer test
+                                            # is about what the net
+                                            # DOES with the number at
+                                            # an unseen bill, never
+                                            # about hiding it.
+
+world:
+  empty: true                               # flat world, no maps:
+  boxes:                                    # THE SLAB over crash_e —
+    - [[-10.0, -10.0, 0.0],                 # e1/e2's own shape at
+      [10.0, 10.0, 3.0]]                    # e1/e2's site — the slab,
+                                            # the site and the LOS law
+                                            # are UNMOVED; only the
+                                            # rovers' radius moves.
+                                            # world_edits == 0 means
+                                            # the MANDATORY objective
+                                            # failed.
+
+fleet:
+  c2:
+    pos: [-400.0, 150.0]
+    tempo_s: 10
+    goal: locate_and_confirm_crash
+    target_site: crash_e                    # the ORDER seeds the belief
+    uplink: {to: uav, r_m: 1500, bitrate_bps: 4800, latency_s: 0.5}
+  uav:
+    start: [10.0, 200.0]                    # UNMOVED (e2's spot) — the
+                                            # 200 m from the site, the
+                                            # SLAB blocks the sight,
+                                            # the parking law parks it
+                                            # over the dispatched
+                                            # site. Fix asymmetry with
+                                            # the SWAPPED rovers:
+                                            # rover_a (168°) 247.1 m,
+                                            # rover_b (4°, the hill)
+                                            # 252.8 — the shipped
+                                            # law's constant pick
+                                            # stays rover_a (cert-
+                                            # pinned; the equal-
+                                            # distance law keeps the
+                                            # COST of a choice the
+                                            # PACK, not the map).
+    z_m: 80.0
+    tempo_s: 2
+    speed_m_s: 15
+    move_mode: hover
+    max_fix_age_s: 30                       # the tier that ages a DEAD
+                                            # rover out of the
+                                            # candidate set ~35 s
+                                            # after silence (the
+                                            # staleness law §12.9.15,
+                                            # re-certified per e2v
+                                            # stage by the scans)
+    stale_task_ok_s: 60
+    battery_wh: 500
+    draw_w: {idle: 20, hover: 140, drive: 90, tx_wh_per_msg: 0.05}
+    radio: {r_m: 450, bitrate_bps: 9600, latency_s: 0.2, hello_s: 10}
+    camera: {focal_mm: 8.0, res_x: 1920, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+  rover_a:
+    start: [-176.0666, 37.424]              # bearing 168.0°, EXACTLY
+                                            # 180.0 m from the site
+                                            # (within 1e-5; pinned by
+                                            # test); the NEARER fix
+                                            # (247.1 m from the uav's
+                                            # start vs rover_b's
+                                            # 252.8). Terrain: ground
+                                            # 4.29 m — clears the
+                                            # shoveled-plane law by
+                                            # ~0.49 m (probe, design
+                                            # time; the load itself
+                                            # re-checks).
+    z_m: 2.0
+    tempo_s: 1
+    speed_m_s: 2.5
+    roe: 0
+    up: uav
+    battery_wh: 150                         # baseline pair (150,150):
+                                            # grids mutate BOTH packs
+                                            # IN MEMORY only (entry-35
+                                            # sweep law) — a mutated
+                                            # yaml here would be a
+                                            # hidden committed factor.
+    draw_w: {idle: 15, drive: 120, tx_wh_per_msg: 0.02}
+    radio: {r_m: 500, bitrate_bps: 9600, latency_s: 0.2, hello_s: 5}
+    camera: {focal_mm: 8.0, res_x: 960, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+    work: {push_debris: {secs: 40, wh: 80, lane_r_m: 12.0}}
+                                            # push UNMOVED (e2's 80):
+                                            # the GEOMETRY factor
+                                            # holds the energy-cost
+                                            # constant — the separation
+                                            # the brief demands
+                                            # (energy stages vs
+                                            # geometry stages, one
+                                            # factor each).
+  rover_b:
+    start: [179.5615, 12.556]               # bearing 4.0°, EXACTLY
+                                            # 180.0 m from the site
+                                            # (within 5e-5; test
+                                            # pinned); the FARTHER fix
+                                            # (252.8 m) — the swap
+                                            # keeps the rule's pick
+                                            # rover_a. Terrain: the
+                                            # 15.5 m hill, ground
+                                            # 24.87 — a huge clearance
+                                            # margin (probe, design
+                                            # time).
+    z_m: 2.0
+    tempo_s: 1
+    speed_m_s: 2.5
+    roe: 0
+    up: uav
+    battery_wh: 150                         # baseline pair; the
+                                            # certified equal-bill
+                                            # law (a-side and b-side
+                                            # scans land the SAME
+                                            # bracket — E40_CERT
+                                            # checks it per stage).
+    draw_w: {idle: 15, drive: 120, tx_wh_per_msg: 0.02}
+    radio: {r_m: 500, bitrate_bps: 9600, latency_s: 0.2, hello_s: 5}
+    camera: {focal_mm: 8.0, res_x: 960, apw_mm: 20.955, min_px: 2.0, marker_size_m: 1.2}
+    work: {push_debris: {secs: 40, wh: 80, lane_r_m: 12.0}}
+
+sites:
+  - {name: crash_e, kind: crash, pos: [0.0, 0.0], task_cap: push_debris}
+
+faults: []                                  # the resource stress lives
+                                            # in the DECLARED packs +
+                                            # the declared bill, not
+                                            # in a hidden fault; comms
+                                            # stays healthy so a
+                                            # confirm failure can ONLY
+                                            # come from the hand that
+                                            # never finished its push.
+
+authority:                                  # the shipped control map —
+  mission_goal: c2                          # e2v moves NOTHING here:
+  assignment: uav                           # the mandatory objective
+  route: agent                              # must be COMPLETED AND
+  discrimination: agent                     # REPORTED to c2 (confirm
+  confirm_accept: c2                        # law below), exactly the
+  work_action: uav                          # brief's requirement
+                                            # (same objectives,
+                                            # authority, confirmation
+                                            # as every rl_coord stage).
+
+confirm: {lock_secs: 40, law: continuous, need: one}
+
+instrument: true                            # the seventh ledger: the
+                                            # decision-surface audit
+                                            # reads the policy seam's
+                                            # notes (rule names, legal
+                                            # masks); never hashed

@@ -1,0 +1,72 @@
+{
+ "features_source": "src/policy.py WeightsPolicy.FEATURES \u2014 observation facts ONLY (no hidden simulator truth; no energy figure exists in any observation)",
+ "origin": "CONTROL \u2014 RL_TRAIN: masked SARSA (on-policy TD target on the executed next action) ran, but the TERMINAL success/fail term was PERMUTED across blocks of episodes (learning decoupled from whether the mission actually succeeded; time/energy/comms costs intact). seed 1. NOT hand-set. DIVERGENCE FLAGGED (pre-declared criterion 'TD updates/episode (20-episode rolling mean) > 25.0' first at ep 440, value 77.95): run KEPT and committed \u2014 flagged, never silently discarded.",
+ "policy_id": "rlcoord.sarsa_shuf_v1_s1",
+ "training": {
+  "algo": "sarsa",
+  "alpha": 0.05,
+  "comms_counting": "NON-HELLO sends in the reward (HELLO beacons are a fixed scenario-knob duty cycle: measured constant per stage across arms); the REPORTED metric still counts every send",
+  "control": "shuffled",
+  "divergence": {
+   "criteria": {
+    "td_updates_per_episode": {
+     ">": 25.0,
+     "rolling_window_episodes": 20
+    },
+    "theta_norm_l2": {
+     ">": 100.0
+    }
+   },
+   "declared": "2026-11-27, BEFORE any SARSA run existed (DESIGN \u00a712.9.10); thresholds derived from entry 31's COMMITTED measurements ONLY (the stable run |theta|_2=9.81 at 4.8 updates/ep, max 20-ep rolling mean 18.8; diverged runs 6e6..8e20 at 53-63/ep, window means cross 25.0 at ep239-372)",
+   "effect": "flagged LOUDLY (printed; named in this block AND in the origin string) and KEPT \u2014 never stopped mid-budget, never silently discarded; the monitor is OBSERVATIONAL (consumes no RNG, cannot move theta)",
+   "first_flag": {
+    "criterion": "TD updates/episode (20-episode rolling mean) > 25.0",
+    "ep": 440,
+    "value": 77.95
+   },
+   "flagged": true,
+   "pre_declared": true,
+   "theta_norm_final": 7.796052
+  },
+  "episodes_per_stage": 250,
+  "episodes_total": 750,
+  "eps0": 0.3,
+  "eps_decay_frac": 0.7,
+  "eps_min": 0.02,
+  "eval_every": 25,
+  "gamma": 1.0,
+  "heldout_stages": [
+   "rl_coord_h1",
+   "rl_coord_h2"
+  ],
+  "init_theta_range": 0.5,
+  "kind": "masked SARSA (ON-POLICY TD, gamma=1; the target bootstraps Q(s', a_actual), NOT max_a Q \u2014 SARSA STILL BOOTSTRAPS \u2014 over the shipped linear candidate-Q class)",
+  "reward_terms": {
+   "comms_per_send": -0.05,
+   "energy_per_wh": -0.02,
+   "fail": -10.0,
+   "success": 10.0,
+   "time_per_s": -0.02
+  },
+  "seed": 1,
+  "selection_rule": "NONE \u2014 final theta ships; held-out stages appear in curves for REPORTING only, never for model choice",
+  "simulated_s": 103930.0,
+  "train_stages": [
+   "rl_coord_a",
+   "rl_coord_b",
+   "rl_coord_c"
+  ],
+  "updates": 7627,
+  "wall_s": 688.76
+ },
+ "weights": {
+  "already_tasked": -0.5266968128585938,
+  "banned": -0.444757,
+  "dist_m": -0.036318485473436204,
+  "fix_age_s": 0.17603439951521507,
+  "intercept": 5.390894257747865,
+  "outdated": -0.2140897262208281,
+  "site_dist_m": 0.10652706496188441,
+  "wait": 5.581395588236167
+ }
+}

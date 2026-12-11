@@ -1,0 +1,28 @@
+scenario       arm          success   done_s  energyWh  sends   bytes  rej  hold  sdn  gates  digest
+rl_coord_a     inline       YES         80.0     19.92    462   30599    0     0    0     OK  ea585a213b8c
+rl_coord_a     rule_based   YES         80.0     19.92    462   30599    0     0    0     OK  ea585a213b8c
+rl_coord_a     weights      YES         60.0     99.61    467   30527    0     0    0     OK  46f73f83c395
+rl_coord_a     random:0     YES         80.0     19.92    462   30599    0     0    0     OK  ea585a213b8c
+rl_coord_a     random:1     YES         80.0     19.99    464   30796    1     1    0     OK  c78ad34df0ea
+rl_coord_a     random:2     YES         60.0     99.68    469   30724    1     0    0     OK  76fe2e7b5f92
+
+surface rl_coord_a     decisions=  2  2+-hand decisions=  2  mixed-grade=  0  hist={2: 2}
+RL_EXPERIMENT_CHECK_OK (18 items)
+  ok every arm re-runs byte-identical under check.py's DETERMINISM gate and passes ALL FIVE gates (an RL-shape arm answers the same judges the shipped arms answered)
+  ok inline == rule_based BYTE-IDENTICAL on the REAL yaml (the seam cannot move the Rule-Based Baseline — the gate proved it on gate dicts; here on the shipped loader + a real file)
+  ok weights arm != baseline digest — the SAME stage, the SAME mask, a different choice; the policy is the ONLY difference (causal lever, §12.9.8 test law)
+  ok on the training stage the parallel-dispatch choice COMPLETES STRICTLY EARLIER than the shipped rule (both succeed; the difference is measured, not asserted)
+  ok energy is REPORTED both ways (the earlier arm spends more on the push it actually starts — the comparison table shows the tradeoff, it does not hide it)
+  ok same stochastic arm, same spec -> byte-identical (the seeded stream makes a random arm reproducible; the SIM itself stays zero-RNG)
+  ok different eval seed, different trajectory (the seed moves the POLICY's draws, never the simulator)
+  ok decision-surface audit (read from the notes ledger): the stage offers REAL choices — >=2 lawful hands at multiple decisions across BOTH sites (a one-legal-action stage has nothing to learn; §12.9.8 gates training on exactly this measurement)
+  ok weights-arm inference cost MEASURED per select and recorded (mean ms is a number from the run, not a claim)
+  ok identity law: experiment_meta carries the policy-code sha256 AND the checkpoint sha256 + policy_id + origin; the checkpoint says VERBATIM it is hand_set, not RL
+  ok the RL arm is labeled NOT RUN with its reason — no reinforcement learning happened in ANY of these rows (honesty law: never fabricate an RL result)
+  ok PPO families carry honest engine labels: the ppo label STATES the representation change (learner AND class together) and names the mask law; ablation labels name the ONE knob; the init control names itself NO-LEARNING
+  ok ppo arm_spec carries checkpoint(.zip) + stats(.json) — the two-file identity the ppo loader demands (files staged in a TEMP ck dir; the REAL dir untouched)
+  ok a ppo arm without its checkpoint+stats REFUSES loudly, naming the exact paths AND the trainer command that produces them (never a silent fall-through to another arm)
+  ok run_row REFUSES a battery-demanding checkpoint on a battery-less stage BEFORE the rollout, naming the channel — the ppo_ev pairing law is STRUCTURAL (the guard), not prose
+  ok entry-37 HAND-SET arms build without any checkpoint: fixed_a/fixed_b carry the rover NAME (not a bare letter — a spec typo would silently task nothing), feas carries the declared bill read from rl_train.FEAS_BILL (ONE source for the number the design pre-declared)
+  ok entry-37 labels are honest about what was and was NOT moved: ppo_bc names the e2 CROSSOVER distribution + per-episode draw + that the entry-35 PRICING knob was NOT touched; ppo_bh names itself the battery-HIDDEN control trained on the e2h mirror; the fixed/feas labels name themselves hand-set (NOT RL) and feas names its ONE key number
+  ok the ppo_bc checkpoint on the e2h MIRROR stage (a battery-demanding net on a battery-less stage) is REFUSED before the rollout — the entry-37 pairing law rides the SAME structural guard, not prose

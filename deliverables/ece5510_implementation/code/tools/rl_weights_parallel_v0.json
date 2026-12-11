@@ -1,0 +1,15 @@
+{
+ "policy_id": "rlcoord.parallel-heuristic.v0",
+ "origin": "hand_set(entry 30, 2026-11-27) — NOT reinforcement learning. No learning process has run to produce this file; the weights were set by hand from the shipped laws' own omissions (do not double-task a hand; prefer the hand nearer the SITE; mild fix-age preference; never wait when a hand is lawful). It is the pre-training sanity arm that proves the comparison can MEASURE a choice-driven difference. A learned checkpoint replaces this file only when DESIGN §12.9.8's training gate has passed.",
+ "features_source": "src/policy.py WeightsPolicy.FEATURES — observation facts ONLY (no hidden simulator truth; no energy figure exists in any observation)",
+ "weights": {
+  "intercept": 0.0,
+  "already_tasked": -60.0,
+  "banned": -100.0,
+  "outdated": -3.0,
+  "dist_m": 0.0,
+  "site_dist_m": -1.0,
+  "fix_age_s": -0.2,
+  "wait": -1000.0
+ }
+}
