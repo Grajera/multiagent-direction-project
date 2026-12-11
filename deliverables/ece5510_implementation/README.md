@@ -361,13 +361,22 @@ its sources file is the deliverable.)
 - The video is a 2-D ledger replay; no photoreal or Isaac capture of
   this stage exists, and no Isaac Sim window is required or used by
   anything in this package.
-- Portability note: `code/src/world.py` (package copy only; the
-  repository's `src/` is untouched) carries a small documented
-  fallback that redirects the two real-map assets to the byte-identical
-  copies in `code/data/` when the author-machine paths do not exist.
-  Asset sha256s are recorded (`evidence/logs/map_assets_sha256.log`),
-  so the s1/s2/x1 scenario family reproduces identical digests on a
-  clean machine; the PPO stages need no map at all.
+- Portability: two package-copy files (only; the repository's own
+  `src/` is untouched) carry small documented path fallbacks.
+  `code/src/world.py` redirects the two real-map assets to the
+  byte-identical copies in `code/data/` when the recorded paths do not
+  exist (asset sha256s logged in `evidence/logs/map_assets_sha256.log`;
+  a `/nonexistent`-rewritten s2 replay yields an identical digest —
+  MAP_FALLBACK_DIGEST_OK). `code/src/policy.py`'s PPO arm redirects a
+  missing checkpoint/sidecar to the same-named committed file under
+  `code/tools/checkpoints/`, because a run directory's scenario.json
+  records the checkpoint path as the original evaluation wrote it:
+  offline replay of the shipped evidence runs (`src/check.py`) then
+  works no matter where that evaluation ran, and an unknown basename
+  still raises the original loud refusal. With every author-machine
+  path rewritten to `/nonexistent`, the shipped stage-b PPO run still
+  replays `DETERMINISM_OK replay == trace (fe470b6a1873)`, all five
+  gates green. The PPO stages themselves need no map at all.
 - The wider project also studies LLM coordination and delegated
   authority on top of this PPO seam; those experiments are outside
   this implementation package by design.

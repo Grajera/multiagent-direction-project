@@ -138,7 +138,7 @@ d3d80201a7fed3c250f4fe6855f89c5639ed2a77812a7d6c9e985a95a9bfdb53  ./code/scenari
 8c75f3101b8f99c344000a1ea8fd721a5621281512c90ef4d8d51eab67d5ff0f  ./code/src/comms.py
 e24590cebe35a09aca037f523d52fd36529ceb6fcc21e3440ef22d6ace4f78dc  ./code/src/llm_client.py
 470b71902ef5accfe47d0da15725ba9c7da6d6189c6ab238b29a18fa1b2bc245  ./code/src/observe.py
-ebcac6750965e4586905a1e36828af69b5fa7c68d25642cc7be858ac46c67bdc  ./code/src/policy.py
+cb222638722e73b2da07f97e13668ac3b9d1e637de1eb7f1e892eef8be447318  ./code/src/policy.py
 39b48588c890301caaf0ca235f6026d7c89fd115716166ec103399fc50515857  ./code/src/rollout.py
 aded0e61f7ccb544b04103307af634a896035576d883f95b390d7eb5bca43b6b  ./code/src/run_mission.py
 aee8ff7be4cc9aa1731cf6ba27bd8a1d9b5708c49dc70b63a4d3cb6e5b29407f  ./code/src/uav.py
@@ -449,7 +449,7 @@ a32d7f14c2e1fe77c445a11d400ee0cb6faa2a81fadb371ecab95ea2ae7a2c4a  ./figures/ppo_
 6b92a6259994901a706502d39ae99fb42d324c4cc6f6333f0f597c2e25eae450  ./figures/ppo_resources.png
 72363505bb299df7254949e79585b9f390172704ddb86533f67f20a643c6b90f  ./figures/ppo_training_diagnostics.png
 e5a7d3c1981e70e3f63c227c0bcf6159b58f9c47336ed4b2dbb36f984ec1ccf7  ./figures/ppo_training_reward.png
-f729e77548a6667de214f1b37b7c93e9e0e56c691697a32de8df4498a506b1d0  ./README.md
+aebc82754bc246c6ab66c244bf95257355ad977d303e98e077b4d092e9d6e639  ./README.md
 2e400aee50e6dff9d6b22e483ffee5252de8f7c334090b839c99137e03d8315b  ./requirements.txt
 280ab351ae6f60bbc2cc7b29c84446fe7fc089405927a20a46b5faeb89162252  ./video/ppo_decision_demo.mp4
 067709c3d49a46101e4f806f761634f7cedb585ae4431a3c052211af67881549  ./video/video_sources.md
