@@ -3,3 +3,6 @@ __pycache__/
 *.pyc
 .venv*/
 NvStreamer-*.etli
+.pytest_cache/
+# rebuildable repackagings of committed directories (e.g. the Canvas zip)
+deliverables/*.zip

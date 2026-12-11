@@ -697,6 +697,25 @@ def ppo_index_name(obs: dict, index: int) -> str:
     return obs["candidates"][index - 1]["rover"]
 
 
+# PORTABILITY: a run dir's scenario.json records a checkpoint path AS
+# THE EVAL RUN WROTE IT — an absolute path into wherever that run
+# happened to live. Replaying a committed run directory (or a shipped
+# evidence copy) on a clean checkout would then raise, so
+# _ckpt_asset() redirects a missing checkpoint/sidecar to
+# tools/checkpoints/<same basename> — the repo's own pinned files
+# (sha256-identical to what every recorded run loaded; the sidecar
+# sha rides each eval row). If that basename does not exist there
+# either, the original loud refusal still fires: an arm without its
+# files is never run as a mystery policy.
+def _ckpt_asset(p: str) -> str:
+    if os.path.exists(p):
+        return p
+    local = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                         os.pardir, "tools", "checkpoints",
+                         os.path.basename(p))
+    return local if os.path.exists(local) else p
+
+
 class PPOPolicy(Policy):
     """entry 34's learned arm: an SB3 MaskablePPO net behind the SAME
     seam. Identity fields mirror WeightsPolicy (checkpoint sha256 +
@@ -715,6 +734,7 @@ class PPOPolicy(Policy):
                 "ppo policy: spec.checkpoint names the SB3 .zip AND "
                 "spec.stats the JSON normalization sidecar — no "
                 "checkpoint, no arm (refused BEFORE importing torch)")
+        path, stats_path = _ckpt_asset(path), _ckpt_asset(stats_path)
         for p, what in ((path, "checkpoint"), (stats_path, "stats")):
             if not os.path.exists(p):
                 raise FileNotFoundError(

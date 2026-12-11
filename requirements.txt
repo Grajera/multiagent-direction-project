@@ -1,0 +1,21 @@
+# The Multiagent Direction Project — one dependency manifest.
+# The simulator core + gates run on system python3 WITHOUT this file
+# except for PyYAML (scenarios are YAML); everything else below is
+# the CPU-only research chain (RL arms, figures, tests, video tools).
+# Pinned to the environment every committed result was produced and
+# re-verified on (2026-11/12, Python 3.14; Python >= 3.10 works).
+#   python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+# Without a CUDA toolkit, install the CPU torch wheel first:
+#   .venv/bin/pip install torch==2.14.0 --index-url https://download.pytorch.org/whl/cpu
+# The author machine's own .venv-rl uses --system-site-packages; run
+# THAT venv's python bare (never -I) so torch resolves. A plain venv
+# built from this file needs no such care.
+PyYAML==6.0.3
+numpy==2.5.3
+gymnasium==1.4.0
+stable-baselines3==2.9.2
+sb3-contrib==2.9.2
+torch==2.14.0
+matplotlib==3.11.2
+imageio-ffmpeg==0.8.2
+pytest==9.1.1

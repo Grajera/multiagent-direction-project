@@ -27,6 +27,25 @@ TERRAIN_NPY = ("/home/michael/projects/Class/FinalProject/environment_snapshot/"
                "world_v1_2026-11-02/assets/world_v1/environment/terrain_heights.npy")
 GEOM_NPZ = "/home/michael/projects/Class/FinalProject/data/world_v1_geom.npz"
 
+# PORTABILITY: the two real-map assets above live OUTSIDE the repo on
+# the author's machine, so the paths cannot resolve on a clean one.
+# The repo ships BYTE-IDENTICAL copies (same basenames) under data/ —
+# sha256-verified against the originals — and _asset() redirects to
+# them ONLY when the requested path does not exist. Identical bytes
+# => identical arrays => identical digests: on the author machine
+# nothing changes (the original path exists and wins), and a clean
+# checkout reproduces the same scenario.json digests. The rl_coord PPO
+# stages run on World.empty() and need no map at all; this matters
+# only for the s1/s2/x1 real-map scenario family.
+import os as _os
+
+def _asset(p: str) -> str:
+    if _os.path.exists(p):
+        return p
+    local = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
+                          _os.pardir, "data", _os.path.basename(p))
+    return local if _os.path.exists(local) else p
+
 CELL, X0, YMAX, N = 5.0, -500.0, 500.0, 201      # D9 convention, verbatim
 APW_MM = 20.955                                  # 35mm-equivalent aperture width
 
@@ -38,6 +57,7 @@ class World:
     the user killed that system; navigation here is continuous."""
 
     def __init__(self, terrain_npy: str = TERRAIN_NPY, geom_npz: str = GEOM_NPZ):
+        terrain_npy, geom_npz = _asset(terrain_npy), _asset(geom_npz)
         self.terr = np.load(terrain_npy)
         z = np.load(geom_npz, allow_pickle=True)
         self.lo = np.asarray(z["obs_lo"], float)

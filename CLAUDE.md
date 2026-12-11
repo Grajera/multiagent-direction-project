@@ -11,7 +11,11 @@ RUN.md. Scenario catalog: SCENARIOS.md.
 ## Environments (pinned, do not improvise)
 
 - Core sim + gates: system `python3` (3.14) run as `python3 -I
-  src/<module>.py` — zero third-party deps.
+  src/<module>.py` — stdlib + PyYAML only. One dependency manifest
+  for the whole repo: `requirements.txt` (pins the research chain;
+  clean checkouts install from it, and `data/` + the world.py and
+  policy.py path fallbacks make maps and checkpoints resolve
+  anywhere).
 - RL arms: `.venv-rl/bin/python3` BARE (never `-I`: torch/sb3 come
   from system-site-packages). Always prefix
   `CUDA_VISIBLE_DEVICES=""` — the research chain is CPU-only.
